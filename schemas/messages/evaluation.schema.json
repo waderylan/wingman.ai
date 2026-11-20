@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evaluation.schema.json",
+  "title": "Evaluation message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "proposal_id", "proposal_version", "verdict", "reasons", "grant_revision", "context_revision"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "group_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "type": { "const": "Evaluation" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "message_id of the EvaluateProposal being answered" },
+    "proposal_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "proposal_version": { "type": "number", "minimum": 1 },
+    "verdict": { "enum": ["acceptable", "objection", "unknown", "owner_input_required"] },
+    "reasons": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category"],
+        "properties": {
+          "category": { "enum": ["schedule_conflict", "hard_requirement", "soft_preference", "missing_information"] },
+          "field": { "type": "string", "maxLength": 64 }
+        }
+      }
+    },
+    "grant_revision": { "type": "number", "minimum": 1 },
+    "context_revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+  }
+}

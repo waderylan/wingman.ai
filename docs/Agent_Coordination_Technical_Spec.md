@@ -269,6 +269,21 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 | E7 | Do personal agents add value? | Fair baseline results on interventions, correctness, disclosure, and cost | Narrow claims; improve only with evidence |
 
 - Record experiment setup, pinned versions, results, decision, and limitations; unresolved experiments are not features.
+
+E1 results (not yet accepted by the owner):
+
+- Setup: `a2a-sdk` 1.3.1, A2A 1.0 JSON-RPC binding, `langgraph` 1.2.24 with `langgraph-checkpoint-sqlite` 3.1.3, Python 3.12. Representative role model: Nemotron 3.5 Lightning with thinking disabled (`nvidia/Nemotron-3_5-Lightning` on Nebius, `nvidia/nemotron-3.5-lightning-30b-a3b` on NIM). M1 has no coordinator model calls.
+- Cross-process A2A: the coordinator and two representative copies (separate processes, configs, credentials, data directories) completed the `weekend-trip-m1` scenario to Agreed over A2A, including restarts of a representative and of the coordinator mid-round.
+- Restricted coordination path: the worker's tool list holds read-only tools only; a scripted model calling `update_preference` and `submit_owner_decision` was refused with no change to the persona files (`representative/tests/test_worker.py`).
+- Tool-calling runs (`experiments/e1_tool_calling.py`, 30 runs per provider, each a full multi-turn evaluation of one supplied option, no fallback):
+
+| Provider | Model calls | Empty content | `finish_reason: length` | Malformed tool calls | Other errors | Runs submitted by the model | Model verdict as expected | Final verdict as expected | Median / max run seconds | Tokens (prompt + completion) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Nebius | 105 | 0 | 0 | 0 | 0 | 30/30 | 25/30 | 30/30 | 2.1 / 4.1 | 172,466 |
+| NIM | 120 | 0 | 0 | 0 | 0 | 30/30 | 25/30 | 30/30 | 2.9 / 12.6 | 179,719 |
+
+- On both providers, all five model mismatches are the same case: the model called Juniper Vale's Cedar Lake option acceptable despite a blocking Saturday event returned by `get_calendar`; the deterministic calendar check changed the verdict to objection. Model verdicts are not reliable for calendar conflicts without that check.
+- NIM runs peaked at 24 requests in one minute. Sample size is 30 runs per provider on one scenario.
 - Verify licenses and attribute adapted external code as required by the assignment.
 
 ## 17. Delivery milestones and capstone mapping

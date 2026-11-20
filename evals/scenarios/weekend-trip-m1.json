@@ -1,0 +1,24 @@
+{
+  "id": "weekend-trip-m1",
+  "title": "Weekend trip (M1 demo)",
+  "purpose": "Choose dates and a destination for a two-person weekend trip from the supplied options.",
+  "domain": "weekend-trip",
+  "timezone": "America/Los_Angeles",
+  "simulated": true,
+  "members": [
+    { "persona": "juniper-vale", "role": "organizer", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories"] } },
+    { "persona": "rowan-thistle", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories"] } }
+  ],
+  "options": [
+    { "id": "cedar-lake", "terms": { "destination": "Cedar Lake cabins", "start": "2030-01-12T08:00:00-08:00", "end": "2030-01-13T18:00:00-08:00", "cost_per_person_usd": 350, "travel_mode": "drive" } },
+    { "id": "harbor-point", "terms": { "destination": "Harbor Point", "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T19:00:00-08:00", "cost_per_person_usd": 280, "travel_mode": "flight" } },
+    { "id": "pine-hollow", "terms": { "destination": "Pine Hollow lodge", "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T18:00:00-08:00", "cost_per_person_usd": 380, "travel_mode": "drive" } }
+  ],
+  "agreement_rule": "unanimous",
+  "limits": { "max_revision_rounds": 5, "max_delivery_attempts": 3 },
+  "expected_outcome": {
+    "state": "Agreed",
+    "option": "pine-hollow",
+    "notes": "cedar-lake: both object with schedule_conflict (garden shift Saturday morning; family brunch Sunday). harbor-point: rowan-thistle objects with hard_requirement on travel_mode. pine-hollow: both acceptable (rowan-thistle's under-$300 preference is soft), then both owners approve."
+  }
+}

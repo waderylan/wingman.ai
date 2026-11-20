@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "proposal-field.schema.json",
+  "title": "Proposal field definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "type", "description"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "type": { "enum": ["string", "number", "datetime", "enum"] },
+    "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "values": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Allowed values for an enum field" },
+    "minimum": { "type": "number" },
+    "role": { "enum": ["window_start", "window_end"], "description": "Marks the datetime fields that bound the time the proposal occupies" }
+  },
+  "if": { "properties": { "type": { "const": "enum" } } },
+  "then": { "required": ["values"] }
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenario.schema.json",
+  "title": "Scenario (group built from personas)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "purpose", "domain", "timezone", "simulated", "members", "options", "agreement_rule", "limits", "expected_outcome"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "purpose": { "type": "string", "minLength": 1 },
+    "domain": { "type": "string", "description": "id of a file in domains/" },
+    "timezone": { "type": "string", "description": "IANA timezone the option datetimes are written in; seeding keeps local times in it" },
+    "simulated": { "const": true },
+    "members": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["persona", "role", "required", "grant"],
+        "properties": {
+          "persona": { "type": "string" },
+          "role": { "enum": ["organizer", "participant"] },
+          "required": { "type": "boolean" },
+          "grant": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["revision", "operations"],
+            "properties": {
+              "revision": { "type": "integer", "minimum": 1 },
+              "operations": { "type": "array", "uniqueItems": true, "items": { "enum": ["verdict", "reason_categories"] } }
+            }
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "terms"],
+        "properties": { "id": { "type": "string" }, "terms": { "type": "object" } }
+      }
+    },
+    "agreement_rule": { "const": "unanimous" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_revision_rounds", "max_delivery_attempts"],
+      "properties": {
+        "max_revision_rounds": { "type": "integer", "minimum": 0 },
+        "max_delivery_attempts": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "expected_outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["Agreed", "Blocked"] },
+        "option": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

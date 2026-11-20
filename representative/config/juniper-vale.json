@@ -1,0 +1,9 @@
+{
+  "persona": "juniper-vale",
+  "persona_dir": "data/personas/juniper-vale",
+  "data_dir": "infra/local/state/juniper-vale",
+  "a2a": { "host": "127.0.0.1", "port": 9101, "public_url": "http://127.0.0.1:9101" },
+  "owner_page_port": 9201,
+  "coordinator_url": "http://127.0.0.1:8000",
+  "models": ["nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"]
+}

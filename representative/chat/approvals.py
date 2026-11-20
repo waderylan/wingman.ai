@@ -1,0 +1,182 @@
+"""Owner approvals page, served by each representative copy on localhost only.
+
+The owner signs in with the password issued at seeding. Decisions are recorded with the
+coordinator using the owner's credential, which the coordination worker never holds.
+"""
+
+import hashlib
+import hmac
+import html
+import time
+
+import httpx
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from langgraph.types import Command
+
+from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
+
+SESSION_SECONDS = 8 * 3600
+
+
+class CoordinatorOwnerAPI:
+    def __init__(self, base_url: str, owner_token: str):
+        self._http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=15.0,
+                                       headers={"Authorization": f"Bearer {owner_token}"})
+
+    async def pending(self) -> list[dict]:
+        response = await self._http.get("/api/owner/pending")
+        response.raise_for_status()
+        return response.json()["pending"]
+
+    async def decide(self, request: dict, decision: str, operation_id: str) -> dict:
+        response = await self._http.post(f"/api/groups/{request['group_id']}/decisions", json={
+            "proposal_id": request["proposal_id"], "proposal_version": request["proposal_version"],
+            "terms_digest": request["terms_digest"], "evaluation_id": request["evaluation_id"],
+            "decision": decision, "operation_id": operation_id})
+        if response.status_code == 409:
+            return {"status": "review_needed", "detail": response.json().get("detail", "")}
+        response.raise_for_status()
+        return {"status": "recorded", **response.json()}
+
+    async def close(self):
+        await self._http.aclose()
+
+
+def build_owner_app(owner_name: str, persona_id: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
+                    checkpointer) -> FastAPI:
+    graph = build_approval_graph(coordinator.decide, checkpointer)
+    secret = credentials["session_secret"].encode()
+    cookie = f"owner_session_{persona_id}"
+    app = FastAPI(title=f"{owner_name} approvals", docs_url=None, redoc_url=None, openapi_url=None)
+
+    def sign(value: str) -> str:
+        return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
+
+    def session_of(request: Request) -> str | None:
+        raw = request.cookies.get(cookie, "")
+        value, _, signature = raw.rpartition(".")
+        if not value or not hmac.compare_digest(signature, sign(value)):
+            return None
+        return value if float(value.split(":")[1]) > time.time() else None
+
+    def csrf_of(session: str) -> str:
+        return sign("csrf:" + session)
+
+    def page(body: str, refresh: bool = False) -> HTMLResponse:
+        meta = '<meta http-equiv="refresh" content="5">' if refresh else ""
+        return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">{meta}
+<title>{html.escape(owner_name)} approvals</title><style>
+body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2433}}
+.demo{{background:#fff4d6;border:1px solid #e8c766;padding:6px 10px;border-radius:6px;font-size:14px}}
+.card{{border:1px solid #d5dae3;border-radius:8px;padding:12px 16px;margin:14px 0}}
+table{{border-collapse:collapse}} td{{padding:2px 12px 2px 0;vertical-align:top}}
+button{{padding:6px 14px;margin-right:8px}} code{{font-size:12px;color:#555}} .muted{{color:#667}}
+</style></head><body><p class="demo">Demo: {html.escape(owner_name)} is a simulated persona. This page is served by
+their representative on localhost.</p>{body}</body></html>""")
+
+    @app.get("/login", response_class=HTMLResponse)
+    async def login_form(failed: int = 0):
+        note = '<p style="color:#b00">Wrong password.</p>' if failed else ""
+        return page(f"""<h1>Sign in as {html.escape(owner_name)}</h1>{note}
+<form method="post" action="/login"><input type="password" name="password" autofocus>
+<button type="submit">Sign in</button></form>""")
+
+    @app.post("/login")
+    async def login(password: str = Form(...)):
+        if not hmac.compare_digest(password.encode(), credentials["owner_password"].encode()):
+            return RedirectResponse("/login?failed=1", status_code=303)
+        value = f"{persona_id}:{time.time() + SESSION_SECONDS:.0f}"
+        response = RedirectResponse("/", status_code=303)
+        response.set_cookie(cookie, f"{value}.{sign(value)}", httponly=True, samesite="strict",
+                            max_age=SESSION_SECONDS)
+        return response
+
+    async def threads() -> list[str]:
+        seen: list[str] = []
+        async for checkpoint in checkpointer.alist(None):
+            tid = checkpoint.config["configurable"]["thread_id"]
+            if tid not in seen:
+                seen.append(tid)
+        return seen
+
+    @app.get("/", response_class=HTMLResponse)
+    async def approvals(request: Request):
+        session = session_of(request)
+        if not session:
+            return RedirectResponse("/login", status_code=303)
+        banner, current = "", None
+        try:
+            current = set()
+            for item in await coordinator.pending():
+                config = {"configurable": {"thread_id": thread_id(item)}}
+                current.add(thread_id(item))
+                if not (await graph.aget_state(config)).values:
+                    await graph.ainvoke({"request": item}, config)
+        except httpx.HTTPError:
+            current = None
+            banner = ('<p class="card">The coordinator is unreachable. Showing approvals saved on this machine; '
+                      'a decision made now is saved here and sent when the coordinator is back.</p>')
+        cards = [await render(tid, current is None or tid in current, csrf_of(session)) for tid in await threads()]
+        body = "".join(cards) or '<p class="muted">Nothing is waiting for your decision.</p>'
+        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{body}", refresh=True)
+
+    async def render(tid: str, is_current: bool, csrf: str) -> str:
+        state = await graph.aget_state({"configurable": {"thread_id": tid}})
+        req = state.values["request"]
+        terms = "".join(f"<tr><td>{html.escape(k)}</td><td>{html.escape(str(v))}</td></tr>"
+                        for k, v in req["terms"].items())
+        own = req.get("evaluation") or {}
+        reasons = ", ".join(r["category"] + (f" ({r['field']})" if r.get("field") else "") for r in own.get("reasons", []))
+        head = (f"<h3>{html.escape(req['group_title'])}: proposal version {req['proposal_version']}</h3>"
+                f"<table>{terms}</table><p>Your representative's evaluation (a recommendation, not your decision): "
+                f"<b>{html.escape(own.get('verdict', 'none'))}</b>{' — ' + html.escape(reasons) if reasons else ''}</p>"
+                f"<p class='muted'>Terms digest <code>{html.escape(req['terms_digest'][:16])}</code></p>")
+        hidden = (f'<input type="hidden" name="thread_id" value="{html.escape(tid)}">'
+                  f'<input type="hidden" name="csrf" value="{csrf}">')
+        if state.next == ("ask",) and is_current:
+            action = (f'<p>Approving records your decision on exactly these terms with the group. It does not book, '
+                      f'buy, or commit to anything outside this application.</p>'
+                      f'<form method="post" action="/decide">{hidden}'
+                      f'<button name="decision" value="approve">Approve</button>'
+                      f'<button name="decision" value="reject">Reject</button></form>')
+        elif state.next == ("ask",):
+            action = "<p class='muted'>No longer awaiting your decision (the group moved on).</p>"
+        elif state.next == ("submit",):
+            action = (f'<p>You chose <b>{html.escape(state.values["decision"])}</b>; it is not recorded with the group '
+                      f'yet.</p><form method="post" action="/retry">{hidden}<button>Send again</button></form>')
+        else:
+            outcome = state.values.get("outcome", {})
+            action = (f"<p>You chose <b>{html.escape(state.values['decision'])}</b>. Group record: "
+                      f"<b>{html.escape(outcome.get('status', ''))}</b> {html.escape(outcome.get('detail', ''))}</p>")
+        return f'<div class="card">{head}{action}</div>'
+
+    def check_form(request: Request, csrf: str) -> bool:
+        session = session_of(request)
+        return bool(session) and hmac.compare_digest(csrf, csrf_of(session))
+
+    @app.post("/decide")
+    async def decide(request: Request, thread_id: str = Form(...), decision: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf) or decision not in DECISIONS:
+            return HTMLResponse("Forbidden", status_code=403)
+        config = {"configurable": {"thread_id": thread_id}}
+        if (await graph.aget_state(config)).next == ("ask",):
+            try:
+                await graph.ainvoke(Command(resume=decision), config)
+            except httpx.HTTPError:
+                pass
+        return RedirectResponse("/", status_code=303)
+
+    @app.post("/retry")
+    async def retry(request: Request, thread_id: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf):
+            return HTMLResponse("Forbidden", status_code=403)
+        config = {"configurable": {"thread_id": thread_id}}
+        if (await graph.aget_state(config)).next == ("submit",):
+            try:
+                await graph.ainvoke(None, config)
+            except httpx.HTTPError:
+                pass
+        return RedirectResponse("/", status_code=303)
+
+    return app

@@ -1,0 +1,6 @@
+[
+  { "id": "trip-budget-cap", "kind": "hard", "source": "explicit", "text": "Never spend more than $400 per person on a weekend trip.", "field": "cost_per_person_usd", "op": "<=", "value": 400, "unit": "USD" },
+  { "id": "prefer-ground-travel", "kind": "soft", "source": "explicit", "text": "Prefers driving or the train over flying for short trips.", "field": "travel_mode", "op": "in", "value": ["drive", "train"] },
+  { "id": "prefer-mountains-lakes", "kind": "soft", "source": "explicit", "text": "Prefers mountain or lake destinations over cities." },
+  { "id": "saturday-morning-start", "kind": "soft", "source": "inferred", "text": "Seems to prefer leaving on Saturday morning rather than Friday night." }
+]

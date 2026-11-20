@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "domain.schema.json",
+  "title": "Domain configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "proposal_fields"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "proposal_fields": { "type": "array", "minItems": 1, "items": { "$ref": "proposal-field.schema.json" } }
+  }
+}

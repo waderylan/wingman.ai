@@ -74,6 +74,7 @@ Non-chat models in the catalog (embeddings, safety, translation, PII, video dete
 
 - Reasoning tokens count against `max_tokens`. With `max_tokens: 20`, `nvidia/nemotron-3.5-lightning-30b-a3b` returned HTTP 200 with empty content; with 400 it answered "OK" using 148 total tokens.
 - Nemotron accepts `chat_template_kwargs: {"enable_thinking": false}`. With it, the same request answered "OK" in 23 total tokens with no reasoning output (about 6x fewer).
+- Nemotron 3.5 Lightning accepts the same switch on Nebius too: in 225 E1 tool-calling requests the median completion was 83 tokens on Nebius and 50 on NIM, with no `finish_reason: length`.
 - HW2 set output caps of 16,384 tokens for planning and 32,768 otherwise on DeepSeek to avoid `finish_reason: length` (`HW2/src/provider_models.py:35-38`); measured calls peaked at 3,882 completion tokens.
 
 ## Models on both providers
@@ -91,7 +92,7 @@ The same model on both providers makes fallback behave consistently.
 
 ## Candidates for E1
 
-Inference from the tables above, not yet verified by multi-turn runs:
+Inference from the tables above. Repeated multi-turn runs of the representative candidate are recorded in the tech spec, section 16:
 
 - Representative: Nemotron 3.5 Lightning. It is the cheapest tool-capable model on Nebius ($0.06/$0.24), the fastest NIM tool caller in the probe, available on both providers, and its reasoning can be turned off.
 - Coordinator (structured proposals and revisions): `Qwen/Qwen3-235B-A22B-Instruct-2507` or `openai/gpt-oss-120b`, both with Nebius structured outputs; Nemotron 3.5 Super VL as the shared-provider alternative.

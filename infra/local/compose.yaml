@@ -1,0 +1,7 @@
+# Local Firestore emulator for the coordinator. In-memory: data is lost when the container stops.
+services:
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.0-emulators
+    command: gcloud emulators firestore start --host-port=0.0.0.0:8085
+    ports:
+      - "127.0.0.1:8085:8085"

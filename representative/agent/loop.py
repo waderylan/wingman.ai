@@ -1,0 +1,107 @@
+"""LangGraph tool-calling loop shared by the representative's execution paths.
+
+Each path builds its own loop with its own tool list. The loop runs only tools it was
+given; a call to any other name returns an error to the model and runs nothing.
+"""
+
+import json
+import operator
+from dataclasses import dataclass
+from typing import Annotated, Callable, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from representative.models.client import ModelClient
+
+MAX_NUDGES = 2
+
+
+class ToolInputError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    parameters: dict
+    run: Callable[[dict], dict]
+
+    def spec(self) -> dict:
+        return {"type": "function",
+                "function": {"name": self.name, "description": self.description, "parameters": self.parameters}}
+
+
+class LoopState(TypedDict, total=False):
+    messages: Annotated[list[dict], operator.add]
+    trace: Annotated[list[dict], operator.add]
+    pending: list[dict]
+    result: dict | None
+    turns: int
+    nudges: int
+    stop: str | None
+
+
+def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str, max_turns: int = 8):
+    by_name = {tool.name: tool for tool in tools}
+    specs = [tool.spec() for tool in tools]
+
+    async def call_model(state: LoopState) -> dict:
+        if state.get("turns", 0) >= max_turns:
+            return {"stop": "turn_limit", "pending": []}
+        completion = await model.complete(state["messages"], specs)
+        pending = [{"id": c.id, "name": c.name, "arguments": c.arguments, "parse_error": c.parse_error}
+                   for c in completion.tool_calls]
+        entry = {"provider": completion.provider, "model": completion.model, "finish_reason": completion.finish_reason,
+                 "seconds": round(completion.seconds, 3), "usage": completion.usage, "causes": completion.causes,
+                 "tool_calls": [c["name"] for c in pending],
+                 "malformed_tool_calls": sum(1 for c in pending if c["parse_error"])}
+        return {"messages": [completion.history_message()], "trace": [entry], "pending": pending,
+                "turns": state.get("turns", 0) + 1}
+
+    def run_tools(state: LoopState) -> dict:
+        replies, result, refused = [], None, []
+        for call in state["pending"]:
+            tool = by_name.get(call["name"])
+            if call["parse_error"]:
+                content = {"error": call["parse_error"]}
+            elif tool is None:
+                content = {"error": f"tool {call['name']!r} is not available on this path"}
+                refused.append(call["name"])
+            else:
+                try:
+                    content = tool.run(call["arguments"])
+                except ToolInputError as exc:
+                    content = {"error": str(exc)}
+                else:
+                    if tool.name == finish_tool:
+                        result = content
+            replies.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(content)})
+        update = {"messages": replies, "pending": [], "result": result}
+        if refused:
+            update["trace"] = [{"refused_tools": refused}]
+        return update
+
+    def nudge(state: LoopState) -> dict:
+        return {"messages": [{"role": "user", "content": f"Call {finish_tool} to give your answer."}],
+                "nudges": state.get("nudges", 0) + 1}
+
+    def after_model(state: LoopState) -> str:
+        if state.get("stop"):
+            return END
+        if state["pending"]:
+            return "tools"
+        return "nudge" if state.get("nudges", 0) < MAX_NUDGES else END
+
+    def after_tools(state: LoopState) -> str:
+        return END if state.get("result") is not None else "model"
+
+    graph = StateGraph(LoopState)
+    graph.add_node("model", call_model)
+    graph.add_node("tools", run_tools)
+    graph.add_node("nudge", nudge)
+    graph.add_edge(START, "model")
+    graph.add_conditional_edges("model", after_model, ["tools", "nudge", END])
+    graph.add_conditional_edges("tools", after_tools, ["model", END])
+    graph.add_edge("nudge", "model")
+    return graph.compile()
