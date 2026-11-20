@@ -1,7 +1,24 @@
-# Local Firestore emulator for the coordinator. In-memory: data is lost when the container stops.
+# Local stack: Firestore emulator for the coordinator and Nextcloud for the personas' calendars and notes.
+# Run from the repository root: docker compose --env-file .env -f infra/local/compose.yaml up -d
 services:
   firestore:
+    # In-memory: coordinator data is lost when the container stops.
     image: gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.0-emulators
     command: gcloud emulators firestore start --host-port=0.0.0.0:8085
     ports:
       - "127.0.0.1:8085:8085"
+  nextcloud:
+    # SQLite install, automated by the admin variables on first start; data persists in the named volume.
+    image: nextcloud:35.0.3-apache
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:?set NEXTCLOUD_ADMIN_USER in .env}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:?set NEXTCLOUD_ADMIN_PASSWORD in .env}
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - nextcloud:/var/www/html
+
+volumes:
+  nextcloud:

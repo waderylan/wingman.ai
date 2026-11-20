@@ -1,0 +1,23 @@
+{
+  "id": "weekend-trip-m2",
+  "title": "Weekend trip (M2 demo)",
+  "purpose": "Choose dates and a destination for a two-person weekend trip from the supplied options.",
+  "domain": "weekend-trip",
+  "timezone": "America/Los_Angeles",
+  "simulated": true,
+  "members": [
+    { "persona": "juniper-vale", "role": "organizer", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories"] } },
+    { "persona": "rowan-thistle", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories"] } }
+  ],
+  "options": [
+    { "id": "pine-hollow", "terms": { "destination": "Pine Hollow lodge", "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T18:00:00-08:00", "cost_per_person_usd": 380, "travel_mode": "drive" } },
+    { "id": "mill-creek", "terms": { "destination": "Mill Creek inn", "start": "2030-01-26T08:00:00-08:00", "end": "2030-01-27T18:00:00-08:00", "cost_per_person_usd": 260, "travel_mode": "train" } }
+  ],
+  "agreement_rule": "unanimous",
+  "limits": { "max_revision_rounds": 5, "max_delivery_attempts": 3 },
+  "expected_outcome": {
+    "state": "Agreed",
+    "option": "mill-creek",
+    "notes": "Before the group starts, juniper-vale's owner uses the chat page to add a blocking event on Saturday 2030-01-19 (shifted) and to lower the hard trip budget cap from 400 to 300. pine-hollow: juniper-vale objects with schedule_conflict and hard_requirement on cost_per_person_usd; without the chat changes both representatives find it acceptable. mill-creek: both acceptable, then both owners approve."
+  }
+}

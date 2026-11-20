@@ -1,6 +1,6 @@
 # Nextcloud Calendar and Notes for Per-User Programmatic Access
 
-Scope: running Nextcloud locally in Docker, per-user credentials, CalDAV (python `caldav`), the Notes REST API, change detection, and known pitfalls for tech spec §4, §6, §7, §12, §16 (E2, E5). Facts come from the sources below; versions are as listed when fetched on 2026-11-19. Nothing here was run against a live Nextcloud server.
+Scope: running Nextcloud locally in Docker, per-user credentials, CalDAV (python `caldav`), the Notes REST API, change detection, and known pitfalls for tech spec §4, §6, §7, §12, §16 (E2, E5). Facts come from the sources below; versions are as listed when fetched on 2026-11-19. Facts marked "Verified locally" were run against `nextcloud:35.0.3-apache` in Docker Desktop on Windows; everything else is from documentation only.
 
 ## Versions seen
 
@@ -119,6 +119,18 @@ Base: `/index.php/apps/notes/api/v1/` with Basic auth.
 - The webhook docs state no retry behavior or delivery guarantee; a third-party guide (Hookdeck) says a failed call is logged as a warning without retry.
 - `allow_local_remote_servers` (default `false`) blocks Nextcloud's outgoing requests to local or private hosts and IPs, including names resolving to private IPs. Whether `webhook_listeners` is subject to it is Unverified, so a webhook to a local agent may need `occ config:system:set allow_local_remote_servers --value true --type bool`.
 - Whether webhook events fire for calendar edits made through CalDAV clients versus the web UI is Unverified.
+
+## Verified locally
+
+- `SQLITE_DATABASE` plus `NEXTCLOUD_ADMIN_USER` and `NEXTCLOUD_ADMIN_PASSWORD` installs 35.0.3 with no wizard; `status.php` reports `"installed":true` once done.
+- Calendar and Notes are not in the 35.0.3 image (`app:list` shows neither); `occ app:install calendar` and `occ app:install notes` installed Calendar 6.7.0 and Notes 6.1.1 and enabled them.
+- `POST /ocs/v2.php/cloud/users` with admin Basic auth and form fields `userid`, `password`, `displayName` creates a user; `DELETE /ocs/v2.php/cloud/users/<uid>` deletes one (404 if absent). `GET /ocs/v2.php/core/getapppassword` with the new user's login password returns `ocs.data.apppassword` with `Accept: application/json`.
+- A new user's calendar home (`PROPFIND /remote.php/dav/calendars/<uid>/`, Depth 1) holds `personal/`, `contact_birthdays/`, `inbox/`, `outbox/`, and `trashbin/` without any prior login.
+- `PROPFIND` Depth 0 for `cs:getctag` on `personal/` returns a value such as `http://sabre.io/ns/sync/2`, which changes on every write.
+- A `calendar-query` REPORT (Depth 1, `comp-filter` VCALENDAR/VEVENT, props `getetag` and `calendar-data`) returns every event object; `PUT` with `If-None-Match: *` creates (201), and `PUT` with `If-Match: <getetag>` (a quoted strong ETag) updates (204). Events written with `TZID` and a VTIMEZONE read back with the same local times and zone.
+- Notes API: `POST` returns the created note with `id`; `PUT /notes/<id>` with `If-Match: "<etag>"` (the note's `etag` in quotes) updates it.
+- One user's app password against another user's calendar (REPORT, PUT) or note (GET, PUT) returns 404.
+- On Windows, requests to `http://localhost:8080` took about 5.3 s each against about 0.27 s for `http://127.0.0.1:8080` with the port published on 127.0.0.1 only; `127.0.0.1` is used.
 
 ## Known pitfalls
 

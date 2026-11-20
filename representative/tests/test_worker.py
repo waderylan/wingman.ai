@@ -2,9 +2,13 @@ import asyncio
 import json
 from pathlib import Path
 
+import icalendar
+
 from representative.a2a_adapter.worker import CoordinationWorker
+from representative.agent.owner_chat import OwnerChat
 from representative.models.client import Completion, ToolCall
 from representative.tools.persona_files import PersonaFiles
+from representative.tools.personal_context import NextcloudContext
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELDS = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
@@ -74,3 +78,46 @@ def test_failed_hard_requirement_forces_objection():
     draft = asyncio.run(w.evaluate(request("harbor-point")))
     assert draft["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "travel_mode"} in draft["reasons"]
+
+
+class PersonaCalendar:
+    """Stands in for the Nextcloud calendar reader with the persona's own calendar."""
+
+    def __init__(self, persona: str):
+        self.ics = icalendar.Calendar.from_ical((ROOT / "data" / "personas" / persona / "calendar.ics").read_bytes())
+
+    def calendar(self):
+        return self.ics
+
+    def ctag(self):
+        return "ctag-1"
+
+
+def owner_write_tools(context) -> set[str]:
+    chat = OwnerChat(context, calendar=None, notes=None, preferences_path=None, fields=FIELDS, model=None,
+                     transcript_path=None)
+    return {t.name for t in chat.tools("turn", [])} - {"get_calendar", "get_preferences", "list_notes", "read_note"}
+
+
+def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
+    prefs = tmp_path / "preferences.json"
+    prefs.write_text(json.dumps({"revision": 1, "preferences": json.loads(
+        (ROOT / "data" / "personas" / "rowan-thistle" / "preferences.json").read_text())}))
+    profile = json.loads((ROOT / "data" / "personas" / "rowan-thistle" / "profile.json").read_text())
+    context = NextcloudContext(profile, PersonaCalendar("rowan-thistle"), prefs)
+    writes = owner_write_tools(context)
+    assert writes == {"create_event", "update_event", "create_note", "update_note", "set_preference"}
+    assert not any(hasattr(context, name) for name in ("create", "update", "save", "notes"))
+
+    before = prefs.read_bytes()
+    w = CoordinationWorker(context, ScriptedModel([
+        [(name, {"id": "no-flying", "kind": "soft", "text": "x", "revision": 1, "summary": "x",
+                 "start": "2030-01-19T09:00", "end": "2030-01-19T10:00", "uid": "rt-brunch@personas.example",
+                 "note_id": 1, "title": "x", "content": "x"}) for name in sorted(writes)],
+        [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
+    ]))
+    assert not writes & {t.name for t in w.tools(request("pine-hollow"))}
+    draft = asyncio.run(w.evaluate(request("harbor-point")))
+    assert {"refused_tools": sorted(writes)} in draft["trace"]
+    assert prefs.read_bytes() == before
+    assert draft["verdict"] == "objection"

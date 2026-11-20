@@ -12,6 +12,7 @@ from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.models.client import ModelClient
 from representative.schemas import schema
 from representative.tools.persona_files import PersonaFiles
+from representative.tools.personal_context import NextcloudContext
 
 FINISH_TOOL = "submit_evaluation"
 MAX_CALENDAR_WINDOW = timedelta(days=14)
@@ -68,7 +69,7 @@ def proposal_window(fields: list[dict], terms: dict) -> tuple[datetime, datetime
 
 
 class CoordinationWorker:
-    def __init__(self, source: PersonaFiles, model: ModelClient):
+    def __init__(self, source: PersonaFiles | NextcloudContext, model: ModelClient):
         self.source = source
         self.model = model
 

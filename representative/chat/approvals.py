@@ -1,7 +1,9 @@
-"""Owner approvals page, served by each representative copy on localhost only.
+"""Owner page (private chat and approvals), served by each representative copy on localhost only.
 
-The owner signs in with the password issued at seeding. Decisions are recorded with the
-coordinator using the owner's credential, which the coordination worker never holds.
+The owner signs in with the password issued at seeding; the session cookie is signed with this
+copy's own secret, so one owner's session does not open another owner's page. Decisions are
+recorded with the coordinator using the owner's credential, which the coordination worker never
+holds. Chat turns run on the owner path and stay in this copy's data directory.
 """
 
 import hashlib
@@ -15,6 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from langgraph.types import Command
 
 from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
+from representative.agent.owner_chat import OwnerChat
 
 SESSION_SECONDS = 8 * 3600
 
@@ -44,11 +47,11 @@ class CoordinatorOwnerAPI:
 
 
 def build_owner_app(owner_name: str, persona_id: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
-                    checkpointer) -> FastAPI:
+                    checkpointer, chat: OwnerChat) -> FastAPI:
     graph = build_approval_graph(coordinator.decide, checkpointer)
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{persona_id}"
-    app = FastAPI(title=f"{owner_name} approvals", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title=f"{owner_name} owner page", docs_url=None, redoc_url=None, openapi_url=None)
 
     def sign(value: str) -> str:
         return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
@@ -66,14 +69,17 @@ def build_owner_app(owner_name: str, persona_id: str, credentials: dict, coordin
     def page(body: str, refresh: bool = False) -> HTMLResponse:
         meta = '<meta http-equiv="refresh" content="5">' if refresh else ""
         return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">{meta}
-<title>{html.escape(owner_name)} approvals</title><style>
+<title>{html.escape(owner_name)}: private page</title><style>
 body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2433}}
 .demo{{background:#fff4d6;border:1px solid #e8c766;padding:6px 10px;border-radius:6px;font-size:14px}}
 .card{{border:1px solid #d5dae3;border-radius:8px;padding:12px 16px;margin:14px 0}}
 table{{border-collapse:collapse}} td{{padding:2px 12px 2px 0;vertical-align:top}}
 button{{padding:6px 14px;margin-right:8px}} code{{font-size:12px;color:#555}} .muted{{color:#667}}
+nav a{{margin-right:14px}} .owner{{background:#eef3fb}} .saved{{color:#17643a;font-size:14px}}
+.not-saved{{color:#a3261b;font-size:14px}}
+textarea{{width:100%;box-sizing:border-box;font:inherit}}
 </style></head><body><p class="demo">Demo: {html.escape(owner_name)} is a simulated persona. This page is served by
-their representative on localhost.</p>{body}</body></html>""")
+their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">Decisions</a></nav>{body}</body></html>""")
 
     @app.get("/login", response_class=HTMLResponse)
     async def login_form(failed: int = 0):
@@ -87,7 +93,7 @@ their representative on localhost.</p>{body}</body></html>""")
         if not hmac.compare_digest(password.encode(), credentials["owner_password"].encode()):
             return RedirectResponse("/login?failed=1", status_code=303)
         value = f"{persona_id}:{time.time() + SESSION_SECONDS:.0f}"
-        response = RedirectResponse("/", status_code=303)
+        response = RedirectResponse("/chat", status_code=303)
         response.set_cookie(cookie, f"{value}.{sign(value)}", httponly=True, samesite="strict",
                             max_age=SESSION_SECONDS)
         return response
@@ -178,5 +184,35 @@ their representative on localhost.</p>{body}</body></html>""")
             except httpx.HTTPError:
                 pass
         return RedirectResponse("/", status_code=303)
+
+    @app.get("/chat", response_class=HTMLResponse)
+    async def chat_page(request: Request):
+        session = session_of(request)
+        if not session:
+            return RedirectResponse("/login", status_code=303)
+        turns = []
+        for entry in chat.transcript():
+            who = owner_name if entry["role"] == "owner" else "Your representative"
+            saved = "".join(f'<div class="saved">Saved and checked in your records: {html.escape(c["text"])}</div>'
+                            if c["saved"] else f'<div class="not-saved">Not saved: {html.escape(c["text"])}</div>'
+                            for c in entry.get("changes", []))
+            css = "card owner" if entry["role"] == "owner" else "card"
+            turns.append(f'<div class="{css}"><b>{html.escape(who)}</b><p>{html.escape(entry["text"])}</p>{saved}</div>')
+        body = "".join(turns) or ('<p class="muted">Ask your representative to read or change your calendar, '
+                                  'notes, or preferences.</p>')
+        form = (f'<form method="post" action="/chat"><input type="hidden" name="csrf" value="{csrf_of(session)}">'
+                f'<textarea name="message" rows="3" maxlength="2000" autofocus></textarea>'
+                f'<p><button type="submit">Send</button> <span class="muted">The transcript is kept by your '
+                f"representative only; the group coordinator never receives it. Your representative's model "
+                f'provider processes each message.</span></p></form>')
+        return page(f"<h1>Chat with your representative</h1>{body}{form}")
+
+    @app.post("/chat")
+    async def chat_send(request: Request, message: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf):
+            return HTMLResponse("Forbidden", status_code=403)
+        if message.strip():
+            await chat.reply(message)
+        return RedirectResponse("/chat", status_code=303)
 
     return app

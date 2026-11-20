@@ -1,7 +1,8 @@
 """LangGraph tool-calling loop shared by the representative's execution paths.
 
 Each path builds its own loop with its own tool list. The loop runs only tools it was
-given; a call to any other name returns an error to the model and runs nothing.
+given; a call to any other name returns an error to the model and runs nothing. With a
+finish tool, the loop ends when that tool succeeds; without one, it ends at a plain-text answer.
 """
 
 import json
@@ -42,7 +43,7 @@ class LoopState(TypedDict, total=False):
     stop: str | None
 
 
-def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str, max_turns: int = 8):
+def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8):
     by_name = {tool.name: tool for tool in tools}
     specs = [tool.spec() for tool in tools]
 
@@ -91,6 +92,8 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str, max
             return END
         if state["pending"]:
             return "tools"
+        if finish_tool is None:
+            return END
         return "nudge" if state.get("nudges", 0) < MAX_NUDGES else END
 
     def after_tools(state: LoopState) -> str:

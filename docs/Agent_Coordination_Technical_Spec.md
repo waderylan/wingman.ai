@@ -284,6 +284,35 @@ E1 results (not yet accepted by the owner):
 
 - On both providers, all five model mismatches are the same case: the model called Juniper Vale's Cedar Lake option acceptable despite a blocking Saturday event returned by `get_calendar`; the deterministic calendar check changed the verdict to objection. Model verdicts are not reliable for calendar conflicts without that check.
 - NIM runs peaked at 24 requests in one minute. Sample size is 30 runs per provider on one scenario.
+
+E2 results (not yet accepted by the owner):
+
+- Setup: `nextcloud:35.0.3-apache` with SQLite in Docker (`infra/local/compose.yaml`), Calendar 6.7.0 and Notes 6.1.1. One Nextcloud user per persona with its own app password, issued at seeding. CalDAV and the Notes API v1 are called with `httpx` (`representative/tools/nextcloud.py`); no CalDAV library.
+- `experiments/e2_nextcloud.py --runs 10`: 20 runs (10 per persona). Each run, with only that persona's credentials, reads the coming week's calendar and the notes, creates and then updates one event and one note, and verifies each write by reading it back through a new client; created records are deleted after the run.
+
+| Operation | Passed | Median / max seconds |
+| --- | --- | --- |
+| Read calendar (anchor week, recurrence expanded) | 20/20 | 0.063 / 0.093 |
+| Read notes | 20/20 | 0.062 / 0.094 |
+| Create event, verified | 20/20 | 0.094 / 0.125 |
+| Update event, verified | 20/20 | 0.359 / 0.391 |
+| Create note, verified | 20/20 | 0.578 / 0.657 |
+| Update note, verified | 20/20 | 0.641 / 0.672 |
+
+- Separate credentials: each persona's app password against the other persona's calendar (REPORT, PUT) and a note (GET, PUT) returned HTTP 404 in all eight checks.
+- Seeded calendars read from Nextcloud match the persona files shifted to the coming week: 29 of 29 Juniper Vale events and 25 of 25 Rowan Thistle events over four weeks.
+- Limits: app passwords are not scoped to read-only, so the coordination worker's read-only access is enforced by its tool list, not by its Nextcloud credential. Editing a repeating event from chat is refused. Sample size is 20 runs on one local server.
+
+E3 results (not yet accepted by the owner):
+
+- Setup: each representative copy serves its owner page (chat and decisions) on its own localhost port, behind the password issued at seeding and a session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
+- `experiments/e3_owner_chat.py` against the running coordinator and both copies, with a simulated owner: 15 of 15 checks passed.
+  - Each owner signed in on their own page; each owner's password was rejected on the other page; each owner's valid session cookie, presented to the other page, was redirected to sign-in (HTTP 303) and could not post a chat message (HTTP 403).
+  - Simulated owner Juniper Vale added an event and lowered her hard trip budget cap in chat; both were verified in her Nextcloud calendar and preferences store; Rowan Thistle's transcript and calendar were unchanged.
+  - The next evaluation of the first supplied option returned objection with `hard_requirement` on `cost_per_person_usd` and `schedule_conflict`; the event title was not in it.
+  - All 25 documents in the coordinator's store and the coordinator log were searched for the two chat messages, the two replies, and the event title: none were found.
+- `representative/tests/test_owner_page.py` checks the same cross-owner refusal without running servers.
+- Limits: both pages are served on 127.0.0.1, and browsers scope cookies by host, not port, so each page's session cookie is also sent to the other page; it is not accepted there, but the other copy's process receives it. Each chat message and the tool results it needs go to the representative's model provider.
 - Verify licenses and attribute adapted external code as required by the assignment.
 
 ## 17. Delivery milestones and capstone mapping
