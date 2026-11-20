@@ -101,6 +101,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 ## 7. Personal-agent capabilities
 
 - Owner tools: read calendar, create/update/delete an identified event, read/write notes, and manage preferences.
+- Data tools hide their source behind one interface. Persona files in `data/personas/` and Nextcloud are interchangeable sources; agent logic does not depend on which is active.
 - Coordination tools: evaluate a proposal, return permitted facts, report an objection, and ask the owner.
 - Owner instructions and remote coordination messages enter distinct authenticated execution paths.
 - Remote messages cannot modify owner preferences, permissions, notes, or events.
@@ -273,8 +274,8 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 | Milestone | Completion evidence | Demo the owner runs |
 | --- | --- | --- |
-| M1: Personal assistant | Browser chat edits real personal records, persists preferences, and uses them later | Chat with one agent to add an event and a preference; restart it; ask a question that uses both |
-| M2: Coordination | Cloud coordinator and at least two representatives complete real A2A evaluation and an owner approval | Group page shows a proposal, evaluations arriving from two agents, and an owner approval moving it to Agreed |
+| M1: Thin coordination | Cloud coordinator on Cloud Run with Firestore and two local representative copies complete a real A2A evaluation round and an owner approval; representatives read their persona's `preferences.json` and `calendar.ics` directly from `data/personas/`; state survives a coordinator or representative restart (E1) | Group page shows a proposal and evaluations arriving from two agents; approve as each owner on their approvals page and watch the proposal move to Agreed; restart a component mid-round and watch it resume |
+| M2: Personal context | Representative data tools read and write Nextcloud calendars and notes instead of persona files; the owner chat page edits personal records and preferences, and later evaluations use them (E2, E3) | Chat with your agent to add an event and change a preference; the next evaluation reflects both without disclosing the event |
 | M3: Correctness | Permissions, changing requirements, versioned decisions, retries, and restart recovery pass tests | Kill a representative mid-round and watch it resume; change a hard requirement and watch the old approval go stale; probe a blocked field |
 | M4: Generality | Three representatives and two domains work through the same coordination engine; one Google ADK plug-in agent participates through the participant contract | Run the second domain's group with default representatives plus the ADK agent through the same coordinator |
 | M5: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs scenarios, attacks, and baselines and prints the results table |

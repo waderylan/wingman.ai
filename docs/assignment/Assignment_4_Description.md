@@ -2,6 +2,8 @@
 
 Fall 2026 · Capstone (35% of final grade)
 
+**Due: December 10, 2026, 11:59 p.m.**
+
 ## 1. Objective
 
 Design, develop, deploy, and evaluate an original **production-ready agentic AI application**. The capstone demonstrates synthesis across the course’s full scope. Complexity floor: equal to or greater than Assignment 3. The capstone is NOT an extension of the Assignment 3 Personal Assistant — the point is original design work, not carrying prior code forward.
