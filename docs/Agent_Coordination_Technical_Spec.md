@@ -26,13 +26,17 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 ## 3. Initial scope
 
-- Three fictional participants with realistic, independently stored calendars, notes, and preferences.
+- A pool of fictional personas in `data/personas/`, at least three, each with independently stored calendars, notes, and preferences.
+- Each persona is a platform user defined by `schemas/persona-profile.schema.json` and `schemas/persona-preferences.schema.json`, plus `calendar.ics` and `notes/*.md`.
+- Groups are scenarios in `evals/scenarios/` that combine personas; group membership, grants, and group-scoped preferences live in the scenario, not the persona.
+- New personas may be created with the `add-persona` skill or written directly against the schemas.
 - One complete coordination workflow, followed by a second domain using the same engine.
 - Participant-supplied options; read and update personal records through the owner's agent.
 - Explicit group sharing permissions, bounded rounds, owner approvals, and durable recovery.
 - **Default:** a weekend trip first and a roommate arrangement second; alternatives may be substituted.
 - Defer marketplace discovery, payments, automatic bookings, and broad external research.
-- Defer arbitrary third-party agents, inferred preferences as authority, and complex voting rules.
+- Any A2A agent that implements the participant contract (§10) may join a group; one example plug-in agent built with Google ADK is demonstrated in M4.
+- Defer support work for arbitrary third-party agents beyond that contract, inferred preferences as authority, and complex voting rules.
 - Owner-requested calendar edits are in scope; automatic execution of a final group plan is not.
 
 ## 4. Components and deployment
@@ -42,13 +46,18 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 | Coordinator API | Cloud Run | Membership, coordination, proposal lifecycle, shared state | Decided location |
 | Shared web UI | Cloud-hosted | Group setup, shared progress, authenticated decisions | Decided |
 | Personal representatives | Local machine initially | Private context, owner chat, evaluations, data tools | Decided separation |
-| NanoClaw runtime | Local host and isolated agent containers | Reuse personal-agent execution and persistence | Experiment E1 |
+| Default representative program | Local host, one process per participant | Custom Python program (LangGraph agent loop, `a2a-sdk` server) run as N copies, each with its own config, identity, data directory, and credentials | Decided |
 | Nextcloud | Local development server | Separate users' calendars and notes | Experiment E2 |
 | Shared durable store | Firestore | Groups, proposal versions, decisions, tasks, event history | Default |
 | Scheduled work | Cloud Tasks to Cloud Run | Bounded continuations, retries, follow-up checks | Default |
-| Private browser chat | Local assistant interface | Owner interaction without routing raw chats through coordinator | Experiment E3 |
+| Owner chat and approvals page | Served by each representative copy | Owner chat and pending decisions without routing raw chats through coordinator | Experiment E3 |
+| Example plug-in agent | Local host | Google ADK agent implementing the participant contract | Experiment E6 |
 
-- **Defaults:** Python/FastAPI coordinator, React shared UI, and the selected NanoClaw runtime unchanged where possible.
+- **Defaults:** Python throughout (FastAPI coordinator, default representative) and a React shared UI.
+- **Decided:** models are provider-agnostic. The coordinator and representatives call models through one interface; provider, model, and base URL are set per role in configuration, so changing providers is a configuration change.
+- **Defaults:** Nebius Token Factory is the primary provider and NVIDIA NIM the fallback. Other OpenAI-compatible providers are supported by configuration but claimed only after they have been run.
+- Normalize provider differences in tool-call responses in one shared module.
+- No Anthropic API key is used. A personal Claude subscription is used only for development through Claude Code, not to run agents.
 - Pin dependencies and container versions after compatibility experiments; do not track upstream main blindly.
 - Each representative has separate persistent state, identity, and data credentials even on one machine.
 - Nextcloud may be one test server with separate users; the coordinator receives no Nextcloud credentials.
@@ -58,7 +67,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 ## 5. Identity, enrollment, and routing
 
 - Use application accounts; Google identities and Google Calendar accounts are not prerequisites.
-- Seed three development users; keep any role-switcher restricted to explicit demo mode.
+- Seed one development user per persona used by the active scenarios; keep any role-switcher restricted to explicit demo mode.
 - A human authenticates before registering a representative or accepting a group invitation.
 - Bind each agent identity to its owner through a one-time enrollment challenge and scoped credentials.
 - Validate claimed agent ownership in code; never trust a name or owner ID supplied in model text.
@@ -119,7 +128,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - Revocation blocks future access and invalidates affected pending work; already shared information remains known.
 - Container isolation alone is insufficient: a raw-context agent must not bypass the disclosure path via network or shell tools.
 - Enforce restricted tools and egress for coordination execution, or isolate it in a separate constrained worker.
-- If that boundary cannot be demonstrated in NanoClaw, change the adapter design before claiming confidentiality.
+- If that boundary cannot be demonstrated, change the representative design before claiming confidentiality.
 
 ## 9. Group configuration and proposal model
 
@@ -136,8 +145,11 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 ## 10. A2A and application messages
 
-- Use an actual A2A SDK and wire binding; internal NanoClaw teamwork is not evidence of A2A compliance.
+- Use an actual A2A SDK and wire binding; in-process calls between components are not evidence of A2A compliance.
 - Experiment E1 selects a compatible, pinned SDK/protocol pair and validates real cross-process traffic.
+- **Participant contract:** any agent that publishes an Agent Card and handles the application message types in `schemas/messages/` may join a group. The default representative is the reference implementation; the Google ADK agent is the demonstrated example.
+- The coordinator enforces authentication, message schemas, membership, and rate limits for every participant agent.
+- What a third-party agent discloses about its owner is governed by that agent and its owner, not by this system. Confidentiality claims apply to the default representative only.
 - Publish Agent Cards that accurately describe supported operations and authentication requirements.
 - An adapter maps A2A tasks to representative execution; retain remote task and context identifiers.
 - A group ID is an application identifier, not a substitute for every peer's A2A context or task ID.
@@ -228,6 +240,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 - Run real agents and protocol calls with controlled fictional records; label scripted human responses as simulated.
 - Seed coherent calendars and notes with recurrence, timezone differences, preferences, exceptions, and conflicting options.
+- Persona calendars and scenario dates use the anchor week starting Monday 2030-01-07; seeding shifts them by whole weeks so the anchor week is the coming week, keeping local times in each persona's timezone.
 - Maintain oracle expectations for supported hard constraints; assess subjective acceptance separately with humans.
 - Test feasible cases, incompatible supplied options, changed inputs, stale approvals, offline agents, and restarts.
 - Compare against a single planner with static forms and a stronger baseline with equivalent scoped update access.
@@ -245,12 +258,12 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 | ID | Question | Required evidence | Fallback |
 | --- | --- | --- | --- |
-| E1 | Can NanoClaw support the representative and actual A2A adapter? | Two identities exchange tasks; restricted coordination cannot invoke owner-write tools | Separate constrained adapter/worker; custom representative only if runtime reuse fails |
+| E1 | Do representative copies exchange real A2A tasks with the coordination path restricted? | Two representative copies with separate identities exchange tasks across processes; the coordination worker cannot invoke owner-write tools | Pin a different SDK/protocol pair; simplify the task mapping |
 | E2 | Can agents use Nextcloud reliably? | Read, create, update, and verify an event and note with separate user credentials | Reduce to one source; record any fixture-only scope honestly |
-| E3 | Can browser chat be reused safely? | Owner chats reach the correct agent; another owner cannot access them; cloud coordinator sees no raw transcript | Small dedicated local chat interface |
+| E3 | Is each owner chat page reachable only by its owner? | Owner chats reach the correct representative; another owner cannot access them; cloud coordinator sees no raw transcript | Restrict the page to localhost per copy |
 | E4 | What disclosure can be enforced? | Block prohibited fields and tool/egress bypasses; evaluate repeated probing | Structured projections and owner-reviewed free text |
 | E5 | How are source changes detected? | Owner edit triggers reevaluation; direct app edit is detected within a stated interval | Poll plus mandatory pre-agreement recheck |
-| E6 | Does one engine generalize? | Second domain runs through configuration without coordinator branches for its domain | Simplify supported schema; document limitations |
+| E6 | Does one engine generalize to new domains and agents? | Second domain runs through configuration without coordinator branches for its domain; a Google ADK agent joins a group through the participant contract | Simplify supported schema; document limitations |
 | E7 | Do personal agents add value? | Fair baseline results on interventions, correctness, disclosure, and cost | Narrow claims; improve only with evidence |
 
 - Record experiment setup, pinned versions, results, decision, and limitations; unresolved experiments are not features.
@@ -263,7 +276,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 | M1: Personal assistant | Browser chat edits real personal records, persists preferences, and uses them later | Chat with one agent to add an event and a preference; restart it; ask a question that uses both |
 | M2: Coordination | Cloud coordinator and at least two representatives complete real A2A evaluation and an owner approval | Group page shows a proposal, evaluations arriving from two agents, and an owner approval moving it to Agreed |
 | M3: Correctness | Permissions, changing requirements, versioned decisions, retries, and restart recovery pass tests | Kill a representative mid-round and watch it resume; change a hard requirement and watch the old approval go stale; probe a blocked field |
-| M4: Generality | Three representatives and two domains work through the same coordination engine | Run the second domain's setup through the same coordinator with three representatives |
+| M4: Generality | Three representatives and two domains work through the same coordination engine; one Google ADK plug-in agent participates through the participant contract | Run the second domain's group with default representatives plus the ADK agent through the same coordinator |
 | M5: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs scenarios, attacks, and baselines and prints the results table |
 | M6: Submission | Source, demo, slides, evaluation report, and individual process log match actual behavior | The final demo video |
 
@@ -286,8 +299,10 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - Product rationale and full user stories: `Agent_Coordination_Project_Brief.md`.
 - Grading authority: `assignment/Assignment_4_Description.pdf`.
 - [A2A reference](https://a2a-protocol.org/v1.0.1/specification/) — verify SDK compatibility in E1.
-- [NanoClaw](https://github.com/nanocoai/nanoclaw) — inspect and pin the chosen release in E1.
+- [A2A Python SDK](https://github.com/a2aproject/a2a-python) — pin in E1.
+- [LangGraph](https://langchain-ai.github.io/langgraph/) — representative agent loop and `interrupt()` approvals.
+- [Google ADK](https://google.github.io/adk-docs/) — example plug-in agent.
+- [Nebius Token Factory](https://nebius.com/token-factory) and [NVIDIA NIM](https://build.nvidia.com/) — model providers.
 - [Nextcloud Calendar](https://github.com/nextcloud/calendar) and [Notes API](https://github.com/nextcloud/notes/blob/main/docs/api/README.md).
-- [Candidate browser chat](https://github.com/Artificer-Innovations/nanoclaw-webchat) — unvalidated, not a dependency commitment.
 - [Cloud Run task execution](https://docs.cloud.google.com/run/docs/triggering/using-tasks).
 - [Cloud Run persistence constraints](https://docs.cloud.google.com/run/docs/container-contract).

@@ -25,13 +25,17 @@ coordinator/         Python/FastAPI service on Cloud Run
   app/               API, A2A client, lifecycle, proposals, approvals, outbox, Firestore store
   tests/
 web/                 React shared group UI
-representative/      personal agent built on NanoClaw
-  runtime/           pinned NanoClaw configuration
+representative/      default personal agent (Python, LangGraph); one program run as N copies
+  agent/             LangGraph loop, owner path and coordination path
+  models/            provider-agnostic model client and tool-call normalization
   a2a_adapter/       A2A server and restricted coordination worker
   disclosure/        group grants, projections, probing limits
   tools/             Nextcloud calendar and notes, preferences store
-  chat/              owner browser chat
+  chat/              owner chat and approvals page
+  config/            one config file per copy: persona, port, data directory, credentials, models
   tests/
+plugins/
+  adk-agent/         example Google ADK agent implementing the participant contract
 domains/             group configurations per domain (data only)
 data/
   personas/<id>/     one fictional user: profile.json, preferences.json, calendar.ics, notes/*.md
@@ -49,6 +53,8 @@ scratch/             git-ignored one-off scripts and output
 ```
 
 - Ask before adding a top-level directory or a dependency.
+- Any A2A agent that implements the participant contract (tech spec §10) can join a group. Code in `plugins/` uses only that contract and never imports from `coordinator/` or `representative/`.
+- Model provider, model, and base URL come from configuration. No provider-specific code outside `representative/models/` and the coordinator's model client.
 - Message and proposal-field formats are defined once in `schemas/`. Coordinator and representative code validate against them; they do not redefine them.
 - `coordinator/` never imports from `representative/` and never receives raw personal records, owner chats, or data credentials.
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
@@ -56,7 +62,7 @@ scratch/             git-ignored one-off scripts and output
 - `data/` holds fictional records only and is labeled as simulated.
 - Personas are a shared pool of platform users. A persona holds only its own global data; group membership, grants, and group-scoped preferences live in the scenario that uses it.
 - Persona calendars and scenario dates are written against the anchor week starting Monday 2030-01-07. The seed script shifts them so the anchor week is the coming week.
-- Add personas only through the `add-persona` skill (see Skills).
+- Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.
 - `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
 
 ## Skills
