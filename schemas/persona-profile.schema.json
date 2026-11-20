@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "persona-profile.schema.json",
+  "title": "Persona profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "timezone", "domains", "purpose", "simulated"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "timezone": { "type": "string", "description": "IANA timezone, e.g. America/Los_Angeles" },
+    "domains": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true },
+    "purpose": { "type": "string", "description": "What this persona exists to exercise" },
+    "simulated": { "const": true }
+  }
+}

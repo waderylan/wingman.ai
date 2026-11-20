@@ -20,6 +20,7 @@ AI_LOG.md            interaction log (git-ignored)
 docs/                brief, tech spec, launch video brief, EVALUATION.md, assignment/
 schemas/             JSON Schemas shared by coordinator and representatives
   messages/          application message types
+  persona-*.json     persona profile and preferences formats
 coordinator/         Python/FastAPI service on Cloud Run
   app/               API, A2A client, lifecycle, proposals, approvals, outbox, Firestore store
   tests/
@@ -32,17 +33,19 @@ representative/      personal agent built on NanoClaw
   chat/              owner browser chat
   tests/
 domains/             group configurations per domain (data only)
-data/                fictional participants: calendars, notes, preferences
+data/
+  personas/<id>/     one fictional user: profile.json, preferences.json, calendar.ics, notes/*.md
 infra/
   local/             local stack: Nextcloud, representatives, tunnels; seed and reset
   cloud/             Dockerfile, Cloud Run, Cloud Tasks, Firestore configuration
 experiments/         experiment scripts; results go in the tech spec's experiment table
 evals/
-  scenarios/         behavior scenarios; each milestone demo is one
+  scenarios/         groups built from personas: members, grants, options, expected outcome; each milestone demo is one
   attacks/           prompt-injection cases
   baselines/         single-planner comparisons
   results/           latest run output only
 scratch/             git-ignored one-off scripts and output
+.agents/skills/      project skills (Codex reads these; .claude/skills/ holds pointers for Claude Code)
 ```
 
 - Ask before adding a top-level directory or a dependency.
@@ -51,7 +54,15 @@ scratch/             git-ignored one-off scripts and output
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
 - Domain differences live in `domains/` configuration. The coordinator has no domain-specific branches.
 - `data/` holds fictional records only and is labeled as simulated.
+- Personas are a shared pool of platform users. A persona holds only its own global data; group membership, grants, and group-scoped preferences live in the scenario that uses it.
+- Persona calendars and scenario dates are written against the anchor week starting Monday 2030-01-07. The seed script shifts them so the anchor week is the coming week.
+- Add personas only through the `add-persona` skill (see Skills).
 - `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
+
+## Skills
+
+- Skills live in `.agents/skills/<name>/SKILL.md`. `.claude/skills/<name>/SKILL.md` is a pointer to that file for Claude Code.
+- `add-persona`: creates one fictional persona in `data/personas/` by interview or auto mode. Owner-invoked only.
 
 ## Scope
 

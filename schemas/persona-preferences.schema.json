@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "persona-preferences.schema.json",
+  "title": "Persona global preferences",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "kind", "source", "text"],
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
+      "kind": { "enum": ["hard", "soft"] },
+      "source": { "enum": ["explicit", "inferred"] },
+      "text": { "type": "string", "minLength": 1 },
+      "field": { "type": "string", "description": "Proposal field for a deterministic check" },
+      "op": { "enum": ["<=", "<", ">=", ">", "==", "!=", "in", "not_in"] },
+      "value": {},
+      "unit": { "type": "string" }
+    },
+    "dependentRequired": { "field": ["op", "value"], "op": ["field", "value"], "value": ["field", "op"] }
+  }
+}
