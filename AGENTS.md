@@ -17,7 +17,7 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 ```
 README.md            setup, run, deploy, Capability-to-Code Map
 AI_LOG.md            interaction log (git-ignored)
-docs/                brief, tech spec, launch video brief, EVALUATION.md, assignment/
+docs/                brief, tech spec, deployment topology, launch video brief, EVALUATION.md, assignment/
 schemas/             JSON Schemas shared by coordinator and representatives
   messages/          application message types
   persona-*.json     persona profile and preferences formats
@@ -98,7 +98,7 @@ scratch/             git-ignored one-off scripts and output
 
 ## Docs
 
-- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
 - Write in the present tense about the current state. No references to earlier versions or history.
 - Each fact lives in one file. No filler, importance claims, or rationale unless a decision cannot be understood without it.
 - When a feature, guardrail, eval, or deployment detail changes, update its row in the README Capability-to-Code Map in the same commit.
