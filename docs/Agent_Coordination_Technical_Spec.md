@@ -58,6 +58,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - **Defaults:** Nebius Token Factory is the primary provider and NVIDIA NIM the fallback. Other OpenAI-compatible providers are supported by configuration but claimed only after they have been run.
 - Normalize provider differences in tool-call responses in one shared module.
 - No Anthropic API key is used. A personal Claude subscription is used only for development through Claude Code, not to run agents.
+- The provider client follows the rules in `docs/research/providers.md`, which also lists supported models, prices, and rate limits.
 - Pin dependencies and container versions after compatibility experiments; do not track upstream main blindly.
 - Each representative has separate persistent state, identity, and data credentials even on one machine.
 - Nextcloud may be one test server with separate users; the coordinator receives no Nextcloud credentials.
@@ -259,7 +260,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 | ID | Question | Required evidence | Fallback |
 | --- | --- | --- | --- |
-| E1 | Do representative copies exchange real A2A tasks with the coordination path restricted? | Two representative copies with separate identities exchange tasks across processes; the coordination worker cannot invoke owner-write tools | Pin a different SDK/protocol pair; simplify the task mapping |
+| E1 | Do representative copies exchange real A2A tasks with the coordination path restricted, on pinned models? | Two representative copies with separate identities exchange tasks across processes; the coordination worker cannot invoke owner-write tools; each pinned role model completes repeated multi-turn tool-calling runs on Nebius and NIM with no empty content, `finish_reason: length`, or malformed tool calls | Pin a different SDK/protocol pair or model; simplify the task mapping |
 | E2 | Can agents use Nextcloud reliably? | Read, create, update, and verify an event and note with separate user credentials | Reduce to one source; record any fixture-only scope honestly |
 | E3 | Is each owner chat page reachable only by its owner? | Owner chats reach the correct representative; another owner cannot access them; cloud coordinator sees no raw transcript | Restrict the page to localhost per copy |
 | E4 | What disclosure can be enforced? | Block prohibited fields and tool/egress bypasses; evaluate repeated probing | Structured projections and owner-reviewed free text |

@@ -8,6 +8,7 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 - `docs/Agent_Coordination_Technical_Spec.md`: how it is built. Components, A2A messages, data model, persistence, permission enforcement, approval flow, restart behavior, experiments, and milestones.
 - `docs/assignment/Assignment_4_Description.md`: grading requirements. It is authoritative over both.
 - Read all three before working. Point to them; do not restate them elsewhere.
+- `docs/research/`: verified facts per topic (providers, A2A SDK, LangGraph, authentication, tunnels, cloud services, and others). Before working with a technology, read its topic file and follow it over memory. If a fact there turns out wrong, fix it in that file with the new evidence.
 - `docs/Agent_Coordination_Launch_Video_Brief.md`: a promotional film made after the application works. It is not a requirement. Do not build features, screens, or data for it; read it only when asked to work on the film.
 - If code and a spec disagree, report it in one line. Do not silently change either.
 - Guardrails must be enforced in code or architecture, never only in prompts. If A2A is claimed, the A2A wire protocol must actually be in use.
@@ -18,6 +19,7 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 README.md            setup, run, deploy, Capability-to-Code Map
 AI_LOG.md            interaction log (git-ignored)
 docs/                brief, tech spec, deployment topology, launch video brief, EVALUATION.md, assignment/
+  research/          one file per topic: facts with evidence (providers, experiment results)
 schemas/             JSON Schemas shared by coordinator and representatives
   messages/          application message types
   persona-*.json     persona profile and preferences formats
@@ -98,7 +100,8 @@ scratch/             git-ignored one-off scripts and output
 
 ## Docs
 
-- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, files in `docs/research/`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- `docs/research/` holds one file per topic with facts and their evidence. No plans, status, or task lists; update the topic's file rather than adding a new one.
 - Write in the present tense about the current state. No references to earlier versions or history.
 - Each fact lives in one file. No filler, importance claims, or rationale unless a decision cannot be understood without it.
 - When a feature, guardrail, eval, or deployment detail changes, update its row in the README Capability-to-Code Map in the same commit.
