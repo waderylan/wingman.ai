@@ -4,12 +4,54 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 
 ## Sources of truth
 
-- `Agent_Coordination_Project_Brief.md`: what the product is, why, user stories, and excluded scope.
-- `TECH_SPEC.md`: how it is built. Components, A2A messages, data model, persistence, permission enforcement, approval flow, restart behavior, and the decided/open lists.
-- `Assignment_4_Description.md`: grading requirements. It is authoritative over both.
+- `docs/Agent_Coordination_Project_Brief.md`: what the product is, why, user stories, and excluded scope.
+- `docs/Agent_Coordination_Technical_Spec.md`: how it is built. Components, A2A messages, data model, persistence, permission enforcement, approval flow, restart behavior, experiments, and milestones.
+- `docs/assignment/Assignment_4_Description.md`: grading requirements. It is authoritative over both.
 - Read all three before working. Point to them; do not restate them elsewhere.
+- `docs/Agent_Coordination_Launch_Video_Brief.md`: a promotional film made after the application works. It is not a requirement. Do not build features, screens, or data for it; read it only when asked to work on the film.
 - If code and a spec disagree, report it in one line. Do not silently change either.
 - Guardrails must be enforced in code or architecture, never only in prompts. If A2A is claimed, the A2A wire protocol must actually be in use.
+
+## Structure
+
+```
+README.md            setup, run, deploy, Capability-to-Code Map
+AI_LOG.md            interaction log (git-ignored)
+docs/                brief, tech spec, launch video brief, EVALUATION.md, assignment/
+schemas/             JSON Schemas shared by coordinator and representatives
+  messages/          application message types
+coordinator/         Python/FastAPI service on Cloud Run
+  app/               API, A2A client, lifecycle, proposals, approvals, outbox, Firestore store
+  tests/
+web/                 React shared group UI
+representative/      personal agent built on NanoClaw
+  runtime/           pinned NanoClaw configuration
+  a2a_adapter/       A2A server and restricted coordination worker
+  disclosure/        group grants, projections, probing limits
+  tools/             Nextcloud calendar and notes, preferences store
+  chat/              owner browser chat
+  tests/
+domains/             group configurations per domain (data only)
+data/                fictional participants: calendars, notes, preferences
+infra/
+  local/             local stack: Nextcloud, representatives, tunnels; seed and reset
+  cloud/             Dockerfile, Cloud Run, Cloud Tasks, Firestore configuration
+experiments/         experiment scripts; results go in the tech spec's experiment table
+evals/
+  scenarios/         behavior scenarios; each milestone demo is one
+  attacks/           prompt-injection cases
+  baselines/         single-planner comparisons
+  results/           latest run output only
+scratch/             git-ignored one-off scripts and output
+```
+
+- Ask before adding a top-level directory or a dependency.
+- Message and proposal-field formats are defined once in `schemas/`. Coordinator and representative code validate against them; they do not redefine them.
+- `coordinator/` never imports from `representative/` and never receives raw personal records, owner chats, or data credentials.
+- Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
+- Domain differences live in `domains/` configuration. The coordinator has no domain-specific branches.
+- `data/` holds fictional records only and is labeled as simulated.
+- `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
 
 ## Scope
 
@@ -39,11 +81,28 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 
 ## Docs
 
-- Allowed docs: the brief, `TECH_SPEC.md`, `README.md`, the evaluation report, and `PROCESS_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
 - Write in the present tense about the current state. No references to earlier versions or history.
 - Each fact lives in one file. No filler, importance claims, or rationale unless a decision cannot be understood without it.
 - When a feature, guardrail, eval, or deployment detail changes, update its row in the README Capability-to-Code Map in the same commit.
 - `PROCESS_LOG.md` belongs to Rylan Wade. Do not edit it.
+
+## Interaction log
+
+- `AI_LOG.md` (git-ignored) records interactions that change files, run experiments or evals, deploy, or settle a decision. Skip information-only questions.
+- One short entry per interaction, appended at the end of the turn:
+
+  ```
+  ## YYYY-MM-DD HH:MM (LA) | tool, model | short title
+  - Prompt: verbatim user prompt
+  - Done: 1-4 bullets on what changed, what ran, and what it showed
+  - Decided: decisions made or open questions, if any
+  - Commit: hash, or none
+  ```
+
+- Keep an entry under about 10 lines. State facts; no narration.
+- Append only, in a single append operation. Never rewrite, reorder, or summarize existing entries.
+- Use the model name the runtime reports; otherwise omit it. Replace secrets and personal data with `[REDACTED]`.
 
 ## Git and safety
 
@@ -53,10 +112,17 @@ CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coo
 - Never delete files, branches, or data without first listing what will be removed and getting approval.
 - Secrets live only in `.env` (git-ignored). Never print, log, or commit them; `.env.example` holds placeholders only.
 
+## Milestone demos
+
+- Work one milestone of the tech spec at a time. Do not start the next one unasked.
+- To finish a milestone, set up its demo on the real system: start the services, seed the data, and give the owner the URLs, the steps to try, and what each step should show.
+- The owner views, interacts, and gives feedback. Apply design changes from that feedback within the same milestone, then set the demo up again.
+- A milestone is complete only after the owner has run its demo and accepted it.
+
 ## Deciding vs. asking
 
 - Implementation details: decide, and state the choice in one line in the report.
-- Product behavior, permissions, privacy, scope, or anything on the tech spec's open list: stop and ask one short question.
+- Product behavior, permissions, privacy, scope, a change to anything marked Decided in the tech spec, or resolving an Experiment: stop and ask one short question.
 - If the same approach fails twice, stop and explain what was tried and what is blocking.
 
 ## Testing and review

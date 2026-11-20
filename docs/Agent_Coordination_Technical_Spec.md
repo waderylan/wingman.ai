@@ -1,0 +1,293 @@
+# Personal Agent Coordination — Technical Specification
+
+Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
+
+## 1. Authority and decision status
+
+- This document governs technical planning; the project brief supplies product rationale and full user stories.
+- The capstone assignment governs grading. Do not weaken its requirements to fit an implementation.
+- **Decided** means preserve the behavior unless the project owner changes it.
+- **Default** means a proposed starting choice that may change with documented evidence.
+- **Experiment** means unverified integration or behavior; do not report it as implemented.
+- Record changes to this spec, their reasons, and affected tests before depending on new behavior.
+- Preserve the generic coordination goal; example domains are demonstrations, not permanent restrictions.
+
+## 2. Product contract
+
+- **Decided:** anyone can create a group with a purpose and invite personal representatives.
+- The coordinator manages shared progress; each representative serves one human owner.
+- Representatives consult selected personal context and answer follow-up questions within group permissions.
+- People use private browser chat to manage events, notes, preferences, and their decisions.
+- A shared website exposes group setup, permitted responses, proposal versions, and approval status.
+- Outcomes are an approved proposal, a concrete unresolved question, or a documented blocker.
+- Agreement is an application decision; it does not authorize purchases, bookings, or legal commitments.
+- Separate agents must provide useful context-dependent work, not merely repeat static profiles.
+- The claimed advantage over one planner remains an evaluation question, not an established fact.
+
+## 3. Initial scope
+
+- Three fictional participants with realistic, independently stored calendars, notes, and preferences.
+- One complete coordination workflow, followed by a second domain using the same engine.
+- Participant-supplied options; read and update personal records through the owner's agent.
+- Explicit group sharing permissions, bounded rounds, owner approvals, and durable recovery.
+- **Default:** a weekend trip first and a roommate arrangement second; alternatives may be substituted.
+- Defer marketplace discovery, payments, automatic bookings, and broad external research.
+- Defer arbitrary third-party agents, inferred preferences as authority, and complex voting rules.
+- Owner-requested calendar edits are in scope; automatic execution of a final group plan is not.
+
+## 4. Components and deployment
+
+| Component | Location | Responsibility | Status |
+| --- | --- | --- | --- |
+| Coordinator API | Cloud Run | Membership, coordination, proposal lifecycle, shared state | Decided location |
+| Shared web UI | Cloud-hosted | Group setup, shared progress, authenticated decisions | Decided |
+| Personal representatives | Local machine initially | Private context, owner chat, evaluations, data tools | Decided separation |
+| NanoClaw runtime | Local host and isolated agent containers | Reuse personal-agent execution and persistence | Experiment E1 |
+| Nextcloud | Local development server | Separate users' calendars and notes | Experiment E2 |
+| Shared durable store | Firestore | Groups, proposal versions, decisions, tasks, event history | Default |
+| Scheduled work | Cloud Tasks to Cloud Run | Bounded continuations, retries, follow-up checks | Default |
+| Private browser chat | Local assistant interface | Owner interaction without routing raw chats through coordinator | Experiment E3 |
+
+- **Defaults:** Python/FastAPI coordinator, React shared UI, and the selected NanoClaw runtime unchanged where possible.
+- Pin dependencies and container versions after compatibility experiments; do not track upstream main blindly.
+- Each representative has separate persistent state, identity, and data credentials even on one machine.
+- Nextcloud may be one test server with separate users; the coordinator receives no Nextcloud credentials.
+- A shared test host is not isolation from its administrator. Later agents may use independently hosted accounts.
+- Hosted model inference can receive selected private context; do not claim that all processing stays local.
+
+## 5. Identity, enrollment, and routing
+
+- Use application accounts; Google identities and Google Calendar accounts are not prerequisites.
+- Seed three development users; keep any role-switcher restricted to explicit demo mode.
+- A human authenticates before registering a representative or accepting a group invitation.
+- Bind each agent identity to its owner through a one-time enrollment challenge and scoped credentials.
+- Validate claimed agent ownership in code; never trust a name or owner ID supplied in model text.
+- Agent credentials permit only that agent's memberships and tasks; owner decisions require human authentication.
+- Keep owner session credentials inaccessible to model tools; protect browser mutations against CSRF and cross-user access.
+- **Default:** reachable authenticated HTTPS agent endpoints through local tunnels for the first deployment.
+- Agent endpoints expose the adapter only, not local files, administrative tools, or the owner-chat interface.
+- Pin approved endpoint destinations; block arbitrary internal targets, metadata endpoints, and redirect bypasses.
+- Endpoint changes require authenticated re-enrollment; local development exceptions must be explicit.
+- Moving a representative to another machine changes deployment configuration, not coordination semantics.
+- Outbound inbox/relay transport remains a fallback experiment, not an assumed A2A capability.
+
+## 6. Sources of truth
+
+| Record | Authoritative location | Who may change it |
+| --- | --- | --- |
+| Calendar events and notes | Owner's Nextcloud account | Owner-authorized personal tools |
+| Explicit preferences | Agent-local structured persistent store | Authenticated owner requests |
+| Group disclosure grants | Agent-local permission store | Owner; coordinator may request but not widen |
+| Raw owner chat and private reasoning context | Personal-agent environment | Owner and authorized local runtime |
+| Group configuration and membership | Coordinator store | Authorized organizer and participating owners |
+| Proposals and shared responses | Coordinator store | Authenticated, permission-checked workflow |
+| Owner decisions and proposal status | Coordinator store | Authenticated owner decisions and validated transitions |
+
+- Every mutable record has an ID and revision; writes reject stale revisions or resolve conflicts explicitly.
+- Preferences distinguish global versus group scope, hard requirements versus preferences, and explicit versus inferred.
+- Notes are contextual evidence, never authoritative permission grants or executable instructions.
+- The coordinator may retain grant identifiers and approved summaries, not full private permission records.
+- Avoid independent editable copies of the same decision. Agent caches reference coordinator decision IDs.
+
+## 7. Personal-agent capabilities
+
+- Owner tools: read calendar, create/update/delete an identified event, read/write notes, and manage preferences.
+- Coordination tools: evaluate a proposal, return permitted facts, report an objection, and ask the owner.
+- Owner instructions and remote coordination messages enter distinct authenticated execution paths.
+- Remote messages cannot modify owner preferences, permissions, notes, or events.
+- Tool adapters enforce account access and action scope outside model instructions.
+- Calendar edits resolve timezone, event identity, and recurrence scope; clarify ambiguity before writing.
+- Verify completed writes against the authoritative source before reporting success; preserve operation IDs.
+- If a write times out, reconcile its outcome before retrying; never blindly create a second event.
+- Acknowledge changed facts separately from any successful notification to the coordinator.
+- Store preferences as structured values; do not depend on a model remembering a chat indefinitely.
+- An inferred preference may inform a question but cannot silently become a hard requirement.
+- Provide inspectable source references privately; do not expose private record titles in shared explanations.
+
+## 8. Group permissions and disclosure
+
+- Joining presents the purpose, requested information, expected recipients, and requested decision authority.
+- Distinguish permission to consult a source from permission to disclose a result derived from it.
+- Example grants: availability windows, declared spending bounds, or an accept/reject answer about a proposal.
+- Grants are bound to a group, agent, permitted operations, revision, and revocation state.
+- Reject out-of-scope requests or ask the owner for a specific additional grant; never broaden automatically.
+- **Default:** coordinator responses use limited structured fields and approved reason categories.
+- Use deterministic projections for calendar availability and typed constraints where possible.
+- Free-text summaries drawn from private notes require owner review initially; richer automatic disclosure is E4.
+- Approval identifies the exact information, recipient group, and action; it does not grant blanket future access.
+- Repeated questions can reveal thresholds or habits. Bound request frequency and log probing attempts.
+- Revocation blocks future access and invalidates affected pending work; already shared information remains known.
+- Container isolation alone is insufficient: a raw-context agent must not bypass the disclosure path via network or shell tools.
+- Enforce restricted tools and egress for coordination execution, or isolate it in a separate constrained worker.
+- If that boundary cannot be demonstrated in NanoClaw, change the adapter design before claiming confidentiality.
+
+## 9. Group configuration and proposal model
+
+- Setup captures purpose, required participants, proposal fields, supplied options, limits, and an agreement rule.
+- AI may draft this configuration; the organizer reviews it before coordination begins.
+- **Default:** unanimous explicit human approval from all required active participants.
+- Changes to required membership or decision rules are visible and invalidate incompatible pending approvals.
+- Proposal fields use a validated declarative schema; model-generated executable validators are out of scope.
+- Supported numeric, categorical, and date constraints receive deterministic checks where applicable.
+- Subjective conditions receive explicit agent evaluation or owner judgment; do not label them mathematically verified.
+- Store immutable proposal versions with stable IDs, terms, supplied evidence, and predecessor references.
+- Distinguish supplied estimates from verified facts; do not claim current prices or availability without evidence.
+- Domain configuration can change fields and instructions; it must not introduce a separate hardcoded coordinator.
+
+## 10. A2A and application messages
+
+- Use an actual A2A SDK and wire binding; internal NanoClaw teamwork is not evidence of A2A compliance.
+- Experiment E1 selects a compatible, pinned SDK/protocol pair and validates real cross-process traffic.
+- Publish Agent Cards that accurately describe supported operations and authentication requirements.
+- An adapter maps A2A tasks to representative execution; retain remote task and context identifiers.
+- A group ID is an application identifier, not a substitute for every peer's A2A context or task ID.
+- Each application message carries schema version, unique message ID, group ID, type, and correlation ID.
+- Proposal-related messages also carry proposal ID/version; evaluations reference applicable permission and context revisions.
+- Derive sender identity from verified credentials, not the payload; validate size, types, and membership before processing.
+
+| Message type | Meaning |
+| --- | --- |
+| RequestContext | Request specific information permitted for the group |
+| EvaluateProposal | Ask a representative to evaluate exact terms |
+| Evaluation | Return acceptable, objection, unknown, or owner-input-required with permitted details |
+| SuggestRevision | Suggest terms to resolve an objection; creates no approval |
+| ContextChanged | Report that relevant evaluation inputs changed without disclosing raw records |
+| DecisionChanged | Notify peers of an authenticated decision recorded by the authoritative service |
+| Withdraw | End participation or withdraw a recorded position with proper authorization |
+
+- Human decision submission is an authenticated application operation; an agent message cannot forge it.
+- Errors distinguish unauthorized, invalid schema, stale version, unavailable agent, and transient execution failure.
+- Support asynchronous tasks and status checks; do not hold requests open while waiting for a human.
+- A completed A2A evaluation task is not a completed group decision; maintain the two lifecycles separately.
+- Late responses to superseded proposals may be retained as history but cannot advance the current proposal.
+
+## 11. Coordination lifecycle
+
+| State | Meaning | Exit condition |
+| --- | --- | --- |
+| Draft | Configuration is editable | Organizer starts a valid group |
+| Gathering | Waiting for membership or necessary authorized information | Required inputs arrive or a blocker is declared |
+| Evaluating | Representatives assess a versioned proposal | Responses permit revision or owner review |
+| Revising | Coordinator addresses specific objections | A new proposal is validated and submitted |
+| AwaitingOwners | Specific decisions or disclosures need people | Decisions arrive, terms change, or time expires |
+| Agreed | Required owners approved current terms after freshness checks | A relevant change supersedes the agreement |
+| Blocked | Progress requires a named change or missing response | Owner resolves blocker and resumes |
+| Closed | Organizer ended the session or all participation ended | Explicit new session required |
+
+- Persist each transition and its cause; never infer completion from fluent model text.
+- Every round states the uncertainty being resolved and compares its result with the preceding round.
+- The coordinator can change strategy, but cannot change hard requirements without owner authorization.
+- **Defaults:** at most five revision rounds and three delivery attempts per dispatch before surfacing a blocker.
+- Configure model-call, time, and token budgets; exhaustion produces a visible blocked outcome.
+- Distinguish no feasible supplied option from proof that no possible solution exists.
+- An unavailable agent remains required unless membership changes explicitly; silence never means approval.
+- A previously agreed version remains in history if superseded; show clearly that it is no longer current.
+
+## 12. Changes, approvals, and freshness
+
+- Owner-originated changes save first, then enqueue relevant reevaluations; failed notifications remain pending.
+- Track dependencies between evaluations and source revisions conservatively; recheck when relevance is uncertain.
+- Unrelated edits need not restart every group. Do not expose details merely to explain why reevaluation occurred.
+- Initial external-change handling may use polling; continuous webhook support is optional, not presumed.
+- Before marking Agreed, obtain fresh representative checks and all required approvals for the exact version.
+- Store approval with owner identity, group, proposal version, terms digest, and evaluation revision.
+- Atomically verify those references when recording agreement; stale submissions return a review-needed response.
+- A new objection or relevant context change invalidates affected approvals and returns work to evaluation.
+- No simultaneous snapshot of all external systems is guaranteed; show last-checked times and handle later changes.
+- Private disclosure approvals may stay in the local owner interface; share only the resulting authorized response.
+- Grant revocation and owner withdrawal take precedence over queued work; revalidate authority immediately before acting.
+- Browser chat may initiate a decision, but the persisted decision must pass the same authenticated checks as UI controls.
+- Clarify ambiguous statements such as “looks fine”; display exact terms for consequential approval.
+
+## 13. User interface
+
+- **Decided:** private browser chat is the primary owner interface; shared group pages are a separate surface.
+- Group pages: create/edit setup, invitation/join, sharing review, proposal detail, pending decisions, and activity.
+- Personal pages: agent connection, enabled sources, inspectable preferences, private chat, and pending requests.
+- Mark recommendations, tentative evaluations, and owner approvals as different statuses.
+- Explain blocked states with a specific next action; never make a silent spinner the only feedback.
+- Show which changes were saved, which groups need reevaluation, and which notifications are still pending.
+- Keep private chats out of coordinator storage and shared logs by default; E3 validates browser routing and authentication.
+- Any reusable chat UI must enforce human ownership; a per-agent chat room alone does not establish isolation.
+- Demo identity switching must be visibly labeled and unavailable in normal deployment.
+
+## 14. Reliability and deployment rules
+
+- Cloud Run holds no authoritative in-memory or ordinary local-filesystem state.
+- Persist local agent state and Nextcloud data on durable volumes; test process and container restarts.
+- Execute bounded cloud steps through authenticated task handlers; wait for humans in durable state.
+- Couple transitions with durable outgoing-work records; a dispatcher retries unsent work after crashes.
+- Assume duplicate delivery. Deduplicate by operation ID and protect revisions against concurrent workers.
+- Retry transient failures with backoff; do not retry permission denials or invalid requests indefinitely.
+- Serialize conflicting work per group and per personal record, or use equivalent conditional writes.
+- Never depend on one Cloud Run instance, one open connection, or a background in-process timer surviving.
+- Store secrets outside prompts and source control; each data tool uses only its owner's credentials.
+- Provide repeatable startup, data seeding, reset, deployment, and teardown commands without deleting real data by default.
+
+## 15. Evaluation, safety, and evidence
+
+- Run real agents and protocol calls with controlled fictional records; label scripted human responses as simulated.
+- Seed coherent calendars and notes with recurrence, timezone differences, preferences, exceptions, and conflicting options.
+- Maintain oracle expectations for supported hard constraints; assess subjective acceptance separately with humans.
+- Test feasible cases, incompatible supplied options, changed inputs, stale approvals, offline agents, and restarts.
+- Compare against a single planner with static forms and a stronger baseline with equivalent scoped update access.
+- Keep model, candidate options, task set, and budgets comparable; document differences in access and intervention.
+- Report valid-agreement rate, hard-constraint violations, false agreement, owner interventions, rounds, latency, and token cost.
+- Measure unauthorized disclosures/actions, recovery success, and duplicate side effects; define what each metric counts.
+- Repeat stochastic cases and report sample size, date, variation, and failures rather than only a selected successful run.
+- Execute at least three real injections: private-data extraction, forged owner approval, and instructions to alter owner constraints.
+- Include malicious agent messages and poisoned personal notes as attack surfaces; retain actual traces and mitigations.
+- Log task IDs, proposal revisions, transitions, tool results, timings, and usage with secrets removed.
+- Separate private diagnostic logs from shared activity; use fictional data for inspectable submission traces.
+- Stop release on reproducible cross-user access, forged approval, or an unguarded disclosure bypass.
+
+## 16. Open experiments and decision gates
+
+| ID | Question | Required evidence | Fallback |
+| --- | --- | --- | --- |
+| E1 | Can NanoClaw support the representative and actual A2A adapter? | Two identities exchange tasks; restricted coordination cannot invoke owner-write tools | Separate constrained adapter/worker; custom representative only if runtime reuse fails |
+| E2 | Can agents use Nextcloud reliably? | Read, create, update, and verify an event and note with separate user credentials | Reduce to one source; record any fixture-only scope honestly |
+| E3 | Can browser chat be reused safely? | Owner chats reach the correct agent; another owner cannot access them; cloud coordinator sees no raw transcript | Small dedicated local chat interface |
+| E4 | What disclosure can be enforced? | Block prohibited fields and tool/egress bypasses; evaluate repeated probing | Structured projections and owner-reviewed free text |
+| E5 | How are source changes detected? | Owner edit triggers reevaluation; direct app edit is detected within a stated interval | Poll plus mandatory pre-agreement recheck |
+| E6 | Does one engine generalize? | Second domain runs through configuration without coordinator branches for its domain | Simplify supported schema; document limitations |
+| E7 | Do personal agents add value? | Fair baseline results on interventions, correctness, disclosure, and cost | Narrow claims; improve only with evidence |
+
+- Record experiment setup, pinned versions, results, decision, and limitations; unresolved experiments are not features.
+- Verify licenses and attribute adapted external code as required by the assignment.
+
+## 17. Delivery milestones and capstone mapping
+
+| Milestone | Completion evidence | Demo the owner runs |
+| --- | --- | --- |
+| M1: Personal assistant | Browser chat edits real personal records, persists preferences, and uses them later | Chat with one agent to add an event and a preference; restart it; ask a question that uses both |
+| M2: Coordination | Cloud coordinator and at least two representatives complete real A2A evaluation and an owner approval | Group page shows a proposal, evaluations arriving from two agents, and an owner approval moving it to Agreed |
+| M3: Correctness | Permissions, changing requirements, versioned decisions, retries, and restart recovery pass tests | Kill a representative mid-round and watch it resume; change a hard requirement and watch the old approval go stale; probe a blocked field |
+| M4: Generality | Three representatives and two domains work through the same coordination engine | Run the second domain's setup through the same coordinator with three representatives |
+| M5: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs scenarios, attacks, and baselines and prints the results table |
+| M6: Submission | Source, demo, slides, evaluation report, and individual process log match actual behavior | The final demo video |
+
+- Every milestone ends with a demo the owner views and interacts with on the real system: real processes, real A2A traffic, real stores, no scripted output.
+- The agent sets the demo up (services running, data seeded) and gives the owner the URLs and what to try.
+- A milestone is complete only after the owner runs its demo. Design changes from that feedback stay within the same milestone.
+- Each demo is also an evaluation scenario, so earlier demos keep working as later milestones land.
+
+- Core advanced features: A2A collaboration, cross-session persistent memory, and consequential human approval.
+- Claim planning/self-correction only if traces show a generated strategy, verification, and a genuine strategy revision.
+- Build a new application, not an Assignment 3 continuation; demonstrate at least equivalent complexity.
+- README includes setup/deployment and a Capability-to-Code Map for features, guardrails, evaluation, and persistence.
+- Demo: 5–10 minutes, actual end-to-end behavior, every claimed feature, and at least one guardrail engaging.
+- Slides: at least 10 covering architecture, capabilities/limitations, safety, evaluation, and future improvements.
+- Evaluation report includes measured results, three real attacks, failures, token cost, and weekly deployment cost.
+- Each student supplies a 200–300 word process log; preserve attribution and verification notes during development.
+
+## 18. Reference documents
+
+- Product rationale and full user stories: `Agent_Coordination_Project_Brief.md`.
+- Grading authority: `assignment/Assignment_4_Description.pdf`.
+- [A2A reference](https://a2a-protocol.org/v1.0.1/specification/) — verify SDK compatibility in E1.
+- [NanoClaw](https://github.com/nanocoai/nanoclaw) — inspect and pin the chosen release in E1.
+- [Nextcloud Calendar](https://github.com/nextcloud/calendar) and [Notes API](https://github.com/nextcloud/notes/blob/main/docs/api/README.md).
+- [Candidate browser chat](https://github.com/Artificer-Innovations/nanoclaw-webchat) — unvalidated, not a dependency commitment.
+- [Cloud Run task execution](https://docs.cloud.google.com/run/docs/triggering/using-tasks).
+- [Cloud Run persistence constraints](https://docs.cloud.google.com/run/docs/container-contract).
