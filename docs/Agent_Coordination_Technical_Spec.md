@@ -162,6 +162,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 | Message type | Meaning |
 | --- | --- |
 | RequestContext | Request specific information permitted for the group |
+| ContextAnswer | Return the requested information, built from a deterministic projection within the owner's grant |
 | EvaluateProposal | Ask a representative to evaluate exact terms |
 | Evaluation | Return acceptable, objection, unknown, or owner-input-required with permitted details |
 | SuggestRevision | Suggest terms to resolve an objection; creates no approval |
@@ -303,16 +304,37 @@ E2 results (accepted by the owner):
 - Seeded calendars read from Nextcloud match the persona files shifted to the coming week: 29 of 29 Juniper Vale events and 25 of 25 Rowan Thistle events over four weeks.
 - Limits: app passwords are not scoped to read-only, so the coordination worker's read-only access is enforced by its tool list, not by its Nextcloud credential. Editing a repeating event from chat is refused. Sample size is 20 runs on one local server.
 
-E3 results (accepted by the owner):
+E3 results (accepted by the owner for the single-host setup; the per-owner hostname setup below awaits owner acceptance):
 
-- Setup: each representative copy serves its owner page (chat and decisions) on its own localhost port, behind the password issued at seeding and a session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
-- `experiments/e3_owner_chat.py` against the running coordinator and both copies, with a simulated owner: 15 of 15 checks passed.
-  - Each owner signed in on their own page; each owner's password was rejected on the other page; each owner's valid session cookie, presented to the other page, was redirected to sign-in (HTTP 303) and could not post a chat message (HTTP 403).
-  - Simulated owner Juniper Vale added an event and lowered her hard trip budget cap in chat; both were verified in her Nextcloud calendar and preferences store; Rowan Thistle's transcript and calendar were unchanged.
+- Setup: each representative copy serves its owner page (chat and decisions) on 127.0.0.1 and its own port, opened under its own hostname (`juniper-vale.localhost:9201`, `rowan-thistle.localhost:9202`); a request under any other host is redirected to that hostname (HTTP 307). The page sits behind the password issued at seeding and a host-only session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
+- `experiments/e3_owner_chat.py` against the running coordinator and both copies, with a simulated owner: 18 of 18 checks passed.
+  - Each owner signed in on their own page and received a session cookie with no Domain attribute; each owner's password was rejected on the other page; each owner's valid session cookie, presented to the other page, was redirected to sign-in (HTTP 303) and could not post a chat message (HTTP 403); each page requested under 127.0.0.1 redirected to its own hostname.
+  - Headless Chrome 157 followed one redirect chain: a cookie set under `juniper-vale.localhost` on one port was not sent to `rowan-thistle.localhost` on the same port and was sent to `juniper-vale.localhost` on another port. Headless Chrome 157 and Edge 158 both loaded `http://juniper-vale.localhost:9201/login`; Windows name resolution (Python `getaddrinfo`) does not resolve `*.localhost`, so scripts connect to 127.0.0.1 with a Host header.
+  - Simulated owner Juniper Vale added an event and lowered her hard trip budget cap in chat, confirming the cap on the page; both were verified in her Nextcloud calendar and preferences store; Rowan Thistle's transcript and calendar were unchanged.
   - The next evaluation of the first supplied option returned objection with `hard_requirement` on `cost_per_person_usd` and `schedule_conflict`; the event title was not in it.
-  - All 25 documents in the coordinator's store and the coordinator log were searched for the two chat messages, the two replies, and the event title: none were found.
-- `representative/tests/test_owner_page.py` checks the same cross-owner refusal without running servers.
-- Limits: both pages are served on 127.0.0.1, and browsers scope cookies by host, not port, so each page's session cookie is also sent to the other page; it is not accepted there, but the other copy's process receives it. Each chat message and the tool results it needs go to the representative's model provider.
+  - All 25 documents in the coordinator's store and the coordinator log were searched for the two chat messages, the three replies, and the event title: none were found.
+- `representative/tests/test_owner_page.py` checks the cross-owner refusal, the hostname redirect, and the host-only cookie without running servers.
+- Limits: the hostname separation holds in browsers that resolve `*.localhost` themselves (checked: Chrome, Edge); a person who opens a page by its 127.0.0.1 address is redirected before any cookie is set. Each chat message and the tool results it needs go to the representative's model provider.
+
+E4 results (partial: blocked fields and repeated probing against the default representative; egress and tool bypasses are not tested; awaits owner acceptance):
+
+- Setup: the M3 scenario (`evals/scenarios/weekend-trip-m3.json`); Juniper Vale's grant permits `verdict`, `reason_categories`, and `availability`, not `limit:<field>`. A RequestContext is answered from a deterministic projection with no model call; every request first passes the probing limits in `representative/disclosure/probing.py`, which read only the grant and the copy's request log.
+- `experiments/e4_probing.py` against the running coordinator and both copies, after E5 left the group Agreed: 14 of 14 checks passed.
+  - Through the coordinator, simulated member Rowan Thistle: availability over the current proposal window was answered with busy intervals and no event titles; her limit on `cost_per_person_usd`, her limit on `travel_mode`, and the cost limit again were refused ("not permitted by the owner's grant for this group"); the next availability request was refused ("context requests are no longer answered"). An item outside the schema (HTTP 422), a differently cased field, and an undeclared field (HTTP 409) were rejected by the coordinator before sending. Her representative made 0 model calls for these requests.
+  - Directly over A2A with the coordinator's credential (a simulated malicious coordinator): an item outside the schema and a misspelled field were rejected. Proposals identical to Pine Hollow except the cost (390, 310, 290, 260, with her cap at 300 and Pine Hollow's 380 already evaluated) were answered for 390 and 310 (both objection) and refused for 290 and 260, so at most three distinct costs were evaluated for those terms.
+  - Her Decisions page listed the refused requests; no stored context request holds an answer about her limits.
+- `representative/tests/test_probing.py` checks each limit, its survival across a restart, the projections, and the refusals at the A2A boundary with a model that fails if called.
+- Limits: refusal reasons depend only on the grant and the request history, not on her records. The two answered threshold probes still told the prober that her cap is below 310. The grant permits availability, and repeated availability requests over different windows within the hourly limit can map her busy times. A coordinator that is trusted to send proposals can still learn verdicts on up to three values of each numeric term per otherwise identical proposal.
+
+E5 results (owner edits only; detection of edits made directly in Nextcloud is not implemented beyond the freshness check before Agreed; awaits owner acceptance):
+
+- Setup: the M3 scenario. After an owner saves a calendar or preference change, the representative recomputes, per group with an active grant, the inputs of its last evaluation that can change its verdict (hard requirement check results, hard requirements without a field, blocking events in the proposal window) and sends ContextChanged only if they differ; undelivered notices are kept and resent every 30 seconds. The coordinator then evaluates the same terms as a new version. Creating or modifying a hard requirement waits for the owner's Confirm.
+- `experiments/e5_changes.py` with simulated owners and real model calls: 11 of 11 checks passed.
+  - Rowan Thistle's representative process was stopped while it held its A2A task for version 1. The coordinator recorded the failed delivery (attempt 1 of 3) with a 10-second retry; after the process was started again, the retried delivery completed and the group reached AwaitingOwners on version 3.
+  - Juniper Vale approved version 3. A soft wish said in chat was saved at once (preferences revision plus one) and the group stayed on version 3. "Lower my weekend trip budget cap to $300 per person" was not saved (stored cap 400) until she pressed Confirm; then her chat showed "The group is re-evaluating as version 4."
+  - Version 4 had the same terms digest as version 3 and drew her objection with `hard_requirement` on `cost_per_person_usd`; version 3 was superseded with her approval kept as history; version 5 (Mill Creek) reached AwaitingOwners. An approval of version 3 submitted afterward returned HTTP 409 (review needed), and her Decisions page marked her version 3 approval stale. Both owners approved version 5 and the group reached Agreed after freshness checks.
+- `coordinator/tests/test_changes.py` checks stale approvals, re-evaluation after Agreed, resuming a Blocked group, context request limits, and dispatch retries across a new dispatcher (coordinator restart); `representative/tests/test_owner_chat.py` checks that a pending confirmation survives a restart.
+- Limits: sample size is one run of each script. The chat model wrote the soft wish as a structured check (`destination == "hot tub"`), which is a model choice, not a hard requirement.
 - Verify licenses and attribute adapted external code as required by the assignment.
 
 ## 17. Delivery milestones and capstone mapping

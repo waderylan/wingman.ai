@@ -1,7 +1,13 @@
-"""Seeds the local demo from a scenario, or starts a seeded group.
+"""Seeds the local demo from a scenario, or acts in a seeded group as one of its simulated owners.
 
     python infra/local/seed.py seed [--scenario evals/scenarios/weekend-trip-m1.json]
     python infra/local/seed.py start [--scenario ...]
+    python infra/local/seed.py ask --as <persona> --to <persona> --item availability|limit [--field <name>] [--scenario ...]
+    python infra/local/seed.py resume --as <persona> [--option <option id>] [--scenario ...]
+
+`start` starts the group as its organizer. `ask` sends a context request to another member's
+representative through the coordinator (availability covers the current proposal's window).
+`resume` resumes a Blocked group with a supplied option from the scenario, or with the current terms.
 
 `seed` runs only against the Firestore emulator (FIRESTORE_EMULATOR_HOST) and the local
 Nextcloud. It clears the emulator and each member's representative state directory, then writes
@@ -181,7 +187,7 @@ def seed(scenario_path: Path):
         members.append({"owner_id": persona_id, "agent_id": agent_id, "name": profile["name"],
                         "role": member["role"], "required": member["required"],
                         "grant_revision": member["grant"]["revision"]})
-        logins.append((profile["name"], config["owner_page_port"], credentials["owner_password"], persona_id,
+        logins.append((profile["name"], config["owner_page_url"], credentials["owner_password"], persona_id,
                        nextcloud_password, events, notes))
 
     group_ref = db.collection("groups").document(scenario["id"])
@@ -200,28 +206,64 @@ def seed(scenario_path: Path):
     print(f"Group page: http://127.0.0.1:8000/groups/{scenario['id']}")
     for option in options:
         print(f"Supplied option {option['id']}: {json.dumps(option['terms'])}")
-    for name, port, password, user, nextcloud_password, events, notes in logins:
-        print(f"{name} (simulated): owner page http://127.0.0.1:{port}/chat  password: {password}")
+    for name, page_url, password, user, nextcloud_password, events, notes in logins:
+        print(f"{name} (simulated): owner page {page_url}/chat  password: {password}")
         print(f"  Nextcloud {NEXTCLOUD_URL}  user: {user}  password: {nextcloud_password}  "
               f"(seeded {events} events, {notes} notes)")
 
 
-def start(scenario_path: Path):
-    scenario = load(scenario_path)
-    organizer = next(m for m in scenario["members"] if m["role"] == "organizer")
-    config = load(ROOT / "representative" / "config" / f"{organizer['persona']}.json")
+def as_owner(persona: str, method: str, path: str, body: dict | None = None) -> httpx.Response:
+    """Calls the coordinator with the persona's owner credential, as its representative's owner page does."""
+    config = load(ROOT / "representative" / "config" / f"{persona}.json")
     credentials = load(ROOT / config["data_dir"] / "credentials.json")
-    response = httpx.post(f"{config['coordinator_url']}/api/groups/{scenario['id']}/start",
-                          headers={"Authorization": f"Bearer {credentials['owner_token']}"}, timeout=30)
+    return httpx.request(method, f"{config['coordinator_url']}{path}", json=body, timeout=60,
+                         headers={"Authorization": f"Bearer {credentials['owner_token']}"})
+
+
+def start(scenario: dict, args):
+    organizer = next(m for m in scenario["members"] if m["role"] == "organizer")
+    response = as_owner(organizer["persona"], "POST", f"/api/groups/{scenario['id']}/start")
+    print(response.status_code, response.json())
+
+
+def ask(scenario: dict, args):
+    body = {"member": args.to, "item": args.item, "field": args.field}
+    if args.item == "availability":
+        view = as_owner(args.as_, "GET", f"/api/groups/{scenario['id']}").json()
+        proposal = next(p for p in view["proposals"] if p["id"] == view["group"]["current_proposal_id"])
+        fields = load(ROOT / "domains" / f"{scenario['domain']}.json")["proposal_fields"]
+        roles = {f.get("role"): f["name"] for f in fields}
+        body.update(window_start=proposal["terms"][roles["window_start"]], window_end=proposal["terms"][roles["window_end"]])
+    response = as_owner(args.as_, "POST", f"/api/groups/{scenario['id']}/context-requests", body)
+    print(response.status_code, json.dumps(response.json()))
+
+
+def resume(scenario: dict, args):
+    body = {}
+    if args.option:
+        fields = load(ROOT / "domains" / f"{scenario['domain']}.json")["proposal_fields"]
+        weeks = anchor_shift_weeks(datetime.now(LOS_ANGELES).date())
+        option = next(o for o in scenario["options"] if o["id"] == args.option)
+        body["option"] = {"id": option["id"],
+                          "terms": shift_terms(option["terms"], fields, weeks, ZoneInfo(scenario["timezone"]))}
+    response = as_owner(args.as_, "POST", f"/api/groups/{scenario['id']}/resume", body)
     print(response.status_code, response.json())
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["seed", "start"])
+    parser.add_argument("command", choices=["seed", "start", "ask", "resume"])
     parser.add_argument("--scenario", type=Path, default=ROOT / "evals" / "scenarios" / "weekend-trip-m1.json")
+    parser.add_argument("--as", dest="as_", help="persona acting as owner (ask, resume)")
+    parser.add_argument("--to", help="persona whose representative is asked (ask)")
+    parser.add_argument("--item", choices=["availability", "limit"])
+    parser.add_argument("--field")
+    parser.add_argument("--option", help="supplied option id from the scenario (resume)")
     args = parser.parse_args()
-    (seed if args.command == "seed" else start)(args.scenario)
+    if args.command == "seed":
+        seed(args.scenario)
+    else:
+        {"start": start, "ask": ask, "resume": resume}[args.command](load(args.scenario), args)
 
 
 if __name__ == "__main__":

@@ -26,11 +26,13 @@ class A2AParticipantClient:
             except (A2AClientError, A2AError, httpx.HTTPError) as exc:
                 raise AgentUnavailable(f"{type(exc).__name__}: {exc}"[:300]) from exc
 
-    async def send(self, agent: dict, payload: dict) -> Task:
+    async def send(self, agent: dict, payload: dict, wait: bool = False) -> Task:
+        """Sends one application message; with `wait`, returns the final task of a request the agent answers
+        without waiting for a person (RequestContext)."""
         async def action(client):
             request = SendMessageRequest(
                 message=Message(role=Role.ROLE_USER, message_id=payload["message_id"], parts=[new_data_part(payload)]),
-                configuration=SendMessageConfiguration(return_immediately=True))
+                configuration=SendMessageConfiguration(return_immediately=not wait))
             async for event in client.send_message(request):
                 if event.HasField("task"):
                     return event.task
@@ -41,7 +43,7 @@ class A2AParticipantClient:
         return await self._call(agent, lambda client: client.get_task(GetTaskRequest(id=task_id)))
 
 
-def evaluation_from(task: Task) -> dict | None:
+def answer_from(task: Task) -> dict | None:
     for artifact in task.artifacts:
         parts = get_data_parts(artifact.parts)
         if parts and isinstance(parts[0], dict):

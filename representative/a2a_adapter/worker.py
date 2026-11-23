@@ -4,6 +4,7 @@ Its tool list is fixed below and holds read-only tools only. It has no owner-wri
 no owner credentials, and no network tools; its draft answer goes to the disclosure gate.
 """
 
+import hashlib
 import json
 import operator
 from datetime import datetime, timedelta
@@ -140,6 +141,19 @@ class CoordinationWorker:
         trace = state.get("trace", []) + [{"model_verdict": answer["verdict"], "verdict": reconciled["verdict"],
                                            "verdict_adjusted": answer["verdict"] != reconciled["verdict"]}]
         return {**reconciled, "trace": trace}
+
+    def inputs_fingerprint(self, request: dict) -> str:
+        """Digest of the inputs that can change this request's verdict: each hard requirement's check
+        result, the hard requirements without a field, and the blocking events in the window."""
+        preferences = self.source.preferences()
+        window = proposal_window(request["fields"], request["terms"])
+        facts = {
+            "checks": [(c["preference_id"], c["source"], c["status"])
+                       for c in check_preferences(preferences, request["terms"]) if c["kind"] == "hard"],
+            "text_only": sorted(p["text"] for p in preferences if p["kind"] == "hard" and "field" not in p),
+            "blocking": window and [(e["start"], e["end"]) for e in self.source.events_between(*window) if e["blocks"]],
+        }
+        return hashlib.sha256(json.dumps(facts, sort_keys=True).encode()).hexdigest()[:16]
 
     def _reconcile(self, request: dict, answer: dict) -> dict:
         """Deterministic checks decide every structured constraint and the calendar; the model decides the rest.

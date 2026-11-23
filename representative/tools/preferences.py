@@ -58,12 +58,12 @@ def check_against_fields(preference: dict, fields: list[dict]) -> str | None:
     return None
 
 
-def save(path: Path, preference: dict, based_on_revision: int, fields: list[dict]) -> dict:
-    """Adds the preference, or replaces the one with the same id. Returns the new store."""
-    store = load(path)
-    if based_on_revision != store["revision"]:
-        raise PreferenceError(f"preferences changed since revision {based_on_revision}; "
-                              f"the current revision is {store['revision']}")
+def current(store: dict, preference_id: str) -> dict | None:
+    return next((p for p in store["preferences"] if p["id"] == preference_id), None)
+
+
+def updated_list(store: dict, preference: dict, fields: list[dict]) -> list[dict]:
+    """The preferences with this one added or replacing the one with the same id; raises if invalid."""
     updated = [preference if p["id"] == preference["id"] else p for p in store["preferences"]]
     if preference not in updated:
         updated.append(preference)
@@ -71,7 +71,16 @@ def save(path: Path, preference: dict, based_on_revision: int, fields: list[dict
     problem = check_against_fields(preference, fields)
     if errors or problem:
         raise PreferenceError("; ".join(errors + ([problem] if problem else [])))
-    new = {"revision": store["revision"] + 1, "preferences": updated}
+    return updated
+
+
+def save(path: Path, preference: dict, based_on_revision: int, fields: list[dict]) -> dict:
+    """Adds the preference, or replaces the one with the same id. Returns the new store."""
+    store = load(path)
+    if based_on_revision != store["revision"]:
+        raise PreferenceError(f"preferences changed since revision {based_on_revision}; "
+                              f"the current revision is {store['revision']}")
+    new = {"revision": store["revision"] + 1, "preferences": updated_list(store, preference, fields)}
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(new, indent=2), encoding="utf-8")
     os.replace(temp, path)

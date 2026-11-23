@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "context-answer.schema.json",
+  "title": "ContextAnswer message",
+  "description": "A representative's answer to a RequestContext, built from a deterministic projection within the owner's grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "item", "grant_revision", "context_revision"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "group_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "type": { "const": "ContextAnswer" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "message_id of the RequestContext being answered" },
+    "item": { "enum": ["availability", "limit"] },
+    "field": { "type": "string", "maxLength": 64 },
+    "busy": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["start", "end"],
+        "properties": { "start": { "type": "string", "maxLength": 64 }, "end": { "type": "string", "maxLength": 64 } }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["op", "value"],
+        "properties": { "op": { "enum": ["<=", "<", ">=", ">", "==", "!=", "in", "not_in"] }, "value": {} }
+      }
+    },
+    "grant_revision": { "type": "number", "minimum": 1 },
+    "context_revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+  }
+}

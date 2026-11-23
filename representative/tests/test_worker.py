@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import icalendar
+from langgraph.checkpoint.memory import InMemorySaver
 
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.owner_chat import OwnerChat
@@ -95,8 +96,8 @@ class PersonaCalendar:
 
 def owner_write_tools(context) -> set[str]:
     chat = OwnerChat(context, calendar=None, notes=None, preferences_path=None, fields=FIELDS, model=None,
-                     transcript_path=None)
-    return {t.name for t in chat.tools("turn", [])} - {"get_calendar", "get_preferences", "list_notes", "read_note"}
+                     transcript_path=None, checkpointer=InMemorySaver(), notifier=None)
+    return {t.name for t in chat.tools("turn", [], [])} - {"get_calendar", "get_preferences", "list_notes", "read_note"}
 
 
 def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):

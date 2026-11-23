@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "context-changed.schema.json",
+  "title": "ContextChanged message",
+  "description": "Reports that the inputs of a representative's last evaluation for the group changed, without saying what changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "proposal_id", "context_revision"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "group_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "type": { "const": "ContextChanged" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "proposal_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "the proposal version whose evaluation used the old inputs" },
+    "context_revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+  }
+}

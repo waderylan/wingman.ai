@@ -13,7 +13,7 @@ from a2a.types import TaskState
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 
-from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, evaluation_from
+from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
 from coordinator.app.lifecycle import TERMINAL_STATES, Lifecycle, now
 from coordinator.app.schemas import validation_errors
 
@@ -84,12 +84,12 @@ class Dispatcher:
         if state == TaskState.TASK_STATE_COMPLETED:
             await self._completed(op_id, op, task)
         elif state == TaskState.TASK_STATE_REJECTED:
-            await self._failed(op_id, f"request refused by the agent: {_status_text(task)}", permanent=True)
+            await self._failed(op_id, f"request refused by the agent: {status_text(task)}", permanent=True)
         elif state in WAITING_STATES and op["polls"] < MAX_POLLS:
             await ref.update({"polls": op["polls"] + 1, "lease_until": None})
             await self.enqueue(op_id, POLL_SECONDS)
         else:
-            await self._failed(op_id, f"task ended as {TaskState.Name(state)} {_status_text(task)}".strip(),
+            await self._failed(op_id, f"task ended as {TaskState.Name(state)} {status_text(task)}".strip(),
                                permanent=False)
 
     async def _message(self, group: dict, op: dict) -> dict:
@@ -102,7 +102,7 @@ class Dispatcher:
                 "fields": group["proposal_fields"], "terms": proposal["terms"]}
 
     async def _completed(self, op_id: str, op: dict, task):
-        evaluation = evaluation_from(task)
+        evaluation = answer_from(task)
         errors = validation_errors("evaluation.schema.json", evaluation) if evaluation else ["no Evaluation artifact"]
         if not errors and (evaluation["correlation_id"] != op["message_id"]
                            or evaluation["proposal_id"] != op["proposal_id"]
@@ -122,6 +122,6 @@ class Dispatcher:
             await self.enqueue(op_id, delay)
 
 
-def _status_text(task) -> str:
+def status_text(task) -> str:
     parts = task.status.message.parts if task.status.HasField("message") else []
     return " ".join(p.text for p in parts if p.text)[:200]

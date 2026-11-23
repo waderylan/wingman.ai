@@ -29,7 +29,11 @@
             "required": ["revision", "operations"],
             "properties": {
               "revision": { "type": "integer", "minimum": 1 },
-              "operations": { "type": "array", "uniqueItems": true, "items": { "enum": ["verdict", "reason_categories"] } }
+              "operations": {
+                "type": "array", "uniqueItems": true,
+                "description": "verdict and reason_categories: what an Evaluation may carry; availability: busy intervals on request; limit:<field>: the declared hard limits on that proposal field on request",
+                "items": { "anyOf": [{ "enum": ["verdict", "reason_categories", "availability"] }, { "type": "string", "pattern": "^limit:[a-z][a-z0-9_]{0,63}$" }] }
+              }
             }
           }
         }

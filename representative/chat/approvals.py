@@ -1,8 +1,10 @@
 """Owner page (private chat and approvals), served by each representative copy on localhost only.
 
-The owner signs in with the password issued at seeding; the session cookie is signed with this
-copy's own secret, so one owner's session does not open another owner's page. Decisions are
-recorded with the coordinator using the owner's credential, which the coordination worker never
+Each copy's page has its own hostname (for example juniper-vale.localhost), and a request under
+any other host is redirected to it, so the browser keeps each owner's session cookie to that
+owner's page. The owner signs in with the password issued at seeding; the session cookie is signed
+with this copy's own secret, so one owner's session does not open another owner's page. Decisions
+are recorded with the coordinator using the owner's credential, which the coordination worker never
 holds. Chat turns run on the owner path and stay in this copy's data directory.
 """
 
@@ -10,6 +12,9 @@ import hashlib
 import hmac
 import html
 import time
+from datetime import datetime
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import FastAPI, Form, Request
@@ -17,9 +22,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from langgraph.types import Command
 
 from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
-from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_chat import OwnerChat, describe
+from representative.disclosure.probing import RequestLedger
 
 SESSION_SECONDS = 8 * 3600
+LOS_ANGELES = ZoneInfo("America/Los_Angeles")
 
 
 class CoordinatorOwnerAPI:
@@ -27,10 +34,20 @@ class CoordinatorOwnerAPI:
         self._http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=15.0,
                                        headers={"Authorization": f"Bearer {owner_token}"})
 
-    async def pending(self) -> list[dict]:
+    async def pending(self) -> dict:
+        """{"pending": versions awaiting this owner's decision, "groups": current state of the owner's groups}."""
         response = await self._http.get("/api/owner/pending")
         response.raise_for_status()
-        return response.json()["pending"]
+        return response.json()
+
+    async def context_changed(self, message: dict) -> dict:
+        """Raises on a network or server error so the notice is kept and sent again."""
+        response = await self._http.post(f"/api/groups/{message['group_id']}/context-changed", json=message)
+        if response.status_code >= 500:
+            response.raise_for_status()
+        if response.status_code >= 400:
+            return {"detail": f"The coordinator refused the notice: {response.json().get('detail', '')}"}
+        return response.json()
 
     async def decide(self, request: dict, decision: str, operation_id: str) -> dict:
         response = await self._http.post(f"/api/groups/{request['group_id']}/decisions", json={
@@ -46,12 +63,24 @@ class CoordinatorOwnerAPI:
         await self._http.aclose()
 
 
-def build_owner_app(owner_name: str, persona_id: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
-                    checkpointer, chat: OwnerChat) -> FastAPI:
+def la_time(seconds: float) -> str:
+    return datetime.fromtimestamp(seconds, LOS_ANGELES).strftime("%b %d %I:%M %p LA")
+
+
+def build_owner_app(owner_name: str, persona_id: str, page_url: str, credentials: dict,
+                    coordinator: CoordinatorOwnerAPI, checkpointer, chat: OwnerChat, ledger: RequestLedger) -> FastAPI:
     graph = build_approval_graph(coordinator.decide, checkpointer)
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{persona_id}"
+    page_host = urlsplit(page_url).netloc
     app = FastAPI(title=f"{owner_name} owner page", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def own_hostname(request: Request, call_next):
+        if request.headers.get("host") != page_host:
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(f"{page_url.rstrip('/')}{request.url.path}{query}", status_code=307)
+        return await call_next(request)
 
     def sign(value: str) -> str:
         return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
@@ -79,7 +108,7 @@ nav a{{margin-right:14px}} .owner{{background:#eef3fb}} .saved{{color:#17643a;fo
 .not-saved{{color:#a3261b;font-size:14px}}
 textarea{{width:100%;box-sizing:border-box;font:inherit}}
 </style></head><body><p class="demo">Demo: {html.escape(owner_name)} is a simulated persona. This page is served by
-their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">Decisions</a></nav>{body}</body></html>""")
+their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/">Decisions</a></nav>{body}</body></html>""")
 
     @app.get("/login", response_class=HTMLResponse)
     async def login_form(failed: int = 0):
@@ -111,10 +140,11 @@ their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">D
         session = session_of(request)
         if not session:
             return RedirectResponse("/login", status_code=303)
-        banner, current = "", None
+        banner, current, groups = "", None, {}
         try:
-            current = set()
-            for item in await coordinator.pending():
+            answer = await coordinator.pending()
+            current, groups = set(), answer["groups"]
+            for item in answer["pending"]:
                 config = {"configurable": {"thread_id": thread_id(item)}}
                 current.add(thread_id(item))
                 if not (await graph.aget_state(config)).values:
@@ -123,11 +153,17 @@ their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">D
             current = None
             banner = ('<p class="card">The coordinator is unreachable. Showing approvals saved on this machine; '
                       'a decision made now is saved here and sent when the coordinator is back.</p>')
-        cards = [await render(tid, current is None or tid in current, csrf_of(session)) for tid in await threads()]
+        cards = [await render(tid, current is None or tid in current, csrf_of(session), groups)
+                 for tid in await threads()]
         body = "".join(cards) or '<p class="muted">Nothing is waiting for your decision.</p>'
-        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{body}", refresh=True)
+        refused = "".join(f"<tr><td>{la_time(r['at'])}</td><td>{html.escape(r['group_id'])}</td>"
+                          f"<td>{html.escape(r['asked'])}</td><td>{html.escape(r['reason'])}</td></tr>"
+                          for r in ledger.refused())
+        refused = (f"<h2>Requests your representative refused</h2><table><tr><th>When</th><th>Group</th>"
+                   f"<th>Asked for</th><th>Why</th></tr>{refused}</table>") if refused else ""
+        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{body}{refused}", refresh=True)
 
-    async def render(tid: str, is_current: bool, csrf: str) -> str:
+    async def render(tid: str, is_current: bool, csrf: str, groups: dict) -> str:
         state = await graph.aget_state({"configurable": {"thread_id": tid}})
         req = state.values["request"]
         terms = "".join(f"<tr><td>{html.escape(k)}</td><td>{html.escape(str(v))}</td></tr>"
@@ -155,6 +191,10 @@ their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">D
             outcome = state.values.get("outcome", {})
             action = (f"<p>You chose <b>{html.escape(state.values['decision'])}</b>. Group record: "
                       f"<b>{html.escape(outcome.get('status', ''))}</b> {html.escape(outcome.get('detail', ''))}</p>")
+            group = groups.get(req["group_id"])
+            if outcome.get("status") == "recorded" and group and group["current_proposal_id"] != req["proposal_id"]:
+                action += (f"<p class='not-saved'>Stale: the group moved on to version {group['current_version']}, "
+                           f"so this decision on version {req['proposal_version']} no longer counts.</p>")
         return f'<div class="card">{head}{action}</div>'
 
     def check_form(request: Request, csrf: str) -> bool:
@@ -194,12 +234,25 @@ their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">D
         for entry in chat.transcript():
             who = owner_name if entry["role"] == "owner" else "Your representative"
             saved = "".join(f'<div class="saved">Saved and checked in your records: {html.escape(c["text"])}</div>'
-                            if c["saved"] else f'<div class="not-saved">Not saved: {html.escape(c["text"])}</div>'
+                            if c["saved"] else f'<div class="muted">{html.escape(c["text"])}</div>' if c.get("pending")
+                            else f'<div class="not-saved">Not saved: {html.escape(c["text"])}</div>'
                             for c in entry.get("changes", []))
+            saved += "".join(f'<div class="muted">{html.escape(n)}</div>' for n in entry.get("notices", []))
             css = "card owner" if entry["role"] == "owner" else "card"
             turns.append(f'<div class="{css}"><b>{html.escape(who)}</b><p>{html.escape(entry["text"])}</p>{saved}</div>')
         body = "".join(turns) or ('<p class="muted">Ask your representative to read or change your calendar, '
                                   'notes, or preferences.</p>')
+        for item in await chat.pending_confirmations():
+            before = describe(item["before"]) if item["before"] else "none (new requirement)"
+            body += (f'<div class="card"><b>Confirm a hard requirement</b><table>'
+                     f'<tr><td>Now</td><td>{html.escape(before)}</td></tr>'
+                     f'<tr><td>New</td><td>{html.escape(describe(item["preference"]))}</td></tr></table>'
+                     f'<p>Your representative will not relax a hard requirement on its own. Nothing changes until you '
+                     f'confirm; groups whose evaluations depend on it are told that your inputs changed.</p>'
+                     f'<form method="post" action="/confirm"><input type="hidden" name="csrf" value="{csrf_of(session)}">'
+                     f'<input type="hidden" name="thread_id" value="{html.escape(item["thread_id"])}">'
+                     f'<button name="choice" value="confirm">Confirm</button>'
+                     f'<button name="choice" value="cancel">Cancel</button></form></div>')
         form = (f'<form method="post" action="/chat"><input type="hidden" name="csrf" value="{csrf_of(session)}">'
                 f'<textarea name="message" rows="3" maxlength="2000" autofocus></textarea>'
                 f'<p><button type="submit">Send</button> <span class="muted">The transcript is kept by your '
@@ -213,6 +266,13 @@ their representative on localhost.</p><nav><a href="/chat">Chat</a><a href="/">D
             return HTMLResponse("Forbidden", status_code=403)
         if message.strip():
             await chat.reply(message)
+        return RedirectResponse("/chat", status_code=303)
+
+    @app.post("/confirm")
+    async def confirm(request: Request, thread_id: str = Form(...), choice: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf):
+            return HTMLResponse("Forbidden", status_code=403)
+        await chat.resolve(thread_id, choice)
         return RedirectResponse("/chat", status_code=303)
 
     return app

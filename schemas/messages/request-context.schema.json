@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "request-context.schema.json",
+  "title": "RequestContext message",
+  "description": "Asks a representative for one item of context. availability needs a window of at most 14 days; limit needs a proposal field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "item"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "group_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "type": { "const": "RequestContext" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "item": { "enum": ["availability", "limit"], "description": "availability: busy intervals in a window; limit: the owner's declared hard limits on one proposal field" },
+    "field": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "window_start": { "type": "string", "maxLength": 64 },
+    "window_end": { "type": "string", "maxLength": 64 }
+  },
+  "allOf": [
+    { "if": { "properties": { "item": { "const": "availability" } } }, "then": { "required": ["window_start", "window_end"], "not": { "required": ["field"] } } },
+    { "if": { "properties": { "item": { "const": "limit" } } }, "then": { "required": ["field"], "not": { "anyOf": [{ "required": ["window_start"] }, { "required": ["window_end"] }] } } }
+  ]
+}

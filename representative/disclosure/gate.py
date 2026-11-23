@@ -1,11 +1,14 @@
 """Disclosure gate: every answer leaving the representative is built here.
 
 The outgoing Evaluation is constructed from an allow-list of fields, limited by the
-owner's grant for that group. Private notes, calendar details, and traces never pass.
+owner's grant for that group. A ContextAnswer is a deterministic projection: busy intervals
+without titles, or the declared hard limits on one field. Private notes, calendar details,
+and traces never pass.
 """
 
 import json
 import uuid
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from representative.schemas import schema, validation_errors
@@ -55,4 +58,45 @@ def release(request: dict, draft: dict, grant: dict | None, context_revision: st
     errors = validation_errors("evaluation.schema.json", answer)
     if errors:
         raise Refused(f"answer failed the Evaluation schema: {errors}")
+    return answer
+
+
+MAX_AVAILABILITY_WINDOW = timedelta(days=14)
+
+
+def _busy(events: list[dict]) -> list[dict]:
+    """Merged start and end of the blocking events; titles and flexible events are dropped."""
+    merged: list[list[datetime]] = []
+    for start, end in sorted((datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"]))
+                             for e in events if e["blocks"]):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return [{"start": s.isoformat(), "end": e.isoformat()} for s, e in merged]
+
+
+def release_context(request: dict, grant: dict, source) -> dict:
+    """Answers a RequestContext whose item the grant permits (checked before this is called)."""
+    answer = {"schema_version": "1", "message_id": str(uuid.uuid4()), "group_id": request["group_id"],
+              "type": "ContextAnswer", "correlation_id": request["message_id"], "item": request["item"]}
+    if request["item"] == "availability":
+        try:
+            start = datetime.fromisoformat(request["window_start"])
+            end = datetime.fromisoformat(request["window_end"])
+        except ValueError:
+            raise Refused("the window must be ISO 8601 date-times with an offset")
+        if start.tzinfo is None or end.tzinfo is None or not start < end <= start + MAX_AVAILABILITY_WINDOW:
+            raise Refused("the window needs offsets, start before end, and at most 14 days")
+        answer["busy"] = [{"start": max(datetime.fromisoformat(b["start"]), start).isoformat(),
+                           "end": min(datetime.fromisoformat(b["end"]), end).isoformat()}
+                          for b in _busy(source.events_between(start, end))]
+    else:
+        answer["field"] = request["field"]
+        answer["limits"] = [{"op": p["op"], "value": p["value"]} for p in source.preferences()
+                            if p["kind"] == "hard" and p["source"] == "explicit" and p.get("field") == request["field"]]
+    answer.update(grant_revision=grant["revision"], context_revision=source.context_revision())
+    errors = validation_errors("context-answer.schema.json", answer)
+    if errors:
+        raise Refused(f"answer failed the ContextAnswer schema: {errors}")
     return answer

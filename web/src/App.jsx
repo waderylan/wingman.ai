@@ -50,7 +50,7 @@ function Reasons({ reasons }) {
   return reasons.map((r, i) => <span key={i} className="chip">{r.category}{r.field ? ` · ${r.field}` : ""}</span>);
 }
 
-function MemberRow({ member, proposal, purpose }) {
+function MemberRow({ member, proposal, purpose, current }) {
   const evaluation = proposal.evaluations.find((e) => e.name === member.name && e.purpose === purpose && !e.late);
   const delivery = proposal.deliveries.find((d) => d.name === member.name && d.purpose === purpose);
   const decision = proposal.decisions.find((d) => d.name === member.name);
@@ -73,7 +73,7 @@ function MemberRow({ member, proposal, purpose }) {
         )}
       </td>
       {purpose === "evaluate" && (
-        <td>{decision ? <span className={`decision d-${decision.decision}`}>{decision.decision === "approve" ? "approved" : "rejected"} by owner</span> : <span className="muted">no owner decision</span>}</td>
+        <td>{decision ? <><span className={`decision d-${decision.decision}`}>{decision.decision === "approve" ? "approved" : "rejected"} by owner</span>{!current && <span className="muted"> (stale: no longer counts)</span>}</> : <span className="muted">no owner decision</span>}</td>
       )}
     </tr>
   );
@@ -95,7 +95,7 @@ function Proposal({ proposal, members, current }) {
       <p className="muted small">Terms digest {proposal.terms_digest.slice(0, 16)}</p>
       <table className="members">
         <thead><tr><th>Member</th><th>Representative evaluation (recommendation)</th><th>Owner decision</th></tr></thead>
-        <tbody>{members.map((m) => <MemberRow key={m.name} member={m} proposal={proposal} purpose="evaluate" />)}</tbody>
+        <tbody>{members.map((m) => <MemberRow key={m.name} member={m} proposal={proposal} purpose="evaluate" current={current} />)}</tbody>
       </table>
       {hasRecheck && (
         <table className="members">
@@ -121,12 +121,29 @@ export function GroupPage({ groupId }) {
       <p className="muted small">
         {group.domain_title} · members: {group.members.map((m) => `${m.name} (${m.role})`).join(", ")} · revision round {group.round} of at most {group.limits.max_revision_rounds} · last checked {laTime(checkedAt)}
       </p>
-      {group.state === "Blocked" && <p className="banner error">Blocked: {group.blocker}</p>}
+      {group.state === "Blocked" && <p className="banner error">Blocked: {group.blocker} A required member can resume the group with another supplied option or the same terms.</p>}
       {group.state === "AwaitingOwners" && !group.rechecking && <p className="banner info">Waiting for each owner to approve or reject version {group.current_version} on their own approvals page.</p>}
       {group.state === "AwaitingOwners" && group.rechecking && <p className="banner info">All owners approved. Representatives are rechecking version {group.current_version} before it is marked Agreed.</p>}
       {group.state === "Agreed" && <p className="banner ok">Agreed on version {group.current_version}. Agreement does not book or buy anything.</p>}
       {group.state === "Draft" && <p className="banner info">Draft: the organizer has not started the group.</p>}
       {ordered.map((p) => <Proposal key={p.id} proposal={p} members={group.members} current={p.id === group.current_proposal_id} />)}
+      {data.context_requests.length > 0 && (
+        <section className="card">
+          <h3>Context requests</h3>
+          <ol className="events">
+            {data.context_requests.map((r, i) => (
+              <li key={i}>
+                <span className="muted small">{laTime(r.at)}</span> {r.asker} asked {r.member}'s representative for {r.item}{r.field ? ` on ${r.field}` : ""}:{" "}
+                {r.status === "answered" ? (
+                  r.item === "availability"
+                    ? (r.answer.busy.length ? `busy ${r.answer.busy.map((b) => `${laTime(b.start)} to ${laTime(b.end)}`).join("; ")}` : "free for the whole window")
+                    : (r.answer.limits.length ? r.answer.limits.map((l) => `${r.field} ${l.op} ${JSON.stringify(l.value)}`).join("; ") : "no declared limit")
+                ) : <span className="verdict v-objection">{r.status}: {r.reason}</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <section className="card">
         <h3>Activity</h3>
         <ol className="events">

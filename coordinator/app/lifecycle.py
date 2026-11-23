@@ -7,8 +7,9 @@ returned operation IDs after the transaction commits.
 
 import hashlib
 import json
+import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
@@ -16,10 +17,16 @@ from google.cloud.firestore_v1 import FieldFilter
 from coordinator.app.proposals import term_errors
 
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
+REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
+MAX_CONTEXT_REQUESTS_PER_HOUR = 10
 
 
 class Conflict(Exception):
     """The request does not match current state (stale version, wrong state, or not permitted)."""
+
+
+class RateLimited(Exception):
+    pass
 
 
 def terms_digest(terms: dict) -> str:
@@ -37,6 +44,7 @@ class Plan:
     recheck: bool = False
     blocker: str | None = None
     agreed: bool = False
+    counts_round: bool = True
 
 
 def _names(members: list[dict]) -> str:
@@ -98,6 +106,18 @@ def revise(group: dict, from_state: str, cause: str) -> Plan:
     return Plan(transitions=[(from_state, "Blocked", f"{cause}. {blocker}")], blocker=blocker)
 
 
+def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
+    """A new version with the current terms, so earlier evaluations and approvals no longer count."""
+    state, version = group["state"], group["current_version"]
+    if group["round"] >= group["limits"]["max_revision_rounds"]:
+        blocker = f"The limit of {group['limits']['max_revision_rounds']} revision rounds is reached."
+        return Plan(transitions=[(state, "Blocked", f"{cause}. {blocker}")], blocker=blocker)
+    return Plan(transitions=[(state, "Revising", cause),
+                             ("Revising", "Evaluating", f"version {version + 1} re-evaluates the terms of version "
+                                                        f"{version}; decisions on version {version} no longer count")],
+                new_option={"id": proposal["option_id"], "terms": proposal["terms"]})
+
+
 class Lifecycle:
     def __init__(self, db: AsyncClient):
         self.db = db
@@ -137,7 +157,7 @@ class Lifecycle:
             old_id = group.get("current_proposal_id")
             if old_id:
                 tx.update(proposals.document(old_id), {"status": "superseded"})
-                group["round"] += 1
+                group["round"] += plan.counts_round
             version = group["current_version"] + 1
             proposal_id = f"{group['id']}-v{version}"
             terms = plan.new_option["terms"]
@@ -145,7 +165,7 @@ class Lifecycle:
                 "id": proposal_id, "version": version, "option_id": plan.new_option["id"], "terms": terms,
                 "terms_digest": terms_digest(terms), "predecessor_id": old_id, "status": "current",
                 "created_at": now()})
-            group.update(current_proposal_id=proposal_id, current_version=version, rechecking=False,
+            group.update(current_proposal_id=proposal_id, current_version=version, rechecking=False, blocker=None,
                          tried_options=group["tried_options"] + [plan.new_option["id"]])
             ops += self._outbox(tx, group, "evaluate")
         if plan.recheck:
@@ -298,3 +318,100 @@ class Lifecycle:
             self._save_group(tx, group)
             return delay
         return await run(self.db.transaction())
+
+    async def record_context_change(self, group_id: str, owner_id: str, body: dict) -> tuple[list[str], str]:
+        """Handles a ContextChanged from a member's representative; returns new work and a short outcome."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, evaluations, rechecks, _ = await self._load(tx, group_id)
+            member = next((m for m in group["members"] if m["owner_id"] == owner_id and m["required"]), None)
+            if member is None:
+                raise Conflict("not a required member of this group")
+            own = rechecks.get(member["agent_id"]) or evaluations.get(member["agent_id"])
+            if (group["state"] not in REEVALUATED_STATES or body["proposal_id"] != group.get("current_proposal_id")
+                    or own is None or own["context_revision"] == body["context_revision"]):
+                return [], f"No evaluation of the current version (version {group['current_version']}) is affected."
+            proposal = (await self.group_ref(group_id).collection("proposals")
+                        .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
+            plan = reevaluate(group, proposal, f"version {group['current_version']}: {member['name']}'s representative "
+                                               "reported that its evaluation inputs changed")
+            ops = self._apply(tx, group, plan)
+            self._save_group(tx, group)
+            return ops, f"The group is re-evaluating as version {group['current_version']}." if ops else \
+                f"The group is Blocked: {group['blocker']}"
+        return await run(self.db.transaction())
+
+    async def resume(self, group_id: str, owner_id: str, supplied: dict | None) -> list[str]:
+        """A required member resumes a Blocked group with a supplied option, or with the current terms."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            member = next((m for m in group["members"] if m["owner_id"] == owner_id and m["required"]), None)
+            if member is None:
+                raise Conflict("not a required member of this group")
+            if group["state"] != "Blocked":
+                raise Conflict(f"group is {group['state']}, not Blocked")
+            option = supplied
+            if option is None:
+                if not group.get("current_proposal_id"):
+                    raise Conflict("no current proposal to evaluate again; supply an option")
+                proposal = (await self.group_ref(group_id).collection("proposals")
+                            .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
+                option = {"id": proposal["option_id"], "terms": proposal["terms"]}
+            else:
+                errors = term_errors(group["proposal_fields"], option["terms"])
+                known = next((o for o in group["options"] if o["id"] == option["id"]), None)
+                if errors:
+                    raise Conflict(f"the option does not match the proposal fields: {errors}")
+                if known and known["terms"] != option["terms"]:
+                    raise Conflict(f"option {option['id']} is already supplied with other terms")
+                if not known:
+                    group["options"] = group["options"] + [option]
+            plan = Plan(transitions=[("Blocked", "Evaluating", f"{member['name']} resumed the group; version "
+                                                               f"{group['current_version'] + 1} from supplied option "
+                                                               f"{option['id']}")],
+                        new_option=option, counts_round=False)
+            ops = self._apply(tx, group, plan)
+            self._save_group(tx, group)
+            return ops
+        return await run(self.db.transaction())
+
+    async def admit_context_request(self, group_id: str, owner_id: str, body: dict) -> dict:
+        """Checks membership, the target, the field, and the asker's rate; stores the request as sent."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            asker = next((m for m in group["members"] if m["owner_id"] == owner_id), None)
+            target = next((m for m in group["members"] if m["owner_id"] == body["member"]), None)
+            if asker is None or group["state"] in ("Draft", "Closed"):
+                raise Conflict("not a member of this group, or the group is not running")
+            if target is None or target is asker:
+                raise Conflict("the request must name another member of this group")
+            if body.get("field") and body["field"] not in {f["name"] for f in group["proposal_fields"]}:
+                raise Conflict(f"{body['field']} is not a proposal field of this group")
+            requests = self.group_ref(group_id).collection("context_requests")
+            asked = await requests.where(filter=FieldFilter("asker_id", "==", owner_id)).get(transaction=tx)
+            if sum(r.get("at") > now() - timedelta(hours=1) for r in asked) >= MAX_CONTEXT_REQUESTS_PER_HOUR:
+                raise RateLimited(f"at most {MAX_CONTEXT_REQUESTS_PER_HOUR} context requests per hour per member")
+            record = {"id": uuid.uuid4().hex, "asker_id": owner_id, "asker": asker["name"], "member": target["name"],
+                      "agent_id": target["agent_id"], "item": body["item"], "field": body.get("field"),
+                      "window_start": body.get("window_start"), "window_end": body.get("window_end"),
+                      "status": "sent", "answer": None, "reason": None, "at": now()}
+            tx.set(requests.document(record["id"]), record)
+            return record
+        return await run(self.db.transaction())
+
+    async def record_context_outcome(self, group_id: str, record: dict, status: str, answer: dict | None,
+                                     reason: str | None):
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            tx.update(self.group_ref(group_id).collection("context_requests").document(record["id"]),
+                      {"status": status, "answer": answer, "reason": reason, "answered_at": now()})
+            asked = record["item"] + (f" on {record['field']}" if record["field"] else "")
+            result = {"answered": "answered", "refused": f"refused ({reason})",
+                      "unavailable": f"no answer ({reason})"}[status]
+            self._event(tx, group, f"{record['asker']} asked {record['member']}'s representative for {asked}: {result}",
+                        "context_request")
+            self._save_group(tx, group)
+        await run(self.db.transaction())
