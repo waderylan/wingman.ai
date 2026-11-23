@@ -64,6 +64,7 @@ scratch/             git-ignored one-off scripts and output
 - `data/` holds fictional records only and is labeled as simulated.
 - Personas are a shared pool of platform users. A persona holds only its own global data; group membership, grants, and group-scoped preferences live in the scenario that uses it.
 - Persona calendars and scenario dates are written against the anchor week starting Monday 2030-01-07. The seed script shifts them so the anchor week is the coming week.
+- New personas use simple, common first names in the Alice, Bob, Carol, Dave style (id = lowercase first name, e.g. `alice`); existing personas keep their names.
 - Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.
 - `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
 

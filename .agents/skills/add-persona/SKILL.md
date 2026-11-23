@@ -19,7 +19,7 @@ Creates one persona in `data/personas/<id>/`. Formats: `schemas/persona-profile.
 Ask one round at a time, offering a suggested answer the owner can accept as is.
 
 1. Purpose and usual group partners.
-2. Name and timezone. The name must be plainly fictional; suggest three.
+2. Name and timezone. Use a simple, common first name in the Alice, Bob, Carol, Dave style (id = lowercase first name) not already in the pool; suggest three.
 3. Hard requirements. Turn each into a structured `field`/`op`/`value` when it maps to a proposal field; otherwise keep it as text.
 4. Soft preferences, same treatment. Mark anything the owner calls a guess as `inferred`.
 5. Calendar: a typical week, recurring commitments, and the specific events the purpose needs.
