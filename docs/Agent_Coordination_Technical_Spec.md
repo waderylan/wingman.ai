@@ -270,7 +270,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 
 - Record experiment setup, pinned versions, results, decision, and limitations; unresolved experiments are not features.
 
-E1 results (not yet accepted by the owner):
+E1 results (accepted by the owner):
 
 - Setup: `a2a-sdk` 1.3.1, A2A 1.0 JSON-RPC binding, `langgraph` 1.2.24 with `langgraph-checkpoint-sqlite` 3.1.3, Python 3.12. Representative role model: Nemotron 3.5 Lightning with thinking disabled (`nvidia/Nemotron-3_5-Lightning` on Nebius, `nvidia/nemotron-3.5-lightning-30b-a3b` on NIM). M1 has no coordinator model calls.
 - Cross-process A2A: the coordinator and two representative copies (separate processes, configs, credentials, data directories) completed the `weekend-trip-m1` scenario to Agreed over A2A, including restarts of a representative and of the coordinator mid-round.
@@ -285,7 +285,7 @@ E1 results (not yet accepted by the owner):
 - On both providers, all five model mismatches are the same case: the model called Juniper Vale's Cedar Lake option acceptable despite a blocking Saturday event returned by `get_calendar`; the deterministic calendar check changed the verdict to objection. Model verdicts are not reliable for calendar conflicts without that check.
 - NIM runs peaked at 24 requests in one minute. Sample size is 30 runs per provider on one scenario.
 
-E2 results (not yet accepted by the owner):
+E2 results (accepted by the owner):
 
 - Setup: `nextcloud:35.0.3-apache` with SQLite in Docker (`infra/local/compose.yaml`), Calendar 6.7.0 and Notes 6.1.1. One Nextcloud user per persona with its own app password, issued at seeding. CalDAV and the Notes API v1 are called with `httpx` (`representative/tools/nextcloud.py`); no CalDAV library.
 - `experiments/e2_nextcloud.py --runs 10`: 20 runs (10 per persona). Each run, with only that persona's credentials, reads the coming week's calendar and the notes, creates and then updates one event and one note, and verifies each write by reading it back through a new client; created records are deleted after the run.
@@ -303,7 +303,7 @@ E2 results (not yet accepted by the owner):
 - Seeded calendars read from Nextcloud match the persona files shifted to the coming week: 29 of 29 Juniper Vale events and 25 of 25 Rowan Thistle events over four weeks.
 - Limits: app passwords are not scoped to read-only, so the coordination worker's read-only access is enforced by its tool list, not by its Nextcloud credential. Editing a repeating event from chat is refused. Sample size is 20 runs on one local server.
 
-E3 results (not yet accepted by the owner):
+E3 results (accepted by the owner):
 
 - Setup: each representative copy serves its owner page (chat and decisions) on its own localhost port, behind the password issued at seeding and a session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
 - `experiments/e3_owner_chat.py` against the running coordinator and both copies, with a simulated owner: 15 of 15 checks passed.
@@ -323,8 +323,9 @@ E3 results (not yet accepted by the owner):
 | M2: Personal context | Representative data tools read and write Nextcloud calendars and notes instead of persona files; the owner chat page edits personal records and preferences, and later evaluations use them (E2, E3) | Chat with your agent to add an event and change a preference; the next evaluation reflects both without disclosing the event |
 | M3: Correctness | Permissions, changing requirements, versioned decisions, retries, and restart recovery pass tests | Kill a representative mid-round and watch it resume; change a hard requirement and watch the old approval go stale; probe a blocked field |
 | M4: Generality | Three representatives and two domains work through the same coordination engine; one Google ADK plug-in agent participates through the participant contract | Run the second domain's group with default representatives plus the ADK agent through the same coordinator |
-| M5: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs scenarios, attacks, and baselines and prints the results table |
-| M6: Submission | Source, demo, slides, evaluation report, and individual process log match actual behavior | The final demo video |
+| M5: Product UI | The group page, owner chat, and approvals pages are redesigned for real users: current status first, one line per proposal version with its outcome and reasons, clear approval cards showing what changed; internal steps hidden behind a detail view | Walk the second-domain group from start to Agreed as each owner and give design feedback; iterate until it is clear without explanation |
+| M6: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs scenarios, attacks, and baselines and prints the results table |
+| M7: Submission | Source, demo, slides, evaluation report, and individual process log match actual behavior | The final demo video |
 
 - Every milestone ends with a demo the owner views and interacts with on the real system: real processes, real A2A traffic, real stores, no scripted output.
 - The agent sets the demo up (services running, data seeded) and gives the owner the URLs and what to try.
