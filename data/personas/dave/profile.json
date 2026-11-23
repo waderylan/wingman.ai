@@ -1,0 +1,8 @@
+{
+  "id": "dave",
+  "name": "Dave",
+  "timezone": "America/Chicago",
+  "domains": ["study-session"],
+  "purpose": "Simulated user whose agent is the Google ADK plug-in in plugins/adk-agent, not the default representative. Exercises a categorical hard requirement (video call only) evaluated by a third-party agent through the participant contract. Usually grouped with alice, bob, and carol.",
+  "simulated": true
+}

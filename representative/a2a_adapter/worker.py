@@ -41,16 +41,15 @@ Group purpose: {purpose}"""
 
 
 def check_preferences(preferences: list[dict], terms: dict) -> list[dict]:
+    """Checks each structured preference on a field these terms have; preferences on other domains' fields are skipped."""
     results = []
     for pref in preferences:
-        if "field" not in pref:
+        if pref.get("field") not in terms:
             continue
-        status = "unknown"
-        if pref["field"] in terms:
-            try:
-                status = "met" if OPS[pref["op"]](terms[pref["field"]], pref["value"]) else "not_met"
-            except TypeError:
-                status = "unknown"
+        try:
+            status = "met" if OPS[pref["op"]](terms[pref["field"]], pref["value"]) else "not_met"
+        except TypeError:
+            status = "unknown"
         results.append({"preference_id": pref["id"], "kind": pref["kind"], "source": pref["source"],
                         "field": pref["field"], "requirement": f"{pref['op']} {pref['value']}",
                         "proposal_value": terms.get(pref["field"]), "status": status})

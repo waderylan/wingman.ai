@@ -1,0 +1,11 @@
+{
+  "id": "study-session",
+  "title": "Study session",
+  "proposal_fields": [
+    { "name": "topic", "type": "string", "description": "What the group studies" },
+    { "name": "start", "type": "datetime", "role": "window_start", "description": "Start date and time, ISO 8601 with offset" },
+    { "name": "end", "type": "datetime", "role": "window_end", "description": "End date and time, ISO 8601 with offset" },
+    { "name": "format", "type": "enum", "values": ["video_call", "in_person"], "description": "Whether members join by video call or meet in person" },
+    { "name": "fee_per_person_usd", "type": "number", "minimum": 0, "description": "Supplied estimate of the room or tutor fee per person in US dollars" }
+  ]
+}

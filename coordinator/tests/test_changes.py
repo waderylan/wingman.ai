@@ -95,10 +95,22 @@ async def stale_approval_scenario():
         await lifecycle.record_evaluation(op, evaluation(op), "t", "c")
     assert (await group(lifecycle))["state"] == "Agreed"
 
-    # A relevant change after agreement supersedes it.
-    ops, _ = await lifecycle.record_context_change("g", "b", changed("g-v3"))
+    # A relevant change after agreement does not reopen the group until its owner confirms.
+    ops, detail = await lifecycle.record_context_change("g", "b", changed("g-v3"))
     state = await group(lifecycle)
-    assert ops and (state["state"], state["current_version"]) == ("Evaluating", 4)
+    assert ops == [] and "conflicts with an agreed plan" in detail
+    assert (state["state"], state["reopen_requests"]) == ("Agreed", {"b": "g-v3"})
+    with pytest.raises(Conflict):  # only the owner whose inputs changed is asked
+        await lifecycle.reopen("g", "a", True)
+    assert await lifecycle.reopen("g", "b", False) == ([], "The agreed plan (version 3) stands.")
+    assert (await group(lifecycle))["state"] == "Agreed"
+    with pytest.raises(Conflict):  # the question was answered
+        await lifecycle.reopen("g", "b", True)
+
+    await lifecycle.record_context_change("g", "b", changed("g-v3"))
+    ops, detail = await lifecycle.reopen("g", "b", True)
+    state = await group(lifecycle)
+    assert ops and "version 4" in detail and (state["state"], state["current_version"]) == ("Evaluating", 4)
     v3 = (await lifecycle.group_ref("g").collection("proposals").document("g-v3").get()).to_dict()
     assert v3["status"] == "superseded" and v3["agreed_at"]
 

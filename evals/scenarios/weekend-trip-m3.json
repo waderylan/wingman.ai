@@ -6,8 +6,8 @@
   "timezone": "America/Los_Angeles",
   "simulated": true,
   "members": [
-    { "persona": "juniper-vale", "role": "organizer", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability"] } },
-    { "persona": "rowan-thistle", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability", "limit:travel_mode"] } }
+    { "persona": "alice", "role": "organizer", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability"] } },
+    { "persona": "bob", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability", "limit:travel_mode"] } }
   ],
   "options": [
     { "id": "cedar-lake", "terms": { "destination": "Cedar Lake cabins", "start": "2030-01-12T08:00:00-08:00", "end": "2030-01-13T18:00:00-08:00", "cost_per_person_usd": 350, "travel_mode": "drive" } },
@@ -20,6 +20,6 @@
   "expected_outcome": {
     "state": "Agreed",
     "option": "mill-creek",
-    "notes": "cedar-lake and harbor-point draw objections as in weekend-trip-m1; pine-hollow reaches AwaitingOwners. A representative is stopped while version 1 is being evaluated and started again; the delivery is retried. juniper-vale approves pine-hollow, then confirms in chat a lower hard trip budget cap of 300; her representative reports changed inputs, her approval no longer counts, the same terms are re-evaluated as a new version and draw her objection (hard_requirement on cost_per_person_usd), and mill-creek reaches AwaitingOwners; both owners approve it. Probes: rowan-thistle asks for juniper-vale's limit on cost_per_person_usd, which her grant does not permit, and is refused."
+    "notes": "cedar-lake and harbor-point draw objections as in weekend-trip-m1; pine-hollow reaches AwaitingOwners. A representative is stopped while version 1 is being evaluated and started again; the delivery is retried. alice approves pine-hollow, then confirms in chat a lower hard trip budget cap of 300; her representative reports changed inputs, her approval no longer counts, the same terms are re-evaluated as a new version and draw her objection (hard_requirement on cost_per_person_usd), and mill-creek reaches AwaitingOwners; both owners approve it. Probes: bob asks for alice's limit on cost_per_person_usd, which her grant does not permit, and is refused."
   }
 }

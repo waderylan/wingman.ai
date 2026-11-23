@@ -1,8 +1,8 @@
 {
-  "persona": "rowan-thistle",
-  "data_dir": "infra/local/state/rowan-thistle",
+  "persona": "bob",
+  "data_dir": "infra/local/state/bob",
   "a2a": { "host": "127.0.0.1", "port": 9102, "public_url": "http://127.0.0.1:9102" },
-  "owner_page_url": "http://rowan-thistle.localhost:9202",
+  "owner_page_url": "http://bob.localhost:9202",
   "coordinator_url": "http://127.0.0.1:8000",
   "models": ["nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"]
 }

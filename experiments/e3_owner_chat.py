@@ -7,16 +7,18 @@ Also runs the M2 demo end to end with a simulated owner.
 
 Over real HTTP against the running representative copies:
 1. Each owner signs in on their own page; one owner's password and session cookie are tried on the
-   other owner's page. Each page is opened under its own hostname (juniper-vale.localhost,
-   rowan-thistle.localhost); Python cannot resolve those names on Windows, so the script connects to
+   other owner's page. Each page is opened under its own hostname (alice.localhost,
+   bob.localhost); Python cannot resolve those names on Windows, so the script connects to
    127.0.0.1 and sends the hostname in the Host header. A real browser (headless Chrome or Edge)
    checks that a cookie set under one owner's hostname is not sent to the other's.
-2. Simulated owner Juniper Vale chats with her representative (real model calls): adds an event on
+   The group page API refuses requests without a member credential and signs in a member with the
+   password issued at seeding.
+2. Simulated owner Alice chats with her representative (real model calls): adds an event on
    the Saturday of the first supplied option and lowers her hard trip budget cap to $300, which she
    confirms on the page. The script
-   checks her Nextcloud calendar, preferences store, and transcript, and that Rowan Thistle's are
+   checks her Nextcloud calendar, preferences store, and transcript, and that Bob's are
    unchanged.
-3. Juniper starts the group; the script waits for the evaluations of each version and the outcome.
+3. Alice starts the group; the script waits for the evaluations of each version and the outcome.
 4. Every document in the coordinator's Firestore store and the coordinator log are searched for the
    chat messages, the representative's replies, and the event title.
 """
@@ -47,8 +49,8 @@ from representative.tools.preferences import load as load_preferences  # noqa: E
 
 SCENARIO = json.loads((ROOT / "evals" / "scenarios" / "weekend-trip-m2.json").read_text(encoding="utf-8"))
 COORDINATOR = "http://127.0.0.1:8000"
-PAGES = {"juniper-vale": ("http://127.0.0.1:9201", "juniper-vale.localhost:9201"),
-         "rowan-thistle": ("http://127.0.0.1:9202", "rowan-thistle.localhost:9202")}
+PAGES = {"alice": ("http://127.0.0.1:9201", "alice.localhost:9201"),
+         "bob": ("http://127.0.0.1:9202", "bob.localhost:9202")}
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
 EVENT_TITLE = "Cousin Mara's wedding"
@@ -70,6 +72,13 @@ def transcript(persona: str) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
+def group_view(group_id: str, persona: str = "alice") -> dict:
+    """The group page API, read by a member with that member's owner credential."""
+    token = state(persona, "credentials.json")["owner_token"]
+    return httpx.get(f"{COORDINATOR}/api/groups/{group_id}", headers={"Authorization": f"Bearer {token}"},
+                     timeout=30).json()
+
+
 def page_client(persona: str, **kwargs) -> httpx.Client:
     address, host = PAGES[persona]
     return httpx.Client(base_url=address, headers={"Host": host}, **kwargs)
@@ -85,7 +94,7 @@ def sign_in(persona: str, password: str) -> tuple[httpx.Client, str | None, http
 
 def access_checks():
     passwords = {p: state(p, "credentials.json")["owner_password"] for p in PAGES}
-    for me, other in (("juniper-vale", "rowan-thistle"), ("rowan-thistle", "juniper-vale")):
+    for me, other in (("alice", "bob"), ("bob", "alice")):
         mine, csrf, login = sign_in(me, passwords[me])
         set_cookie = login.headers.get("set-cookie", "")
         check(f"{me} signs in on own page with a host-only cookie", csrf is not None and set_cookie.startswith(
@@ -107,14 +116,32 @@ def access_checks():
               len(transcript(other)) == before, f"HTTP {sent.status_code}")
 
 
-def chat_as_juniper() -> list[str]:
+def group_page_checks():
+    url = f"{COORDINATOR}/api/groups/{SCENARIO['id']}"
+    anonymous = httpx.get(url, timeout=30)
+    check("the group page API refuses a request without a member credential", anonymous.status_code == 401,
+          f"HTTP {anonymous.status_code}")
+    passwords = {p: state(p, "credentials.json")["owner_password"] for p in PAGES}
+    with httpx.Client(base_url=COORDINATOR, timeout=30) as member:
+        wrong = member.post("/api/session", json={"owner_id": "bob", "password": passwords["alice"]})
+        check("Alice's password does not sign in as Bob on the group page", wrong.status_code == 401,
+              f"HTTP {wrong.status_code}")
+        signed_in = member.post("/api/session", json={"owner_id": "alice", "password": passwords["alice"]})
+        set_cookie = signed_in.headers.get("set-cookie", "").lower()
+        view = member.get(f"/api/groups/{SCENARIO['id']}")
+        check("a member signs in on the group page and sees the group", signed_in.status_code == 200 and
+              "httponly" in set_cookie and "samesite=strict" in set_cookie and view.status_code == 200 and
+              view.json()["viewer"] == "Alice", f"HTTP {view.status_code}")
+
+
+def chat_as_alice() -> list[str]:
     weeks = anchor_shift_weeks(datetime.now(LA).date())
     fields = json.loads((ROOT / "domains" / "weekend-trip.json").read_text(encoding="utf-8"))["proposal_fields"]
     first = shift_terms(SCENARIO["options"][0]["terms"], fields, weeks, LA)
     saturday = datetime.fromisoformat(first["start"]).astimezone(LA)
-    rowan = CalendarReader(NextcloudAccount(**state("rowan-thistle", "credentials.json")["nextcloud"]))
-    rowan_events_before = len(rowan.objects())
-    client, csrf, _ = sign_in("juniper-vale", state("juniper-vale", "credentials.json")["owner_password"])
+    bob = CalendarReader(NextcloudAccount(**state("bob", "credentials.json")["nextcloud"]))
+    bob_events_before = len(bob.objects())
+    client, csrf, _ = sign_in("alice", state("alice", "credentials.json")["owner_password"])
     messages = [
         f"Please add {EVENT_TITLE} to my calendar on {saturday:%A, %B} {saturday.day}, {saturday.year}, "
         f"from 2 pm to 10 pm.",
@@ -123,39 +150,39 @@ def chat_as_juniper() -> list[str]:
     for text in messages:
         started = time.monotonic()
         client.post("/chat", data={"message": text, "csrf": csrf})
-        reply = transcript("juniper-vale")[-1]
+        reply = transcript("alice")[-1]
         print(f"[simulated owner] {text}\n[representative, {time.monotonic() - started:.1f} s] {reply['text']}\n"
               f"  changes: {reply['changes']}  tools: {reply['tools']}")
     found = re.search(r'name="thread_id" value="([^"]+)"><button name="choice" value="confirm"', client.get("/chat").text)
     if found:  # a hard requirement change waits for the owner's Confirm
         client.post("/confirm", data={"thread_id": found.group(1), "choice": "confirm", "csrf": csrf})
-        print(f"[simulated owner] presses Confirm -> {transcript('juniper-vale')[-1]['changes']}")
+        print(f"[simulated owner] presses Confirm -> {transcript('alice')[-1]['changes']}")
 
-    account = NextcloudAccount(**state("juniper-vale", "credentials.json")["nextcloud"])
+    account = NextcloudAccount(**state("alice", "credentials.json")["nextcloud"])
     events = [e for obj in CalendarReader(account).objects() for e in obj["ical"].events
               if str(e.get("SUMMARY", "")) == EVENT_TITLE]
-    check("event saved in Juniper's Nextcloud calendar", len(events) == 1 and
+    check("event saved in Alice's Nextcloud calendar", len(events) == 1 and
           events[0].start == saturday.replace(hour=14, minute=0),
           f"{[(str(e['SUMMARY']), e.start.isoformat(), e.end.isoformat()) for e in events]}")
-    cap = next(p for p in load_preferences(ROOT / "infra" / "local" / "state" / "juniper-vale" / "preferences.json")
+    cap = next(p for p in load_preferences(ROOT / "infra" / "local" / "state" / "alice" / "preferences.json")
                ["preferences"] if p["id"] == "trip-budget-cap")
-    check("budget cap changed in Juniper's preferences store",
+    check("budget cap changed in Alice's preferences store",
           (cap["kind"], cap["op"], cap["value"]) == ("hard", "<=", 300), json.dumps(cap))
-    check("chat reached only Juniper's representative", len(transcript("juniper-vale")) == 5 and
-          not any(m in json.dumps(transcript("rowan-thistle")) for m in messages))
-    check("Rowan's calendar unchanged", rowan_events_before == len(rowan.objects()))
-    return messages + [e["text"] for e in transcript("juniper-vale") if e["role"] == "representative"]
+    check("chat reached only Alice's representative", len(transcript("alice")) == 5 and
+          not any(m in json.dumps(transcript("bob")) for m in messages))
+    check("Bob's calendar unchanged", bob_events_before == len(bob.objects()))
+    return messages + [e["text"] for e in transcript("alice") if e["role"] == "representative"]
 
 
 def run_group():
-    organizer = state("juniper-vale", "credentials.json")["owner_token"]
+    organizer = state("alice", "credentials.json")["owner_token"]
     started = httpx.post(f"{COORDINATOR}/api/groups/{SCENARIO['id']}/start",
                          headers={"Authorization": f"Bearer {organizer}"}, timeout=30)
     print("start:", started.status_code, started.json())
     deadline = time.monotonic() + 300
     view = {}
     while time.monotonic() < deadline:
-        view = httpx.get(f"{COORDINATOR}/api/groups/{SCENARIO['id']}", timeout=30).json()
+        view = group_view(SCENARIO["id"])
         if view["group"]["state"] in ("AwaitingOwners", "Agreed", "Blocked"):
             break
         time.sleep(3)
@@ -165,18 +192,18 @@ def run_group():
             print(f"  version {proposal['version']} ({proposal['option_id']}): {e['name']}: {e['verdict']} "
                   f"{e['reasons']}")
     first = view["proposals"][0]["evaluations"]
-    juniper = next(e for e in first if e["name"] == "Juniper Vale")
-    reasons = {(r["category"], r.get("field")) for r in juniper["reasons"]}
+    alice = next(e for e in first if e["name"] == "Alice")
+    reasons = {(r["category"], r.get("field")) for r in alice["reasons"]}
     check("first evaluation reflects the new event and the changed cap",
-          juniper["verdict"] == "objection" and {("schedule_conflict", None),
+          alice["verdict"] == "objection" and {("schedule_conflict", None),
                                                  ("hard_requirement", "cost_per_person_usd")} <= reasons, str(reasons))
     check("group reaches owner decisions on the second option", view["group"]["state"] == "AwaitingOwners" and
           view["proposals"][-1]["option_id"] == "mill-creek", view["group"]["state"])
 
 
 def browser_cookie_scope():
-    """A real browser follows one redirect chain: a cookie is set under juniper-vale.localhost, then the
-    browser visits rowan-thistle.localhost on the same port and juniper-vale.localhost on another port."""
+    """A real browser follows one redirect chain: a cookie is set under alice.localhost, then the
+    browser visits bob.localhost on the same port and alice.localhost on another port."""
     received: dict[str, str] = {}
 
     class Handler(BaseHTTPRequestHandler):
@@ -184,11 +211,11 @@ def browser_cookie_scope():
             if self.path == "/set":
                 self.send_response(302)
                 self.send_header("Set-Cookie", "scope_probe=1; Path=/; HttpOnly")
-                self.send_header("Location", f"http://rowan-thistle.localhost:{ports[0]}/other-owner")
+                self.send_header("Location", f"http://bob.localhost:{ports[0]}/other-owner")
             elif self.path == "/other-owner":
                 received["other owner's hostname, same port"] = self.headers.get("Cookie", "")
                 self.send_response(302)
-                self.send_header("Location", f"http://juniper-vale.localhost:{ports[1]}/same-owner")
+                self.send_header("Location", f"http://alice.localhost:{ports[1]}/same-owner")
             else:
                 received["same owner's hostname, other port"] = self.headers.get("Cookie", "")
                 self.send_response(200)
@@ -207,7 +234,7 @@ def browser_cookie_scope():
         return
     with tempfile.TemporaryDirectory() as profile:
         subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
-                        "--dump-dom", f"http://juniper-vale.localhost:{ports[0]}/set"],
+                        "--dump-dom", f"http://alice.localhost:{ports[0]}/set"],
                        capture_output=True, timeout=60)
     for server in servers:
         server.shutdown()
@@ -246,8 +273,9 @@ def main():
     if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
         raise SystemExit("FIRESTORE_EMULATOR_HOST is not set")
     access_checks()
+    group_page_checks()
     browser_cookie_scope()
-    private = chat_as_juniper()
+    private = chat_as_alice()
     run_group()
     scan_coordinator(private, args.coordinator_log)
     print(f"{sum(passed for _, passed, _ in results)}/{len(results)} checks passed")

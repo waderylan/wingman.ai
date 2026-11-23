@@ -1,0 +1,8 @@
+{
+  "persona": "carol",
+  "data_dir": "infra/local/state/carol",
+  "a2a": { "host": "127.0.0.1", "port": 9103, "public_url": "http://127.0.0.1:9103" },
+  "owner_page_url": "http://carol.localhost:9203",
+  "coordinator_url": "http://127.0.0.1:8000",
+  "models": ["nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"]
+}

@@ -80,6 +80,13 @@ a2a_app = to_a2a(root_agent, port=8001)
 - Setting `output_schema` makes ADK raise `ValueError` if `generate_content_config` sets `tools`, `system_instruction`, `response_schema`, or `http_options.base_url`.
 - For OpenAI-compatible models ADK sends `response_format` `{"type": "json_schema", "json_schema": {"name", "strict": true, "schema"}}` with the schema normalized for strict mode.
 
+## Verified locally (Python 3.12.10, Windows 11)
+
+- `google-adk` 2.15.0, `a2a-sdk` 1.3.1, and `litellm` installed together in one venv without conflicts.
+- `litellm` 1.106.2: every `acompletion` call with tools imports `litellm.proxy._experimental.mcp_server.catalog`, which imports `mcp.types`; without the `mcp` package, each call fails with `APIConnectionError: No module named 'mcp'`. `litellm` 1.105.7 does not do this.
+- `LiteLlm(model="openai/nvidia/Nemotron-3_5-Lightning", api_base=<Nebius base URL>, api_key=..., extra_body={"chat_template_kwargs": {"enable_thinking": False}})` with four function tools completed tool-calling evaluations; a plain function with a `ToolContext` parameter set `tool_context.actions.skip_summarization = True` and the run ended after that tool's response, without another model call.
+- The first call in a new process took about 23 s; later evaluations took about 2 s.
+
 ## Limitations and caveats
 
 - `adk-python` defines an `a2a_experimental` decorator (env `ADK_SUPPRESS_A2A_EXPERIMENTAL_FEATURE_WARNINGS`) whose message says ADK's A2A implementation (A2aAgentExecutor, RemoteA2aAgent, supporting components) is experimental and subject to breaking changes, while A2A and its SDK are not. I did not find the decorator applied in `to_a2a`, `A2aAgentExecutor`, or `RemoteA2aAgent` on main; whether 2.15.0 emits the warning is Unverified.

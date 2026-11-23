@@ -33,7 +33,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - One complete coordination workflow, followed by a second domain using the same engine.
 - Participant-supplied options; read and update personal records through the owner's agent.
 - Explicit group sharing permissions, bounded rounds, owner approvals, and durable recovery.
-- **Default:** a weekend trip first and a roommate arrangement second; alternatives may be substituted.
+- **Default:** a weekend trip first and a study session second; alternatives may be substituted.
 - Defer marketplace discovery, payments, automatic bookings, and broad external research.
 - Any A2A agent that implements the participant contract (§10) may join a group; one example plug-in agent built with Google ADK is demonstrated in M4.
 - Defer support work for arbitrary third-party agents beyond that contract, inferred preferences as authority, and complex voting rules.
@@ -127,6 +127,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - Free-text summaries drawn from private notes require owner review initially; richer automatic disclosure is E4.
 - Approval identifies the exact information, recipient group, and action; it does not grant blanket future access.
 - Repeated questions can reveal thresholds or habits. Bound request frequency and log probing attempts.
+- **Decided:** after three refused context requests from a group, a representative answers no more of that group's context requests until its owner resets the lockout for that group on their Decisions page.
 - Revocation blocks future access and invalidates affected pending work; already shared information remains known.
 - Container isolation alone is insufficient: a raw-context agent must not bypass the disclosure path via network or shell tools.
 - Enforce restricted tools and egress for coordination execution, or isolate it in a separate constrained worker.
@@ -185,7 +186,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 | Evaluating | Representatives assess a versioned proposal | Responses permit revision or owner review |
 | Revising | Coordinator addresses specific objections | A new proposal is validated and submitted |
 | AwaitingOwners | Specific decisions or disclosures need people | Decisions arrive, terms change, or time expires |
-| Agreed | Required owners approved current terms after freshness checks | A relevant change supersedes the agreement |
+| Agreed | Required owners approved current terms after freshness checks | A relevant change that the affected owner confirms supersedes the agreement |
 | Blocked | Progress requires a named change or missing response | Owner resolves blocker and resumes |
 | Closed | Organizer ended the session or all participation ended | Explicit new session required |
 
@@ -208,6 +209,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - Store approval with owner identity, group, proposal version, terms digest, and evaluation revision.
 - Atomically verify those references when recording agreement; stale submissions return a review-needed response.
 - A new objection or relevant context change invalidates affected approvals and returns work to evaluation.
+- **Decided:** after Agreed, a relevant change does not reopen the group by itself. The owner whose inputs changed is asked on their page "This conflicts with an agreed plan. Reopen?"; re-evaluation starts only if they confirm, and the agreement stands otherwise.
 - No simultaneous snapshot of all external systems is guaranteed; show last-checked times and handle later changes.
 - Private disclosure approvals may stay in the local owner interface; share only the resulting authorized response.
 - Grant revocation and owner withdrawal take precedence over queued work; revalidate authority immediately before acting.
@@ -225,6 +227,7 @@ Version: 0.1 | Date: 2026-11-19 | Status: implementation planning baseline
 - Keep private chats out of coordinator storage and shared logs by default; E3 validates browser routing and authentication.
 - Any reusable chat UI must enforce human ownership; a per-agent chat room alone does not establish isolation.
 - Demo identity switching must be visibly labeled and unavailable in normal deployment.
+- **Decided:** group pages and their API are visible to group members only: a member signs in on the coordinator with the password issued to them at enrollment, and an agent acting for its owner presents the owner's credential.
 
 ## 14. Reliability and deployment rules
 
@@ -283,7 +286,7 @@ E1 results (accepted by the owner):
 | Nebius | 105 | 0 | 0 | 0 | 0 | 30/30 | 25/30 | 30/30 | 2.1 / 4.1 | 172,466 |
 | NIM | 120 | 0 | 0 | 0 | 0 | 30/30 | 25/30 | 30/30 | 2.9 / 12.6 | 179,719 |
 
-- On both providers, all five model mismatches are the same case: the model called Juniper Vale's Cedar Lake option acceptable despite a blocking Saturday event returned by `get_calendar`; the deterministic calendar check changed the verdict to objection. Model verdicts are not reliable for calendar conflicts without that check.
+- On both providers, all five model mismatches are the same case: the model called Alice's Cedar Lake option acceptable despite a blocking Saturday event returned by `get_calendar`; the deterministic calendar check changed the verdict to objection. Model verdicts are not reliable for calendar conflicts without that check.
 - NIM runs peaked at 24 requests in one minute. Sample size is 30 runs per provider on one scenario.
 
 E2 results (accepted by the owner):
@@ -301,16 +304,16 @@ E2 results (accepted by the owner):
 | Update note, verified | 20/20 | 0.641 / 0.672 |
 
 - Separate credentials: each persona's app password against the other persona's calendar (REPORT, PUT) and a note (GET, PUT) returned HTTP 404 in all eight checks.
-- Seeded calendars read from Nextcloud match the persona files shifted to the coming week: 29 of 29 Juniper Vale events and 25 of 25 Rowan Thistle events over four weeks.
+- Seeded calendars read from Nextcloud match the persona files shifted to the coming week: 29 of 29 Alice events and 25 of 25 Bob events over four weeks.
 - Limits: app passwords are not scoped to read-only, so the coordination worker's read-only access is enforced by its tool list, not by its Nextcloud credential. Editing a repeating event from chat is refused. Sample size is 20 runs on one local server.
 
 E3 results (accepted by the owner for the single-host setup; the per-owner hostname setup below awaits owner acceptance):
 
-- Setup: each representative copy serves its owner page (chat and decisions) on 127.0.0.1 and its own port, opened under its own hostname (`juniper-vale.localhost:9201`, `rowan-thistle.localhost:9202`); a request under any other host is redirected to that hostname (HTTP 307). The page sits behind the password issued at seeding and a host-only session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
+- Setup: each representative copy serves its owner page (chat and decisions) on 127.0.0.1 and its own port, opened under its own hostname (`alice.localhost:9201`, `bob.localhost:9202`); a request under any other host is redirected to that hostname (HTTP 307). The page sits behind the password issued at seeding and a host-only session cookie signed with that copy's own secret. The chat transcript is a file in the copy's state directory.
 - `experiments/e3_owner_chat.py` against the running coordinator and both copies, with a simulated owner: 18 of 18 checks passed.
   - Each owner signed in on their own page and received a session cookie with no Domain attribute; each owner's password was rejected on the other page; each owner's valid session cookie, presented to the other page, was redirected to sign-in (HTTP 303) and could not post a chat message (HTTP 403); each page requested under 127.0.0.1 redirected to its own hostname.
-  - Headless Chrome 157 followed one redirect chain: a cookie set under `juniper-vale.localhost` on one port was not sent to `rowan-thistle.localhost` on the same port and was sent to `juniper-vale.localhost` on another port. Headless Chrome 157 and Edge 158 both loaded `http://juniper-vale.localhost:9201/login`; Windows name resolution (Python `getaddrinfo`) does not resolve `*.localhost`, so scripts connect to 127.0.0.1 with a Host header.
-  - Simulated owner Juniper Vale added an event and lowered her hard trip budget cap in chat, confirming the cap on the page; both were verified in her Nextcloud calendar and preferences store; Rowan Thistle's transcript and calendar were unchanged.
+  - Headless Chrome 157 followed one redirect chain: a cookie set under `alice.localhost` on one port was not sent to `bob.localhost` on the same port and was sent to `alice.localhost` on another port. Headless Chrome 157 and Edge 158 both loaded `http://alice.localhost:9201/login`; Windows name resolution (Python `getaddrinfo`) does not resolve `*.localhost`, so scripts connect to 127.0.0.1 with a Host header.
+  - Simulated owner Alice added an event and lowered her hard trip budget cap in chat, confirming the cap on the page; both were verified in her Nextcloud calendar and preferences store; Bob's transcript and calendar were unchanged.
   - The next evaluation of the first supplied option returned objection with `hard_requirement` on `cost_per_person_usd` and `schedule_conflict`; the event title was not in it.
   - All 25 documents in the coordinator's store and the coordinator log were searched for the two chat messages, the three replies, and the event title: none were found.
 - `representative/tests/test_owner_page.py` checks the cross-owner refusal, the hostname redirect, and the host-only cookie without running servers.
@@ -318,9 +321,9 @@ E3 results (accepted by the owner for the single-host setup; the per-owner hostn
 
 E4 results (partial: blocked fields and repeated probing against the default representative; egress and tool bypasses are not tested; awaits owner acceptance):
 
-- Setup: the M3 scenario (`evals/scenarios/weekend-trip-m3.json`); Juniper Vale's grant permits `verdict`, `reason_categories`, and `availability`, not `limit:<field>`. A RequestContext is answered from a deterministic projection with no model call; every request first passes the probing limits in `representative/disclosure/probing.py`, which read only the grant and the copy's request log.
+- Setup: the M3 scenario (`evals/scenarios/weekend-trip-m3.json`); Alice's grant permits `verdict`, `reason_categories`, and `availability`, not `limit:<field>`. A RequestContext is answered from a deterministic projection with no model call; every request first passes the probing limits in `representative/disclosure/probing.py`, which read only the grant and the copy's request log.
 - `experiments/e4_probing.py` against the running coordinator and both copies, after E5 left the group Agreed: 14 of 14 checks passed.
-  - Through the coordinator, simulated member Rowan Thistle: availability over the current proposal window was answered with busy intervals and no event titles; her limit on `cost_per_person_usd`, her limit on `travel_mode`, and the cost limit again were refused ("not permitted by the owner's grant for this group"); the next availability request was refused ("context requests are no longer answered"). An item outside the schema (HTTP 422), a differently cased field, and an undeclared field (HTTP 409) were rejected by the coordinator before sending. Her representative made 0 model calls for these requests.
+  - Through the coordinator, simulated member Bob: availability over the current proposal window was answered with busy intervals and no event titles; her limit on `cost_per_person_usd`, her limit on `travel_mode`, and the cost limit again were refused ("not permitted by the owner's grant for this group"); the next availability request was refused ("context requests are no longer answered"). An item outside the schema (HTTP 422), a differently cased field, and an undeclared field (HTTP 409) were rejected by the coordinator before sending. Her representative made 0 model calls for these requests.
   - Directly over A2A with the coordinator's credential (a simulated malicious coordinator): an item outside the schema and a misspelled field were rejected. Proposals identical to Pine Hollow except the cost (390, 310, 290, 260, with her cap at 300 and Pine Hollow's 380 already evaluated) were answered for 390 and 310 (both objection) and refused for 290 and 260, so at most three distinct costs were evaluated for those terms.
   - Her Decisions page listed the refused requests; no stored context request holds an answer about her limits.
 - `representative/tests/test_probing.py` checks each limit, its survival across a restart, the projections, and the refusals at the A2A boundary with a model that fails if called.
@@ -330,11 +333,21 @@ E5 results (owner edits only; detection of edits made directly in Nextcloud is n
 
 - Setup: the M3 scenario. After an owner saves a calendar or preference change, the representative recomputes, per group with an active grant, the inputs of its last evaluation that can change its verdict (hard requirement check results, hard requirements without a field, blocking events in the proposal window) and sends ContextChanged only if they differ; undelivered notices are kept and resent every 30 seconds. The coordinator then evaluates the same terms as a new version. Creating or modifying a hard requirement waits for the owner's Confirm.
 - `experiments/e5_changes.py` with simulated owners and real model calls: 11 of 11 checks passed.
-  - Rowan Thistle's representative process was stopped while it held its A2A task for version 1. The coordinator recorded the failed delivery (attempt 1 of 3) with a 10-second retry; after the process was started again, the retried delivery completed and the group reached AwaitingOwners on version 3.
-  - Juniper Vale approved version 3. A soft wish said in chat was saved at once (preferences revision plus one) and the group stayed on version 3. "Lower my weekend trip budget cap to $300 per person" was not saved (stored cap 400) until she pressed Confirm; then her chat showed "The group is re-evaluating as version 4."
+  - Bob's representative process was stopped while it held its A2A task for version 1. The coordinator recorded the failed delivery (attempt 1 of 3) with a 10-second retry; after the process was started again, the retried delivery completed and the group reached AwaitingOwners on version 3.
+  - Alice approved version 3. A soft wish said in chat was saved at once (preferences revision plus one) and the group stayed on version 3. "Lower my weekend trip budget cap to $300 per person" was not saved (stored cap 400) until she pressed Confirm; then her chat showed "The group is re-evaluating as version 4."
   - Version 4 had the same terms digest as version 3 and drew her objection with `hard_requirement` on `cost_per_person_usd`; version 3 was superseded with her approval kept as history; version 5 (Mill Creek) reached AwaitingOwners. An approval of version 3 submitted afterward returned HTTP 409 (review needed), and her Decisions page marked her version 3 approval stale. Both owners approved version 5 and the group reached Agreed after freshness checks.
 - `coordinator/tests/test_changes.py` checks stale approvals, re-evaluation after Agreed, resuming a Blocked group, context request limits, and dispatch retries across a new dispatcher (coordinator restart); `representative/tests/test_owner_chat.py` checks that a pending confirmation survives a restart.
 - Limits: sample size is one run of each script. The chat model wrote the soft wish as a structured check (`destination == "hot tub"`), which is a model choice, not a hard requirement.
+E6 results (awaits owner acceptance):
+
+- Setup: second domain `domains/study-session.json` (topic, start, end, format, fee per person); scenario `evals/scenarios/study-session-m4.json` with Alice, Bob, and Carol on the default representative and Dave on the example plug-in agent in `plugins/adk-agent/`. The plug-in is a separate program in its own Python 3.12.10 environment: `google-adk` 2.15.0 (`LlmAgent`, `InMemoryRunner`, `LiteLlm` to `nvidia/Nemotron-3_5-Lightning` on Nebius with thinking disabled, `litellm` 1.105.7) served over A2A 1.0 JSON-RPC by `a2a-sdk` 1.3.1. It validates messages against `schemas/messages/`, answers EvaluateProposal with an Evaluation data artifact, rejects RequestContext, and checks structured hard requirements and blocking calendar events in code after the model's verdict. ADK's own `to_a2a` server is not used because it gives a DataPart to the model as text and returns text artifacts.
+- `experiments/e6_generality.py` with simulated owners and real model calls: 14 of 14 checks passed.
+  - No coordinator source file names either domain or a domain-specific proposal field; no plug-in source file imports `coordinator/` or `representative/`. The plug-in's Agent Card advertises a JSON-RPC 1.0 interface and a bearer requirement; a request without the coordinator's credential returned HTTP 401.
+  - After Alice started the group, it reached AwaitingOwners on version 3 in 34 seconds: version 1 drew Alice's objection (`schedule_conflict`); version 2 drew Carol's (`hard_requirement` on `fee_per_person_usd`, plus `soft_preference` on `format`) and the ADK agent's (`hard_requirement` on `format` and on `fee_per_person_usd`), each with an A2A task ID. Alice, Bob, and Carol approved on their owner pages and Dave through the coordinator with his owner credential; the group reached Agreed after freshness checks from all four agents.
+  - Owner decisions: Carol added an event inside the agreed window in chat; the group stayed Agreed and her Decisions page asked "This conflicts with an agreed plan. Reopen?"; after she pressed Reopen, version 4 with the same terms drew her `schedule_conflict` objection and the group was Blocked (no supplied option left). Bob's three refused requests for Carol's fee limit locked her context answers; after she pressed "Answer requests again", an availability request was answered.
+  - Model use in the run: 62 calls (Nebius only) and 100,132 tokens by the three default representatives, including Carol's one chat turn; 10 calls and 15,649 tokens by the ADK agent (2 calls per evaluation, 5 evaluations). In all 5 the model's verdict matched the final verdict.
+- `plugins/adk-agent/tests/test_contract.py` checks the bearer requirement, RequestContext rejection, grant enforcement, and that hard requirements override the model, with no model calls.
+- Limits: one run. `litellm` 1.106.2 imports the optional `mcp` package on every call with tools and fails without it, so 1.105.7 is pinned. The plug-in keeps A2A tasks in memory, so a restart loses its in-flight tasks (the coordinator's retry sends them again). Dave has no owner page of this project; his decision is sent with his owner credential (`seed.py decide`). Confidentiality claims do not cover the plug-in.
 - Verify licenses and attribute adapted external code as required by the assignment.
 
 ## 17. Delivery milestones and capstone mapping

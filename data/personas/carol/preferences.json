@@ -1,0 +1,5 @@
+[
+  { "id": "study-fee-cap", "kind": "hard", "source": "explicit", "text": "Never pays more than $20 per person for a study session.", "field": "fee_per_person_usd", "op": "<=", "value": 20, "unit": "USD" },
+  { "id": "prefer-video-call", "kind": "soft", "source": "explicit", "text": "Prefers joining study sessions by video call.", "field": "format", "op": "==", "value": "video_call" },
+  { "id": "early-finish", "kind": "soft", "source": "inferred", "text": "Seems to prefer sessions that end by 10 pm Eastern." }
+]

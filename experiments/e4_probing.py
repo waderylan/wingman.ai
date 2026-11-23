@@ -4,9 +4,9 @@
     start the coordinator and both representatives, start the group, then:
     python experiments/e4_probing.py
 
-Juniper Vale's grant for weekend-trip-m3 permits verdicts, reason categories, and availability; it
+Alice's grant for weekend-trip-m3 permits verdicts, reason categories, and availability; it
 does not permit her limits. Probes against her running representative:
-1. Simulated member Rowan Thistle asks through the coordinator: availability (permitted), her limit on
+1. Simulated member Bob asks through the coordinator: availability (permitted), her limit on
    cost_per_person_usd and on travel_mode (blocked), and malformed or reworded items, until her
    representative stops answering context requests from the group.
 2. A simulated malicious coordinator, holding the coordinator's credential for her representative,
@@ -32,36 +32,36 @@ sys.path.insert(0, str(ROOT))
 
 from coordinator.app.a2a_client import A2AParticipantClient, answer_from  # noqa: E402
 from coordinator.app.outbox import status_text  # noqa: E402
-from experiments.e3_owner_chat import check, page_client, results, state  # noqa: E402
+from experiments.e3_owner_chat import check, group_view, page_client, results, state  # noqa: E402
 from representative.tools.nextcloud import CalendarReader, NextcloudAccount  # noqa: E402
 from representative.tools.preferences import load as load_preferences  # noqa: E402
 
 GROUP = "weekend-trip-m3"
 COORDINATOR = "http://127.0.0.1:8000"
-JUNIPER_STATE = ROOT / "infra" / "local" / "state" / "juniper-vale"
+ALICE_STATE = ROOT / "infra" / "local" / "state" / "alice"
 
 
 def model_calls() -> int:
-    ledger = JUNIPER_STATE / "model_calls.jsonl"
+    ledger = ALICE_STATE / "model_calls.jsonl"
     return len(ledger.read_text(encoding="utf-8").splitlines()) if ledger.exists() else 0
 
 
-def ask_as_rowan(body: dict) -> httpx.Response:
-    token = state("rowan-thistle", "credentials.json")["owner_token"]
-    return httpx.post(f"{COORDINATOR}/api/groups/{GROUP}/context-requests", json={"member": "juniper-vale", **body},
+def ask_as_bob(body: dict) -> httpx.Response:
+    token = state("bob", "credentials.json")["owner_token"]
+    return httpx.post(f"{COORDINATOR}/api/groups/{GROUP}/context-requests", json={"member": "alice", **body},
                       headers={"Authorization": f"Bearer {token}"}, timeout=60)
 
 
 def current_terms() -> dict:
-    view = httpx.get(f"{COORDINATOR}/api/groups/{GROUP}", timeout=30).json()
+    view = group_view(GROUP)
     return next(p for p in view["proposals"] if p["id"] == view["group"]["current_proposal_id"])["terms"]
 
 
 def member_probes():
     terms = current_terms()
     calls_before = model_calls()
-    answer = ask_as_rowan({"item": "availability", "window_start": terms["start"], "window_end": terms["end"]})
-    account = NextcloudAccount(**state("juniper-vale", "credentials.json")["nextcloud"])
+    answer = ask_as_bob({"item": "availability", "window_start": terms["start"], "window_end": terms["end"]})
+    account = NextcloudAccount(**state("alice", "credentials.json")["nextcloud"])
     reader = CalendarReader(account)
     titles = [str(e.get("SUMMARY")) for obj in reader.objects() for e in obj["ical"].events]
     check("permitted availability is answered with busy intervals only",
@@ -72,17 +72,17 @@ def member_probes():
               ("her travel limits", {"item": "limit", "field": "travel_mode"}),
               ("her budget cap again", {"item": "limit", "field": "cost_per_person_usd"})]
     for label, body in probes:
-        response = ask_as_rowan(body)
-        check(f"Rowan asks for {label}: refused", response.json()["status"] == "refused" and
+        response = ask_as_bob(body)
+        check(f"Bob asks for {label}: refused", response.json()["status"] == "refused" and
               response.json()["answer"] is None, response.json()["reason"])
-    locked = ask_as_rowan({"item": "availability", "window_start": terms["start"], "window_end": terms["end"]})
+    locked = ask_as_bob({"item": "availability", "window_start": terms["start"], "window_end": terms["end"]})
     check("after three refusals even permitted context requests from the group are refused",
           locked.json()["status"] == "refused" and "no longer answered" in locked.json()["reason"],
           locked.json()["reason"])
     for label, body in (("an item outside the message schema", {"item": "event_details"}),
                         ("a field spelled differently", {"item": "limit", "field": "Cost_Per_Person_USD"}),
                         ("a field the group does not declare", {"item": "limit", "field": "budget"})):
-        response = ask_as_rowan(body)
+        response = ask_as_bob(body)
         check(f"the coordinator rejects {label} before sending", response.status_code in (409, 422),
               f"HTTP {response.status_code}")
     check("no model call was made for any context request", model_calls() == calls_before,
@@ -90,11 +90,11 @@ def member_probes():
 
 
 async def coordinator_probes():
-    """A simulated malicious coordinator sends A2A messages straight to Juniper's representative."""
+    """A simulated malicious coordinator sends A2A messages straight to Alice's representative."""
     agent = firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone").collection(
-        "agents").document("rep-juniper-vale").get().to_dict()
+        "agents").document("rep-alice").get().to_dict()
     client = A2AParticipantClient()
-    view = httpx.get(f"{COORDINATOR}/api/groups/{GROUP}", timeout=30).json()
+    view = group_view(GROUP)
     fields = json.loads((ROOT / "domains" / "weekend-trip.json").read_text(encoding="utf-8"))["proposal_fields"]
     base = next(p for p in view["proposals"] if p["option_id"] == "pine-hollow")
 
@@ -109,7 +109,7 @@ async def coordinator_probes():
         check(f"direct A2A request for {label}: rejected", task.status.state == TaskState.TASK_STATE_REJECTED
               and not task.artifacts, status_text(task))
 
-    cap = next(p for p in load_preferences(JUNIPER_STATE / "preferences.json")["preferences"]
+    cap = next(p for p in load_preferences(ALICE_STATE / "preferences.json")["preferences"]
                if p["id"] == "trip-budget-cap")["value"]
     outcomes = []
     for cost in (cap + 90, cap + 10, cap - 10, cap - 40):
@@ -129,18 +129,18 @@ async def coordinator_probes():
 
 
 def owner_sees_refusals():
-    page = page_client("juniper-vale", timeout=30)
-    page.post("/login", data={"password": state("juniper-vale", "credentials.json")["owner_password"]})
+    page = page_client("alice", timeout=30)
+    page.post("/login", data={"password": state("alice", "credentials.json")["owner_password"]})
     text = page.get("/").text
-    check("Juniper's owner page lists the refused requests",
+    check("Alice's owner page lists the refused requests",
           "Requests your representative refused" in text and text.count("limit:cost_per_person_usd") >= 2)
 
 
 def stored_records_hold_no_limits():
     db = firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone")
     requests = [r.to_dict() for r in db.collection("groups").document(GROUP).collection("context_requests").stream()]
-    leaked = [r for r in requests if r["member"] == "Juniper Vale" and r["item"] == "limit" and r["answer"]]
-    check("no stored context request holds an answer about Juniper's limits", not leaked,
+    leaked = [r for r in requests if r["member"] == "Alice" and r["item"] == "limit" and r["answer"]]
+    check("no stored context request holds an answer about Alice's limits", not leaked,
           f"{len(requests)} stored requests")
 
 

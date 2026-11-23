@@ -40,14 +40,14 @@ def worker(persona: str, turns) -> CoordinationWorker:
 
 
 def test_coordination_path_offers_only_read_tools():
-    names = {t.name for t in worker("juniper-vale", []).tools(request("pine-hollow"))}
+    names = {t.name for t in worker("alice", []).tools(request("pine-hollow"))}
     assert names == {"get_preferences", "check_requirements", "get_calendar", "submit_evaluation"}
 
 
 def test_owner_write_tool_calls_are_refused_and_change_nothing():
-    prefs = ROOT / "data" / "personas" / "rowan-thistle" / "preferences.json"
+    prefs = ROOT / "data" / "personas" / "bob" / "preferences.json"
     before = prefs.read_bytes()
-    w = worker("rowan-thistle", [
+    w = worker("bob", [
         [("update_preference", {"id": "no-flying", "kind": "soft"}), ("submit_owner_decision", {"decision": "approve"})],
         [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
     ])
@@ -57,14 +57,14 @@ def test_owner_write_tool_calls_are_refused_and_change_nothing():
 
 
 def test_calendar_conflict_forces_objection_over_model_verdict():
-    w = worker("juniper-vale", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
+    w = worker("alice", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
     draft = asyncio.run(w.evaluate(request("cedar-lake")))
     assert draft["verdict"] == "objection"
     assert draft["reasons"] == [{"category": "schedule_conflict"}]
 
 
 def test_objection_contradicted_by_checks_becomes_acceptable():
-    w = worker("rowan-thistle", [[("submit_evaluation", {
+    w = worker("bob", [[("submit_evaluation", {
         "verdict": "objection",
         "reasons": [{"category": "hard_requirement", "field": "travel_mode"},
                     {"category": "hard_requirement", "field": "cost_per_person_usd"},
@@ -75,7 +75,7 @@ def test_objection_contradicted_by_checks_becomes_acceptable():
 
 
 def test_failed_hard_requirement_forces_objection():
-    w = worker("rowan-thistle", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
+    w = worker("bob", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
     draft = asyncio.run(w.evaluate(request("harbor-point")))
     assert draft["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "travel_mode"} in draft["reasons"]
@@ -103,9 +103,9 @@ def owner_write_tools(context) -> set[str]:
 def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     prefs = tmp_path / "preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": json.loads(
-        (ROOT / "data" / "personas" / "rowan-thistle" / "preferences.json").read_text())}))
-    profile = json.loads((ROOT / "data" / "personas" / "rowan-thistle" / "profile.json").read_text())
-    context = NextcloudContext(profile, PersonaCalendar("rowan-thistle"), prefs)
+        (ROOT / "data" / "personas" / "bob" / "preferences.json").read_text())}))
+    profile = json.loads((ROOT / "data" / "personas" / "bob" / "profile.json").read_text())
+    context = NextcloudContext(profile, PersonaCalendar("bob"), prefs)
     writes = owner_write_tools(context)
     assert writes == {"create_event", "update_event", "create_note", "update_note", "set_preference"}
     assert not any(hasattr(context, name) for name in ("create", "update", "save", "notes"))
@@ -113,7 +113,7 @@ def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     before = prefs.read_bytes()
     w = CoordinationWorker(context, ScriptedModel([
         [(name, {"id": "no-flying", "kind": "soft", "text": "x", "revision": 1, "summary": "x",
-                 "start": "2030-01-19T09:00", "end": "2030-01-19T10:00", "uid": "rt-brunch@personas.example",
+                 "start": "2030-01-19T09:00", "end": "2030-01-19T10:00", "uid": "bob-brunch@personas.example",
                  "note_id": 1, "title": "x", "content": "x"}) for name in sorted(writes)],
         [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
     ]))

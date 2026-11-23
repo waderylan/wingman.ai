@@ -4,7 +4,7 @@ that refuse a request from that history and the owner's grant alone.
 No rule reads the owner's records, so a refusal says nothing about them. Limits per group:
 - at most MAX_REQUESTS_PER_HOUR requests of any type;
 - a RequestContext item must be in the grant, and after MAX_REFUSED_CONTEXT refused RequestContext
-  messages, every later one is refused;
+  messages, every later one is refused until the owner resets the lockout for that group;
 - at most MAX_NUMERIC_VALUES distinct values of one numeric term among proposals that are otherwise
   identical, which bounds how far repeated proposals can narrow a threshold such as a budget cap.
 """
@@ -35,6 +35,7 @@ class RequestLedger:
         self.db.execute("""CREATE TABLE IF NOT EXISTS requests (
             id INTEGER PRIMARY KEY, group_id TEXT, at REAL, type TEXT, request TEXT, outcome TEXT,
             reason TEXT, fingerprint TEXT)""")
+        self.db.execute("CREATE TABLE IF NOT EXISTS lockout_resets (group_id TEXT, after_id INTEGER)")
         self.db.commit()
 
     def _rows(self, where: str, *args) -> list[sqlite3.Row]:
@@ -49,11 +50,28 @@ class RequestLedger:
         if len(self._rows("group_id = ? AND at > ?", group, time.time() - 3600)) >= MAX_REQUESTS_PER_HOUR:
             return RATE_LIMITED
         if request["type"] == "RequestContext":
-            refused = self._rows("group_id = ? AND type = 'RequestContext' AND outcome = 'refused'", group)
-            if len(refused) >= MAX_REFUSED_CONTEXT:
+            if self.locked(group):
                 return LOCKED
             return None if operation(request) in grant["operations"] else NOT_PERMITTED
         return self._numeric_probe(request)
+
+    def locked(self, group_id: str) -> bool:
+        """True after MAX_REFUSED_CONTEXT refused RequestContext messages since the owner last reset the lockout."""
+        (after,) = self.db.execute("SELECT COALESCE(MAX(after_id), 0) FROM lockout_resets WHERE group_id = ?",
+                                   (group_id,)).fetchone()
+        (refused,) = self.db.execute("SELECT COUNT(*) FROM requests WHERE group_id = ? AND id > ? AND "
+                                     "type = 'RequestContext' AND outcome = 'refused'", (group_id, after)).fetchone()
+        return refused >= MAX_REFUSED_CONTEXT
+
+    def locked_groups(self) -> list[str]:
+        groups = [r[0] for r in self.db.execute("SELECT DISTINCT group_id FROM requests ORDER BY group_id")]
+        return [g for g in groups if self.locked(g)]
+
+    def reset_lockout(self, group_id: str):
+        """Owner action: earlier refusals no longer count toward the lockout; the refusals stay in the log."""
+        self.db.execute("INSERT INTO lockout_resets (group_id, after_id) "
+                        "SELECT ?, COALESCE(MAX(id), 0) FROM requests", (group_id,))
+        self.db.commit()
 
     def _numeric_probe(self, request: dict) -> str | None:
         terms = request["terms"]

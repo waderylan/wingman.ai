@@ -1,8 +1,0 @@
-{
-  "id": "juniper-vale",
-  "name": "Juniper Vale",
-  "timezone": "America/Los_Angeles",
-  "domains": ["weekend-trip"],
-  "purpose": "Simulated user. Exercises a fixed calendar commitment that makes a supplied trip unacceptable without disclosing the event, plus a hard spending cap (user stories 5, 6, 9). Usually grouped with rowan-thistle.",
-  "simulated": true
-}

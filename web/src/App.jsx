@@ -13,7 +13,11 @@ function usePolled(url) {
     async function load() {
       try {
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+        if (response.status === 401) {
+          window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+          return;
+        }
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || `${response.status} ${response.statusText}`);
         const body = await response.json();
         if (!stopped) { setData(body); setError(null); setCheckedAt(new Date()); }
       } catch (e) {
@@ -27,11 +31,40 @@ function usePolled(url) {
   return { data, error, checkedAt };
 }
 
+export function SignIn() {
+  const [failed, setFailed] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const response = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ owner_id: form.get("owner_id"), password: form.get("password") }),
+    });
+    if (!response.ok) return setFailed(true);
+    const next = new URLSearchParams(window.location.search).get("next") || "/";
+    window.location.assign(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  }
+  return (
+    <main>
+      <h1>Sign in as a group member</h1>
+      <p className="muted">Group pages are visible to their members only. Use your user name and the password issued at seeding.</p>
+      {failed && <p className="banner error">Wrong user or password.</p>}
+      <form onSubmit={submit}>
+        <p><label>User <input name="owner_id" autoComplete="username" autoFocus /></label></p>
+        <p><label>Password <input name="password" type="password" autoComplete="current-password" /></label></p>
+        <button type="submit">Sign in</button>
+      </form>
+    </main>
+  );
+}
+
 export function GroupList() {
   const { data, error } = usePolled("/api/groups");
   return (
     <main>
       <h1>Groups</h1>
+      {data && <p className="muted small">Signed in as {data.viewer}</p>}
       {error && <p className="banner error">Coordinator unreachable: {error}</p>}
       {data?.groups.map((g) => (
         <p key={g.id}><a href={`/groups/${g.id}`}>{g.title}</a> <StatePill state={g.state} /></p>
@@ -114,7 +147,7 @@ export function GroupPage({ groupId }) {
   const ordered = [...proposals].sort((a, b) => b.version - a.version);
   return (
     <main>
-      <p className="banner demo">Demo data: every member is a simulated persona.</p>
+      <p className="banner demo">Demo data: every member is a simulated persona. Signed in as {data.viewer}.</p>
       {error && <p className="banner error">Coordinator unreachable since the last update: {error}</p>}
       <h1>{group.title} <StatePill state={group.state} /></h1>
       <p>{group.purpose}</p>

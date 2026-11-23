@@ -25,7 +25,7 @@ from representative.tools.nextcloud import (CalendarReader, CalendarWriter, Next
                                             single_event)
 from representative.tools.personal_context import NextcloudContext  # noqa: E402
 
-PERSONAS = ("juniper-vale", "rowan-thistle")
+PERSONAS = ("alice", "bob")
 
 
 def account(persona: str) -> tuple[NextcloudAccount, dict]:

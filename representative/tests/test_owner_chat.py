@@ -11,7 +11,7 @@ from representative.tools import preferences
 from representative.tools.nextcloud import describe
 
 ROOT = Path(__file__).resolve().parents[2]
-PERSONA = ROOT / "data" / "personas" / "juniper-vale"
+PERSONA = ROOT / "data" / "personas" / "alice"
 FIELDS = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
 
 

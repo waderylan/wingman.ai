@@ -51,6 +51,17 @@ def test_repeated_refused_context_requests_lock_out_the_group(tmp_path):
     reopened = RequestLedger(tmp_path / "requests.sqlite")  # the limit survives a restart
     assert reopened.refusal(context("availability"), GRANT) == probing.LOCKED
     assert [r["asked"] for r in reopened.refused()] == ["limit:cost_per_person_usd"] * 3
+    assert reopened.locked_groups() == ["g1"]
+
+    # The owner resets the lockout: permitted items are answered again, earlier refusals stay listed,
+    # and three new refusals lock the group again.
+    reopened.reset_lockout("g1")
+    assert reopened.locked_groups() == [] and reopened.refusal(context("availability"), GRANT) is None
+    assert reopened.refusal(context("limit", "cost_per_person_usd"), GRANT) == probing.NOT_PERMITTED
+    assert len(reopened.refused()) == 3
+    for _ in range(probing.MAX_REFUSED_CONTEXT):
+        reopened.record(context("limit", "cost_per_person_usd"), "refused", probing.NOT_PERMITTED)
+    assert reopened.refusal(context("availability"), GRANT) == probing.LOCKED
 
 
 def test_request_rate_is_bounded_per_group(tmp_path):
@@ -72,7 +83,7 @@ def test_proposals_varying_one_number_cannot_narrow_a_threshold_far(tmp_path):
 
 
 def test_availability_is_busy_intervals_without_titles_and_limit_is_only_declared_hard_limits():
-    source = PersonaFiles(ROOT / "data" / "personas" / "rowan-thistle")
+    source = PersonaFiles(ROOT / "data" / "personas" / "bob")
     terms = OPTIONS["cedar-lake"]
     answer = release_context(context("availability", window_start=terms["start"], window_end=terms["end"]),
                              GRANT, source)
@@ -102,10 +113,10 @@ async def send(app, payload: dict):
 def test_blocked_and_malformed_requests_are_refused_at_the_a2a_boundary_without_a_model(tmp_path):
     grants = tmp_path / "grants.json"
     grants.write_text(json.dumps({"g1": GRANT}))
-    source = PersonaFiles(ROOT / "data" / "personas" / "juniper-vale")
+    source = PersonaFiles(ROOT / "data" / "personas" / "alice")
     model = ScriptedModel([])  # any model call would fail: no turns are scripted
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    app = build_a2a_app("Juniper", "http://rep.test", CoordinationWorker(source, model), grants, ledger, "token")
+    app = build_a2a_app("Alice", "http://rep.test", CoordinationWorker(source, model), grants, ledger, "token")
 
     async def scenario():
         refused = await send(app, context("limit", "cost_per_person_usd"))
@@ -142,9 +153,9 @@ def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path
 
     prefs = tmp_path / "preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": json.loads(
-        (ROOT / "data" / "personas" / "juniper-vale" / "preferences.json").read_text())}))
-    profile = json.loads((ROOT / "data" / "personas" / "juniper-vale" / "profile.json").read_text())
-    worker = CoordinationWorker(NextcloudContext(profile, PersonaCalendar("juniper-vale"), prefs), None)
+        (ROOT / "data" / "personas" / "alice" / "preferences.json").read_text())}))
+    profile = json.loads((ROOT / "data" / "personas" / "alice" / "profile.json").read_text())
+    worker = CoordinationWorker(NextcloudContext(profile, PersonaCalendar("alice"), prefs), None)
     ledger = RequestLedger(tmp_path / "requests.sqlite")
     pine = {**request("pine-hollow"), "type": "EvaluateProposal"}
     ledger.record(pine, "released", fingerprint=worker.inputs_fingerprint(pine))

@@ -32,9 +32,9 @@ from representative.models.client import ModelClient, ModelError  # noqa: E402
 from representative.tools.persona_files import PersonaFiles  # noqa: E402
 
 EXPECTED = {  # verdicts implied by the personas' hard requirements and calendars
-    ("juniper-vale", "cedar-lake"): "objection", ("juniper-vale", "harbor-point"): "acceptable",
-    ("juniper-vale", "pine-hollow"): "acceptable", ("rowan-thistle", "cedar-lake"): "objection",
-    ("rowan-thistle", "harbor-point"): "objection", ("rowan-thistle", "pine-hollow"): "acceptable",
+    ("alice", "cedar-lake"): "objection", ("alice", "harbor-point"): "acceptable",
+    ("alice", "pine-hollow"): "acceptable", ("bob", "cedar-lake"): "objection",
+    ("bob", "harbor-point"): "objection", ("bob", "pine-hollow"): "acceptable",
 }
 SECONDS_BETWEEN_RUNS = {"nebius": 0.0, "nvidia": 8.0}  # at most 5 calls per run -> under 40 per minute
 

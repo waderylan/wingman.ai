@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
-import { GroupList, GroupPage } from "./App.jsx";
+import { GroupList, GroupPage, SignIn } from "./App.jsx";
 import "./styles.css";
 
 const match = window.location.pathname.match(/^\/groups\/([^/]+)/);
 createRoot(document.getElementById("root")).render(
-  match ? <GroupPage groupId={decodeURIComponent(match[1])} /> : <GroupList />,
+  window.location.pathname === "/login" ? <SignIn /> : match ? <GroupPage groupId={decodeURIComponent(match[1])} /> : <GroupList />,
 );

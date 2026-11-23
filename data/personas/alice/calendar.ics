@@ -1,9 +1,9 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Capstone simulated persona//juniper-vale//EN
-X-WR-CALNAME:Juniper Vale (simulated)
+PRODID:-//Capstone simulated persona//alice//EN
+X-WR-CALNAME:Alice (simulated)
 BEGIN:VEVENT
-UID:jv-work@personas.example
+UID:alice-work@personas.example
 DTSTAMP:20291201T000000Z
 DTSTART;TZID=America/Los_Angeles:20300107T090000
 DTEND;TZID=America/Los_Angeles:20300107T170000
@@ -11,7 +11,7 @@ RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
 SUMMARY:Work
 END:VEVENT
 BEGIN:VEVENT
-UID:jv-pottery@personas.example
+UID:alice-pottery@personas.example
 DTSTAMP:20291201T000000Z
 DTSTART;TZID=America/Los_Angeles:20300109T183000
 DTEND;TZID=America/Los_Angeles:20300109T200000
@@ -19,14 +19,14 @@ RRULE:FREQ=WEEKLY;BYDAY=WE
 SUMMARY:Pottery class
 END:VEVENT
 BEGIN:VEVENT
-UID:jv-garden-shift@personas.example
+UID:alice-garden-shift@personas.example
 DTSTAMP:20291201T000000Z
 DTSTART;TZID=America/Los_Angeles:20300112T090000
 DTEND;TZID=America/Los_Angeles:20300112T130000
 SUMMARY:Community garden shift (shift lead)
 END:VEVENT
 BEGIN:VEVENT
-UID:jv-sister-call@personas.example
+UID:alice-sister-call@personas.example
 DTSTAMP:20291201T000000Z
 DTSTART;TZID=America/Los_Angeles:20300113T100000
 DTEND;TZID=America/Los_Angeles:20300113T110000

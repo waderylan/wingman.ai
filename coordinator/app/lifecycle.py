@@ -331,14 +331,43 @@ class Lifecycle:
             if (group["state"] not in REEVALUATED_STATES or body["proposal_id"] != group.get("current_proposal_id")
                     or own is None or own["context_revision"] == body["context_revision"]):
                 return [], f"No evaluation of the current version (version {group['current_version']}) is affected."
-            proposal = (await self.group_ref(group_id).collection("proposals")
-                        .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
-            plan = reevaluate(group, proposal, f"version {group['current_version']}: {member['name']}'s representative "
-                                               "reported that its evaluation inputs changed")
-            ops = self._apply(tx, group, plan)
+            if group["state"] == "Agreed":
+                group["reopen_requests"] = {**group.get("reopen_requests", {}), owner_id: group["current_proposal_id"]}
+                self._event(tx, group, f"{member['name']}'s representative reported that its evaluation inputs changed "
+                                       f"after agreement on version {group['current_version']}; the agreement stands "
+                                       f"unless {member['name']} confirms reopening", "reopen")
+                self._save_group(tx, group)
+                return [], ("This conflicts with an agreed plan. The agreement stands until you confirm reopening "
+                            "on your Decisions page.")
+            return await self._reevaluate(tx, group, f"version {group['current_version']}: {member['name']}'s "
+                                                     "representative reported that its evaluation inputs changed")
+        return await run(self.db.transaction())
+
+    async def _reevaluate(self, tx: AsyncTransaction, group: dict, cause: str) -> tuple[list[str], str]:
+        proposal = (await self.group_ref(group["id"]).collection("proposals")
+                    .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
+        ops = self._apply(tx, group, reevaluate(group, proposal, cause))
+        self._save_group(tx, group)
+        return ops, f"The group is re-evaluating as version {group['current_version']}." if ops else \
+            f"The group is Blocked: {group['blocker']}"
+
+    async def reopen(self, group_id: str, owner_id: str, confirmed: bool) -> tuple[list[str], str]:
+        """The owner whose inputs changed after Agreed confirms reopening the group, or keeps the agreed plan."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            requests = group.get("reopen_requests", {})
+            if group["state"] != "Agreed" or requests.get(owner_id) != group["current_proposal_id"]:
+                raise Conflict("no agreed plan is waiting for your decision to reopen it")
+            member = next(m for m in group["members"] if m["owner_id"] == owner_id)
+            group["reopen_requests"] = {k: v for k, v in requests.items() if k != owner_id}
+            version = group["current_version"]
+            if confirmed:
+                return await self._reevaluate(tx, group, f"version {version}: {member['name']} confirmed reopening "
+                                                         "the agreed plan after their inputs changed")
+            self._event(tx, group, f"{member['name']} kept the agreed plan (version {version})", "reopen")
             self._save_group(tx, group)
-            return ops, f"The group is re-evaluating as version {group['current_version']}." if ops else \
-                f"The group is Blocked: {group['blocker']}"
+            return [], f"The agreed plan (version {version}) stands."
         return await run(self.db.transaction())
 
     async def resume(self, group_id: str, owner_id: str, supplied: dict | None) -> list[str]:

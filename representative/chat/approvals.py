@@ -1,6 +1,6 @@
 """Owner page (private chat and approvals), served by each representative copy on localhost only.
 
-Each copy's page has its own hostname (for example juniper-vale.localhost), and a request under
+Each copy's page has its own hostname (for example alice.localhost), and a request under
 any other host is redirected to it, so the browser keeps each owner's session cookie to that
 owner's page. The owner signs in with the password issued at seeding; the session cookie is signed
 with this copy's own secret, so one owner's session does not open another owner's page. Decisions
@@ -13,7 +13,7 @@ import hmac
 import html
 import time
 from datetime import datetime
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -23,7 +23,7 @@ from langgraph.types import Command
 
 from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
 from representative.agent.owner_chat import OwnerChat, describe
-from representative.disclosure.probing import RequestLedger
+from representative.disclosure.probing import MAX_REFUSED_CONTEXT, RequestLedger
 
 SESSION_SECONDS = 8 * 3600
 LOS_ANGELES = ZoneInfo("America/Los_Angeles")
@@ -48,6 +48,13 @@ class CoordinatorOwnerAPI:
         if response.status_code >= 400:
             return {"detail": f"The coordinator refused the notice: {response.json().get('detail', '')}"}
         return response.json()
+
+    async def reopen(self, group_id: str, reopen: bool) -> str:
+        response = await self._http.post(f"/api/groups/{group_id}/reopen", json={"reopen": reopen})
+        if response.status_code == 409:
+            return response.json().get("detail", "")
+        response.raise_for_status()
+        return response.json()["detail"]
 
     async def decide(self, request: dict, decision: str, operation_id: str) -> dict:
         response = await self._http.post(f"/api/groups/{request['group_id']}/decisions", json={
@@ -140,10 +147,10 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
         session = session_of(request)
         if not session:
             return RedirectResponse("/login", status_code=303)
-        banner, current, groups = "", None, {}
+        banner, current, groups, reopen = "", None, {}, []
         try:
             answer = await coordinator.pending()
-            current, groups = set(), answer["groups"]
+            current, groups, reopen = set(), answer["groups"], answer["reopen"]
             for item in answer["pending"]:
                 config = {"configurable": {"thread_id": thread_id(item)}}
                 current.add(thread_id(item))
@@ -155,13 +162,32 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
                       'a decision made now is saved here and sent when the coordinator is back.</p>')
         cards = [await render(tid, current is None or tid in current, csrf_of(session), groups)
                  for tid in await threads()]
+        csrf = csrf_of(session)
+        cards = [f'<div class="card"><h3>{html.escape(r["group_title"])}: agreed on version {r["version"]}</h3>'
+                 f'<p><b>This conflicts with an agreed plan. Reopen?</b></p><p class="muted">Your inputs changed after '
+                 f'the group agreed. The agreement stands unless you reopen it; reopening re-evaluates the agreed '
+                 f'terms as a new version.</p><form method="post" action="/reopen">'
+                 f'<input type="hidden" name="group_id" value="{html.escape(r["group_id"])}">'
+                 f'<input type="hidden" name="csrf" value="{csrf}">'
+                 f'<button name="choice" value="reopen">Reopen</button>'
+                 f'<button name="choice" value="keep">Keep the agreed plan</button></form></div>'
+                 for r in reopen] + cards
+        cards += [f'<div class="card"><h3>Context requests from {html.escape(group_id)} are locked</h3>'
+                  f'<p>Your representative refused {MAX_REFUSED_CONTEXT} requests from this group and answers no more '
+                  f'of its context requests. Allowing them again still answers only what your grant permits.</p>'
+                  f'<form method="post" action="/reset-lockout">'
+                  f'<input type="hidden" name="group_id" value="{html.escape(group_id)}">'
+                  f'<input type="hidden" name="csrf" value="{csrf}"><button>Answer requests again</button></form></div>'
+                  for group_id in ledger.locked_groups()]
         body = "".join(cards) or '<p class="muted">Nothing is waiting for your decision.</p>'
         refused = "".join(f"<tr><td>{la_time(r['at'])}</td><td>{html.escape(r['group_id'])}</td>"
                           f"<td>{html.escape(r['asked'])}</td><td>{html.escape(r['reason'])}</td></tr>"
                           for r in ledger.refused())
         refused = (f"<h2>Requests your representative refused</h2><table><tr><th>When</th><th>Group</th>"
                    f"<th>Asked for</th><th>Why</th></tr>{refused}</table>") if refused else ""
-        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{body}{refused}", refresh=True)
+        notice = request.query_params.get("notice", "")
+        notice = f'<p class="card">{html.escape(notice)}</p>' if notice else ""
+        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{notice}{body}{refused}", refresh=True)
 
     async def render(tid: str, is_current: bool, csrf: str, groups: dict) -> str:
         state = await graph.aget_state({"configurable": {"thread_id": tid}})
@@ -223,6 +249,23 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
                 await graph.ainvoke(None, config)
             except httpx.HTTPError:
                 pass
+        return RedirectResponse("/", status_code=303)
+
+    @app.post("/reopen")
+    async def reopen(request: Request, group_id: str = Form(...), choice: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf) or choice not in ("reopen", "keep"):
+            return HTMLResponse("Forbidden", status_code=403)
+        try:
+            detail = await coordinator.reopen(group_id, choice == "reopen")
+        except httpx.HTTPError:
+            detail = "The coordinator is unreachable; nothing was changed. Try again."
+        return RedirectResponse(f"/?{urlencode({'notice': detail})}", status_code=303)
+
+    @app.post("/reset-lockout")
+    async def reset_lockout(request: Request, group_id: str = Form(...), csrf: str = Form(...)):
+        if not check_form(request, csrf):
+            return HTMLResponse("Forbidden", status_code=403)
+        ledger.reset_lockout(group_id)
         return RedirectResponse("/", status_code=303)
 
     @app.get("/chat", response_class=HTMLResponse)

@@ -21,6 +21,7 @@
         "required": ["persona", "role", "required", "grant"],
         "properties": {
           "persona": { "type": "string" },
+          "plugin": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$", "description": "directory in plugins/ whose agent represents this member through the participant contract; the default representative when absent" },
           "role": { "enum": ["organizer", "participant"] },
           "required": { "type": "boolean" },
           "grant": {

@@ -1,0 +1,26 @@
+{
+  "id": "study-session-m4",
+  "title": "Study session (M4 demo)",
+  "purpose": "Choose a time and format for a statistics midterm review with four members in four timezones, from the supplied options.",
+  "domain": "study-session",
+  "timezone": "America/Los_Angeles",
+  "simulated": true,
+  "members": [
+    { "persona": "alice", "role": "organizer", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability"] } },
+    { "persona": "bob", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability"] } },
+    { "persona": "carol", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories", "availability"] } },
+    { "persona": "dave", "plugin": "adk-agent", "role": "participant", "required": true, "grant": { "revision": 1, "operations": ["verdict", "reason_categories"] } }
+  ],
+  "options": [
+    { "id": "wed-evening-video", "terms": { "topic": "Statistics midterm review", "start": "2030-01-09T18:30:00-08:00", "end": "2030-01-09T20:00:00-08:00", "format": "video_call", "fee_per_person_usd": 0 } },
+    { "id": "tue-library-tutor", "terms": { "topic": "Statistics midterm review with a tutor", "start": "2030-01-08T17:30:00-08:00", "end": "2030-01-08T19:00:00-08:00", "format": "in_person", "fee_per_person_usd": 30 } },
+    { "id": "tue-video", "terms": { "topic": "Statistics midterm review", "start": "2030-01-08T17:00:00-08:00", "end": "2030-01-08T18:30:00-08:00", "format": "video_call", "fee_per_person_usd": 0 } }
+  ],
+  "agreement_rule": "unanimous",
+  "limits": { "max_revision_rounds": 5, "max_delivery_attempts": 3 },
+  "expected_outcome": {
+    "state": "Agreed",
+    "option": "tue-video",
+    "notes": "wed-evening-video draws an objection from alice's representative (schedule_conflict: weekly pottery class). tue-library-tutor draws objections from carol's representative (hard_requirement on fee_per_person_usd) and from dave's Google ADK agent (hard_requirement on format and on fee_per_person_usd). tue-video reaches AwaitingOwners; all four owners approve and the group reaches Agreed after freshness checks."
+  }
+}
