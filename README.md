@@ -34,7 +34,7 @@ docker compose --env-file .env -f infra/local/compose.yaml up -d
 #    M3 demo: --scenario evals\scenarios\weekend-trip-m3.json. M4 demo: --scenario evals\scenarios\study-session-m4.json
 $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8085"; .venv\Scripts\python infra\local\seed.py seed
 
-# 3. Coordinator on http://127.0.0.1:8010. Group pages need a member sign-in (user and the printed password).
+# 3. Coordinator on http://127.0.0.1:8010. Group pages need a member sign-in (user name; the local demo password is the same as the user name, e.g. `alice` / `alice`).
 $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8085"; .venv\Scripts\python -m uvicorn coordinator.app.main:app --port 8010
 
 # 4. Copies of the representative program: A2A on 127.0.0.1:9101 and :9102; owner pages on

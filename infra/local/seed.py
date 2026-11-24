@@ -181,7 +181,8 @@ def seed(scenario_path: Path):
         preferences = load(persona_dir / "preferences.json")
         require_valid("persona-preferences.schema.json", preferences, f"{persona_id} preferences")
         config = member_config(member)
-        credentials = {"owner_token": secrets.token_urlsafe(32), "owner_password": secrets.token_urlsafe(9),
+        # Local demo only (seed refuses non-emulator Firestore): the sign-in password is the persona id.
+        credentials = {"owner_token": secrets.token_urlsafe(32), "owner_password": persona_id,
                        "coordinator_token": secrets.token_urlsafe(32), "session_secret": secrets.token_urlsafe(32)}
         state_dir = ROOT / config["data_dir"]
         state_dir.mkdir(parents=True)
