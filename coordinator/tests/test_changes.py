@@ -4,6 +4,7 @@ retries across a coordinator restart, against the Firestore emulator (skipped wi
 import asyncio
 import os
 import uuid
+from datetime import timedelta
 
 import pytest
 from a2a.types import Artifact, Task, TaskState, TaskStatus
@@ -11,7 +12,7 @@ from a2a.helpers import new_data_part
 from google.cloud.firestore import AsyncClient
 
 from coordinator.app.a2a_client import AgentUnavailable
-from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, Lifecycle, RateLimited
+from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, Lifecycle, RateLimited, now
 from coordinator.app.outbox import Dispatcher
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
@@ -182,6 +183,7 @@ class FlakyAgent:
     def __init__(self, failures: int):
         self.failures = failures
         self.sent = []
+        self.tasks = {}
 
     async def send(self, agent, payload, wait=False):
         if self.failures:
@@ -192,9 +194,14 @@ class FlakyAgent:
                   "type": "Evaluation", "correlation_id": payload["message_id"], "proposal_id": payload["proposal_id"],
                   "proposal_version": payload["proposal_version"], "verdict": "acceptable", "reasons": [],
                   "grant_revision": 1, "context_revision": "0" * 16}
-        return Task(id=f"task-{len(self.sent)}", context_id="ctx",
+        task = Task(id=f"task-{len(self.sent)}", context_id="ctx",
                     status=TaskStatus(state=TaskState.TASK_STATE_COMPLETED),
                     artifacts=[Artifact(artifact_id="a", parts=[new_data_part(answer)])])
+        self.tasks[task.id] = task
+        return task
+
+    async def get_task(self, agent, task_id):
+        return self.tasks[task_id]
 
 
 async def retry_scenario():
@@ -231,3 +238,44 @@ async def retry_scenario():
 
 def test_failed_deliveries_are_retried_after_a_coordinator_restart():
     asyncio.run(retry_scenario())
+
+
+async def failed_step_scenario():
+    lifecycle, db = await new_group()
+    await db.collection("agents").document("rep-a").set({"a2a_url": "http://unused", "coordinator_token": "x"})
+    await db.collection("agents").document("rep-b").set({"a2a_url": "http://unused", "coordinator_token": "x"})
+    op = (await lifecycle.start("g", "a"))[0]
+    scheduled = []
+
+    async def remember(op_id, delay):
+        scheduled.append((op_id, delay))
+
+    dispatcher = Dispatcher(db, lifecycle, FlakyAgent(failures=0))
+    dispatcher.enqueue = remember
+    record = lifecycle.record_evaluation
+    failures = [RuntimeError("Transaction lock timeout")]
+
+    async def fails_once(*args):
+        if failures:
+            raise failures.pop()
+        return await record(*args)
+
+    lifecycle.record_evaluation = fails_once
+    with pytest.raises(RuntimeError):
+        await dispatcher.run(op)
+    assert (await db.collection("outbox").document(op).get()).get("lease_until") is None  # released for the retry
+    await dispatcher.run(op)  # the queue's retry
+    assert (await db.collection("outbox").document(op).get()).get("status") == "done"
+    assert (await lifecycle.group_ref("g").collection("evaluations").document(op).get()).exists
+
+    # A run that finds another run's live lease looks again when that lease ends instead of returning as done.
+    other = (await lifecycle.group_ref("g").get()).get("current_proposal_id") + ".evaluate.rep-b"
+    await db.collection("outbox").document(other).update({"lease_until": now() + timedelta(seconds=30)})
+    scheduled.clear()
+    await dispatcher.run(other)
+    assert [op_id for op_id, _ in scheduled] == [other] and 29 < scheduled[0][1] < 31
+    assert (await db.collection("outbox").document(other).get()).get("status") == "pending"
+
+
+def test_a_step_that_raises_is_retried_and_recorded():
+    asyncio.run(failed_step_scenario())

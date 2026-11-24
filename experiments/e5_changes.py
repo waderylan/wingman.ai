@@ -34,7 +34,7 @@ from experiments.e3_owner_chat import (check, group_view, page_client, results, 
 from representative.tools.preferences import current, load as load_preferences  # noqa: E402
 
 GROUP = "weekend-trip-m3"
-COORDINATOR = "http://127.0.0.1:8000"
+COORDINATOR = "http://127.0.0.1:8010"
 BOB_OP = f"{GROUP}-v1.evaluate.rep-bob"
 PREFERENCES = ROOT / "infra" / "local" / "state" / "alice" / "preferences.json"
 
@@ -171,7 +171,7 @@ def change_requirements():
     alice_page = page_client("alice", timeout=30)
     alice_page.post("/login", data={"password": state("alice", "credentials.json")["owner_password"]})
     check("Alice's decisions page marks her version 3 approval stale",
-          "Stale: the group moved on to version 5" in alice_page.get("/").text)
+          "Replaced by v5" in alice_page.get("/").text)
 
 
 def agree():

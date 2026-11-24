@@ -3,6 +3,6 @@
   "data_dir": "infra/local/state/alice",
   "a2a": { "host": "127.0.0.1", "port": 9101, "public_url": "http://127.0.0.1:9101" },
   "owner_page_url": "http://alice.localhost:9201",
-  "coordinator_url": "http://127.0.0.1:8000",
+  "coordinator_url": "http://127.0.0.1:8010",
   "models": ["nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"]
 }

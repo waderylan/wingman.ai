@@ -37,7 +37,7 @@ from representative.tools.nextcloud import CalendarReader, NextcloudAccount  # n
 from representative.tools.preferences import load as load_preferences  # noqa: E402
 
 GROUP = "weekend-trip-m3"
-COORDINATOR = "http://127.0.0.1:8000"
+COORDINATOR = "http://127.0.0.1:8010"
 ALICE_STATE = ROOT / "infra" / "local" / "state" / "alice"
 
 
@@ -133,7 +133,7 @@ def owner_sees_refusals():
     page.post("/login", data={"password": state("alice", "credentials.json")["owner_password"]})
     text = page.get("/").text
     check("Alice's owner page lists the refused requests",
-          "Requests your representative refused" in text and text.count("limit:cost_per_person_usd") >= 2)
+          "Requests your agent refused" in text and text.count("limit:cost_per_person_usd") >= 2)
 
 
 def stored_records_hold_no_limits():

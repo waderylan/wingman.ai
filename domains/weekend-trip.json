@@ -2,10 +2,10 @@
   "id": "weekend-trip",
   "title": "Weekend trip",
   "proposal_fields": [
-    { "name": "destination", "type": "string", "description": "Where the group goes" },
-    { "name": "start", "type": "datetime", "role": "window_start", "description": "Departure date and time, ISO 8601 with offset" },
-    { "name": "end", "type": "datetime", "role": "window_end", "description": "Return date and time, ISO 8601 with offset" },
-    { "name": "cost_per_person_usd", "type": "number", "minimum": 0, "description": "Supplied estimate of total cost per person in US dollars" },
-    { "name": "travel_mode", "type": "enum", "values": ["drive", "train", "flight"], "description": "How the group travels" }
+    { "name": "destination", "label": "Destination", "type": "string", "description": "Where the group goes" },
+    { "name": "start", "label": "Start time", "type": "datetime", "role": "window_start", "description": "Departure date and time, ISO 8601 with offset" },
+    { "name": "end", "label": "End time", "type": "datetime", "role": "window_end", "description": "Return date and time, ISO 8601 with offset" },
+    { "name": "cost_per_person_usd", "label": "Cost per person", "unit": "usd", "type": "number", "minimum": 0, "description": "Supplied estimate of total cost per person in US dollars" },
+    { "name": "travel_mode", "label": "Travel", "type": "enum", "values": ["drive", "train", "flight"], "description": "How the group travels" }
   ]
 }

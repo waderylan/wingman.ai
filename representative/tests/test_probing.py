@@ -142,7 +142,7 @@ class Coordinator:
         if not self.up:
             raise httpx.ConnectError("coordinator down")
         self.received.append(message)
-        return {"detail": "The group is re-evaluating."}
+        return {"reevaluating": True, "asked_to_reopen": False, "group_title": "Trip", "detail": "re-evaluating"}
 
 
 def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path):

@@ -12,6 +12,9 @@ class NoCoordinator:
     async def decide(self, request, decision, operation_id):
         raise AssertionError("the chat page never records decisions")
 
+    async def pending(self):
+        return {"pending": [], "groups": {}, "reopen": []}
+
 
 class AgreedCoordinator(NoCoordinator):
     """An agreed group whose plan conflicts with the owner's changed inputs."""
@@ -20,7 +23,8 @@ class AgreedCoordinator(NoCoordinator):
         self.reopened = []
 
     async def pending(self):
-        reopen = [] if self.reopened else [{"group_id": "g1", "group_title": "Study session", "version": 3}]
+        reopen = [] if self.reopened else [{"group_id": "g1", "group_title": "Study session", "version": 3,
+                                            "fields": [], "terms": {}}]
         return {"pending": [], "groups": {}, "reopen": reopen}
 
     async def reopen(self, group_id, reopen):
@@ -29,6 +33,8 @@ class AgreedCoordinator(NoCoordinator):
 
 
 class RecordingChat:
+    fields = []
+
     def __init__(self):
         self.received = []
 
@@ -111,8 +117,8 @@ def test_the_owner_resets_a_probing_lockout_on_the_decisions_page(tmp_path):
         ledger.record(asked, "refused", probing.NOT_PERMITTED)
     alice, _ = owner_page("alice", tmp_path, AgreedCoordinator(), ledger)
     csrf = signed_in(alice, "alice-password")
-    assert "Context requests from g1 are locked" in alice.get("/").text
+    assert "Answer requests again" in alice.get("/").text
     assert alice.post("/reset-lockout", data={"group_id": "g1", "csrf": "forged"}).status_code == 403
     assert ledger.locked_groups() == ["g1"]
     page = alice.post("/reset-lockout", data={"group_id": "g1", "csrf": csrf})
-    assert ledger.locked_groups() == [] and "are locked" not in page.text
+    assert ledger.locked_groups() == [] and "Answer requests again" not in page.text

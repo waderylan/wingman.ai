@@ -7,7 +7,7 @@ a restarted coordinator resumes them with `sweep()`.
 
 import logging
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from a2a.types import TaskState
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
@@ -36,31 +36,48 @@ class Dispatcher:
         for op_id in op_ids:
             await self.enqueue(op_id, 0.0)
 
-    async def sweep(self):
-        """Re-enqueues every pending outbox record, after any lease left by a stopped instance."""
+    async def sweep(self, idle: timedelta | None = None):
+        """Re-enqueues pending outbox records, after any lease left by a stopped instance. With `idle`, only the
+        records no run has claimed for that long: work whose queued retries ran out or were lost."""
         pending = await self.db.collection("outbox").where(filter=FieldFilter("status", "==", "pending")).get()
-        for snap in pending:
+        last_claim = lambda snap: snap.to_dict().get("claimed_at") or snap.get("created_at")
+        stranded = [snap for snap in pending if idle is None or last_claim(snap) < now() - idle]
+        for snap in stranded:
             lease = snap.get("lease_until")
             delay = max(0.0, (lease - now()).total_seconds()) + 0.5 if lease else 0.0
             await self.enqueue(snap.id, delay)
-        log.info("sweep re-enqueued %d pending outbox records", len(pending))
+        if stranded or idle is None:
+            log.info("sweep re-enqueued %d pending outbox records", len(stranded))
 
-    async def _claim(self, op_id: str) -> dict | None:
+    async def _claim(self, op_id: str) -> tuple[dict | None, datetime | None]:
+        """The record if this run now holds its lease. Otherwise None, with the end of the lease when another
+        run holds the record's lease."""
         @async_transactional
         async def run(tx: AsyncTransaction):
             ref = self.db.collection("outbox").document(op_id)
             snap = await ref.get(transaction=tx)
             op = snap.to_dict() if snap.exists else None
-            if not op or op["status"] != "pending" or (op["lease_until"] and op["lease_until"] > now()):
-                return None
-            tx.update(ref, {"lease_until": now() + LEASE})
-            return op
+            if not op or op["status"] != "pending":
+                return None, None
+            if op["lease_until"] and op["lease_until"] > now():
+                return None, op["lease_until"]
+            tx.update(ref, {"lease_until": now() + LEASE, "claimed_at": now()})
+            return op, None
         return await run(self.db.transaction())
 
     async def run(self, op_id: str):
-        op = await self._claim(op_id)
+        op, leased_until = await self._claim(op_id)
         if op is None:
+            if leased_until:  # another run holds the lease; look again once it ends
+                await self.enqueue(op_id, (leased_until - now()).total_seconds() + 0.5)
             return
+        try:
+            await self._step(op_id, op)
+        except Exception:
+            await self.db.collection("outbox").document(op_id).update({"lease_until": None})
+            raise
+
+    async def _step(self, op_id: str, op: dict):
         ref = self.db.collection("outbox").document(op_id)
         group = (await self.lifecycle.group_ref(op["group_id"]).get()).to_dict()
         if op["proposal_id"] != group.get("current_proposal_id") or group["state"] in TERMINAL_STATES:

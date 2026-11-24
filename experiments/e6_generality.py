@@ -41,7 +41,7 @@ from experiments.e5_changes import decide_on_page  # noqa: E402
 
 SCENARIO = json.loads((ROOT / "evals" / "scenarios" / "study-session-m4.json").read_text(encoding="utf-8"))
 GROUP = SCENARIO["id"]
-COORDINATOR = "http://127.0.0.1:8000"
+COORDINATOR = "http://127.0.0.1:8010"
 ADK_AGENT = "http://127.0.0.1:9104"
 LA = ZoneInfo("America/Los_Angeles")
 EASTERN = ZoneInfo("America/New_York")

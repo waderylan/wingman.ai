@@ -93,10 +93,11 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
 def revise(group: dict, from_state: str, cause: str) -> Plan:
     remaining = [o for o in group["options"] if o["id"] not in group["tried_options"]]
     if group["round"] >= group["limits"]["max_revision_rounds"]:
-        blocker = f"The limit of {group['limits']['max_revision_rounds']} revision rounds is reached."
+        blocker = (f"Out of revision rounds. The limit of {group['limits']['max_revision_rounds']} revision rounds "
+                   "is reached.")
     elif not remaining:
-        blocker = ("No supplied option is acceptable to every required member. This does not show that no "
-                   "acceptable option exists; a member can supply another option.")
+        blocker = ("No option works for every required member. No supplied option is acceptable to all of them; "
+                   "this does not show that no acceptable option exists, and a required member can supply another.")
     else:
         option = remaining[0]
         return Plan(transitions=[(from_state, "Revising", cause),
@@ -110,7 +111,8 @@ def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
     """A new version with the current terms, so earlier evaluations and approvals no longer count."""
     state, version = group["state"], group["current_version"]
     if group["round"] >= group["limits"]["max_revision_rounds"]:
-        blocker = f"The limit of {group['limits']['max_revision_rounds']} revision rounds is reached."
+        blocker = (f"Out of revision rounds. The limit of {group['limits']['max_revision_rounds']} revision rounds "
+                   "is reached.")
         return Plan(transitions=[(state, "Blocked", f"{cause}. {blocker}")], blocker=blocker)
     return Plan(transitions=[(state, "Revising", cause),
                              ("Revising", "Evaluating", f"version {version + 1} re-evaluates the terms of version "
@@ -312,7 +314,7 @@ class Lifecycle:
             self._event(tx, group, text + ("" if gave_up else f"; retrying in {delay:.0f} s"), "delivery")
             current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] not in TERMINAL_STATES
             if gave_up and current:
-                blocker = (f"{op['name']}'s representative did not return an answer ({error}). It remains a "
+                blocker = (f"{op['name']}'s agent is not answering. Its last error: {error}. {op['name']} remains a "
                            "required member; silence is not approval.")
                 self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", blocker)], blocker=blocker))
             self._save_group(tx, group)

@@ -106,7 +106,7 @@ def reset_nextcloud_account(user: str, display_name: str) -> tuple[NextcloudAcco
     httpx.post(users, auth=admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT,
                data={"userid": user, "password": login_password, "displayName": display_name}).raise_for_status()
     response = httpx.get(f"{NEXTCLOUD_URL}/ocs/v2.php/core/getapppassword", auth=(user, login_password),
-                         headers=OCS_HEADERS)
+                         headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
     response.raise_for_status()
     return NextcloudAccount(NEXTCLOUD_URL, user, response.json()["ocs"]["data"]["apppassword"]), login_password
 
@@ -229,7 +229,7 @@ def seed(scenario_path: Path):
         "text": f"group created from scenario {scenario['id']} with simulated personas"})
 
     print(f"Seeded group {scenario['id']} (Draft); anchor week shifted by {weeks} weeks.")
-    print(f"Group page (members sign in with their user and password): http://127.0.0.1:8000/groups/{scenario['id']}")
+    print(f"Group page (members sign in with their user and password): http://127.0.0.1:8010/groups/{scenario['id']}")
     for option in options:
         print(f"Supplied option {option['id']}: {json.dumps(option['terms'])}")
     for name, page_url, password, user, nextcloud_password, events, notes, plugin in logins:

@@ -98,6 +98,7 @@ scratch/             git-ignored one-off scripts and output
 - Smallest clean design that works, readable by an intern. No dead code, speculative abstraction, unused options, or comments that restate the code.
 - Fix root causes in shared code. Never hardcode behavior to make a specific test or example pass.
 - Write a test only for behavior that could break and matters. Never add tests to raise the passing count.
+- UI: modern SaaS polish, intuitive without instructions. No helper text or explanatory labels; show state through visual cues, and use words only for names, plans, and short reasons. No emoji; icons only when they carry meaning, from one consistent professional SVG set. No marketing copy or friendly filler.
 
 ## Docs
 

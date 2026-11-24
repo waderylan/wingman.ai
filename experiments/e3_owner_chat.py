@@ -48,7 +48,7 @@ from representative.tools.nextcloud import CalendarReader, NextcloudAccount  # n
 from representative.tools.preferences import load as load_preferences  # noqa: E402
 
 SCENARIO = json.loads((ROOT / "evals" / "scenarios" / "weekend-trip-m2.json").read_text(encoding="utf-8"))
-COORDINATOR = "http://127.0.0.1:8000"
+COORDINATOR = "http://127.0.0.1:8010"
 PAGES = {"alice": ("http://127.0.0.1:9201", "alice.localhost:9201"),
          "bob": ("http://127.0.0.1:9202", "bob.localhost:9202")}
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",

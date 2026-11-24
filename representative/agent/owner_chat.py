@@ -171,15 +171,14 @@ class OwnerChat:
                     return {"saved": False, "error": str(exc)}
                 to_confirm.append({"preference": preference, "before": before})
                 changes.append({"saved": False, "pending": True,
-                                "text": f"Waiting for your confirmation: {describe(preference)}"})
+                                "text": f"Confirm {describe(preference)}"})
                 return {"saved": False, "waiting_for_owner_confirmation": True,
-                        "detail": "Shown to the owner with Confirm and Cancel buttons; nothing is saved until "
-                                  "they confirm."}
+                        "detail": "awaiting owner confirmation"}
 
             def save():
                 store = preferences.save(self.preferences_path, preference, args["revision"], self.fields)
                 return {"preference": preference, "revision": store["revision"]}
-            return writes(lambda r: f"Saved preference {describe(preference)}", save)
+            return writes(lambda r: f"Saved {describe(preference)}", save)
 
         times = {"type": "string", "description": "ISO 8601 date-time; without an offset it is in the owner's timezone"}
         field_names = [f["name"] for f in self.fields if f["type"] in preferences.OPS_BY_TYPE]
@@ -261,7 +260,7 @@ class OwnerChat:
         preference = change["preference"]
         store = preferences.load(self.preferences_path)
         stored = preferences.current(store, preference["id"])
-        saved = {"saved": True, "text": f"Saved preference {describe(preference)}", "evaluation_input": True}
+        saved = {"saved": True, "text": f"Saved {describe(preference)}", "evaluation_input": True}
         if stored == preference:  # already saved: this step ran again after a restart
             return saved
         if stored != change["before"]:
@@ -301,5 +300,4 @@ class OwnerChat:
 
 
 def describe(preference: dict) -> str:
-    check = f" [{preference['field']} {preference['op']} {preference['value']}]" if "field" in preference else ""
-    return f"{preference['id']} ({preference['kind']}): {preference['text']}{check}"
+    return f"{'must-have' if preference['kind'] == 'hard' else 'wish'}: {preference['text']}"

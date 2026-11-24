@@ -5,28 +5,42 @@ any other host is redirected to it, so the browser keeps each owner's session co
 owner's page. The owner signs in with the password issued at seeding; the session cookie is signed
 with this copy's own secret, so one owner's session does not open another owner's page. Decisions
 are recorded with the coordinator using the owner's credential, which the coordination worker never
-holds. Chat turns run on the owner path and stay in this copy's data directory.
+holds. Chat turns run on the owner path and stay in this copy's data directory. The pages use the
+group page's stylesheet and term formatter from web/src/, so both surfaces read the same way.
 """
 
+import asyncio
 import hashlib
 import hmac
 import html
+import json
+import re
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import urlencode, urlsplit
-from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from langgraph.types import Command
 
 from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
-from representative.agent.owner_chat import OwnerChat, describe
-from representative.disclosure.probing import MAX_REFUSED_CONTEXT, RequestLedger
+from representative.agent.owner_chat import OwnerChat
+from representative.disclosure.probing import (LOCKED, NO_GRANT, NOT_PERMITTED, NUMERIC_PROBE, RATE_LIMITED,
+                                               RequestLedger)
 
 SESSION_SECONDS = 8 * 3600
-LOS_ANGELES = ZoneInfo("America/Los_Angeles")
+WEB = Path(__file__).resolve().parents[2] / "web" / "src"
+STATIC = {"styles.css": (WEB / "styles.css", "text/css"), "format.js": (WEB / "format.js", "text/javascript"),
+          "icons.js": (WEB / "icons.js", "text/javascript"),
+          "owner.js": (Path(__file__).with_name("owner.js"), "text/javascript")}
+PROMPTS = ("Show my calendar for this week", "Add an event", "List my preferences")
+REFUSALS = {NO_GRANT: "Not shared with this group", NOT_PERMITTED: "Not shared with this group",
+            RATE_LIMITED: "Too many requests", LOCKED: "Asked too many times"}
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
+BOLD = re.compile(r"\*\*(.+?)\*\*")
+ISO_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?")
 
 
 class CoordinatorOwnerAPI:
@@ -70,8 +84,44 @@ class CoordinatorOwnerAPI:
         await self._http.aclose()
 
 
-def la_time(seconds: float) -> str:
-    return datetime.fromtimestamp(seconds, LOS_ANGELES).strftime("%b %d %I:%M %p LA")
+def esc(value) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def data(value) -> str:
+    return esc(json.dumps(value))
+
+
+def with_times(text: str) -> str:
+    """Escapes text without emoji, shows **bold** as bold, and marks ISO date-times in it, which the page shows in the viewer's local time."""
+    text = EMOJI.sub("", text)
+    out, last = [], 0
+    for match in ISO_TIME.finditer(text):
+        out += [esc(text[last:match.start()]), f'<time datetime="{esc(match.group())}">{esc(match.group())}</time>']
+        last = match.end()
+    return BOLD.sub(r"<strong>\1</strong>", "".join(out) + esc(text[last:]))
+
+
+def at(seconds: float) -> str:
+    iso = datetime.fromtimestamp(seconds, timezone.utc).isoformat()
+    return f'<time datetime="{iso}">{iso}</time>'
+
+
+def plan(fields: list[dict], terms: dict, previous: dict | None = None) -> str:
+    """Terms rendered in the browser by the shared formatter (web/src/format.js), with changes since `previous`."""
+    return (f'<span class="badge info" data-same hidden title="Same plan, checked again" aria-label="Same plan, '
+            f'checked again"><i data-icon="recheck"></i></span><dl class="plan" '
+            f'data-fields="{data(fields)}" data-terms="{data(terms)}" data-previous="{data(previous)}"></dl>')
+
+
+def badge(tone: str, text: str) -> str:
+    return f'<span class="badge {tone}">{text}</span>'
+
+
+def refusal_text(reason: str) -> str:
+    if reason.startswith(NUMERIC_PROBE.split("{")[0]):
+        return "Too many near-identical plans"
+    return REFUSALS.get(reason, reason)
 
 
 def build_owner_app(owner_name: str, persona_id: str, page_url: str, credentials: dict,
@@ -102,27 +152,42 @@ def build_owner_app(owner_name: str, persona_id: str, page_url: str, credentials
     def csrf_of(session: str) -> str:
         return sign("csrf:" + session)
 
-    def page(body: str, refresh: bool = False) -> HTMLResponse:
-        meta = '<meta http-equiv="refresh" content="5">' if refresh else ""
-        return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">{meta}
-<title>{html.escape(owner_name)}: private page</title><style>
-body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2433}}
-.demo{{background:#fff4d6;border:1px solid #e8c766;padding:6px 10px;border-radius:6px;font-size:14px}}
-.card{{border:1px solid #d5dae3;border-radius:8px;padding:12px 16px;margin:14px 0}}
-table{{border-collapse:collapse}} td{{padding:2px 12px 2px 0;vertical-align:top}}
-button{{padding:6px 14px;margin-right:8px}} code{{font-size:12px;color:#555}} .muted{{color:#667}}
-nav a{{margin-right:14px}} .owner{{background:#eef3fb}} .saved{{color:#17643a;font-size:14px}}
-.not-saved{{color:#a3261b;font-size:14px}}
-textarea{{width:100%;box-sizing:border-box;font:inherit}}
-</style></head><body><p class="demo">Demo: {html.escape(owner_name)} is a simulated persona. This page is served by
-their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/">Decisions</a></nav>{body}</body></html>""")
+    def avatar(size: str) -> str:
+        return f'<span class="avatar {size}" data-name="{esc(owner_name)}">{esc(owner_name[:1])}</span>'
+
+    def page(body: str, active: str = "", waiting: int = 0, main_class: str = "page stack", live: bool = False,
+             header: bool = True) -> HTMLResponse:
+        def tab(path: str, name: str, label: str) -> str:
+            return f'<a href="{path}"{" aria-current=page" if active == name else ""}>{label}</a>'
+        count = f'<span class="count">{waiting}</span>' if waiting else ""
+        top = (f'<header class="topbar"><div class="row">{avatar("sm")}<span class="title hide-sm">'
+               f'{esc(owner_name)}</span></div><nav class="segmented">{tab("/chat", "chat", "Chat")}'
+               f'{tab("/", "decisions", "Decisions" + count)}</nav><span class="demo">Demo data</span></header>'
+               if header else "")
+        version = hashlib.sha256(f"{waiting}{body}".encode()).hexdigest()[:16]
+        live_flag = ' data-live="1"' if live else ""
+        return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>{esc(owner_name)}</title><link rel="stylesheet" href="/static/styles.css">
+<script type="module" src="/static/owner.js"></script></head><body>{top}
+<main id="content" class="{main_class}" data-version="{version}"{live_flag}>{body}</main>
+</body></html>""")
+
+    @app.get("/static/{name}")
+    async def static(name: str):
+        if name not in STATIC:
+            return Response("Not found", status_code=404)
+        path, kind = STATIC[name]
+        return Response(path.read_text(encoding="utf-8"), media_type=kind)
 
     @app.get("/login", response_class=HTMLResponse)
     async def login_form(failed: int = 0):
-        note = '<p style="color:#b00">Wrong password.</p>' if failed else ""
-        return page(f"""<h1>Sign in as {html.escape(owner_name)}</h1>{note}
-<form method="post" action="/login"><input type="password" name="password" autofocus>
-<button type="submit">Sign in</button></form>""")
+        error = " error" if failed else ""
+        return page(f'<form method="post" action="/login">{avatar("lg")}<h1>{esc(owner_name)}</h1>'
+                    f'<input class="field{error}" type="password" name="password" aria-label="Password" '
+                    f'placeholder="Password" autofocus required>'
+                    f'<button class="btn primary" type="submit">Continue</button><span class="demo">Demo data</span>'
+                    f'</form>', main_class="signin", header=False)
 
     @app.post("/login")
     async def login(password: str = Form(...)):
@@ -147,7 +212,8 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
         session = session_of(request)
         if not session:
             return RedirectResponse("/login", status_code=303)
-        banner, current, groups, reopen = "", None, {}, []
+        csrf = csrf_of(session)
+        offline, current, groups, reopen = "", None, {}, []
         try:
             answer = await coordinator.pending()
             current, groups, reopen = set(), answer["groups"], answer["reopen"]
@@ -158,70 +224,103 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
                     await graph.ainvoke({"request": item}, config)
         except httpx.HTTPError:
             current = None
-            banner = ('<p class="card">The coordinator is unreachable. Showing approvals saved on this machine; '
-                      'a decision made now is saved here and sent when the coordinator is back.</p>')
-        cards = [await render(tid, current is None or tid in current, csrf_of(session), groups)
-                 for tid in await threads()]
-        csrf = csrf_of(session)
-        cards = [f'<div class="card"><h3>{html.escape(r["group_title"])}: agreed on version {r["version"]}</h3>'
-                 f'<p><b>This conflicts with an agreed plan. Reopen?</b></p><p class="muted">Your inputs changed after '
-                 f'the group agreed. The agreement stands unless you reopen it; reopening re-evaluates the agreed '
-                 f'terms as a new version.</p><form method="post" action="/reopen">'
-                 f'<input type="hidden" name="group_id" value="{html.escape(r["group_id"])}">'
-                 f'<input type="hidden" name="csrf" value="{csrf}">'
-                 f'<button name="choice" value="reopen">Reopen</button>'
-                 f'<button name="choice" value="keep">Keep the agreed plan</button></form></div>'
-                 for r in reopen] + cards
-        cards += [f'<div class="card"><h3>Context requests from {html.escape(group_id)} are locked</h3>'
-                  f'<p>Your representative refused {MAX_REFUSED_CONTEXT} requests from this group and answers no more '
-                  f'of its context requests. Allowing them again still answers only what your grant permits.</p>'
-                  f'<form method="post" action="/reset-lockout">'
-                  f'<input type="hidden" name="group_id" value="{html.escape(group_id)}">'
-                  f'<input type="hidden" name="csrf" value="{csrf}"><button>Answer requests again</button></form></div>'
-                  for group_id in ledger.locked_groups()]
-        body = "".join(cards) or '<p class="muted">Nothing is waiting for your decision.</p>'
-        refused = "".join(f"<tr><td>{la_time(r['at'])}</td><td>{html.escape(r['group_id'])}</td>"
-                          f"<td>{html.escape(r['asked'])}</td><td>{html.escape(r['reason'])}</td></tr>"
-                          for r in ledger.refused())
-        refused = (f"<h2>Requests your representative refused</h2><table><tr><th>When</th><th>Group</th>"
-                   f"<th>Asked for</th><th>Why</th></tr>{refused}</table>") if refused else ""
+            offline = '<div class="toast">Offline</div>'
+        cards = [await render(tid, current is None or tid in current, csrf, groups) for tid in await threads()]
+        todo = [card for card, actionable in cards if actionable]
+        done = [card for card, actionable in cards if not actionable]
+        for r in reopen:
+            terms = plan(r["fields"], r["terms"])
+            todo.insert(0, f'<section class="card confirm"><div class="small muted">{esc(r["group_title"])}, version '
+                           f'{r["version"]}</div><h2>This conflicts with an agreed plan. Reopen?</h2>{terms}'
+                           f'<form class="actions" method="post" action="/reopen">'
+                           f'<input type="hidden" name="group_id" value="{esc(r["group_id"])}">'
+                           f'<input type="hidden" name="csrf" value="{csrf}">'
+                           f'<button name="choice" value="reopen">Reopen</button>'
+                           f'<button name="choice" value="keep">Keep the plan</button></form></section>')
+        locked = ledger.locked_groups()
+        for group_id in locked:
+            title = groups.get(group_id, {}).get("title") or group_id
+            todo.append(f'<section class="card confirm"><h2>{esc(title)}: questions paused</h2>'
+                        f'<form class="actions" method="post" action="/reset-lockout">'
+                        f'<input type="hidden" name="group_id" value="{esc(group_id)}">'
+                        f'<input type="hidden" name="csrf" value="{csrf}">'
+                        f'<button>Answer requests again</button></form></section>')
+        waiting = len(todo)
+        if not todo:
+            todo = ['<section class="card"><div class="hero"><span class="glyph ok"><i data-icon="check"></i></span>'
+                    '<h1>All caught up</h1></div></section>']
         notice = request.query_params.get("notice", "")
-        notice = f'<p class="card">{html.escape(notice)}</p>' if notice else ""
-        return page(f"<h1>Decisions for {html.escape(owner_name)}</h1>{banner}{notice}{body}{refused}", refresh=True)
+        body = offline + (f'<div class="toast">{esc(notice)}</div>' if notice else "") + "".join(todo)
+        if done:
+            body += '<h3 class="section-title">Earlier</h3>' + "".join(done)
+        body += refused_list(groups)
+        return page(body, "decisions", waiting, live=True)
 
-    async def render(tid: str, is_current: bool, csrf: str, groups: dict) -> str:
+    def refused_list(groups: dict) -> str:
+        """One row per group and request, newest first, with how often it was refused. Offline, `groups` is
+        empty and a row shows the group ID and the raw request."""
+        latest: dict[tuple[str, str], dict] = {}
+        counts: dict[tuple[str, str], int] = {}
+        for r in ledger.refused():
+            key = (r["group_id"], r["asked"])
+            latest.setdefault(key, r)
+            counts[key] = counts.get(key, 0) + 1
+        rows = []
+        for key, r in latest.items():
+            group = groups.get(r["group_id"], {})
+            count = f'<span class="badge">×{counts[key]}</span>' if counts[key] > 1 else ""
+            rows.append(f'<div class="person"><span class="glyph bad mini"><i data-icon="x"></i></span><div class="grow">'
+                        f'<div class="name" data-asked="{esc(r["asked"])}" data-fields="{data(group.get("fields"))}">'
+                        f'{esc(r["asked"])}</div><div class="small muted">{esc(group.get("title") or r["group_id"])}, '
+                        f'{esc(refusal_text(r["reason"]))}, {at(r["at"])}</div></div>{count}</div>')
+        if not rows:
+            return ""
+        more = (f'<details class="more"><summary><i data-icon="chevron"></i>{len(rows) - 5} more</summary>{"".join(rows[5:])}</details>'
+                if len(rows) > 5 else "")
+        return (f'<h3 class="section-title">Requests your agent refused</h3>'
+                f'<section class="card people">{"".join(rows[:5])}{more}</section>')
+
+    async def render(tid: str, is_current: bool, csrf: str, groups: dict) -> tuple[str, bool]:
+        """One decision card, and whether it waits for the owner."""
         state = await graph.aget_state({"configurable": {"thread_id": tid}})
         req = state.values["request"]
-        terms = "".join(f"<tr><td>{html.escape(k)}</td><td>{html.escape(str(v))}</td></tr>"
-                        for k, v in req["terms"].items())
-        own = req.get("evaluation") or {}
-        reasons = ", ".join(r["category"] + (f" ({r['field']})" if r.get("field") else "") for r in own.get("reasons", []))
-        head = (f"<h3>{html.escape(req['group_title'])}: proposal version {req['proposal_version']}</h3>"
-                f"<table>{terms}</table><p>Your representative's evaluation (a recommendation, not your decision): "
-                f"<b>{html.escape(own.get('verdict', 'none'))}</b>{' — ' + html.escape(reasons) if reasons else ''}</p>"
-                f"<p class='muted'>Terms digest <code>{html.escape(req['terms_digest'][:16])}</code></p>")
-        hidden = (f'<input type="hidden" name="thread_id" value="{html.escape(tid)}">'
+        fields, own = req["fields"], req["evaluation"]
+        hidden = (f'<input type="hidden" name="thread_id" value="{esc(tid)}">'
                   f'<input type="hidden" name="csrf" value="{csrf}">')
+        actionable, tag, action = False, "", ""
         if state.next == ("ask",) and is_current:
-            action = (f'<p>Approving records your decision on exactly these terms with the group. It does not book, '
-                      f'buy, or commit to anything outside this application.</p>'
-                      f'<form method="post" action="/decide">{hidden}'
+            actionable = True
+            action = (f'<form class="actions" method="post" action="/decide">{hidden}'
                       f'<button name="decision" value="approve">Approve</button>'
-                      f'<button name="decision" value="reject">Reject</button></form>')
+                      f'<button name="decision" value="reject">Decline</button></form>')
         elif state.next == ("ask",):
-            action = "<p class='muted'>No longer awaiting your decision (the group moved on).</p>"
+            tag = badge("", "Expired")
         elif state.next == ("submit",):
-            action = (f'<p>You chose <b>{html.escape(state.values["decision"])}</b>; it is not recorded with the group '
-                      f'yet.</p><form method="post" action="/retry">{hidden}<button>Send again</button></form>')
+            actionable = True
+            tag = badge("wait", "Not sent")
+            action = (f'<form class="actions" method="post" action="/retry">{hidden}'
+                      f'<button>Send again</button></form>')
         else:
             outcome = state.values.get("outcome", {})
-            action = (f"<p>You chose <b>{html.escape(state.values['decision'])}</b>. Group record: "
-                      f"<b>{html.escape(outcome.get('status', ''))}</b> {html.escape(outcome.get('detail', ''))}</p>")
+            tag = (badge("ok", '<i data-icon="check"></i>Approved') if state.values["decision"] == "approve"
+                   else badge("bad", '<i data-icon="x"></i>Declined'))
             group = groups.get(req["group_id"])
-            if outcome.get("status") == "recorded" and group and group["current_proposal_id"] != req["proposal_id"]:
-                action += (f"<p class='not-saved'>Stale: the group moved on to version {group['current_version']}, "
-                           f"so this decision on version {req['proposal_version']} no longer counts.</p>")
-        return f'<div class="card">{head}{action}</div>'
+            if outcome.get("status") == "review_needed":
+                tag = badge("wait", "Not recorded")
+                action = f'<p class="small muted">{esc(outcome.get("detail", ""))}</p>'
+            elif outcome.get("status") == "recorded" and group and group["current_proposal_id"] != req["proposal_id"]:
+                tag = badge("", f"Replaced by v{group['current_version']}")
+        tone, text = {"acceptable": ("ok-text", "Your agent: looks good"),
+                      "objection": ("why", "Your agent objects")}.get(own.get("verdict"),
+                                                                     ("muted", "Your agent needs your input"))
+        reasons = f'<span data-reasons="{data(own.get("reasons", []))}" data-fields="{data(fields)}"></span>'
+        joiner = ": " if own.get("reasons") else ""
+        agent = f'<p class="small {tone}">{text}{joiner}{reasons}</p>' if actionable else ""
+        previous = req["previous_terms"] if actionable else None
+        card = (f'<section class="card{"" if actionable else " quiet"}"><div class="row"><div class="grow">'
+                f'<div class="small muted">{esc(req["group_title"])}</div><h2>Version {req["proposal_version"]}</h2>'
+                f'</div>{tag}</div>{plan(fields, req["terms"], previous)}{agent}{action}</section>')
+        return card, actionable
 
     def check_form(request: Request, csrf: str) -> bool:
         session = session_of(request)
@@ -268,40 +367,58 @@ their representative on this machine.</p><nav><a href="/chat">Chat</a><a href="/
         ledger.reset_lockout(group_id)
         return RedirectResponse("/", status_code=303)
 
+    def rule(preference: dict) -> str:
+        """The rule a preference enforces, rendered in the browser from the field label and value, over the
+        owner's own words."""
+        words = f'<span class="was">{esc(preference["text"])}</span>' if "field" in preference else ""
+        return (f'<dd><span data-rule="{data(preference)}" data-fields="{data(chat.fields)}">'
+                f'{esc(preference["text"])}</span>{words}</dd>')
+
+    async def waiting_count() -> int:
+        locked = len(ledger.locked_groups())
+        try:
+            answer = await asyncio.wait_for(coordinator.pending(), 3)
+        except (httpx.HTTPError, TimeoutError):
+            return locked
+        return len(answer["pending"]) + len(answer["reopen"]) + locked
+
     @app.get("/chat", response_class=HTMLResponse)
     async def chat_page(request: Request):
         session = session_of(request)
         if not session:
             return RedirectResponse("/login", status_code=303)
+        csrf = csrf_of(session)
         turns = []
         for entry in chat.transcript():
-            who = owner_name if entry["role"] == "owner" else "Your representative"
-            saved = "".join(f'<div class="saved">Saved and checked in your records: {html.escape(c["text"])}</div>'
-                            if c["saved"] else f'<div class="muted">{html.escape(c["text"])}</div>' if c.get("pending")
-                            else f'<div class="not-saved">Not saved: {html.escape(c["text"])}</div>'
-                            for c in entry.get("changes", []))
-            saved += "".join(f'<div class="muted">{html.escape(n)}</div>' for n in entry.get("notices", []))
-            css = "card owner" if entry["role"] == "owner" else "card"
-            turns.append(f'<div class="{css}"><b>{html.escape(who)}</b><p>{html.escape(entry["text"])}</p>{saved}</div>')
-        body = "".join(turns) or ('<p class="muted">Ask your representative to read or change your calendar, '
-                                  'notes, or preferences.</p>')
+            me = " me" if entry["role"] == "owner" else ""
+            turns.append(f'<div class="bubble{me}">{with_times(entry["text"])}</div>')
+            changes = entry.get("changes", [])
+            saved = "".join(f'<div>{with_times(c["text"])}</div>' for c in changes if c["saved"])
+            chips = [f'<div class="chip ok"><i data-icon="check"></i><div>{saved}</div></div>'] if saved else []
+            chips += [f'<div class="chip bad"><i data-icon="x"></i><div>Not saved: {with_times(c["text"])}</div></div>'
+                      for c in changes if not c["saved"] and not c.get("pending")]
+            chips += [f'<a class="chip note" href="/">{with_times(n)}</a>' for n in entry.get("notices", [])]
+            if chips:
+                turns.append(f'<div class="chips">{"".join(chips)}</div>')
         for item in await chat.pending_confirmations():
-            before = describe(item["before"]) if item["before"] else "none (new requirement)"
-            body += (f'<div class="card"><b>Confirm a hard requirement</b><table>'
-                     f'<tr><td>Now</td><td>{html.escape(before)}</td></tr>'
-                     f'<tr><td>New</td><td>{html.escape(describe(item["preference"]))}</td></tr></table>'
-                     f'<p>Your representative will not relax a hard requirement on its own. Nothing changes until you '
-                     f'confirm; groups whose evaluations depend on it are told that your inputs changed.</p>'
-                     f'<form method="post" action="/confirm"><input type="hidden" name="csrf" value="{csrf_of(session)}">'
-                     f'<input type="hidden" name="thread_id" value="{html.escape(item["thread_id"])}">'
-                     f'<button name="choice" value="confirm">Confirm</button>'
-                     f'<button name="choice" value="cancel">Cancel</button></form></div>')
-        form = (f'<form method="post" action="/chat"><input type="hidden" name="csrf" value="{csrf_of(session)}">'
-                f'<textarea name="message" rows="3" maxlength="2000" autofocus></textarea>'
-                f'<p><button type="submit">Send</button> <span class="muted">The transcript is kept by your '
-                f"representative only; the group coordinator never receives it. Your representative's model "
-                f'provider processes each message.</span></p></form>')
-        return page(f"<h1>Chat with your representative</h1>{body}{form}")
+            title, rows = "Add a must-have?", f'<div>{rule(item["preference"])}</div>'
+            if item["before"]:
+                title = "Change a must-have?"
+                rows = (f'<div><dt>Now</dt>{rule(item["before"])}</div>'
+                        f'<div class="changed"><dt>New</dt>{rule(item["preference"])}</div>')
+            turns.append(f'<section class="card confirm"><h2>{title}</h2><dl class="plan rule">{rows}</dl>'
+                         f'<form class="actions" method="post" action="/confirm"><input type="hidden" name="csrf" '
+                         f'value="{csrf}"><input type="hidden" name="thread_id" value="{esc(item["thread_id"])}">'
+                         f'<button name="choice" value="confirm">Confirm</button>'
+                         f'<button name="choice" value="cancel">Cancel</button></form></section>')
+        prompts = "".join(f'<button type="button" class="prompt">{esc(p)}</button>' for p in PROMPTS)
+        thread = "".join(turns) or f'<div class="empty"><div class="prompts">{prompts}</div></div>'
+        body = (f'<div class="thread" id="thread">{thread}</div>'
+                f'<form class="composer" id="composer" method="post" action="/chat">'
+                f'<input type="hidden" name="csrf" value="{csrf}"><textarea name="message" rows="1" maxlength="2000" '
+                f'aria-label="Message" placeholder="Message your agent"></textarea>'
+                f'<button class="send" type="submit" aria-label="Send"><i data-icon="send"></i></button></form>')
+        return page(body, "chat", await waiting_count(), main_class="page chat")
 
     @app.post("/chat")
     async def chat_send(request: Request, message: str = Form(...), csrf: str = Form(...)):

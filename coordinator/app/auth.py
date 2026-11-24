@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
 from google.cloud.firestore import AsyncClient
@@ -62,6 +63,15 @@ async def viewer_from(request: Request, db: AsyncClient) -> dict:
         raise HTTPException(401, "sign in as a member of this group")
     owner = await db.collection("owners").document(session.get("owner_id")).get()
     return {"id": owner.id, **owner.to_dict()}
+
+
+async def member_from(request: Request, db: AsyncClient) -> dict:
+    """The caller of a group-page action: an owner bearer credential, or a member session sent from this site.
+    The session cookie is SameSite=Strict; a request whose Origin is another site is refused as well."""
+    origin = request.headers.get("origin")
+    if not request.headers.get("authorization") and origin and urlsplit(origin).netloc != request.headers.get("host"):
+        raise HTTPException(403, "cross-site request")
+    return await viewer_from(request, db)
 
 
 def verify_cloud_task(request: Request, settings: Settings):
