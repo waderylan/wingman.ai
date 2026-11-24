@@ -44,11 +44,11 @@ For the next agent session working with rwade (Rylan Wade) on this capstone. `AG
 | M2 Personal context (Nextcloud, owner chat) | done | `3d70633` |
 | M3 Correctness (stale approvals, probing limits, resume) | done | `783e7a2` |
 | M4 Generality (alice/bob/carol + dave ADK agent, study-session domain) | done | `65147c9` |
-| M5 Product UI | committed; **not pushed; waiting for rwade's design feedback** | `c78e544` |
+| M5 Product UI | pushed; **waiting for rwade's design feedback** | `c78e544` |
 | M6 Evaluation | not started | — |
 | M7 Submission | not started | — |
 
-- `origin/main` is at `65147c9`. Push M5 when rwade says to.
+- `origin/main` is at `a3511d0` (M5 and this doc pushed).
 - E1–E3 were accepted by rwade. E4–E6 results are recorded in spec §16 but **not yet accepted**.
 
 ## Running locally
