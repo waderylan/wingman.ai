@@ -102,7 +102,7 @@ scratch/             git-ignored one-off scripts and output
 
 ## Docs
 
-- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, files in `docs/research/`, `PROCESS_LOG.md`, the launch video brief, and `AI_LOG.md`. Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, files in `docs/research/`, `PROCESS_LOG.md`, the launch video brief, `AI_LOG.md`, and `HANDOFF.md` (session handoff; keep it current, replace rather than append). Do not create other Markdown files, progress logs, handoff notes, or work trackers.
 - `docs/research/` holds one file per topic with facts and their evidence. No plans, status, or task lists; update the topic's file rather than adding a new one.
 - Write in the present tense about the current state. No references to earlier versions or history.
 - Each fact lives in one file. No filler, importance claims, or rationale unless a decision cannot be understood without it.
