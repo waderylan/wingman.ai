@@ -173,8 +173,10 @@ async def serve(config: dict):
     data_dir = ROOT / config["data_dir"]
     credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
     coordinator = Coordinator(config["coordinator_url"], credentials["owner_token"])
-    name = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))["name"]
-    owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator)
+    profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
+    name = profile["name"]
+    owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator,
+                                profile["timezone"])
     join = join_invitations(coordinator, data_dir / "grants.json")
 
     async def keep_joining():

@@ -3,8 +3,8 @@
 Calendar events and notes are written to Nextcloud and verified by reading them back; rules are written to
 the preferences store. Every event is busy unless the caller marks it tentative. Creating, changing, or
 removing a must-have (hard rule) is never saved here directly: it becomes a confirmation thread that pauses
-with interrupt() until the owner presses Confirm (agent/confirmation.py). After a saved calendar or rule
-change, `after()` tells the groups whose evaluation inputs changed.
+with interrupt() until the owner presses Confirm (agent/confirmation.py). After a saved calendar, note,
+or rule change, `after()` tells the groups whose evaluation inputs changed.
 """
 
 import uuid
@@ -20,7 +20,7 @@ from representative.tools.nextcloud import CalendarWriter, Notes, Stale, WriteEr
 def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
     """What the owner sees for one write: a result row in chat, the outcome of a direct edit."""
     return {"saved": saved, "kind": kind, "action": action, "title": title,
-            "evaluation_input": saved and kind in ("event", "rule"), **extra}
+            "evaluation_input": saved and kind in ("event", "rule", "note"), **extra}
 
 
 class OwnerWrites:
@@ -140,7 +140,7 @@ class OwnerWrites:
         return outcome
 
     async def after(self, changes: list[dict]) -> list[str]:
-        """Tells affected groups after a saved calendar or rule change; returns one line per group."""
+        """Tells affected groups after a saved evaluation input changes; returns one line per group."""
         if any(c["evaluation_input"] for c in changes):
             return await self.notifier.context_changed()
         return []

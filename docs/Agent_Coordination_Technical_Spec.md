@@ -38,6 +38,7 @@ Status: local consumer prototype; owner demo pending
 - Any A2A agent that implements the participant contract (§10) may join a group; one example plug-in agent built with Google ADK is demonstrated.
 - Defer support work for arbitrary third-party agents beyond that contract, inferred preferences as authority, and complex voting rules.
 - Owner-requested calendar edits are in scope; automatic execution of a final group plan is not.
+- Agreed plans appear on the owner's Calendar as read-only entries projected from the group's current terms. Proposed plans are distinct outlined entries; each links to the group conversation. These entries do not create or modify Nextcloud records.
 
 ## 4. Components and deployment
 
@@ -98,6 +99,7 @@ Status: local consumer prototype; owner demo pending
 - Every mutable record has an ID and revision; writes reject stale revisions or resolve conflicts explicitly.
 - Preferences distinguish hard requirements versus preferences and explicit versus inferred; a rule on a field names its group type (`domain`) and applies only to groups of that type.
 - Notes are contextual evidence, never authoritative permission grants or executable instructions.
+- A direct owner statement of a preference in a private note can support a subjective objection to a proposal, including an explicit dislike. The representative acts on that statement without asking the owner to repeat it. The model identifies the conflicting proposal field and cites an exact passage from a known note; code validates the citation and retains the objection. This does not create a structured rule, relax existing requirements, authorize disclosure, or approve a plan. Semantic relevance is model-evaluated, not a deterministic constraint proof.
 - The coordinator may retain grant identifiers and approved summaries, not full private permission records.
 - Avoid independent editable copies of the same decision. Agent caches reference coordinator decision IDs.
 
@@ -122,6 +124,7 @@ Status: local consumer prototype; owner demo pending
 - Each agent joins the groups its owner is invited to, with the owner's default sharing (Rules), and reports only operation names.
 - Membership updates are serialized. A pending publication is stored before joining or changing sharing; uncertain replies are retried after restart even if the invitation disappears. Pending sharing produces a transient task failure; an explicit refusal restores the prior grant. Disclosure reloads the current grant after evaluation, and a proposal whose group type differs from the local grant is refused before reading records.
 - Both participant adapters also validate the exact field definitions and complete typed terms against their trusted local group-type configuration through `schemas/proposals.py`. A missing, renamed, or mistyped required term is refused before the model; coordinator-supplied field definitions cannot remove a must-have check.
+- The default representative's read-only source includes its owner's notes. Evaluation receives those notes privately; note citations and text never pass the disclosure gate. The request fingerprint includes notes conservatively, so owner-app note edits trigger the same saved-change notices as calendar and rule edits. Direct edits in Nextcloud Notes are consulted during the next evaluation or source check; the calendar ctag poll is not a dedicated notes poll.
 - Provide inspectable source references privately; do not expose private record titles in shared explanations.
 
 ## 8. Group permissions and disclosure
@@ -233,9 +236,11 @@ Status: local consumer prototype; owner demo pending
 
 ## 13. User interface
 
-- **Decided:** each person has one React app (`web/`), served by their own representative under their own hostname: Home (what needs them, their groups), New group (form or chat), Group, Calendar (week and month, editable), Notes (editable), Chat, and Rules (rules per group type and default sharing). The coordinator serves no pages.
-- Dave's plug-in agent serves a minimal approvals app for its owner, using only the participant contract and the coordinator's owner API.
-- Group view: the plan with what changed since the previous version, each member's status in words, Approve and Decline when it is the viewer's turn, "No plan found" with its main reason and the next action, and history and activity (A2A task IDs) folded away.
+- **Decided:** each person has one React app (`web/`), served by their own representative under their own hostname: Home (what needs them, their groups), New group (form or chat), Group, Calendar (week and month, editable), Notes (editable), Chat, and Rules (rules per group type and default sharing). The coordinator serves no pages. Conventional titles such as "Dinner with Bob" name the other people relative to the viewer; custom titles remain unchanged.
+- Dave's plug-in agent serves an approvals app with the same shared React Group view, using only the participant contract and the coordinator's owner API.
+- Group view: a shared chronological conversation of recorded proposals, requests, representative responses, revisions, and human decisions, with the current plan and approval controls alongside it. Every member sees the same entries; only own-identity labels and conventional titles change. People and representatives have distinct consistent colors, and the coordinator is distinct. Names and words identify speakers without relying on color.
+- Each conversation entry offers collapsed details for its shared record, A2A request or response fields, delivery status, and recorded task/context/message identifiers. No private notes, worker traces, provider prompts, or credentials are included. The conversation replaces separate history and activity sections. The current plan highlights changed terms, names outstanding decisions, and links to its Calendar window. It collapses above the conversation on narrow screens. Blocked groups retain the reason and retry/edit actions.
+- Agreed groups have a distinct green treatment on Home and Calendar. Calendar entries link back to the corresponding group conversation and use the owner's timezone. They are projections of shared group state, separate from editable personal events.
 - Mark recommendations, tentative evaluations, and owner approvals as different statuses.
 - Explain blocked states with a specific next action; never make a silent spinner the only feedback.
 - Show which changes were saved, which groups are re-checking, and which notifications are still pending.
@@ -402,7 +407,7 @@ E8 results (awaits owner acceptance):
 | M2: Personal context | Representative data tools read and write Nextcloud calendars and notes; the owner edits personal records and rules, and later evaluations use them (E2, E3) | Add an event and change a rule; the next evaluation reflects both without disclosing the event |
 | M3: Correctness | Permissions, changing requirements, versioned decisions, retries, and restart recovery pass tests | Change a must-have and watch the old approval go stale |
 | M4: Generality | Three representatives and several group types work through the same coordination engine; one Google ADK plug-in agent participates through the participant contract | Run a study session with default representatives plus the ADK agent |
-| M5: Consumer app and coordinator model | Each person's app (Home, New group by form or chat, Group, Calendar, Notes, Chat, Rules); the coordinator's planner drafts and revises plans with code-checked output (E8); auto-join with default sharing; one write path for chat and direct edits; Dave's approvals app; accounts-only seeding | In the browser, with only accounts seeded: Alice creates groups by form and by chat; Bob, Carol, and Dave are invited and approve; objections lead to revisions and Agreed; a calendar edit re-checks a plan, makes an approval stale, and after Agreed asks Reopen?; "No plan found" leads to Edit request and a retry |
+| M5: Consumer app and coordinator model | Each person's app (Home, New group by form or chat, Group conversation, Calendar, Notes, Chat, Rules); the coordinator's planner drafts and revises plans with code-checked output (E8); auto-join with default sharing; one write path for chat and direct edits; Dave's approvals app; accounts-only seeding | In the browser, with only accounts seeded: Alice creates groups by form and by chat; Bob, Carol, and Dave are invited and approve; objections lead to revisions and Agreed; a calendar edit re-checks a plan, makes an approval stale, and after Agreed asks Reopen?; "No plan found" leads to Edit request and a retry |
 | Cloud deployment | The coordinator and planner on Cloud Run with the model key as a Secret Manager secret; representatives reachable through tunnels | The same browser demo against the cloud coordinator |
 | M6: Evaluation | Baselines, real injection traces, repeated runs, failure analysis, and cost reporting exist | One command runs fixtures, attacks, and baselines through the harness and prints the results table |
 | M7: Submission | Source, demo, slides, evaluation report, and individual process log match actual behavior | The final demo video |

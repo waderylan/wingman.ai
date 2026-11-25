@@ -3,11 +3,16 @@ import json
 from pathlib import Path
 
 import icalendar
+import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
+from representative.agent.context_changes import ContextChanges
+from representative.agent.loop import ToolInputError
+from representative.disclosure.gate import release
+from representative.disclosure.probing import RequestLedger
 from representative.models.client import Completion, ToolCall
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
@@ -132,7 +137,7 @@ def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     context = NextcloudContext(profile, PersonaCalendar("bob"), prefs)
     writes = owner_write_tools(context)
     assert writes == {"create_event", "update_event", "delete_event", "create_note", "update_note", "set_rule"}
-    assert not any(hasattr(context, name) for name in ("create", "update", "save", "notes"))
+    assert not any(hasattr(context, name) for name in ("create", "update", "save", "create_note", "update_note"))
 
     before = prefs.read_bytes()
     w = CoordinationWorker(context, ScriptedModel([
@@ -146,3 +151,114 @@ def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     assert {"refused_tools": sorted(writes)} in draft["trace"]
     assert prefs.read_bytes() == before
     assert draft["verdict"] == "objection"
+
+
+def note_source(tmp_path):
+    (tmp_path / "profile.json").write_text(json.dumps({"id": "bob", "name": "Bob", "timezone": "UTC"}))
+    (tmp_path / "preferences.json").write_text("[]")
+    (tmp_path / "calendar.ics").write_text("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n")
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes" / "food.md").write_text("I don't like Mexican food.", encoding="utf-8")
+    return PersonaFiles(tmp_path)
+
+
+def dinner_request():
+    return {**request("pine-hollow"), "type": "EvaluateProposal", "domain": "dinner",
+            "fields": DOMAINS["dinner"]["proposal_fields"], "group_purpose": "Dinner with Alice",
+            "terms": {"venue": "Tacos", "start": "2030-01-11T18:00:00+00:00",
+                      "end": "2030-01-11T19:00:00+00:00", "cost_per_person_usd": 15}}
+
+
+def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note(tmp_path):
+    source = note_source(tmp_path)
+    quote = source.notes()[0]["content"]
+    evidence = [{"note_id": "food", "quote": quote, "field": "venue"}]
+
+    class InspectModel(ScriptedModel):
+        async def complete(self, messages, tools):
+            private_input = json.loads(messages[1]["content"])
+            assert private_input["owner_notes"] == source.notes()
+            return await super().complete(messages, tools)
+
+    model = InspectModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": [],
+                                                 "note_evidence": evidence})]])
+    before = (tmp_path / "preferences.json").read_bytes()
+    draft = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+    assert draft["verdict"] == "objection"
+    assert draft["reasons"] == [{"category": "hard_requirement", "field": "venue"}]
+    assert draft["note_evidence"] == evidence
+    assert (tmp_path / "preferences.json").read_bytes() == before
+
+    grant = {"revision": 1, "operations": ["verdict", "reason_categories"], "revoked": False}
+    shared = release(dinner_request(), draft, grant, source.context_revision())
+    assert shared["verdict"] == "objection" and shared["reasons"] == draft["reasons"]
+    assert "note_evidence" not in shared and quote not in json.dumps(shared)
+    assert "food" not in json.dumps(shared)
+    assert release(dinner_request(), draft, {**grant, "operations": ["verdict"]},
+                   source.context_revision())["reasons"] == []
+
+
+@pytest.mark.parametrize("evidence", [
+    [{"note_id": "missing", "quote": "I don't like Mexican food.", "field": "venue"}],
+    [{"note_id": "food", "quote": "I never eat Italian food.", "field": "venue"}],
+    [{"note_id": "food", "quote": "", "field": "venue"}],
+    [{"note_id": "food", "quote": "I don't like Mexican food.", "field": "invented_field"}],
+])
+def test_note_conflicts_require_a_real_source_quote_and_declared_field(tmp_path, evidence):
+    source = note_source(tmp_path)
+    w = CoordinationWorker(source, None)
+    submit = next(t.run for t in w.tools(dinner_request()) if t.name == "submit_evaluation")
+    with pytest.raises(ToolInputError, match="note_evidence"):
+        submit({"verdict": "objection", "reasons": [], "note_evidence": evidence})
+    draft = w._reconcile(dinner_request(), {"verdict": "objection", "reasons": [
+        {"category": "hard_requirement", "field": "venue"}], "note_evidence": evidence})
+    assert draft["verdict"] == "acceptable" and draft["reasons"] == []
+
+
+def test_note_writes_change_the_fingerprint_and_notify_the_existing_group(tmp_path):
+    class MemoryNotes:
+        def __init__(self):
+            self.items = {}
+
+        def list(self):
+            return list(self.items.values())
+
+        def get(self, note_id):
+            return self.items[note_id]
+
+        def create(self, title, content):
+            note = {"id": 1, "title": title, "content": content}
+            self.items[1] = note
+            return note
+
+    class Coordinator:
+        def __init__(self):
+            self.messages = []
+
+        async def context_changed(self, message):
+            self.messages.append(message)
+            return {"reevaluating": True, "group_title": "Dinner"}
+
+    prefs = tmp_path / "preferences.json"
+    prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
+    notes = MemoryNotes()
+    context = NextcloudContext({"name": "Bob", "timezone": "UTC"}, PersonaCalendar("bob"), prefs, notes)
+    w = CoordinationWorker(context, None)
+    req = dinner_request()
+    before, revision = w.inputs_fingerprint(req), context.context_revision()
+    ledger = RequestLedger(tmp_path / "requests.sqlite")
+    ledger.record(req, "released", fingerprint=before)
+    grants_path = tmp_path / "grants.json"
+    grant = {"g1": {"revision": 1, "operations": ["verdict"], "revoked": False, "domain": "dinner"}}
+    grants_path.write_text(json.dumps(grant))
+    coordinator = Coordinator()
+    notifier = ContextChanges(w, ledger, grants_path, coordinator, tmp_path / "pending.json")
+    writes = OwnerWrites(None, notes, prefs, DOMAINS, notifier, InMemorySaver())
+    quote = "I don't like Mexican food."
+    saved = writes.create_note("Food", quote)
+    assert saved["saved"] and saved["evaluation_input"]
+    assert w.inputs_fingerprint(req) != before and context.context_revision() != revision
+    assert asyncio.run(writes.after([saved])) == ["Dinner · re-checking"]
+    assert len(coordinator.messages) == 1 and coordinator.messages[0]["type"] == "ContextChanged"
+    assert quote not in json.dumps(coordinator.messages) and "Food" not in json.dumps(coordinator.messages)
+    assert json.loads(grants_path.read_text()) == grant and json.loads(prefs.read_text())["preferences"] == []

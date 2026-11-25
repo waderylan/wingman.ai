@@ -30,7 +30,13 @@ class PersonaFiles:
         digest = hashlib.sha256()
         for name in ("preferences.json", "calendar.ics"):
             digest.update((self.dir / name).read_bytes())
+        for note in self.notes():
+            digest.update(json.dumps(note, sort_keys=True).encode())
         return digest.hexdigest()[:16]
+
+    def notes(self) -> list[dict]:
+        return [{"id": p.stem, "title": p.stem, "content": p.read_text(encoding="utf-8")}
+                for p in sorted((self.dir / "notes").glob("*.md"))]
 
     def events_between(self, start: datetime, end: datetime) -> list[dict]:
         ics = icalendar.Calendar.from_ical((self.dir / "calendar.ics").read_bytes())

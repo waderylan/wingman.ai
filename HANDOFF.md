@@ -4,39 +4,44 @@
 
 ## Working rules
 
-- Work directly in the current checkout and branch. Use an isolated reviewer given only the brief and spec for reviews and simulated-owner checks.
-- The consumer overhaul is one commit. Push only when rwade asks.
+- Work in the current checkout on main. Commit working blocks; push only when rwade asks.
+- rwade authorizes subagents. Reviews and simulated-owner checks use isolated agents given only the brief/spec and the current requested behavior.
 - Start background services hidden and use headless browsers. Never touch port 8000; it belongs to another project.
-- The owner runs the milestone demo in the browser. Automated simulated-owner checks do not count as owner acceptance.
-- Keep the project brief and launch video brief unchanged unless rwade asks to edit them.
+- The owner runs and accepts milestone demos in the browser. Automated checks on simulated accounts do not count as owner acceptance.
+- Keep the project brief and launch video brief unchanged unless rwade asks to edit them. `PROCESS_LOG.md` belongs to Rylan Wade.
 
 ## Current state
 
-- M1?M4 run locally. M5 includes the consumer app, user-created groups, and coordinator planner; owner demo and acceptance remain pending.
-- The overhaul and review fixes pass regression checks and live simulated-owner verification; the overhaul is committed locally; owner demo and acceptance remain pending.
-- Local checks: representative 50 passed; coordinator 34 passed against the Firestore emulator; ADK plug-in 4 passed in its own environment; frontend 7 passed and production build passes.
-- Review fixes cover ambiguous chat rule scoping, explicit tentative events, owner-local times, proposal type versus local grant, complete typed proposals against trusted local fields, pending membership publication and restart retry, current-grant disclosure, concurrent probing, first-poll context checks, planner asks and timeout, note autosave flush, sign-in limits, and the approved UI cleanup.
-- Live simulated-owner checks cover four-member groups created by form and by chat to Agreed, an approval across a coordinator restart, a must-have confirmation across a representative restart, note flush on navigation, owner-local calendar create/update with a Tokyo browser, and real A2A rejection of omitted/renamed fees by the default and ADK participants. Screenshots cover 24 desktop/mobile, light/dark cases.
-- Full experiment tables are in spec section 16. E1 and E2 are not rerun; the review-fix checks do not replace E3?E8 experiment runs or owner acceptance.
+- M1?M4 run locally. M5 includes the owner apps, user-created groups, coordinator planner, and shared Group conversation. Owner acceptance remains pending.
+- Group uses one shared React view for default representatives and Dave's ADK approvals app. Every member sees the same recorded entries; own labels and conventional group titles vary by viewer. People and representatives have distinct colors; the coordinator is distinct. Current terms, approval state, and controls stay beside the conversation; technical A2A fields are collapsed per entry. On mobile, current terms collapse above it.
+- Home colors Agreed groups green. Calendar renders Agreed plans as green read-only entries and Proposed plans as outlined read-only entries; each links to its group conversation. Group links focus Calendar on its date. These are projections of coordinator state, not writes to Nextcloud.
+- Default representatives read private notes during evaluation. Direct owner preferences can cause proposal-specific objections backed by a known note and exact quote. Citation validation and the disclosure gate keep evidence private; notes do not write structured rules, change grants, or approve proposals. Meaning remains model-evaluated.
+- Owner-app note edits participate in source fingerprints and notify groups. A dedicated poll for edits made directly in Nextcloud Notes is not implemented; subsequent evaluations or source checks consult them.
+- Deferred learning and clarification ideas are in `docs/Improvement_Ideas.md`, explicitly requested by rwade. Automatic learning is not implemented.
 
-## Local services and checks
+## Verification
 
-- Docker: `local-firestore-1` on 8085; `local-nextcloud-1` on 8080.
-- Coordinator: 8010; start with `--env-file .env` for planner credentials.
-- Apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204. Each simulated account password is its first name in lowercase.
-- A2A: 9101?9104. Only the owner's app is shown in the browser.
-- Tests: `.venv/Scripts/python -m pytest representative/tests`; set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` for `coordinator/tests`; use `plugins/adk-agent/.venv/Scripts/python -m pytest plugins/adk-agent/tests`; in `web`, `npm test` and `npm run build`.
-- Existing headless browser environment: `scratch/overhaul/pw/Scripts/python.exe`, Playwright with installed Chrome.
-- Verification artifacts: `scratch/codex-review/`. Separate verification services on 8020, 9121?9124, and 9221?9224 are stopped. Their separate emulator project and artifacts remain in `scratch/codex-verification/`; the main demo remains on 8010/9201?9204 with zero groups.
-- Account seed: `infra/local/seed.py`. It resets local state, emulator documents, and simulated Nextcloud accounts; do not run it over existing work without authorization.
+- Representative tests: 56 passed. Coordinator tests: 36 passed against isolated emulator projects. ADK plug-in tests: 6 passed in its own environment. Frontend tests: 12 passed; production build passes. No dependencies added.
+- Real A2A to the running Bob representative evaluates the existing taco proposal as an objection on venue. The exact private note text is absent from its released response and all 68 coordinator group/model-call/outbox documents inspected. Evidence: `scratch/group-ui/bob-note-a2a.json`.
+- A real coordinator restart preserves both existing group states, proposal versions, and approval history. Evidence: `scratch/group-ui/coordinator-restart.json`.
+- An independent read-only browser check on simulated Alice/Bob/Dave accounts confirms matching shared conversation records, owner timezones and own labels, viewer-relative conventional titles, collapsed technical details, desktop/mobile/light/dark rendering, mobile collapse, and working Agreed/Proposed calendar links in week/day/month views. No horizontal overflow or page exceptions in inspected states. Evidence: `scratch/group-ui/independent-review/`.
+- New approval submissions and blocked-state interactions are not exercised in this browser check. Existing route/lifecycle tests cover decisions and stale approvals. This check does not replace M6 evaluation or owner acceptance.
 
-## Open work
+## Running locally
 
-- The local coordinator, four personal apps, Nextcloud, and Firestore emulator run with current code. No test services run. Give rwade the README browser demo. M5 is not accepted until rwade runs it and accepts it.
-- Owner-held brief conflicts: planner-generated options; fixed supported types and unanimous agreement; auto-join rather than reviewing scope before joining; no custom type; leave/revoke story remains unimplemented. The launch-video framing also refers to a coordinator interface.
-- Cloud deployment is not run. Deployment configuration includes Nebius and NIM routes with separate Secret Manager secrets. GCP billing/project setup and tunnels remain necessary.
-- Dave has no durable local approval graph. His committed decisions live in the coordinator, and his in-flight A2A tasks are in memory.
-- One simulated calendar verification event remains in Alice's Nextcloud calendar in 2031; the note used for autosave verification is restored exactly.
-- New-group chat can add optional values the organizer did not mention; the organizer reviews the form before Create.
-- Sign-in windows are process-local. Coordinator-to-representative tokens are stored in plaintext in the local Firestore model.
-- E7 baseline evaluation, M6 evaluation deliverables, and M7 submission are not started. Do not start them without being asked.
+- Firestore emulator: 127.0.0.1:8085. Nextcloud: 127.0.0.1:8080. Docker volumes and owner records remain intact.
+- Coordinator JSON API: 127.0.0.1:8010; current startup uses `--env-file .env`.
+- Alice: http://alice.localhost:9201; Bob: http://bob.localhost:9202; Carol: http://carol.localhost:9203; Dave: http://dave.localhost:9204. Each simulated password is the lowercase first name. A2A ports: 9101?9104.
+- All four agents/apps and the coordinator run. Verification services on 8020/9121?9124/9221?9224 are not started. Cloud deployment is not run.
+- Current service logs: `scratch/group-ui/*20261124-193539*.log`; coordinator's latest logs use `20261124-194126`. Coordinator restarts produce transient connection errors in polling agents, which retry.
+- Do not reseed over the owner's groups. `infra/local/seed.py` resets state and records.
+
+## Existing owner groups and open work
+
+- `dinner-69b7d0b2` is the owner's taco group, Agreed on version 1. The updated source check asks Alice/Bob to Reopen; existing agreement remains until an owner confirms. A direct diagnostic A2A evaluation returns Bob's objection; no owner decision is forged or changed.
+- `dinner-405309c7` is the In-N-Out group with Alice/Bob/Dave, awaiting approvals on version 2 after source fingerprints change. Earlier decisions remain in its conversation/history.
+- The browser owner should refresh, inspect both accounts' conversation, expand an A2A response, follow Calendar links, and use Reopen on the taco group to exercise the changed evaluation.
+- E7 fair baselines, M6 evaluation deliverables including three real injection traces, and M7 submission remain open. Do not start them unasked.
+- Cloud configuration exists but deployment/project billing/tunnels are not verified. Dave has no durable local approval graph; coordinator decisions persist. Pending A2A tasks in participant adapters are in memory and retried by the coordinator.
+- Intake can still introduce optional values the organizer did not supply; request review remains necessary. Agreed calendar projections do not themselves become busy records for future evaluations. Those are documented improvement ideas.
+- Owner-held brief/spec differences include fixed supported types, unanimous agreement, auto-join, and unimplemented leave/revoke. The launch-video brief is not an application requirement.

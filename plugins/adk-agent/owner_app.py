@@ -17,10 +17,12 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 SESSION_SECONDS = 8 * 3600
 PAGE = Path(__file__).with_name("owner.html")
+WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 OPERATIONS = ["verdict", "reason_categories"]
 SIGN_IN_LIMIT = 10
 SIGN_IN_WINDOW = 60
@@ -86,7 +88,8 @@ class Reopen(BaseModel):
     reopen: bool
 
 
-def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, coordinator: Coordinator) -> FastAPI:
+def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, coordinator: Coordinator,
+                    timezone: str = "America/Los_Angeles") -> FastAPI:
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{persona}"
     host = urlsplit(page_url).netloc
@@ -114,7 +117,24 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
 
     @app.get("/")
     async def page():
-        return FileResponse(PAGE, media_type="text/html")
+        built = WEB_DIST / "participant.html"
+        return FileResponse(built if built.exists() else PAGE, media_type="text/html")
+
+    @app.get("/groups/{group_id}")
+    async def group_page(group_id: str):
+        return await page()
+
+    if (WEB_DIST / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")
+
+    @app.get("/api/hello")
+    async def hello():
+        return {"name": name}
+
+    @app.get("/api/me")
+    async def me(request: Request):
+        value = session(request)
+        return {"id": persona, "name": name, "timezone": timezone, "csrf": sign("csrf:" + value)}
 
     @app.post("/api/session")
     async def sign_in(body: Password):
@@ -137,6 +157,27 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
         value = session(request)
         data = await coordinator.call("GET", "/api/owner/home")
         return {**data, "name": name, "csrf": sign("csrf:" + value)}
+
+    @app.delete("/api/session")
+    async def sign_out(request: Request):
+        session(request)
+        response = JSONResponse({"signed_in": False})
+        response.delete_cookie(cookie)
+        return response
+
+    @app.get("/api/groups/{group_id}")
+    async def group_view(group_id: str, request: Request):
+        session(request)
+        view = await coordinator.call("GET", f"/api/groups/{group_id}")
+        home = await coordinator.call("GET", "/api/owner/home")
+        view["my_decision"] = {"waiting": any(p["group_id"] == group_id and
+            p["proposal_id"] == view["group"]["current_proposal_id"] for p in home["pending"])}
+        return view
+
+    @app.post("/api/groups/{group_id}/resume")
+    async def resume(group_id: str, request: Request):
+        session(request)
+        return await coordinator.call("POST", f"/api/groups/{group_id}/resume")
 
     @app.post("/api/decide")
     async def decide(body: Decision, request: Request):

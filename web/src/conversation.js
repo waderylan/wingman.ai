@@ -1,0 +1,140 @@
+import { fieldLabel, reasonText, windowOf } from "./format.js";
+
+export const joinNames = (names) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+export function groupTitle(group, viewer) {
+  const invited = (group.members ?? []).filter((m) => m.role !== "organizer").map((m) => m.name);
+  const conventional = `${group.domain_title} with ${joinNames(invited)}`;
+  if (group.title?.toLowerCase() !== conventional.toLowerCase()) return group.title;
+  return `${group.domain_title} with ${joinNames(group.members.filter((m) => m.owner_id !== viewer).map((m) => m.name))}`;
+}
+
+export function speakerColors(members) {
+  const palette = [216, 158, 28, 285, 344, 188, 78, 252, 8, 127, 47, 315];
+  const colors = {}, used = new Set();
+  for (const m of [...members].sort((a, b) => a.owner_id.localeCompare(b.owner_id))) {
+    for (const role of ["person", "representative"]) {
+      const key = `${role}:${m.owner_id}`;
+      let slot = [...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % palette.length;
+      while (used.has(slot) && used.size < palette.length) slot = (slot + 1) % palette.length;
+      used.add(slot);
+      colors[key] = palette[slot];
+    }
+  }
+  return colors;
+}
+
+export function groupCalendarEvents(groups, viewer) {
+  return groups.filter((g) => g.terms && !["Closed", "Blocked"].includes(g.state)).flatMap((g) => {
+    const [start, end] = windowOf(g.proposal_fields) ?? [];
+    return start && end ? [{ id: `plan-${g.id}`, title: groupTitle(g, viewer),
+      start: g.terms[start.name], end: g.terms[end.name],
+      display: "auto", editable: false,
+      classNames: [g.state === "Agreed" ? "agreed-plan" : "pending-plan"],
+      extendedProps: { group: g.id, state: g.state } }] : [];
+  });
+}
+
+const coordinator = { role: "coordinator", name: "Coordinator", key: "coordinator" };
+function speaker(member, role = "representative") {
+  return member ? { role, name: member.name, owner_id: member.owner_id, key: `${role}:${member.owner_id}` } : coordinator;
+}
+
+function verdictText(e, version, fields) {
+  const plan = `plan ${version}`;
+  let text = ({ acceptable: `No objections to ${plan}.`, objection: `I object to ${plan}.`,
+    unknown: `I could not determine whether ${plan} works.`, owner_input_required: `My owner needs to review ${plan}.` })[e.verdict] ?? e.verdict;
+  const reasons = e.reasons.map((r) => r.category === "hard_requirement"
+    ? `${r.field ? fieldLabel(fields, r.field) : "This plan"} conflicts with a requirement.`
+    : `${reasonText(r, fields)}.`);
+  if (reasons.length) text += ` ${reasons.join(" ")}`;
+  if (e.purpose === "recheck") text = `Rechecked ${plan}. ${text}`;
+  if (e.late) text += " This response arrived after the plan was replaced.";
+  return text;
+}
+
+// The shared record is independent of the viewer. Personal labels are applied only while rendering.
+export function groupConversation(data) {
+  const { group, proposals = [], events = [], planner_asks = [], context_requests = [] } = data;
+  const entries = [];
+  const byOwner = (id) => group.members.find((m) => m.owner_id === id);
+  const byName = (name) => group.members.find((m) => m.name === name);
+  const add = (id, at, actor, text, extra = {}) => entries.push({ id, at, actor, text, ...extra });
+  for (const event of events) {
+    if (["evaluation", "decision", "context_request"].includes(event.kind)) continue;
+    if (event.kind === "ask" && planner_asks.length) continue;
+    if (event.to_state === "Evaluating") continue;
+    let actor = coordinator, text = event.text;
+    if (event.from_state === "Draft") {
+      actor = speaker(group.members.find((m) => m.role === "organizer"), "person");
+      text = "Created the group.";
+    } else if (event.kind === "join") {
+      actor = speaker(group.members.find((m) => event.text === `${m.name} joined`));
+      text = "Joined the group.";
+    } else if (event.to_state === "AwaitingOwners") {
+      text = "Checks complete. Waiting for each person to approve the plan.";
+    } else if (event.to_state === "Agreed") {
+      text = "The plan is agreed. Everyone approved, and the final checks found no objections.";
+    } else if (event.kind === "reopen") {
+      const member = group.members.find((m) => event.text.startsWith(`${m.name}'s`));
+      if (member) text = `${member.name}’s information changed after agreement. ${member.name} must confirm before the group reopens.`;
+    } else if (event.from_state === "Gathering" && event.to_state === "Revising") {
+      text = "Everyone joined. Planning the first proposal.";
+    } else if (event.kind === "recheck") {
+      text = "Everyone approved. Asking the representatives to check the plan again before agreement.";
+    }
+    add(`event:${event.seq}`, event.at, actor, text, { details: { event: event.kind, ...event } });
+  }
+  for (const p of proposals) {
+    add(`plan:${p.id}`, p.created_at, coordinator, `Proposed plan ${p.version}.`, { proposal: p,
+      details: { proposal_id: p.id, version: p.version, status: p.status, terms_digest: p.terms_digest } });
+    for (const purpose of ["evaluate", "recheck"]) {
+      const deliveries = p.deliveries.filter((d) => d.purpose === purpose);
+      if (!deliveries.length) continue;
+      const at = deliveries.map((d) => d.created_at).filter(Boolean).sort()[0] ?? p.created_at;
+      const sent = deliveries.every((d) => d.task_sent || d.task_id);
+      add(`request:${p.id}:${purpose}`, at, coordinator,
+        `${sent ? "Asked" : "Requesting"} ${joinNames(deliveries.map((d) => d.name))} to ${purpose === "recheck" ? "recheck" : "review"} plan ${p.version}.`,
+        { technicalLabel: "A2A requests", details: { type: "EvaluateProposal", purpose,
+          group_id: group.id, proposal_id: p.id, proposal_version: p.version, terms: p.terms,
+          deliveries: deliveries.map(({ owner_id, ...d }) => d) } });
+    }
+    for (const e of p.evaluations) {
+      add(`evaluation:${p.id}:${e.owner_id ?? e.name}:${e.purpose}`, e.received_at,
+        speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, p.version, group.proposal_fields),
+        { technicalLabel: "A2A response", details: { type: "Evaluation", proposal_id: p.id,
+          proposal_version: p.version, ...e } });
+    }
+    for (const d of p.decisions) {
+      add(`decision:${p.id}:${d.owner_id ?? d.name}`, d.at, speaker(byOwner(d.owner_id) ?? byName(d.name), "person"),
+        `${d.decision === "approve" ? "Approved" : "Declined"} plan ${p.version}.`,
+        { details: { proposal_id: p.id, proposal_version: p.version, ...d } });
+    }
+  }
+  for (const ask of planner_asks) {
+    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    add(`ask:${ask.id}`, ask.requested_at ?? ask.at, coordinator, `Asked ${ask.member} for shared ${item}.`,
+      { technicalLabel: "A2A request", details: { type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field } });
+    if (ask.at) add(`answer:${ask.id}`, ask.at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
+      ask.status === "answered" ? `Returned shared ${item}.` : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      { technicalLabel: "A2A response fields", details: { status: ask.status, ...ask.answer } });
+  }
+  for (const ask of context_requests) {
+    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    add(`member-ask:${ask.id}`, ask.at, speaker(byOwner(ask.asker_id) ?? byName(ask.asker), "person"),
+      `Asked ${ask.member} for shared ${item}.`, { technicalLabel: "A2A request fields", details: {
+        type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field,
+        window_start: ask.window_start, window_end: ask.window_end } });
+    if (ask.answered_at) add(`member-answer:${ask.id}`, ask.answered_at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
+      ask.status === "answered" ? `Returned shared ${item}.` : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      { technicalLabel: "A2A response fields", details: { status: ask.status, reason: ask.reason, ...ask.answer } });
+  }
+  return entries.sort((a, b) => new Date(a.at) - new Date(b.at) || a.id.localeCompare(b.id));
+}
+
+export function waitingText(group, proposal) {
+  if (group.state !== "AwaitingOwners" || group.rechecking || !proposal) return null;
+  const approved = new Set(proposal.decisions.filter((d) => d.decision === "approve").map((d) => d.owner_id ?? d.name));
+  const waiting = group.members.filter((m) => m.required && !approved.has(m.owner_id) && !approved.has(m.name));
+  return waiting.length ? `Waiting for ${joinNames(waiting.map((m) => m.name))} to approve plan ${proposal.version}.` : null;
+}

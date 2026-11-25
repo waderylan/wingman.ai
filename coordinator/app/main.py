@@ -145,14 +145,19 @@ async def create_group(request: Request):
 @app.get("/api/groups/{group_id}")
 async def group_view(group_id: str, request: Request):
     """Shared group state for its members: request, proposals with permitted evaluation fields and decisions,
-    deliveries, the planner's asks (item and outcome only), and activity."""
+    deliveries, permitted context requests and answers, and activity. Private model context is excluded."""
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
     group = await member_view(db, group_id, owner["id"])
     group_ref = db.collection("groups").document(group_id)
     names = {m["agent_id"]: m["name"] for m in group["members"]} | {m["owner_id"]: m["name"] for m in group["members"]}
-    proposals = {s.id: {**s.to_dict(), "evaluations": [], "decisions": [], "deliveries": []}
-                 for s in await group_ref.collection("proposals").order_by("version").get()}
+    owners = {m["agent_id"]: m["owner_id"] for m in group["members"]}
+    proposals = {}
+    for snap in await group_ref.collection("proposals").order_by("version").get():
+        proposal = snap.to_dict()
+        proposals[snap.id] = {**{k: proposal.get(k) for k in (
+            "id", "version", "terms", "terms_digest", "note", "request_revision", "predecessor_id", "status",
+            "created_at", "agreed_at")}, "evaluations": [], "decisions": [], "deliveries": []}
 
     def add(kind: str, record: dict, item: dict):
         """Records of a version created after the proposals were read appear on the next request."""
@@ -160,17 +165,36 @@ async def group_view(group_id: str, request: Request):
             proposals[record["proposal_id"]][kind].append(item)
 
     for e in (s.to_dict() for s in await group_ref.collection("evaluations").get()):
-        add("evaluations", e, {"name": names[e["agent_id"]], **{k: e[k] for k in (
-            "purpose", "verdict", "reasons", "received_at", "late", "a2a_task_id", "context_revision")}})
+        add("evaluations", e, {"name": names[e["agent_id"]], "owner_id": owners[e["agent_id"]],
+                              **{k: e.get(k) for k in (
+            "purpose", "verdict", "reasons", "received_at", "late", "a2a_task_id", "a2a_context_id",
+            "message_id", "grant_revision", "context_revision")}})
     for d in (s.to_dict() for s in await group_ref.collection("decisions").get()):
-        add("decisions", d, {"name": names[d["owner_id"]], "decision": d["decision"], "at": d["at"]})
+        add("decisions", d, {"name": names[d["owner_id"]], "owner_id": d["owner_id"],
+                             "decision": d["decision"], "at": d["at"]})
     outbox = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
     deliveries = [o for o in (s.to_dict() for s in outbox) if o["purpose"] in ("evaluate", "recheck")]
     for o in deliveries:
-        add("deliveries", o, {"name": o["name"], **{k: o[k] for k in ("purpose", "status", "attempts", "last_error")},
+        add("deliveries", o, {"name": o["name"], "owner_id": owners[o["agent_id"]],
+                              **{k: o.get(k) for k in ("purpose", "status", "attempts", "last_error",
+                                                       "created_at", "message_id", "task_id", "context_id")},
                               "task_sent": bool(o["task_id"])})
-    events = [s.to_dict() for s in await group_ref.collection("events").order_by("seq").get()]
-    asks = sorted((s.to_dict() for s in await group_ref.collection("planner_context").get()), key=lambda c: c["at"])
+    events = [{k: value for k, value in s.to_dict().items()
+               if k in ("seq", "at", "kind", "text", "from_state", "to_state")}
+              for s in await group_ref.collection("events").order_by("seq").get()]
+    answers = {s.id: s.to_dict() for s in await group_ref.collection("planner_context").get()}
+    asks = []
+    for snap in outbox:
+        op = snap.to_dict()
+        if op["purpose"] != "ask":
+            continue
+        answer = answers.get(snap.id, {})
+        asks.append({"id": snap.id, "member": op["name"], "owner_id": owners[op["agent_id"]],
+                     "item": op["ask"]["item"], "field": op["ask"].get("field"),
+                     "requested_at": op["created_at"], "at": answer.get("at"),
+                     "status": answer.get("status", "pending"),
+                     "answer": {k: answer[k] for k in ("busy", "limits") if k in answer}})
+    asks.sort(key=lambda a: a["requested_at"])
     requests = sorted((s.to_dict() for s in await group_ref.collection("context_requests").get()), key=lambda r: r["at"])
     public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
               "request_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
@@ -180,10 +204,13 @@ async def group_view(group_id: str, request: Request):
                                                                                 "joined", "shares")}
                                                          for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events,
-            "planner_asks": [{"member": names.get(a["member"], a["member"]), "item": a["item"], "field": a.get("field"),
-                              "status": a["status"], "at": a["at"]} for a in asks],
-            "context_requests": [{k: r.get(k) for k in ("asker", "member", "item", "field", "window_start", "window_end",
-                                                         "status", "reason", "at")} for r in requests]}
+            "planner_asks": asks,
+            "context_requests": [{**{k: r.get(k) for k in ("id", "asker_id", "asker", "member", "item", "field",
+                                                         "window_start", "window_end", "status", "reason", "at",
+                                                         "answered_at")},
+                                  "owner_id": owners[r["agent_id"]],
+                                  "answer": {k: r["answer"][k] for k in ("item", "field", "busy", "limits")
+                                             if k in (r.get("answer") or {})}} for r in requests]}
 
 
 @app.get("/api/owner/home")
@@ -206,7 +233,7 @@ async def owner_home(request: Request):
                                                     "blocker_kind", "current_version", "current_proposal_id",
                                                     "rechecking", "updated_at", "proposal_fields")},
                        "terms": current["terms"] if current else None,
-                       "members": [{k: m.get(k) for k in ("owner_id", "name", "joined")} for m in group["members"]],
+                       "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined")} for m in group["members"]],
                        "organizer": next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")})
         if not member["joined"]:
             invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],

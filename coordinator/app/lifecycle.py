@@ -458,13 +458,13 @@ class Lifecycle:
                 return [], f"No evaluation of the current version (version {group['current_version']}) is affected."
             if group["state"] == "Agreed":
                 group["reopen_requests"] = {**group.get("reopen_requests", {}), owner_id: group["current_proposal_id"]}
-                self._event(tx, group, f"{member['name']}'s calendar or rules changed "
+                self._event(tx, group, f"{member['name']}'s information changed "
                                        f"after agreement on version {group['current_version']}; the agreement stands "
                                        f"unless {member['name']} confirms reopening", "reopen")
                 self._save_group(tx, group)
                 return [], "This conflicts with an agreed plan."
             return await self._reevaluate(tx, group, f"version {group['current_version']}: {member['name']}'s "
-                                                     "calendar or rules changed")
+                                                     "information changed")
         return await run(self.db.transaction())
 
     async def _reevaluate(self, tx: AsyncTransaction, group: dict, cause: str) -> tuple[list[str], str]:

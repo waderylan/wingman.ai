@@ -4,7 +4,7 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { windowOf } from "../format.js";
+import { groupCalendarEvents } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { Switch, navigate } from "../ui.jsx";
@@ -72,6 +72,9 @@ export function CalendarPage() {
   const [initialDate, setInitialDate] = useState(null);
   const [view, setView] = useState(window.innerWidth < 760 ? "timeGridDay" : "timeGridWeek");
   const tz = me.timezone;
+  const focusedGroup = new URLSearchParams(window.location.search).get("group");
+  const groupEvents = groupCalendarEvents(home?.groups ?? [], me.id);
+  const focusedStart = groupEvents.find((g) => g.extendedProps.group === focusedGroup)?.start;
   // Named zones without a FullCalendar plugin use UTC dates as wall-clock values.
   const ownerDate = (date) => zonedIso(date.toISOString().slice(0, 16), tz);
   useEffect(() => {
@@ -79,11 +82,18 @@ export function CalendarPage() {
     const start = new Date(), end = new Date(start.getTime() + 31 * 86400000);
     api(`/api/calendar?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
       .then((data) => {
-        if (alive) setInitialDate(toLocalInput(data.events[0]?.start ?? start.toISOString(), tz));
+        if (alive) {
+          const next = [...data.events, ...groupEvents].filter((e) => new Date(e.start) >= start)
+            .sort((a, b) => new Date(a.start) - new Date(b.start))[0];
+          setInitialDate(toLocalInput(focusedStart ?? next?.start ?? start.toISOString(), tz));
+        }
       })
       .catch(() => { if (alive) { setInitialDate(toLocalInput(start.toISOString(), tz)); setNotice("Calendar unavailable"); } });
     return () => { alive = false; };
-  }, [tz]);
+  }, [tz, focusedStart]);
+  useEffect(() => {
+    if (focusedStart) ref.current?.getApi().gotoDate(toLocalInput(focusedStart, tz));
+  }, [focusedStart, tz]);
 
   const load = useCallback(async () => {
     if (!range) return;
@@ -110,11 +120,7 @@ export function CalendarPage() {
       method: "PATCH", body: { start: ownerDate(e.start), end: ownerDate(e.end), etag: e.extendedProps.etag },
     }));
   };
-  const bands = (home?.groups ?? []).filter((g) => g.terms && !["Closed", "Blocked"].includes(g.state)).map((g) => {
-    const [start, end] = windowOf(g.proposal_fields) ?? [];
-    return start && { id: `plan-${g.id}`, start: toLocalInput(g.terms[start.name], tz), end: toLocalInput(g.terms[end.name], tz), display: "background",
-      classNames: ["plan"], extendedProps: { group: g.id } };
-  }).filter(Boolean);
+  const plans = groupEvents.map((g) => ({ ...g, start: toLocalInput(g.start, tz), end: toLocalInput(g.end, tz) }));
   const items = events.map((e) => ({
     id: `${e.uid}-${e.start}`, title: e.summary, start: toLocalInput(e.start, tz), end: toLocalInput(e.end, tz), editable: !e.repeats,
     classNames: [e.tentative ? "tentative" : "busy", e.repeats ? "locked" : ""],
@@ -159,25 +165,38 @@ export function CalendarPage() {
         selectMirror
         editable
         eventDurationEditable
-        events={[...items, ...bands]}
+        events={[...items, ...plans]}
         datesSet={(info) => setRange({ start: ownerDate(info.start), end: ownerDate(info.end), title: info.view.title })}
         select={(info) => setDraft({ start: ownerDate(info.start), end: ownerDate(info.end), x: info.jsEvent?.clientX ?? 200, y: info.jsEvent?.clientY ?? 200 })}
         eventClick={(info) => {
-          if (info.event.display === "background") return;
+          if (info.event.extendedProps.group) {
+            info.jsEvent.preventDefault();
+            navigate(`/groups/${info.event.extendedProps.group}`);
+            return;
+          }
           setDraft({ ...info.event.extendedProps, x: info.jsEvent.clientX, y: info.jsEvent.clientY });
         }}
         eventDrop={move}
         eventResize={move}
         eventContent={(arg) => (
           <div className="fc-event-inner">
+            {arg.event.extendedProps.group && <Icon name="message-square" />}
             {arg.event.extendedProps.repeats && <Icon name="lock" />}
             <span className="truncate">{arg.timeText && arg.view.type === "dayGridMonth" ? `${arg.timeText} ` : ""}{arg.event.title}</span>
           </div>
         )}
         eventDidMount={(info) => {
-          if (info.event.display === "background") info.el.onclick = () => navigate(`/groups/${info.event.extendedProps.group}`);
+          if (info.event.extendedProps.group) {
+            const open = () => navigate(`/groups/${info.event.extendedProps.group}`);
+            info.el.tabIndex = 0;
+            info.el.setAttribute("role", "link");
+            info.el.setAttribute("aria-label", `${info.event.title} · ${info.event.extendedProps.state === "Agreed" ? "Agreed" : "Proposed"} · Open group conversation`);
+            info.el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+          }
         }}
       />}
+      <div className="legend small muted"><span><span className="dot calendar-busy" />Busy</span>
+        <span><span className="dot accent" />Proposed</span><span><span className="dot ok" />Agreed</span></div>
       {draft && <EventPopover draft={draft} timeZone={tz} onClose={() => setDraft(null)}
         onSaved={() => { setDraft(null); load(); reloadHome(); }} />}
     </div>

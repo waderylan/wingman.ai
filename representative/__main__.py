@@ -29,7 +29,7 @@ from representative.agent.owner_writes import OwnerWrites
 from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import ModelClient
-from representative.tools.nextcloud import CalendarReader, CalendarWriter, NextcloudAccount, Notes
+from representative.tools.nextcloud import CalendarReader, CalendarWriter, NextcloudAccount, Notes, NotesReader
 from representative.tools.personal_context import NextcloudContext
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,7 +72,7 @@ async def run(config: dict):
     name = profile["name"]
     model = ModelClient(config["models"], ledger=data_dir / "model_calls.jsonl")
     reader = CalendarReader(account)
-    worker = CoordinationWorker(NextcloudContext(profile, reader, preferences_path), model)
+    worker = CoordinationWorker(NextcloudContext(profile, reader, preferences_path, NotesReader(account)), model)
     ledger = RequestLedger(data_dir / "requests.sqlite")
     a2a_app = build_a2a_app(name, config["a2a"]["public_url"], worker, grants_path, ledger,
                             credentials["coordinator_token"])

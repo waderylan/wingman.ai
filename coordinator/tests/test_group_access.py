@@ -3,6 +3,7 @@ validation, invitations and joining, and member-only group views (Firestore emul
 FIRESTORE_EMULATOR_HOST)."""
 
 import hashlib
+import json
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -13,7 +14,7 @@ from google.cloud.firestore import AsyncClient
 
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.main import app
-from coordinator.tests.groups import request
+from coordinator.tests.groups import all_evaluate, decide, evaluating, request
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
 
@@ -78,3 +79,75 @@ def test_create_validates_the_request_and_invites_platform_users_only(client):
     assert view["viewer"] == "b" and view["group"]["request"]["values"]["topic"] == "Stats"
     assert [(m["owner_id"], m["joined"]) for m in view["group"]["members"]] == [("a", False), ("b", True)]
     assert "agent_id" not in view["group"]["members"][0]
+
+
+def test_members_share_the_conversation_and_only_permitted_transport_fields(client):
+    async def prepare():
+        lifecycle = client.app.state.lifecycle
+        group_id, ops = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, group_id, 1)
+        await decide(lifecycle, group_id, "a", 1)
+        ref = lifecycle.group_ref(group_id)
+        proposal_id = f"{group_id}-v1"
+        # These private diagnostic fields are never part of the shared conversation.
+        await ref.collection("proposals").document(proposal_id).update({"private_note": "PRIVATE-PROPOSAL"})
+        await ref.collection("evaluations").document(ops[0]).update({"trace": "PRIVATE-EVALUATION"})
+        await client.app.state.db.collection("outbox").document(ops[0]).update({
+            "task_id": "task-a", "context_id": "context-a", "message_id": "request-a",
+            "credentials": "PRIVATE-CREDENTIAL"})
+        await ref.collection("events").document("000001").update({"trace": "PRIVATE-EVENT"})
+        asked = await lifecycle.admit_context_request(group_id, "a", {"member": "b", "item": "availability"})
+        await lifecycle.record_context_outcome(group_id, asked, "answered", {
+            "item": "availability", "busy": [{"start": "2030-01-08T10:00:00Z", "end": "2030-01-08T11:00:00Z"}],
+            "private_note": "PRIVATE-CONTEXT"}, None)
+        await client.app.state.db.collection("model_calls").document("private-call").set({
+            "group_id": group_id, "messages": "PRIVATE-MODEL-CONTEXT"})
+        return group_id
+
+    group_id = client.portal.call(prepare)
+    a = client.get(f"/api/groups/{group_id}", headers=as_("a")).json()
+    b = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()
+    assert a.pop("viewer") == "a" and b.pop("viewer") == "b"
+    assert a == b
+    assert "PRIVATE-" not in json.dumps(a)
+    proposal = a["proposals"][0]
+    alice_delivery = next(d for d in proposal["deliveries"] if d["owner_id"] == "a")
+    assert (alice_delivery["task_id"], alice_delivery["context_id"], alice_delivery["message_id"]) == (
+        "task-a", "context-a", "request-a")
+    assert {e["owner_id"] for e in proposal["evaluations"]} == {"a", "b"}
+    assert proposal["decisions"][0]["owner_id"] == "a"
+    context = a["context_requests"][0]
+    assert context["owner_id"] == "b" and context["asker_id"] == "a"
+    assert context["answer"]["busy"] == [{"start": "2030-01-08T10:00:00Z", "end": "2030-01-08T11:00:00Z"}]
+    assert client.get(f"/api/groups/{group_id}", headers=as_("eve")).status_code == 403
+
+
+def test_planner_asks_include_pending_requests_and_the_authorized_response(client):
+    async def prepare():
+        lifecycle = client.app.state.lifecycle
+        group_id, _ = await evaluating(lifecycle)
+        ref = lifecycle.group_ref(group_id)
+        group = (await ref.get()).to_dict()
+        from coordinator.app.lifecycle import now
+        created_at = now()
+        op_id = f"{group_id}.ask-test"
+        await client.app.state.db.collection("outbox").document(op_id).set({
+            "group_id": group_id, "purpose": "ask", "agent_id": "rep-b", "name": "B", "created_at": created_at,
+            "ask": {"member": "b", "item": "availability"}, "private_note": "PRIVATE-REQUEST"})
+        return group_id, op_id, group["request_revision"]
+
+    group_id, op_id, revision = client.portal.call(prepare)
+    pending = client.get(f"/api/groups/{group_id}", headers=as_("a")).json()["planner_asks"][0]
+    assert pending["id"] == op_id and pending["status"] == "pending" and pending["at"] is None
+
+    async def answer():
+        from coordinator.app.lifecycle import now
+        await client.app.state.lifecycle.group_ref(group_id).collection("planner_context").document(op_id).set({
+            "member": "b", "item": "availability", "request_revision": revision, "status": "answered",
+            "busy": [], "at": now(), "trace": "PRIVATE-ANSWER"})
+
+    client.portal.call(answer)
+    answered = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()["planner_asks"][0]
+    assert answered["status"] == "answered" and answered["answer"] == {"busy": []}
+    assert answered["owner_id"] == "b" and answered["at"] is not None
+    assert "PRIVATE-" not in json.dumps(answered)

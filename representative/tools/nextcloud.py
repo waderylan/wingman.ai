@@ -217,8 +217,8 @@ class CalendarWriter(CalendarReader):
         return gone
 
 
-class Notes:
-    """Owner notes. Used only by the owner write path and by seeding."""
+class NotesReader:
+    """Read-only access to one owner's notes."""
 
     def __init__(self, account: NextcloudAccount):
         self.http = account.client()
@@ -234,6 +234,10 @@ class Notes:
             raise WriteError(f"no note with id {note_id}")
         response.raise_for_status()
         return {k: response.json()[k] for k in ("id", "title", "category", "content", "etag")}
+
+
+class Notes(NotesReader):
+    """Owner-authorized note writes, verified against Nextcloud."""
 
     def _verified(self, note_id: int, content: str) -> dict:
         stored = self.get(note_id)
