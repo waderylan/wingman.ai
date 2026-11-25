@@ -96,14 +96,18 @@ export function domainOf(domains, id) {
 // A must-have change waiting for the owner: the exact rule and its group type, then Confirm or Cancel.
 export function ConfirmCard({ item, domains, onDone }) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const rule = item.preference ?? item.before;
   const domain = domainOf(domains, rule.domain);
   const text = ruleText(rule, domain?.proposal_fields);
   const verb = !item.preference ? "Remove must-have" : item.before ? "Change must-have" : "Add must-have";
   const choose = async (choice) => {
     setBusy(true);
+    setError("");
     try {
       await api(`/api/confirm/${item.thread_id}`, { method: "POST", body: { choice } });
+    } catch (e) {
+      setError(e.message);
     } finally {
       setBusy(false);
       onDone?.();
@@ -115,6 +119,7 @@ export function ConfirmCard({ item, domains, onDone }) {
       <div className="rule-line">{text}</div>
       {item.preference && item.before && <div className="small faint" style={{ textDecoration: "line-through" }}>
         {ruleText(item.before, domain?.proposal_fields)}</div>}
+      {error && <div role="alert" className="small text-bad">{error}</div>}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn" disabled={busy} onClick={() => choose("cancel")}>Cancel</button>
         <button className="btn primary" disabled={busy} onClick={() => choose("confirm")}>Confirm</button>

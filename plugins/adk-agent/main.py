@@ -35,11 +35,11 @@ from fastapi.responses import JSONResponse
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-from evaluator import Evaluator, OwnerRecords
-from owner_app import Coordinator, build_owner_app, join_invitations
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+
+from evaluator import Evaluator, OwnerRecords
+from owner_app import Coordinator, build_owner_app, join_invitations
 from schemas.proposals import proposal_errors
 
 RPC_PATH = "/a2a/jsonrpc"

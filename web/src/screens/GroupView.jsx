@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { formatMoney, formatValue, formatWhen, groupStatus, reasonText } from "../format.js";
+import { formatMoney, formatValue, formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { choiceText } from "../intake.js";
@@ -141,6 +141,8 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const { group, proposals } = data;
   const fields = group.proposal_fields;
   const current = proposals.find((p) => p.id === group.current_proposal_id);
+  const [startField] = windowOf(fields) ?? [];
+  const calendarDate = startField && current?.terms[startField.name];
   const previous = current && proposals.find((p) => p.id === current.predecessor_id);
   const isOrganizer = group.members.find((m) => m.role === "organizer")?.owner_id === me.id;
   const mine = data.my_decision;
@@ -186,7 +188,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
             <span className="small muted">Plan {current.version}</span><Icon name="chevron-right" /></summary>
           <div className="current-plan-body">
             <Plan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} />
-            {sharingAvailable && <a href={`/calendar?group=${encodeURIComponent(group.id)}`} className="btn group-calendar-link">
+            {sharingAvailable && <a href={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="btn group-calendar-link">
               <Icon name="calendar" />Calendar<Icon name="chevron-right" />
             </a>}
             <div className="plan-people">{group.members.map((m) => {

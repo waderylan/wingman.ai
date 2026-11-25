@@ -12,6 +12,10 @@ import { NotesPage } from "./screens/Notes.jsx";
 import { RulesPage } from "./screens/Rules.jsx";
 import { SignIn } from "./screens/SignIn.jsx";
 import "./styles.css";
+import "./screens/Chat.css";
+import "./screens/Calendar.css";
+import "./screens/Notes.css";
+import "./screens/Rules.css";
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -31,7 +35,7 @@ function route(path) {
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", title: "Calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", title: "Notes", bare: true };
   if (path === "/chat") return { screen: <ChatPage />, tab: "/chat", title: "Chat", bare: true };
-  if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", title: "Rules" };
+  if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", title: "Rules", wide: true };
   return { screen: <Home />, tab: "/", title: "Home" };
 }
 
