@@ -13,7 +13,7 @@
 ## Current state
 
 - M1?M4 run locally. M5 includes the owner apps, user-created groups, coordinator planner, and shared Group conversation. Owner acceptance remains pending.
-- Group uses one shared React view for default representatives and Dave's ADK approvals app. Every member sees the same recorded entries; own labels and conventional group titles vary by viewer. People and representatives have distinct colors; the coordinator is distinct. Current terms, approval state, and controls stay beside the conversation; technical A2A fields are collapsed per entry. On mobile, current terms collapse above it.
+- Group uses one shared React view for default representatives and Dave's ADK approvals app. Every member sees the same recorded entries; own labels and conventional group titles vary by viewer. People and representatives have distinct colors; the coordinator is distinct. Conversation text uses iMessage-style bubbles: own person/representative messages on the right in blue, others on the left in speaker tints, coordinator neutral; A2A details sit beneath the bubble. Current terms, approval state, and controls stay beside the conversation; technical A2A fields are collapsed per entry. On mobile, current terms collapse above it.
 - Home colors Agreed groups green. Calendar renders Agreed plans as green read-only entries and Proposed plans as outlined read-only entries; each links to its group conversation. Group links focus Calendar on its date. These are projections of coordinator state, not writes to Nextcloud.
 - Default representatives read private notes during evaluation. Direct owner preferences can cause proposal-specific objections backed by a known note and exact quote. Citation validation and the disclosure gate keep evidence private; notes do not write structured rules, change grants, or approve proposals. Meaning remains model-evaluated.
 - Owner-app note edits participate in source fingerprints and notify groups. A dedicated poll for edits made directly in Nextcloud Notes is not implemented; subsequent evaluations or source checks consult them.
@@ -26,6 +26,8 @@
 - A real coordinator restart preserves both existing group states, proposal versions, and approval history. Evidence: `scratch/group-ui/coordinator-restart.json`.
 - An independent read-only browser check on simulated Alice/Bob/Dave accounts confirms matching shared conversation records, owner timezones and own labels, viewer-relative conventional titles, collapsed technical details, desktop/mobile/light/dark rendering, mobile collapse, and working Agreed/Proposed calendar links in week/day/month views. No horizontal overflow or page exceptions in inspected states. Evidence: `scratch/group-ui/independent-review/`.
 - New approval submissions and blocked-state interactions are not exercised in this browser check. Existing route/lifecycle tests cover decisions and stale approvals. This check does not replace M6 evaluation or owner acceptance.
+
+- The iMessage-style bubble layout passes a read-only browser check across Alice/Bob/Dave on desktop/mobile in light/dark themes: own speakers align right, others left, protocol details expand, and no document overflow or page exceptions occur. Evidence: `scratch/group-ui/bubbles-review/`. Frontend tests remain 12 passing and the production build passes.
 
 ## Running locally
 

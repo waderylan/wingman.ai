@@ -99,7 +99,9 @@ function Conversation({ data, me, colors }) {
       follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     }}>
       <ol className="conversation-entries" role="log" aria-label="Group conversation" aria-relevant="additions">
-        {entries.map((entry) => <li key={entry.id} className={`conversation-entry ${entry.actor.role}`} data-entry-id={entry.id}>
+        {entries.map((entry) => <li key={entry.id}
+          className={`conversation-entry ${entry.actor.role} ${entry.actor.owner_id === me.id ? "outgoing" : "incoming"}`}
+          style={{ "--message-hue": colors[entry.actor.key] }} data-entry-id={entry.id}>
           <div className="conversation-meta">
             <Speaker actor={entry.actor} viewer={me.id} colors={colors} />
             <time dateTime={entry.at} title={new Date(entry.at).toLocaleString("en-US", { timeZone: me.timezone })}>
@@ -107,12 +109,14 @@ function Conversation({ data, me, colors }) {
             </time>
           </div>
           <div className="conversation-body">
-            <p>{entry.text}</p>
-            {entry.proposal && <div className="conversation-proposal">
-              <Plan fields={fields} terms={entry.proposal.terms}
-                previous={data.proposals.find((p) => p.id === entry.proposal.predecessor_id)?.terms} timeZone={me.timezone} />
-              {entry.proposal.note && <p className="proposal-note">{entry.proposal.note}</p>}
-            </div>}
+            <div className="message-bubble">
+              <p>{entry.text}</p>
+              {entry.proposal && <div className="conversation-proposal">
+                <Plan fields={fields} terms={entry.proposal.terms}
+                  previous={data.proposals.find((p) => p.id === entry.proposal.predecessor_id)?.terms} timeZone={me.timezone} />
+                {entry.proposal.note && <p className="proposal-note">{entry.proposal.note}</p>}
+              </div>}
+            </div>
             <details className="fold message-details">
               <summary><Icon name="chevron-right" />{entry.technicalLabel ?? "Details"}</summary>
               <pre>{JSON.stringify(entry.details, null, 2)}</pre>
