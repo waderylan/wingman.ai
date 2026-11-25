@@ -80,7 +80,7 @@ function Speaker({ actor, viewer, colors, small = false }) {
       {actor.role === "coordinator" ? <Icon name="list-checks" /> : actor.name.slice(0, 1)}
     </span>
     <span className="speaker-name">{label}</span>
-    {own && <span className="speaker-own">{actor.role === "person" ? "You" : "Your representative"}</span>}
+    {own && actor.role === "person" && <span className="speaker-own">You</span>}
   </span>;
 }
 
