@@ -62,15 +62,15 @@ class ContextChanges:
             try:
                 result = await self.coordinator.context_changed(message)
             except httpx.HTTPError:
-                lines.append("Not sent to the group yet; your agent will retry.")
+                lines.append("Not sent yet")
                 continue
             pending = self._pending()
             pending.pop(group_id, None)
             self._save_pending(pending)
             if result.get("reevaluating"):
-                lines.append(f"{result['group_title']}: re-evaluating the plan")
+                lines.append(f"{result['group_title']} · re-checking")
             elif result.get("asked_to_reopen"):
-                lines.append(f"{result['group_title']}: conflicts with the agreed plan")
+                lines.append(f"{result['group_title']} · conflicts with the agreed plan")
             elif "reevaluating" not in result:  # the coordinator refused the notice
                 lines.append(result["detail"])
         return lines

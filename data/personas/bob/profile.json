@@ -2,7 +2,6 @@
   "id": "bob",
   "name": "Bob",
   "timezone": "America/Denver",
-  "domains": ["weekend-trip", "study-session"],
-  "purpose": "Simulated user. Exercises a categorical hard requirement (no flying), a soft budget that may be exceeded, and a timezone different from the group's (user stories 5, 6). Usually grouped with alice; in the study-session group with alice, carol, and dave.",
+  "purpose": "Simulated user. A categorical hard requirement (no flying), a soft trip budget, a hard dinner budget, and a timezone different from the organizer's.",
   "simulated": true
 }

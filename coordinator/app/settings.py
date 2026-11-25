@@ -2,9 +2,6 @@
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
@@ -16,7 +13,6 @@ class Settings:
     region: str
     public_url: str
     tasks_service_account: str
-    web_dist: Path
 
 
 def load_settings() -> Settings:
@@ -28,5 +24,4 @@ def load_settings() -> Settings:
         region=os.environ.get("GCP_REGION", ""),
         public_url=os.environ.get("COORDINATOR_URL", "").rstrip("/"),
         tasks_service_account=os.environ.get("TASKS_SERVICE_ACCOUNT", ""),
-        web_dist=Path(os.environ.get("WEB_DIST", ROOT / "web" / "dist")),
     )

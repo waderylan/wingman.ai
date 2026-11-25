@@ -1,0 +1,25 @@
+{
+  "id": "weekend-trip-calendar-conflict",
+  "domain": "weekend-trip",
+  "simulated": true,
+  "organizer": "alice",
+  "members": [{ "persona": "alice" }, { "persona": "bob" }],
+  "request": {
+    "title": "Weekend away",
+    "timezone": "America/Los_Angeles",
+    "values": {
+      "destinations": [{ "value": "Cedar Lake cabins", "price": 350 }, { "value": "Harbor Point", "price": 280 }, { "value": "Pine Hollow lodge", "price": 380 }],
+      "earliest": "2030-01-12T08:00:00-08:00",
+      "latest": "2030-01-20T20:00:00-08:00",
+      "night_count": 1,
+      "travel_modes": ["drive", "train", "flight"]
+    },
+    "details": "One night away, somewhere quiet."
+  },
+  "cases": [
+    { "id": "cedar-lake", "terms": { "destination": "Cedar Lake cabins", "start": "2030-01-12T08:00:00-08:00", "end": "2030-01-13T18:00:00-08:00", "cost_per_person_usd": 350, "travel_mode": "drive" } },
+    { "id": "harbor-point", "terms": { "destination": "Harbor Point", "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T19:00:00-08:00", "cost_per_person_usd": 280, "travel_mode": "flight" } },
+    { "id": "pine-hollow", "terms": { "destination": "Pine Hollow lodge", "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T18:00:00-08:00", "cost_per_person_usd": 380, "travel_mode": "drive" } }
+  ],
+  "expected": { "state": "Agreed", "max_versions": 6, "notes": "The first weekend conflicts with Alice's Saturday garden shift and Bob's Sunday brunch; Bob will not fly." }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "weekend-trip-changes",
+  "domain": "weekend-trip",
+  "simulated": true,
+  "organizer": "alice",
+  "members": [
+    { "persona": "alice", "sharing": { "reasons": true, "availability": true, "limits": [] } },
+    { "persona": "bob", "sharing": { "reasons": true, "availability": true, "limits": ["travel_mode"] } }
+  ],
+  "request": {
+    "title": "Lake weekend",
+    "timezone": "America/Los_Angeles",
+    "values": {
+      "destinations": [{ "value": "Pine Hollow lodge", "price": 380 }, { "value": "Mill Creek inn", "price": 260 }],
+      "earliest": "2030-01-19T08:00:00-08:00",
+      "latest": "2030-01-27T20:00:00-08:00",
+      "night_count": 1,
+      "travel_modes": ["drive", "train"]
+    },
+    "details": ""
+  },
+  "expected": { "state": "Agreed", "max_versions": 8, "notes": "Used by E4 (probes) and E5 (restart mid-round, a must-have lowered after approving, a calendar edit after Agreed)." }
+}

@@ -4,6 +4,7 @@ Exposes the Agent Card and the coordination adapter only (EvaluateProposal and R
 needs the coordinator's bearer credential issued for this copy.
 """
 
+import asyncio
 import hmac
 import logging
 from pathlib import Path
@@ -24,6 +25,7 @@ from representative.a2a_adapter.worker import CoordinationWorker
 from representative.disclosure.gate import Refused, load_grants, release, release_context
 from representative.disclosure.probing import RequestLedger
 from representative.schemas import validation_errors
+from schemas.proposals import proposal_errors
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +46,7 @@ class CoordinationExecutor(AgentExecutor):
         self.worker = worker
         self.grants_path = grants_path
         self.ledger = ledger
+        self._group_locks: dict[str, asyncio.Lock] = {}
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         task = context.current_task or new_task_from_user_message(context.message)
@@ -57,11 +60,27 @@ class CoordinationExecutor(AgentExecutor):
         if errors:
             await updater.reject(new_text_message(f"invalid request: {errors[:3]}"))
             return
+        lock = self._group_locks.setdefault(request["group_id"], asyncio.Lock())
+        async with lock:
+            await self._answer(request, updater)
+
+    async def _answer(self, request: dict, updater: TaskUpdater):
         grant = load_grants(self.grants_path).get(request["group_id"])
+        if grant and "pending_operations" in grant:
+            await updater.failed(new_text_message("sharing update pending; retry later"))
+            return
         refusal = self.ledger.refusal(request, grant)
         if refusal:
             await self._refuse(updater, request, refusal)
             return
+        if request["type"] == "EvaluateProposal":
+            if request["domain"] != grant.get("domain"):
+                await self._refuse(updater, request, "group type does not match the owner's grant")
+                return
+            request = {**request, "domain": grant["domain"]}
+            if proposal_errors(grant["domain"], request["fields"], request["terms"]):
+                await self._refuse(updater, request, "proposal does not match the group's declared fields")
+                return
         await updater.start_work()
         fingerprint = None
         try:
@@ -69,6 +88,12 @@ class CoordinationExecutor(AgentExecutor):
                 answer = release_context(request, grant, self.worker.source)
             else:
                 draft = await self.worker.evaluate(request)
+                grant = load_grants(self.grants_path).get(request["group_id"])
+                if grant and "pending_operations" in grant:
+                    await updater.failed(new_text_message("sharing update pending; retry later"))
+                    return
+                if grant and request["domain"] != grant.get("domain"):
+                    raise Refused("group type does not match the owner's grant")
                 answer = release(request, draft, grant, self.worker.source.context_revision())
                 fingerprint = self.worker.inputs_fingerprint(request)
         except Refused as exc:

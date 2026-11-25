@@ -1,11 +1,21 @@
 {
   "id": "weekend-trip",
-  "title": "Weekend trip",
+  "title": "Trip",
+  "icon": "map-pin",
+  "keywords": ["trip", "travel", "weekend", "getaway", "vacation"],
   "proposal_fields": [
     { "name": "destination", "label": "Destination", "type": "string", "description": "Where the group goes" },
     { "name": "start", "label": "Start time", "type": "datetime", "role": "window_start", "description": "Departure date and time, ISO 8601 with offset" },
     { "name": "end", "label": "End time", "type": "datetime", "role": "window_end", "description": "Return date and time, ISO 8601 with offset" },
-    { "name": "cost_per_person_usd", "label": "Cost per person", "unit": "usd", "type": "number", "minimum": 0, "description": "Supplied estimate of total cost per person in US dollars" },
+    { "name": "cost_per_person_usd", "label": "Cost per person", "unit": "usd", "type": "number", "minimum": 0, "description": "Organizer's estimate of total cost per person in US dollars" },
     { "name": "travel_mode", "label": "Travel", "type": "enum", "values": ["drive", "train", "flight"], "description": "How the group travels" }
+  ],
+  "request_fields": [
+    { "name": "destinations", "label": "Destinations", "type": "list", "choices_for": "destination", "prices": "cost_per_person_usd", "required": true, "description": "Places to choose from, each with an estimated cost per person" },
+    { "name": "earliest", "label": "Earliest start", "type": "datetime", "role": "window_earliest", "required": true, "description": "The trip starts no earlier than this" },
+    { "name": "latest", "label": "Latest return", "type": "datetime", "role": "window_latest", "required": true, "description": "The trip ends no later than this" },
+    { "name": "night_count", "label": "Nights", "type": "number", "role": "duration", "unit": "nights", "minimum": 1, "maximum": 14, "required": true, "description": "How many nights away" },
+    { "name": "budget_cap_usd", "label": "Budget per person", "type": "number", "unit": "usd", "minimum": 0, "constrains": { "field": "cost_per_person_usd", "op": "<=" }, "description": "Most anyone pays per person" },
+    { "name": "travel_modes", "label": "Travel", "type": "list", "choices_for": "travel_mode", "description": "Ways the group may travel; all when empty" }
   ]
 }

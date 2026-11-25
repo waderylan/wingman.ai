@@ -12,11 +12,12 @@
       "kind": { "enum": ["hard", "soft"] },
       "source": { "enum": ["explicit", "inferred"] },
       "text": { "type": "string", "minLength": 1 },
+      "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$", "description": "Group type this preference applies to; without it the preference applies to every type" },
       "field": { "type": "string", "description": "Proposal field for a deterministic check" },
       "op": { "enum": ["<=", "<", ">=", ">", "==", "!=", "in", "not_in"] },
       "value": {},
       "unit": { "type": "string" }
     },
-    "dependentRequired": { "field": ["op", "value"], "op": ["field", "value"], "value": ["field", "op"] }
+    "dependentRequired": { "field": ["op", "value", "domain"], "op": ["field", "value"], "value": ["field", "op"] }
   }
 }

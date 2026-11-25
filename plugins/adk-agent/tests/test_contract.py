@@ -24,7 +24,8 @@ from evaluator import OwnerRecords, reconcile  # noqa: E402
 
 FIELDS = json.loads((ROOT / "domains" / "study-session.json").read_text())["proposal_fields"]
 OPTIONS = {o["id"]: o["terms"] for o in json.loads(
-    (ROOT / "evals" / "scenarios" / "study-session-m4.json").read_text())["options"]}
+    (ROOT / "evals" / "scenarios" / "study-session-four-members.json").read_text())["cases"]}
+OPTIONS["tue-in-person-tutor"] = {**OPTIONS["tue-in-person"], "fee_per_person_usd": 30}
 
 
 @pytest.fixture
@@ -35,19 +36,20 @@ def state(tmp_path) -> Path:
     (tmp_path / "preferences.json").write_text(json.dumps(
         {"revision": 1, "preferences": json.loads((persona / "preferences.json").read_text())}))
     (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token"}))
-    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "operations": ["verdict"]}}))
+    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "study-session",
+                                                        "operations": ["verdict"]}}))
     return tmp_path
 
 
 def evaluate(option: str) -> dict:
     return {"schema_version": "1", "message_id": "m1", "group_id": "g1", "type": "EvaluateProposal",
             "correlation_id": "m1", "proposal_id": "g1-v1", "proposal_version": 1, "purpose": "evaluate",
-            "group_purpose": "Study", "fields": FIELDS, "terms": OPTIONS[option]}
+            "domain": "study-session", "group_purpose": "Study", "fields": FIELDS, "terms": OPTIONS[option]}
 
 
 def test_hard_requirements_override_the_model(state):
     records = OwnerRecords(state)
-    result = reconcile(records, evaluate("tue-library-tutor"), {"verdict": "acceptable", "reasons": []})
+    result = reconcile(records, evaluate("tue-in-person-tutor"), {"verdict": "acceptable", "reasons": []})
     assert result["verdict"] == "objection" and result["reasons"] == [
         {"category": "hard_requirement", "field": "format"}, {"category": "hard_requirement", "field": "fee_per_person_usd"}]
     result = reconcile(records, evaluate("tue-video"), {"verdict": "objection", "reasons": [
@@ -83,14 +85,18 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     async def scenario():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://plugin.test") as http:
             unauthenticated = await http.post(main.RPC_PATH, json={})
-        evaluated = await send(app, evaluate("tue-library-tutor"))
+        evaluated = await send(app, evaluate("tue-in-person-tutor"))
         context = await send(app, {"schema_version": "1", "message_id": "q1", "group_id": "g1",
                                    "type": "RequestContext", "correlation_id": "q1", "item": "limit",
                                    "field": "format"})
         other_group = await send(app, {**evaluate("tue-video"), "group_id": "g2", "message_id": "m2"})
-        return unauthenticated, evaluated, context, other_group
+        wrong_type = await send(app, {**evaluate("tue-video"), "domain": "dinner", "message_id": "m3"})
+        incomplete = evaluate("tue-video")
+        incomplete["terms"] = {k: v for k, v in incomplete["terms"].items() if k != "fee_per_person_usd"}
+        missing_term = await send(app, {**incomplete, "message_id": "m4"})
+        return unauthenticated, evaluated, context, other_group, wrong_type, missing_term
 
-    unauthenticated, evaluated, context, other_group = asyncio.run(scenario())
+    unauthenticated, evaluated, context, other_group, wrong_type, missing_term = asyncio.run(scenario())
     assert unauthenticated.status_code == 401
     assert evaluated.status.state == TaskState.TASK_STATE_COMPLETED
     evaluation = get_data_parts(evaluated.artifacts[0].parts)[0]
@@ -99,3 +105,29 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     assert (evaluation["verdict"], evaluation["reasons"], evaluation["correlation_id"]) == ("objection", [], "m1")
     assert context.status.state == TaskState.TASK_STATE_REJECTED
     assert other_group.status.state == TaskState.TASK_STATE_REJECTED and not other_group.artifacts
+    assert wrong_type.status.state == TaskState.TASK_STATE_REJECTED and not wrong_type.artifacts
+    assert missing_term.status.state == TaskState.TASK_STATE_REJECTED and not missing_term.artifacts
+
+
+def test_rules_of_another_group_type_are_not_applied(state):
+    prefs = json.loads((state / "preferences.json").read_text())
+    prefs["preferences"].append({"id": "dinner-cap", "kind": "hard", "source": "explicit", "text": "Dinner under $5",
+                                 "domain": "dinner", "field": "fee_per_person_usd", "op": "<=", "value": 5})
+    (state / "preferences.json").write_text(json.dumps(prefs))
+    result = reconcile(OwnerRecords(state), evaluate("tue-video"), {"verdict": "acceptable", "reasons": []})
+    assert (result["verdict"], result["reasons"]) == ("acceptable", [])
+
+
+def test_owner_sign_in_is_limited_and_redirect_keeps_the_query():
+    from fastapi.testclient import TestClient
+    from owner_app import SIGN_IN_LIMIT, build_owner_app
+
+    app = build_owner_app("Dave", "dave", "http://dave.localhost:9204",
+                          {"owner_password": "dave", "session_secret": "test-secret"}, None)
+    client = TestClient(app, base_url="http://dave.localhost:9204")
+    moved = client.get("/?group=one", headers={"Host": "127.0.0.1:9204"}, follow_redirects=False)
+    assert moved.headers["location"] == "http://dave.localhost:9204/?group=one"
+    for _ in range(SIGN_IN_LIMIT):
+        assert client.post("/api/session", json={"password": "wrong"}).status_code == 401
+    response = client.post("/api/session", json={"password": "dave"})
+    assert response.status_code == 429 and response.headers["Retry-After"] == "60"

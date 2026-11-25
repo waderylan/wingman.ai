@@ -1,5 +1,6 @@
-"""Coordinator API: shared group state, owner decisions, context changes and requests, outbox task
-handler, and the group web UI."""
+"""Coordinator API (JSON only): directory, groups and their requests, joining, owner decisions, context
+changes and requests, and the outbox task handler. Every caller is an owner's agent presenting that
+owner's bearer credential; people reach this API only through their own representative."""
 
 import asyncio
 import logging
@@ -9,8 +10,6 @@ from datetime import timedelta
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from google.cloud.firestore import AsyncClient
 from google.cloud.firestore_v1 import FieldFilter
 from pydantic import BaseModel, Field
@@ -18,10 +17,11 @@ from pydantic import BaseModel, Field
 from a2a.types import TaskState
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
-from coordinator.app.auth import (SESSION_COOKIE, SESSION_SECONDS, member_from, owner_from, start_session,
-                                  verify_cloud_task, viewer_from)
+from coordinator.app.auth import owner_from, verify_cloud_task
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited
-from coordinator.app.outbox import Dispatcher, status_text
+from coordinator.app.model_client import CoordinatorModel
+from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher, status_text
+from coordinator.app.proposals import domains, request_errors
 from coordinator.app.schemas import validation_errors
 from coordinator.app.settings import load_settings
 from coordinator.app.tasks import CloudTasksQueue, LocalTaskQueue
@@ -31,14 +31,15 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("a2a").setLevel(logging.WARNING)
 settings = load_settings()
 SWEEP_SECONDS = 30
-IDLE_SECONDS = 120  # longer than any wait between steps of a live dispatch
+IDLE_SECONDS = DRAFT_SECONDS + 60
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = AsyncClient(project=settings.project, database=settings.database)
     lifecycle = Lifecycle(db)
-    dispatcher = Dispatcher(db, lifecycle, A2AParticipantClient())
+    model = CoordinatorModel.from_env(db)
+    dispatcher = Dispatcher(db, lifecycle, A2AParticipantClient(), model)
     queue = LocalTaskQueue(dispatcher.run) if settings.task_queue == "local" else CloudTasksQueue(settings)
     dispatcher.enqueue = queue.enqueue
     app.state.db, app.state.lifecycle, app.state.dispatcher, app.state.a2a = db, lifecycle, dispatcher, dispatcher.a2a
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI):
     if sweeper:
         sweeper.cancel()
     await queue.close()
+    await model.close()
 
 
 async def sweep_idle(dispatcher: Dispatcher):
@@ -76,22 +78,12 @@ class DispatchBody(BaseModel):
     op_id: str = Field(max_length=512)
 
 
-class OptionBody(BaseModel):
-    id: str = Field(min_length=1, max_length=64)
-    terms: dict
-
-
-class ResumeBody(BaseModel):
-    option: OptionBody | None = None
-
-
 class ReopenBody(BaseModel):
     reopen: bool
 
 
-class SignInBody(BaseModel):
-    owner_id: str = Field(pattern="^[a-z][a-z0-9-]{0,63}$")
-    password: str = Field(max_length=256)
+class JoinBody(BaseModel):
+    operations: list[str] = Field(max_length=40)
 
 
 class ContextRequestBody(BaseModel):
@@ -102,46 +94,69 @@ class ContextRequestBody(BaseModel):
     window_end: str | None = Field(default=None, max_length=64)
 
 
-@app.post("/api/session")
-async def sign_in(body: SignInBody, request: Request):
-    """Member sign-in for the group page, with the password issued to the owner at seeding."""
-    token = await start_session(request.app.state.db, body.owner_id, body.password)
-    if token is None:
-        raise HTTPException(401, "wrong user or password")
-    response = JSONResponse({"signed_in": body.owner_id})
-    response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict",
-                        secure=request.url.scheme == "https")
-    return response
+def checked_request(body: dict) -> tuple[dict, dict]:
+    """The request and its domain, or HTTP 422 with every error."""
+    errors = validation_errors("group-request.schema.json", body)
+    domain = domains().get(body.get("domain")) if not errors else None
+    if not errors and domain is None:
+        errors = [f"domain: no group type {body['domain']!r}"]
+    errors = errors or request_errors(domain, body)
+    if errors:
+        raise HTTPException(422, {"errors": errors})
+    return body, domain
 
 
-@app.get("/api/groups")
-async def list_groups(request: Request):
-    """The signed-in member's groups."""
+async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
+    snap = await db.collection("groups").document(group_id).get()
+    if not snap.exists or owner_id not in snap.get("member_owner_ids"):
+        raise HTTPException(403, "only members of this group can view it")
+    return snap.to_dict()
+
+
+@app.get("/api/users")
+async def users(request: Request):
+    """Every platform user (id and name), for the people picker."""
     db: AsyncClient = request.app.state.db
-    viewer = await viewer_from(request, db)
-    snaps = await db.collection("groups").where(
-        filter=FieldFilter("member_owner_ids", "array_contains", viewer["id"])).get()
-    return {"viewer": viewer["name"], "groups": [{"id": s.id, "title": s.get("title"), "state": s.get("state")}
-                                                 for s in snaps]}
+    await owner_from(request, db)
+    return {"users": sorted(({"id": s.id, "name": s.get("name")} for s in await db.collection("owners").get()),
+                            key=lambda u: u["name"])}
+
+
+@app.post("/api/groups")
+async def create_group(request: Request):
+    """Creates a group from a request; the caller is its organizer and every invitee must be a platform user."""
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    body, domain = checked_request(await request.json())
+    people = []
+    for owner_id in [owner["id"], *(i for i in body["invitees"] if i != owner["id"])]:
+        snap = await db.collection("owners").document(owner_id).get()
+        agents = await db.collection("agents").where(filter=FieldFilter("owner_id", "==", owner_id)).get()
+        if not snap.exists or not agents:
+            raise HTTPException(422, {"errors": [f"invitees: no user {owner_id!r}"]})
+        people.append({"id": owner_id, "name": snap.get("name"), "agent_id": agents[0].id})
+    if len(people) < 2:
+        raise HTTPException(422, {"errors": ["invitees: invite at least one other person"]})
+    group_id, ops = await request.app.state.lifecycle.create(people[0], body, domain, people[1:])
+    await request.app.state.dispatcher.enqueue_all(ops)
+    return {"id": group_id}
 
 
 @app.get("/api/groups/{group_id}")
 async def group_view(group_id: str, request: Request):
-    """Shared group state for its members: proposals, permitted evaluation fields, decisions, deliveries, and activity."""
+    """Shared group state for its members: request, proposals with permitted evaluation fields and decisions,
+    deliveries, the planner's asks (item and outcome only), and activity."""
     db: AsyncClient = request.app.state.db
-    viewer = await viewer_from(request, db)
+    owner = await owner_from(request, db)
+    group = await member_view(db, group_id, owner["id"])
     group_ref = db.collection("groups").document(group_id)
-    snap = await group_ref.get()
-    if not snap.exists or viewer["id"] not in snap.get("member_owner_ids"):
-        raise HTTPException(403, "only members of this group can view it")
-    group = snap.to_dict()
     names = {m["agent_id"]: m["name"] for m in group["members"]} | {m["owner_id"]: m["name"] for m in group["members"]}
     proposals = {s.id: {**s.to_dict(), "evaluations": [], "decisions": [], "deliveries": []}
                  for s in await group_ref.collection("proposals").order_by("version").get()}
 
     def add(kind: str, record: dict, item: dict):
         """Records of a version created after the proposals were read appear on the next request."""
-        if record["proposal_id"] in proposals:
+        if record.get("proposal_id") in proposals:
             proposals[record["proposal_id"]][kind].append(item)
 
     for e in (s.to_dict() for s in await group_ref.collection("evaluations").get()):
@@ -150,58 +165,60 @@ async def group_view(group_id: str, request: Request):
     for d in (s.to_dict() for s in await group_ref.collection("decisions").get()):
         add("decisions", d, {"name": names[d["owner_id"]], "decision": d["decision"], "at": d["at"]})
     outbox = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
-    for o in (s.to_dict() for s in outbox):
+    deliveries = [o for o in (s.to_dict() for s in outbox) if o["purpose"] in ("evaluate", "recheck")]
+    for o in deliveries:
         add("deliveries", o, {"name": o["name"], **{k: o[k] for k in ("purpose", "status", "attempts", "last_error")},
                               "task_sent": bool(o["task_id"])})
     events = [s.to_dict() for s in await group_ref.collection("events").order_by("seq").get()]
+    asks = sorted((s.to_dict() for s in await group_ref.collection("planner_context").get()), key=lambda c: c["at"])
     requests = sorted((s.to_dict() for s in await group_ref.collection("context_requests").get()), key=lambda r: r["at"])
-    public = ("id", "title", "purpose", "domain_title", "proposal_fields", "state", "blocker", "round",
-              "current_proposal_id", "current_version", "rechecking", "simulated", "limits", "updated_at")
-    return {"viewer": viewer["name"], "group": {**{k: group.get(k) for k in public},
-                      "members": [{k: m[k] for k in ("name", "role", "required")} for m in group["members"]]},
+    public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
+              "request_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
+              "current_version", "rechecking", "limits", "created_at", "updated_at")
+    return {"viewer": owner["id"], "group": {**{k: group.get(k) for k in public},
+                                             "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "required",
+                                                                                "joined", "shares")}
+                                                         for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events,
+            "planner_asks": [{"member": names.get(a["member"], a["member"]), "item": a["item"], "field": a.get("field"),
+                              "status": a["status"], "at": a["at"]} for a in asks],
             "context_requests": [{k: r.get(k) for k in ("asker", "member", "item", "field", "window_start", "window_end",
-                                                         "status", "answer", "reason", "at")} for r in requests]}
+                                                         "status", "reason", "at")} for r in requests]}
 
 
-@app.post("/api/groups/{group_id}/start")
-async def start_group(group_id: str, request: Request):
-    owner = await member_from(request, request.app.state.db)
-    try:
-        ops = await request.app.state.lifecycle.start(group_id, owner["id"])
-    except Conflict as exc:
-        raise HTTPException(409, str(exc))
-    await request.app.state.dispatcher.enqueue_all(ops)
-    return {"started": group_id}
-
-
-@app.get("/api/owner/pending")
-async def owner_pending(request: Request):
-    """Proposal versions waiting for this owner's decision, with the exact terms, their digest, and the terms of the
-    version before; agreed plans the owner is asked to reopen; and the owner's groups with their proposal fields."""
+@app.get("/api/owner/home")
+async def owner_home(request: Request):
+    """The owner's groups, the versions waiting for the owner's decision (exact terms, digest, and the terms of
+    the version before), agreed plans the owner is asked to reopen, and invitations the owner's agent has not
+    yet answered."""
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
-    pending, current, reopen = [], {}, []
-    groups = await db.collection("groups").where(
+    groups, pending, reopen, invitations = [], [], [], []
+    snaps = await db.collection("groups").where(
         filter=FieldFilter("member_owner_ids", "array_contains", owner["id"])).get()
-    for snap in groups:
+    for snap in snaps:
         group = snap.to_dict()
-        fields = group["proposal_fields"]
-        current[group["id"]] = {**{k: group.get(k) for k in ("title", "state", "current_proposal_id", "current_version")},
-                                "fields": fields}
         member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
         group_ref = db.collection("groups").document(group["id"])
-        pid = group["current_proposal_id"]
-        asked_to_reopen = group.get("reopen_requests", {}).get(owner["id"]) == pid
-        if group["state"] == "Agreed" and asked_to_reopen:
-            agreed = (await group_ref.collection("proposals").document(pid).get()).to_dict()
+        pid = group.get("current_proposal_id")
+        current = (await group_ref.collection("proposals").document(pid).get()).to_dict() if pid else None
+        groups.append({**{k: group.get(k) for k in ("id", "title", "domain", "domain_title", "icon", "state", "blocker",
+                                                    "blocker_kind", "current_version", "current_proposal_id",
+                                                    "rechecking", "updated_at", "proposal_fields")},
+                       "terms": current["terms"] if current else None,
+                       "members": [{k: m.get(k) for k in ("owner_id", "name", "joined")} for m in group["members"]],
+                       "organizer": next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")})
+        if not member["joined"]:
+            invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
+                                "fields": [f["name"] for f in group["proposal_fields"]]})
+        if group["state"] == "Agreed" and group.get("reopen_requests", {}).get(owner["id"]) == pid:
             reopen.append({"group_id": group["id"], "group_title": group["title"], "version": group["current_version"],
-                           "fields": fields, "terms": agreed["terms"]})
+                           "fields": group["proposal_fields"], "terms": current["terms"]})
         if group["state"] != "AwaitingOwners" or group.get("rechecking") or not member["required"]:
             continue
         if (await group_ref.collection("decisions").document(f"{pid}.{owner['id']}").get()).exists:
             continue
-        proposal = (await group_ref.collection("proposals").document(pid).get()).to_dict()
+        proposal = current
         previous = proposal.get("predecessor_id")
         previous = (await group_ref.collection("proposals").document(previous).get()).to_dict() if previous else None
         evaluation = (await group_ref.collection("evaluations").document(
@@ -210,18 +227,60 @@ async def owner_pending(request: Request):
                         "proposal_version": proposal["version"], "terms": proposal["terms"],
                         "terms_digest": proposal["terms_digest"], "evaluation_id": evaluation["message_id"],
                         "evaluation": {"verdict": evaluation["verdict"], "reasons": evaluation["reasons"]},
-                        "fields": fields, "previous_terms": previous["terms"] if previous else None})
-    return {"pending": pending, "groups": current, "reopen": reopen}
+                        "fields": group["proposal_fields"], "previous_terms": previous["terms"] if previous else None})
+    groups.sort(key=lambda g: g["updated_at"], reverse=True)
+    return {"groups": groups, "pending": pending, "reopen": reopen, "invitations": invitations}
+
+
+async def run_lifecycle(request: Request, action, *args):
+    try:
+        result = await action(*args)
+    except Conflict as exc:
+        raise HTTPException(409, str(exc))
+    ops, detail = result if isinstance(result, tuple) else (result or [], "")
+    await request.app.state.dispatcher.enqueue_all(ops)
+    return ops, detail
+
+
+@app.post("/api/groups/{group_id}/join")
+async def join_group(group_id: str, body: JoinBody, request: Request):
+    """A member's agent joins, reporting the operation names its owner's grant permits."""
+    owner = await owner_from(request, request.app.state.db)
+    await run_lifecycle(request, request.app.state.lifecycle.join, group_id, owner["id"], body.operations)
+    return {"joined": group_id}
+
+
+@app.post("/api/groups/{group_id}/retry")
+async def retry_group(group_id: str, request: Request):
+    """The organizer edits the request of a Blocked group and tries again."""
+    owner = await owner_from(request, request.app.state.db)
+    body, domain = checked_request(await request.json())
+    group = await member_view(request.app.state.db, group_id, owner["id"])
+    if domain["id"] != group["domain"]:
+        raise HTTPException(422, {"errors": ["domain: the group type cannot change"]})
+    await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body)
+    return {"retried": group_id}
+
+
+@app.post("/api/groups/{group_id}/resume")
+async def resume_group(group_id: str, request: Request):
+    owner = await owner_from(request, request.app.state.db)
+    await run_lifecycle(request, request.app.state.lifecycle.resume, group_id, owner["id"])
+    return {"resumed": group_id}
+
+
+@app.post("/api/groups/{group_id}/close")
+async def close_group(group_id: str, request: Request):
+    owner = await owner_from(request, request.app.state.db)
+    await run_lifecycle(request, request.app.state.lifecycle.close, group_id, owner["id"])
+    return {"closed": group_id}
 
 
 @app.post("/api/groups/{group_id}/decisions")
 async def record_decision(group_id: str, body: DecisionBody, request: Request):
     owner = await owner_from(request, request.app.state.db)
-    try:
-        ops = await request.app.state.lifecycle.record_decision(group_id, owner["id"], body.model_dump())
-    except Conflict as exc:
-        raise HTTPException(409, str(exc))
-    await request.app.state.dispatcher.enqueue_all(ops)
+    await run_lifecycle(request, request.app.state.lifecycle.record_decision, group_id, owner["id"],
+                        body.model_dump())
     return {"recorded": body.decision, "proposal_version": body.proposal_version}
 
 
@@ -233,11 +292,8 @@ async def context_changed(group_id: str, request: Request):
     errors = validation_errors("context-changed.schema.json", body)
     if errors or body["group_id"] != group_id:
         raise HTTPException(422, f"invalid ContextChanged: {errors[:2] or 'group_id does not match'}")
-    try:
-        ops, detail = await request.app.state.lifecycle.record_context_change(group_id, owner["id"], body)
-    except Conflict as exc:
-        raise HTTPException(409, str(exc))
-    await request.app.state.dispatcher.enqueue_all(ops)
+    ops, detail = await run_lifecycle(request, request.app.state.lifecycle.record_context_change, group_id,
+                                      owner["id"], body)
     group = (await request.app.state.lifecycle.group_ref(group_id).get()).to_dict()
     asked = group["state"] == "Agreed" and group.get("reopen_requests", {}).get(owner["id"]) == group["current_proposal_id"]
     return {"reevaluating": bool(ops), "asked_to_reopen": asked, "group_title": group["title"], "detail": detail}
@@ -247,24 +303,8 @@ async def context_changed(group_id: str, request: Request):
 async def reopen_group(group_id: str, body: ReopenBody, request: Request):
     """The owner whose inputs changed after Agreed confirms reopening, or keeps the agreed plan."""
     owner = await owner_from(request, request.app.state.db)
-    try:
-        ops, detail = await request.app.state.lifecycle.reopen(group_id, owner["id"], body.reopen)
-    except Conflict as exc:
-        raise HTTPException(409, str(exc))
-    await request.app.state.dispatcher.enqueue_all(ops)
+    ops, detail = await run_lifecycle(request, request.app.state.lifecycle.reopen, group_id, owner["id"], body.reopen)
     return {"reopening": bool(ops), "detail": detail}
-
-
-@app.post("/api/groups/{group_id}/resume")
-async def resume_group(group_id: str, body: ResumeBody, request: Request):
-    owner = await member_from(request, request.app.state.db)
-    option = body.option.model_dump() if body.option else None
-    try:
-        ops = await request.app.state.lifecycle.resume(group_id, owner["id"], option)
-    except Conflict as exc:
-        raise HTTPException(409, str(exc))
-    await request.app.state.dispatcher.enqueue_all(ops)
-    return {"resumed": group_id}
 
 
 @app.post("/api/groups/{group_id}/context-requests")
@@ -272,7 +312,7 @@ async def context_request(group_id: str, body: ContextRequestBody, request: Requ
     """A member asks another member's representative for one item of context over A2A (RequestContext).
 
     The representative answers from a deterministic projection without waiting for a person, so the
-    call waits for the final task. The outcome is shared on the group page.
+    call waits for the final task. Only the outcome is stored with the group.
     """
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
@@ -319,13 +359,3 @@ async def dispatch(body: DispatchBody, request: Request):
     verify_cloud_task(request, settings)
     await request.app.state.dispatcher.run(body.op_id)
     return {"ok": True}
-
-
-if (settings.web_dist / "index.html").exists():
-    app.mount("/assets", StaticFiles(directory=settings.web_dist / "assets"), name="assets")
-
-    @app.get("/{path:path}", include_in_schema=False)
-    async def web_ui(path: str):
-        if path.startswith(("api/", "tasks/")):
-            raise HTTPException(404)
-        return FileResponse(settings.web_dist / "index.html")

@@ -1,0 +1,146 @@
+"""Owner path: the one place that writes the owner's records, for chat turns and direct edits alike.
+
+Calendar events and notes are written to Nextcloud and verified by reading them back; rules are written to
+the preferences store. Every event is busy unless the caller marks it tentative. Creating, changing, or
+removing a must-have (hard rule) is never saved here directly: it becomes a confirmation thread that pauses
+with interrupt() until the owner presses Confirm (agent/confirmation.py). After a saved calendar or rule
+change, `after()` tells the groups whose evaluation inputs changed.
+"""
+
+import uuid
+from pathlib import Path
+
+from langgraph.types import Command
+
+from representative.agent.confirmation import CHOICES, build_confirmation_graph, needs_confirmation
+from representative.tools import preferences
+from representative.tools.nextcloud import CalendarWriter, Notes, Stale, WriteError, single_event
+
+
+def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
+    """What the owner sees for one write: a result row in chat, the outcome of a direct edit."""
+    return {"saved": saved, "kind": kind, "action": action, "title": title,
+            "evaluation_input": saved and kind in ("event", "rule"), **extra}
+
+
+class OwnerWrites:
+    def __init__(self, calendar: CalendarWriter, notes: Notes, preferences_path: Path, domains: dict[str, dict],
+                 notifier, checkpointer):
+        self.calendar = calendar
+        self.notes = notes
+        self.preferences_path = preferences_path
+        self.domains = domains
+        self.notifier = notifier
+        self.checkpointer = checkpointer
+        self.confirmations = build_confirmation_graph(self._apply_confirmed, checkpointer)
+
+    def _write(self, kind: str, action: str, title: str, run) -> dict:
+        try:
+            record = run()
+        except Stale as exc:
+            return change(False, kind, action, title, error=str(exc), stale=True)
+        except (WriteError, preferences.PreferenceError) as exc:
+            return change(False, kind, action, title, error=str(exc))
+        return change(True, kind, action, record.get("summary") or record.get("title") or title, record=record)
+
+    def create_event(self, uid: str, summary: str, start, end, tentative: bool = False) -> dict:
+        return self._write("event", "created", summary,
+                           lambda: self.calendar.create(single_event(uid, summary, start, end, tentative)))
+
+    def update_event(self, uid: str, changes: dict, etag: str | None = None) -> dict:
+        return self._write("event", "updated", changes.get("summary", ""),
+                           lambda: self.calendar.update(uid, changes, etag))
+
+    def delete_event(self, uid: str, etag: str | None = None) -> dict:
+        return self._write("event", "deleted", "", lambda: self.calendar.delete(uid, etag))
+
+    def create_note(self, title: str, content: str) -> dict:
+        return self._write("note", "created", title, lambda: self.notes.create(title, content))
+
+    def update_note(self, note_id: int, content: str, etag: str | None = None) -> dict:
+        return self._write("note", "updated", "", lambda: self.notes.update(note_id, content, etag))
+
+    def delete_note(self, note_id: int, etag: str | None = None) -> dict:
+        return self._write("note", "deleted", "", lambda: self.notes.delete(note_id, etag))
+
+    def set_rule(self, preference: dict, revision: int) -> dict:
+        """Saves a wish at once; a must-have change comes back pending, with `confirm` to pass to ask()."""
+        preference = preferences.normalize_value({**preference, "source": "explicit"}, self.domains)
+        store = preferences.load(self.preferences_path)
+        before = preferences.current(store, preference["id"])
+        if needs_confirmation(preference, before):
+            try:
+                preferences.updated_list(store, preference, self.domains)
+            except preferences.PreferenceError as exc:
+                return change(False, "rule", "set", preference["text"], error=str(exc))
+            return change(False, "rule", "set", preference["text"], pending=True,
+                          confirm={"preference": preference, "before": before})
+        return self._write("rule", "set", preference["text"], lambda: {
+            "title": preference["text"],
+            "revision": preferences.save(self.preferences_path, preference, revision, self.domains)["revision"]})
+
+    def remove_rule(self, rule_id: str, revision: int) -> dict:
+        store = preferences.load(self.preferences_path)
+        before = preferences.current(store, rule_id)
+        if before is None:
+            return change(False, "rule", "removed", rule_id, error=f"no rule {rule_id}")
+        if before["kind"] == "hard":
+            return change(False, "rule", "removed", before["text"], pending=True,
+                          confirm={"preference": None, "before": before})
+        return self._write("rule", "removed", before["text"], lambda: {
+            "title": before["text"],
+            "revision": preferences.save(self.preferences_path, None, revision, self.domains, remove=rule_id)["revision"]})
+
+    async def ask(self, pending: dict) -> str:
+        """Starts the confirmation thread for a pending must-have change; returns its thread id."""
+        thread_id = uuid.uuid4().hex[:12]
+        await self.confirmations.ainvoke({"change": pending["confirm"]}, {"configurable": {"thread_id": thread_id}})
+        return thread_id
+
+    def _apply_confirmed(self, confirm: dict) -> dict:
+        """Saves a confirmed change if the stored rule is still the one the owner was shown."""
+        preference, before = confirm["preference"], confirm["before"]
+        target = preference or before
+        store = preferences.load(self.preferences_path)
+        stored = preferences.current(store, target["id"])
+        action = "set" if preference else "removed"
+        if stored == preference:  # already applied: this step ran again after a restart
+            return change(True, "rule", action, target["text"])
+        if stored != before:
+            return change(False, "rule", action, target["text"], error="changed after you were asked")
+        try:
+            preferences.save(self.preferences_path, preference, store["revision"], self.domains,
+                             remove=None if preference else before["id"])
+        except preferences.PreferenceError as exc:
+            return change(False, "rule", action, target["text"], error=str(exc))
+        return change(True, "rule", action, target["text"])
+
+    async def pending_confirmations(self) -> list[dict]:
+        """Must-have changes waiting for the owner, oldest first."""
+        threads = {c.config["configurable"]["thread_id"] async for c in self.checkpointer.alist(None)}
+        pending = []
+        for tid in threads:  # read each state after the listing ends: the saver's connection is not shared
+            state = await self.confirmations.aget_state({"configurable": {"thread_id": tid}})
+            if state.next == ("ask",):
+                pending.append({"thread_id": tid, "created_at": state.created_at, **state.values["change"]})
+        return sorted(pending, key=lambda p: p["created_at"])
+
+    async def resolve(self, thread_id: str, choice: str) -> dict | None:
+        """Applies the owner's Confirm or Cancel; returns the outcome, or None if nothing was waiting."""
+        if choice not in CHOICES:
+            return None
+        config = {"configurable": {"thread_id": thread_id}}
+        if (await self.confirmations.aget_state(config)).next != ("ask",):
+            return None
+        outcome = (await self.confirmations.ainvoke(Command(resume=choice), config))["outcome"]
+        if outcome.get("cancelled"):
+            confirm = (await self.confirmations.aget_state(config)).values["change"]
+            target = confirm["preference"] or confirm["before"]
+            return change(False, "rule", "cancelled", target["text"])
+        return outcome
+
+    async def after(self, changes: list[dict]) -> list[str]:
+        """Tells affected groups after a saved calendar or rule change; returns one line per group."""
+        if any(c["evaluation_input"] for c in changes):
+            return await self.notifier.context_changed()
+        return []

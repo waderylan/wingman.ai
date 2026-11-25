@@ -3,7 +3,7 @@
     python experiments/e1_tool_calling.py --provider nebius --runs 30
     python experiments/e1_tool_calling.py --provider nvidia --runs 30
 
-Each run evaluates one supplied option of the M1 scenario for one persona with the real
+Each run evaluates one fixed case of the weekend-trip-calendar-conflict fixture for one persona with the real
 worker, tools, and model client, using only the given provider (no fallback), so every
 provider failure is visible. Counts empty content, finish_reason length, malformed tool
 calls, other provider errors, and runs that ended without the model calling submit_evaluation.
@@ -46,16 +46,17 @@ async def main(provider: str, runs: int):
     out_dir.mkdir(parents=True, exist_ok=True)
     ledger = out_dir / f"{provider}-calls.jsonl"
     ledger.unlink(missing_ok=True)
-    scenario = json.loads((ROOT / "evals" / "scenarios" / "weekend-trip-m1.json").read_text())
+    fixture = json.loads((ROOT / "evals" / "scenarios" / "weekend-trip-calendar-conflict.json").read_text())
     fields = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
     cases = list(EXPECTED)
     client = ModelClient([model_id], ledger=ledger)
     results = []
     for i in range(runs):
         persona, option_id = cases[i % len(cases)]
-        terms = next(o["terms"] for o in scenario["options"] if o["id"] == option_id)
+        terms = next(o["terms"] for o in fixture["cases"] if o["id"] == option_id)
         request = {"message_id": f"e1-{i}", "group_id": "e1", "proposal_id": f"e1-{option_id}",
-                   "proposal_version": 1, "purpose": "evaluate", "group_purpose": scenario["purpose"],
+                   "proposal_version": 1, "purpose": "evaluate", "domain": "weekend-trip",
+                   "group_purpose": f"Trip: {fixture['request']['title']}",
                    "fields": fields, "terms": terms}
         worker = CoordinationWorker(PersonaFiles(ROOT / "data" / "personas" / persona), client)
         started = time.monotonic()

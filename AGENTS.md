@@ -20,25 +20,25 @@ README.md            setup, run, deploy, Capability-to-Code Map
 AI_LOG.md            interaction log (git-ignored)
 docs/                brief, tech spec, deployment topology, launch video brief, EVALUATION.md, assignment/
   research/          one file per topic: facts with evidence (providers, experiment results)
-schemas/             JSON Schemas shared by coordinator and representatives
+schemas/             JSON Schemas and proposal validation shared by coordinator and representatives
   messages/          application message types
   persona-*.json     persona profile and preferences formats
-coordinator/         Python/FastAPI service on Cloud Run
-  app/               API, A2A client, lifecycle, proposals, approvals, outbox, Firestore store
+coordinator/         Python/FastAPI service on Cloud Run (JSON API only)
+  app/               API, A2A client, lifecycle, request and proposal checks, planner and its model client, outbox
   tests/
-web/                 React shared group UI
+web/                 React app for each person, served by that person's representative
 representative/      default personal agent (Python, LangGraph); one program run as N copies
   agent/             LangGraph loop, owner path and coordination path
   models/            provider-agnostic model client and tool-call normalization
   a2a_adapter/       A2A server and restricted coordination worker
   disclosure/        group grants, projections, probing limits
   tools/             Nextcloud calendar and notes, preferences store
-  chat/              owner chat and approvals page
+  chat/              the owner's app API (serves web/dist)
   config/            one config file per copy: persona, port, data directory, credentials, models
   tests/
 plugins/
-  adk-agent/         example Google ADK agent implementing the participant contract
-domains/             group configurations per domain (data only)
+  adk-agent/         example Google ADK agent implementing the participant contract, with its owner's approvals app
+domains/             group types (trip, study session, dinner): request and proposal fields (data only)
 data/
   personas/<id>/     one fictional user: profile.json, preferences.json, calendar.ics, notes/*.md
 infra/
@@ -46,7 +46,8 @@ infra/
   cloud/             Dockerfile, Cloud Run, Cloud Tasks, Firestore configuration
 experiments/         experiment scripts; results go in the tech spec's experiment table
 evals/
-  scenarios/         groups built from personas: members, grants, options, expected outcome; each milestone demo is one
+  harness.py         creates groups from fixtures through the real API and drives them as simulated owners
+  scenarios/         test fixtures only: a request, members, and expected outcome; never shown in the app
   attacks/           prompt-injection cases
   baselines/         single-planner comparisons
   results/           latest run output only
@@ -62,8 +63,8 @@ scratch/             git-ignored one-off scripts and output
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
 - Domain differences live in `domains/` configuration. The coordinator has no domain-specific branches.
 - `data/` holds fictional records only and is labeled as simulated.
-- Personas are a shared pool of platform users. A persona holds only its own global data; group membership, grants, and group-scoped preferences live in the scenario that uses it.
-- Persona calendars and scenario dates are written against the anchor week starting Monday 2030-01-07. The seed script shifts them so the anchor week is the coming week.
+- Personas are a shared pool of platform users. A persona holds only its own data; rules on a field name their group type. Group membership lives in the coordinator store and grants in each agent, created at run time; fixtures hold them for tests only.
+- Persona calendars and fixture dates are written against the anchor week starting Monday 2030-01-07. The seed script and the harness shift them so the anchor week is the coming week.
 - New personas use simple, common first names in the Alice, Bob, Carol, Dave style (id = lowercase first name, e.g. `alice`).
 - Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.
 - `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
@@ -99,6 +100,7 @@ scratch/             git-ignored one-off scripts and output
 - Fix root causes in shared code. Never hardcode behavior to make a specific test or example pass.
 - Write a test only for behavior that could break and matters. Never add tests to raise the passing count.
 - UI: modern SaaS polish, intuitive without instructions. No helper text or explanatory labels; show state through visual cues, and use words only for names, plans, and short reasons. No emoji; icons only when they carry meaning, from one consistent professional SVG set. No marketing copy or friendly filler.
+- No AI-isms in the UI: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots or sparkle motifs, no suggested-prompt chips, no chat bubbles with tails. Cards 8 px radius, controls 6 px, 1 px borders, shadows only on popovers and menus; status as a dot and a word, not a badge on every row. A write in chat shows as a result row, not as model prose; replies are one or two sentences.
 
 ## Docs
 
@@ -137,7 +139,8 @@ scratch/             git-ignored one-off scripts and output
 ## Milestone demos
 
 - Work one milestone of the tech spec at a time. Do not start the next one unasked.
-- To finish a milestone, set up its demo on the real system: start the services, seed the data, and give the owner the URLs, the steps to try, and what each step should show.
+- The owner runs every demo as a user, in the browser. Nothing is scripted or pre-seeded except accounts: the agent starts the services and seeds accounts only (`infra/local/seed.py`), never groups. The one exception is the guardrail demos (probing lockout and injection attacks), which run from the test or evaluation harness.
+- To finish a milestone, set up its demo on the real system: start the services, seed the accounts, and give the owner the URLs, the steps to try, and what each step should show.
 - The owner views, interacts, and gives feedback. Apply design changes from that feedback within the same milestone, then set the demo up again.
 - A milestone is complete only after the owner has run its demo and accepted it.
 

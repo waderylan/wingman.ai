@@ -1,5 +1,5 @@
-// Plain-language text for proposal terms and evaluation reasons, shared by the group page and the
-// owner pages. Field names, labels, and units come from the group's domain configuration.
+// Plain-language text for plans, reasons, rules, and group status. Field names, labels, and units come
+// from the group type's configuration (domains/*.json).
 
 export const humanize = (value) => {
   const text = String(value).replace(/_/g, " ");
@@ -10,6 +10,12 @@ export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCo
 
 export const fieldLabel = (fields, name) => fields?.find((f) => f.name === name)?.label ?? humanize(name);
 
+export function formatMoney(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  }).format(value);
+}
+
 export function formatValue(field, value, timeZone) {
   if (value === null || value === undefined) return "";
   if (field?.type === "datetime") {
@@ -17,11 +23,7 @@ export function formatValue(field, value, timeZone) {
       weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone,
     });
   }
-  if (field?.type === "number" && field.unit === "usd") {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency", currency: "USD", maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    }).format(value);
-  }
+  if (field?.type === "number" && field.unit === "usd") return formatMoney(value);
   if (field?.type === "enum") return humanize(value);
   return String(value);
 }
@@ -32,11 +34,11 @@ export function formatWhen(start, end, timeZone) {
   const time = (d, zone) => d.toLocaleTimeString("en-US", {
     hour: "numeric", minute: "2-digit", timeZone, ...(zone ? { timeZoneName: "short" } : {}),
   });
-  if (day(s) === day(e)) return `${day(s)}, ${time(s)} - ${time(e, true)}`;
-  return `${day(s)}, ${time(s)} - ${day(e)}, ${time(e, true)}`;
+  if (day(s) === day(e)) return `${day(s)}, ${time(s)} – ${time(e, true)}`;
+  return `${day(s)}, ${time(s)} – ${day(e)}, ${time(e, true)}`;
 }
 
-const windowOf = (fields) => {
+export const windowOf = (fields) => {
   const start = fields?.find((f) => f.role === "window_start");
   const end = fields?.find((f) => f.role === "window_end");
   return start && end ? [start, end] : null;
@@ -55,26 +57,27 @@ export function planRows(fields, terms, timeZone) {
   return rows;
 }
 
-// Rows whose value differs from the previous version's terms, with the old value.
+// Plan rows with the previous version's value for each row that changed.
 export function changedRows(fields, previous, terms, timeZone) {
-  if (!previous) return null;
-  const before = Object.fromEntries(planRows(fields, previous, timeZone).map((r) => [r.key, r.value]));
-  return planRows(fields, terms, timeZone)
-    .filter((r) => before[r.key] !== r.value)
-    .map((r) => ({ ...r, before: before[r.key] }));
+  const before = previous ? Object.fromEntries(planRows(fields, previous, timeZone).map((r) => [r.key, r.value])) : {};
+  return planRows(fields, terms, timeZone).map((r) => ({
+    ...r, before: previous && before[r.key] !== r.value ? before[r.key] : null,
+  }));
 }
 
 export function reasonText(reason, fields) {
   const label = reason.field ? fieldLabel(fields, reason.field) : null;
   switch (reason.category) {
     case "schedule_conflict":
-      return "Busy at that time";
+      return "Busy then";
+    case "tentative_conflict":
+      return "Tentative then";
     case "hard_requirement":
-      return label ? `${label} breaks a must-have` : "Breaks a must-have";
+      return label ? `${label} must-have` : "Must-have";
     case "soft_preference":
-      return label ? `Would prefer a different ${label.toLowerCase()}` : "Not their first choice";
+      return label ? `Prefers other ${label.toLowerCase()}` : "Prefers another option";
     case "missing_information":
-      return label ? `Needs more information on ${label.toLowerCase()}` : "Needs more information";
+      return "Needs more information";
     default:
       return humanize(reason.category);
   }
@@ -86,16 +89,54 @@ const OPS = { "<=": "≤", "<": "<", ">=": "≥", ">": ">", "==": "is", "!=": "i
 export function ruleText(preference, fields) {
   if (!preference.field) return preference.text;
   const field = fields?.find((f) => f.name === preference.field);
+  const valueText = (v) => field?.type === "enum" ? humanize(v).toLowerCase() : formatValue(field, v);
   const value = Array.isArray(preference.value)
-    ? preference.value.map((v) => formatValue(field, v)).join(", ")
-    : formatValue(field, preference.value);
+    ? preference.value.map(valueText).join(", ")
+    : valueText(preference.value);
   return `${fieldLabel(fields, preference.field)} ${OPS[preference.op] ?? preference.op} ${value}`;
 }
 
 // What a refused request asked for, from the owner's representative request log.
 export function askedText(asked, fields) {
-  if (asked === "availability") return "Your free and busy times";
-  if (asked.startsWith("limit:")) return `Your limit on ${fieldLabel(fields, asked.slice(6)).toLowerCase()}`;
+  if (asked === "availability") return "Busy times";
+  if (asked.startsWith("limit:")) return `Limit on ${fieldLabel(fields, asked.slice(6)).toLowerCase()}`;
   const version = asked.match(/^evaluate version (\d+)$/);
-  return version ? `A check of version ${version[1]}` : asked;
+  return version ? `Check of version ${version[1]}` : asked;
+}
+
+// A group's status as a dot tone and a word or two, from its shared state.
+export function groupStatus(group, me) {
+  const required = (group.members ?? []).length;
+  switch (group.state) {
+    case "Gathering": {
+      const joined = (group.members ?? []).filter((m) => m.joined).length;
+      return { tone: "", text: `Joining · ${joined} of ${required}` };
+    }
+    case "Revising":
+      return { tone: "", text: "Planning" };
+    case "Evaluating":
+      return { tone: "", text: group.checked != null ? `Checking · ${group.checked} of ${required}` : "Checking" };
+    case "AwaitingOwners":
+      if (group.rechecking) return { tone: "", text: "Rechecking" };
+      if (me?.waiting) return { tone: "accent", text: "Your turn" };
+      return { tone: "accent", text: group.waitingOn ? `Waiting on ${group.waitingOn}` : "Waiting" };
+    case "Agreed":
+      return { tone: "ok", text: "Agreed" };
+    case "Blocked":
+      if (group.blocker_kind === "offline") return { tone: "warn", text: "Offline" };
+      if (group.blocker_kind === "join") return { tone: "warn", text: "Not joined" };
+      return { tone: "bad", text: "No plan" };
+    case "Closed":
+      return { tone: "", text: "Closed" };
+    default:
+      return { tone: "", text: group.state };
+  }
+}
+
+export function relativeTime(value) {
+  const seconds = (Date.now() - new Date(value).getTime()) / 1000;
+  if (seconds < 60) return "now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

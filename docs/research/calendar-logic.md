@@ -128,6 +128,10 @@ Scope: facts on `icalendar`, `recurring-ical-events`, `dateutil.rrule`, VFREEBUS
 - `count()` in recurring-ical-events enumerates all occurrences; infinite RRULEs are safe only with a bounded `between()`/`at()`.
 - Unverified: behavior of RRULE `UNTIL` as DATE for DATE-TIME DTSTART in recurring-ical-events; X-WR-TIMEZONE end-to-end (docs only); Nextcloud-specific free-busy behavior (not researched).
 
+## FullCalendar named time zones
+
+- FullCalendar 6 without a time-zone plugin uses UTC-coercion for named zones: native `Date` values carry wall-clock components through UTC methods, and parsed ISO offsets are ignored. Input instants must be converted to owner-local wall-clock strings before display; interaction dates must be converted from their UTC components back to instants in the owner's named zone. [FullCalendar 6 timeZone](https://legacy.fullcalendar.io/v6/timeZone).
+
 ## Sources
 
 - [icalendar on PyPI](https://pypi.org/project/icalendar/)

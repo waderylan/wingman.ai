@@ -1,10 +1,6 @@
 **
 !coordinator/**
 !schemas/**
-!web/package.json
-!web/package-lock.json
-!web/index.html
-!web/vite.config.js
-!web/src/**
+!domains/**
 **/__pycache__
 coordinator/tests

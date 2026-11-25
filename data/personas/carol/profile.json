@@ -2,7 +2,6 @@
   "id": "carol",
   "name": "Carol",
   "timezone": "America/New_York",
-  "domains": ["study-session"],
-  "purpose": "Simulated user. Exercises the second domain (study session) from an Eastern timezone: a hard cap on the session fee, a soft preference for video calls, and an inferred preference that does not decide a verdict. Usually grouped with alice, bob, and dave.",
+  "purpose": "Simulated user in the Eastern timezone. A hard cap on study-session fees, a soft preference for video calls, an inferred preference that never decides a verdict, and a soft wish for early dinners.",
   "simulated": true
 }

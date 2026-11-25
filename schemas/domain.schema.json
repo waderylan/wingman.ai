@@ -1,13 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "domain.schema.json",
-  "title": "Domain configuration",
+  "title": "Domain configuration (group type)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "title", "proposal_fields"],
+  "required": ["id", "title", "icon", "keywords", "proposal_fields", "request_fields"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
     "title": { "type": "string", "minLength": 1 },
-    "proposal_fields": { "type": "array", "minItems": 1, "items": { "$ref": "proposal-field.schema.json", "required": ["label"] } }
+    "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "Lucide icon name shown with the type" },
+    "keywords": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 }, "description": "Words an owner uses to name this type; a rule for this type is saved from chat only when the owner's message contains one" },
+    "proposal_fields": { "type": "array", "minItems": 1, "items": { "$ref": "proposal-field.schema.json", "required": ["label"] } },
+    "request_fields": { "type": "array", "minItems": 1, "items": { "$ref": "proposal-field.schema.json", "required": ["label"] } }
   }
 }

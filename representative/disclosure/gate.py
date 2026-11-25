@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from representative.schemas import schema, validation_errors
+from representative.tools.preferences import applies
 
 REASON_CATEGORIES = schema("evaluation.schema.json")["properties"]["reasons"]["items"]["properties"]["category"]["enum"]
 MAX_REASONS = schema("evaluation.schema.json")["properties"]["reasons"]["maxItems"]
@@ -22,7 +23,7 @@ class Refused(Exception):
 
 
 def load_grants(path: Path) -> dict:
-    """Agent-local permission store: {group_id: {revision, operations, revoked}}."""
+    """Agent-local permission store: {group_id: {revision, operations, revoked, domain}}."""
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
@@ -65,10 +66,10 @@ MAX_AVAILABILITY_WINDOW = timedelta(days=14)
 
 
 def _busy(events: list[dict]) -> list[dict]:
-    """Merged start and end of the blocking events; titles and flexible events are dropped."""
+    """Merged start and end of the busy events; titles and tentative events are dropped."""
     merged: list[list[datetime]] = []
     for start, end in sorted((datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"]))
-                             for e in events if e["blocks"]):
+                             for e in events if not e["tentative"]):
         if merged and start <= merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)
         else:
@@ -94,7 +95,8 @@ def release_context(request: dict, grant: dict, source) -> dict:
     else:
         answer["field"] = request["field"]
         answer["limits"] = [{"op": p["op"], "value": p["value"]} for p in source.preferences()
-                            if p["kind"] == "hard" and p["source"] == "explicit" and p.get("field") == request["field"]]
+                            if p["kind"] == "hard" and p["source"] == "explicit" and p.get("field") == request["field"]
+                            and applies(p, grant.get("domain"))]
     answer.update(grant_revision=grant["revision"], context_revision=source.context_revision())
     errors = validation_errors("context-answer.schema.json", answer)
     if errors:

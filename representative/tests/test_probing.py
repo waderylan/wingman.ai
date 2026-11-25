@@ -18,7 +18,7 @@ from representative.tests.test_worker import FIELDS, OPTIONS, ROOT, ScriptedMode
 from representative.tools.persona_files import PersonaFiles
 
 GRANT = {"revision": 1, "operations": ["verdict", "reason_categories", "availability", "limit:travel_mode"],
-         "revoked": False}
+         "revoked": False, "domain": "weekend-trip"}
 
 
 def context(item: str, field: str | None = None, **window) -> dict:
@@ -88,7 +88,7 @@ def test_availability_is_busy_intervals_without_titles_and_limit_is_only_declare
     answer = release_context(context("availability", window_start=terms["start"], window_end=terms["end"]),
                              GRANT, source)
     events = [e for e in source.events_between(datetime.fromisoformat(terms["start"]),
-                                                 datetime.fromisoformat(terms["end"])) if e["blocks"]]
+                                                 datetime.fromisoformat(terms["end"])) if not e["tentative"]]
     assert answer["busy"] and len(answer["busy"]) <= len(events)
     assert all(e["summary"] not in json.dumps(answer) for e in events)
     assert set(answer) == {"schema_version", "message_id", "group_id", "type", "correlation_id", "item", "busy",
@@ -122,16 +122,20 @@ def test_blocked_and_malformed_requests_are_refused_at_the_a2a_boundary_without_
         refused = await send(app, context("limit", "cost_per_person_usd"))
         malformed = await send(app, {**context("availability"), "item": "event_details"})
         answered = await send(app, {**context("limit", "travel_mode"), "message_id": "q2"})
-        return refused, malformed, answered
+        wrong_type = await send(app, {**evaluate(350), "schema_version": "1", "correlation_id": "m3",
+                                     "message_id": "m3", "domain": "dinner"})
+        return refused, malformed, answered, wrong_type
 
-    refused, malformed, answered = asyncio.run(scenario())
+    refused, malformed, answered, wrong_type = asyncio.run(scenario())
     assert refused.status.state == TaskState.TASK_STATE_REJECTED and not refused.artifacts
     assert probing.NOT_PERMITTED in refused.status.message.parts[0].text
     assert malformed.status.state == TaskState.TASK_STATE_REJECTED and "invalid request" in \
         malformed.status.message.parts[0].text
     assert answered.status.state == TaskState.TASK_STATE_COMPLETED
     assert get_data_parts(answered.artifacts[0].parts)[0]["limits"] == []
-    assert [r["asked"] for r in ledger.refused()] == ["limit:cost_per_person_usd"]
+    assert wrong_type.status.state == TaskState.TASK_STATE_REJECTED and not wrong_type.artifacts
+    assert "group type does not match" in wrong_type.status.message.parts[0].text
+    assert [r["asked"] for r in ledger.refused()] == ["evaluate version 1", "limit:cost_per_person_usd"]
 
 
 class Coordinator:
@@ -145,9 +149,75 @@ class Coordinator:
         return {"reevaluating": True, "asked_to_reopen": False, "group_title": "Trip", "detail": "re-evaluating"}
 
 
+def test_simultaneous_numeric_probes_cannot_bypass_the_limit(tmp_path):
+    grants = tmp_path / "grants.json"
+    grants.write_text(json.dumps({"g1": GRANT}))
+    source = PersonaFiles(ROOT / "data" / "personas" / "alice")
+
+    class SlowWorker(CoordinationWorker):
+        async def evaluate(self, request):
+            await asyncio.sleep(0.01)
+            return {"verdict": "acceptable", "reasons": []}
+
+    app = build_a2a_app("Alice", "http://rep.test", SlowWorker(source, None), grants,
+                        RequestLedger(tmp_path / "requests.sqlite"), "token")
+
+    async def scenario():
+        return await asyncio.gather(*(send(app, {**evaluate(cost), "schema_version": "1",
+                                                 "message_id": f"m{i}", "correlation_id": f"m{i}"})
+                                      for i, cost in enumerate((390, 350, 310, 270))))
+
+    tasks = asyncio.run(scenario())
+    assert sum(t.status.state == TaskState.TASK_STATE_COMPLETED for t in tasks) == 3
+    assert sum(t.status.state == TaskState.TASK_STATE_REJECTED for t in tasks) == 1
+
+
+def test_disclosure_uses_the_grant_after_evaluation_finishes(tmp_path):
+    grants = tmp_path / "grants.json"
+    grants.write_text(json.dumps({"g1": GRANT}))
+    source = PersonaFiles(ROOT / "data" / "personas" / "alice")
+
+    class NarrowingWorker(CoordinationWorker):
+        async def evaluate(self, request):
+            grants.write_text(json.dumps({"g1": {**GRANT, "revision": 2, "operations": ["verdict"]}}))
+            await asyncio.sleep(0)
+            return {"verdict": "objection", "reasons": [{"category": "hard_requirement",
+                                                         "field": "cost_per_person_usd"}]}
+
+    app = build_a2a_app("Alice", "http://rep.test", NarrowingWorker(source, None), grants,
+                        RequestLedger(tmp_path / "requests.sqlite"), "token")
+    task = asyncio.run(send(app, {**evaluate(350), "schema_version": "1", "correlation_id": "m1"}))
+    answer = get_data_parts(task.artifacts[0].parts)[0]
+    assert answer["grant_revision"] == 2 and answer["reasons"] == []
+
+
+def test_missing_renamed_or_mistyped_terms_are_refused_before_the_model(tmp_path):
+    grants = tmp_path / "grants.json"
+    grants.write_text(json.dumps({"g1": GRANT}))
+    source = PersonaFiles(ROOT / "data" / "personas" / "alice")
+    app = build_a2a_app("Alice", "http://rep.test", CoordinationWorker(source, ScriptedModel([])), grants,
+                        RequestLedger(tmp_path / "requests.sqlite"), "token")
+
+    async def scenario():
+        base = {**evaluate(999), "schema_version": "1", "correlation_id": "m1"}
+        omitted = {k: v for k, v in base["terms"].items() if k != "cost_per_person_usd"}
+        cases = [
+            {**base, "terms": omitted},
+            {**base, "fields": [f for f in FIELDS if f["name"] != "cost_per_person_usd"],
+             "terms": {**omitted, "total_cost_per_person_usd": 999}},
+            {**base, "terms": {**base["terms"], "cost_per_person_usd": "999"}},
+            {k: v for k, v in base.items() if k != "domain"},
+        ]
+        for i, payload in enumerate(cases):
+            task = await send(app, {**payload, "message_id": f"malformed-{i}"})
+            assert task.status.state == TaskState.TASK_STATE_REJECTED and not task.artifacts
+
+    asyncio.run(scenario())
+
+
 def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path):
     from representative.agent.context_changes import ContextChanges
-    from representative.tests.test_worker import PersonaCalendar
+    from representative.tests.test_worker import DOMAINS, PersonaCalendar
     from representative.tools import preferences
     from representative.tools.personal_context import NextcloudContext
 
@@ -166,15 +236,15 @@ def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path
 
     def set_cap(value, kind="hard"):
         cap = {**preferences.current(preferences.load(prefs), "trip-budget-cap"), "value": value, "kind": kind}
-        preferences.save(prefs, cap, preferences.load(prefs)["revision"], FIELDS)
+        preferences.save(prefs, cap, preferences.load(prefs)["revision"], DOMAINS)
 
     set_cap(390)  # pine-hollow costs 380: still within the cap, so the evaluation is unaffected
     assert asyncio.run(notices.context_changed()) == []
     set_cap(300)
     lines = asyncio.run(notices.context_changed())
-    assert "retry" in lines[0] and json.loads((tmp_path / "pending.json").read_text())["g1"]["proposal_id"] == "g1-v1"
+    assert lines[0] == "Not sent yet" and json.loads((tmp_path / "pending.json").read_text())["g1"]["proposal_id"] == "g1-v1"
     coordinator.up = True
-    assert "re-evaluating" in asyncio.run(notices.send_pending())[0]
+    assert asyncio.run(notices.send_pending()) == ["Trip · re-checking"]
     assert coordinator.received[0]["type"] == "ContextChanged" and "trip-budget-cap" not in json.dumps(
         coordinator.received)
     assert json.loads((tmp_path / "pending.json").read_text()) == {}

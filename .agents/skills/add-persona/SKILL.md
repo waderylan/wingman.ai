@@ -1,6 +1,6 @@
 ---
 name: add-persona
-description: Adds a fictional platform user (persona) to data/personas/ for scenarios and demos. Interview mode asks the owner a short series of questions; auto mode generates the persona from a stated purpose. Use when the owner says "add-persona", "add a fake person", "new persona", or "generate a persona". Never runs unprompted.
+description: Adds a fictional platform user (persona) to data/personas/. Interview mode asks the owner a short series of questions; auto mode generates the persona from a stated purpose. Use when the owner says "add-persona", "add a fake person", "new persona", or "generate a persona". Never runs unprompted.
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,7 @@ Ask one round at a time, offering a suggested answer the owner can accept as is.
 
 1. Purpose and usual group partners.
 2. Name and timezone. Use a simple, common first name in the Alice, Bob, Carol, Dave style (id = lowercase first name) not already in the pool; suggest three.
-3. Hard requirements. Turn each into a structured `field`/`op`/`value` when it maps to a proposal field; otherwise keep it as text.
+3. Hard requirements. Turn each into a structured `domain`/`field`/`op`/`value` when it maps to a proposal field of a group type in `domains/` (a structured rule always names its `domain`); otherwise keep it as text, with `domain` when it is about one type.
 4. Soft preferences, same treatment. Mark anything the owner calls a guess as `inferred`.
 5. Calendar: a typical week, recurring commitments, and the specific events the purpose needs.
 6. Notes: 2-5 short notes that give the agent context the calendar and preferences do not.
@@ -47,4 +47,4 @@ Show a summary: profile, preferences table (id, kind, source, structured or text
 
 1. Write `profile.json`, `preferences.json`, `calendar.ics`, and `notes/*.md`.
 2. Validate both JSON files against their schemas and parse `calendar.ics`. Report how each was validated; if a validator is unavailable, say so rather than claiming it passed.
-3. Report the files written and, in one line, which existing scenario could use the persona. Do not edit scenarios unless asked.
+3. Report the files written and, in one line, which existing test fixture could use the persona. Do not edit fixtures unless asked.

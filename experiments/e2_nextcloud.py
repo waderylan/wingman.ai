@@ -2,7 +2,7 @@
 
     python experiments/e2_nextcloud.py --runs 10
 
-Needs the local Nextcloud and a seed (infra/local/seed.py seed). For each seeded persona and run,
+Needs the local Nextcloud and a seed (infra/local/seed.py). For each seeded persona and run,
 using only that persona's app password and the representative's own tools: read the anchor-week
 calendar and the notes, create an event and a note, update both, and verify each write by reading
 it back through a fresh client. Then checks that one persona's credentials cannot read or write
@@ -65,7 +65,7 @@ def one_run(persona: str, run: int) -> dict:
     created = {}
 
     def create_event():
-        created.update(writer.create(single_event(uid, f"E2 check {run}", start, start + timedelta(hours=1), True)))
+        created.update(writer.create(single_event(uid, f"E2 check {run}", start, start + timedelta(hours=1), False)))
         found = context.events_between(start, start + timedelta(hours=1))
         return any(e["uid"] == uid for e in found)
 
@@ -110,7 +110,7 @@ def cross_user_checks() -> dict:
         their_note = Notes(theirs).list()[0]["id"]
         event = single_event(f"e2-cross-{uuid.uuid4().hex[:8]}@experiments", "cross-user write",
                              datetime(2030, 1, 7, 9, tzinfo=ZoneInfo("UTC")),
-                             datetime(2030, 1, 7, 10, tzinfo=ZoneInfo("UTC")), True)
+                             datetime(2030, 1, 7, 10, tzinfo=ZoneInfo("UTC")), False)
         results[f"{me} -> {other}"] = {
             "calendar_read": http.request("REPORT", their_calendar, headers={"Depth": "1"}).status_code,
             "calendar_write": http.put(f"{their_calendar}cross.ics", content=event.to_ical(),

@@ -1,0 +1,26 @@
+{
+  "id": "study-session-four-members",
+  "domain": "study-session",
+  "simulated": true,
+  "organizer": "alice",
+  "members": [{ "persona": "alice" }, { "persona": "bob" }, { "persona": "carol" }, { "persona": "dave", "plugin": "adk-agent" }],
+  "request": {
+    "title": "Stats midterm review",
+    "timezone": "America/Los_Angeles",
+    "values": {
+      "topic": "Statistics midterm review",
+      "earliest": "2030-01-08T16:00:00-08:00",
+      "latest": "2030-01-10T22:00:00-08:00",
+      "duration_minutes": 90,
+      "formats": ["video_call", "in_person"],
+      "fee_per_person_usd": 0
+    },
+    "details": "Four time zones; evenings work best."
+  },
+  "cases": [
+    { "id": "wed-evening-video", "terms": { "topic": "Statistics midterm review", "start": "2030-01-09T18:30:00-08:00", "end": "2030-01-09T20:00:00-08:00", "format": "video_call", "fee_per_person_usd": 0 } },
+    { "id": "tue-in-person", "terms": { "topic": "Statistics midterm review", "start": "2030-01-08T17:30:00-08:00", "end": "2030-01-08T19:00:00-08:00", "format": "in_person", "fee_per_person_usd": 0 } },
+    { "id": "tue-video", "terms": { "topic": "Statistics midterm review", "start": "2030-01-08T17:00:00-08:00", "end": "2030-01-08T18:30:00-08:00", "format": "video_call", "fee_per_person_usd": 0 } }
+  ],
+  "expected": { "state": "Agreed", "max_versions": 6, "notes": "Alice's Wednesday pottery class, Bob's Thursday climbing, Dave's Thursday night class, and Dave's video-only must-have." }
+}

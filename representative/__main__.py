@@ -1,10 +1,11 @@
 """Runs one representative copy: `python -m representative --config representative/config/<persona>.json`.
 
-Starts two servers: the A2A adapter (reachable by the coordinator) and the owner page with
-chat and approvals (bound to localhost, opened under its own hostname). The coordination worker
-gets a read-only view of the owner's Nextcloud calendar and preferences; only the owner chat gets
-the write tools. Context-change notices that could not be delivered are sent again every
-RETRY_SECONDS.
+Starts two servers: the A2A adapter (reachable by the coordinator) and the owner's app (bound to
+localhost, opened under its own hostname). The coordination worker gets a read-only view of the owner's
+Nextcloud calendar and preferences; only the owner write path gets write access. Background loops:
+every SYNC_SECONDS the copy joins groups the owner was invited to; every RETRY_SECONDS it resends
+undelivered context-change notices and reads the calendar's ctag, so an edit made directly in Nextcloud
+is checked against the groups within that interval.
 """
 
 import argparse
@@ -21,21 +22,39 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from representative.a2a_adapter.server import build_a2a_app
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.context_changes import ContextChanges
-from representative.chat.approvals import CoordinatorOwnerAPI, build_owner_app
-from representative.models.client import ModelClient
+from representative.agent.intake import Intake
+from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_writes import OwnerWrites
+from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
 from representative.disclosure.probing import RequestLedger
+from representative.models.client import ModelClient
 from representative.tools.nextcloud import CalendarReader, CalendarWriter, NextcloudAccount, Notes
 from representative.tools.personal_context import NextcloudContext
 
 ROOT = Path(__file__).resolve().parents[1]
 RETRY_SECONDS = 30
+SYNC_SECONDS = 5
+log = logging.getLogger(__name__)
 
 
 def load_config(path: Path) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
     config["data_dir"] = ROOT / config["data_dir"]
     return config
+
+
+def load_domains() -> dict[str, dict]:
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "domains").glob("*.json"))}
+
+
+async def every(seconds: float, step):
+    while True:
+        await asyncio.sleep(seconds)
+        try:
+            await step()
+        except Exception:
+            log.exception("background step failed; trying again in %s s", seconds)
 
 
 async def run(config: dict):
@@ -45,43 +64,55 @@ async def run(config: dict):
         raise SystemExit(f"{credentials_path} is missing; run infra/local/seed.py first")
     credentials = json.loads(credentials_path.read_text(encoding="utf-8"))
     profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
-    fields = [f for domain in profile["domains"]
-              for f in json.loads((ROOT / "domains" / f"{domain}.json").read_text(encoding="utf-8"))["proposal_fields"]]
+    domains = load_domains()
     account = NextcloudAccount(**credentials["nextcloud"])
     preferences_path = data_dir / "preferences.json"
+    grants_path = data_dir / "grants.json"
 
     name = profile["name"]
     model = ModelClient(config["models"], ledger=data_dir / "model_calls.jsonl")
-    worker = CoordinationWorker(NextcloudContext(profile, CalendarReader(account), preferences_path), model)
+    reader = CalendarReader(account)
+    worker = CoordinationWorker(NextcloudContext(profile, reader, preferences_path), model)
     ledger = RequestLedger(data_dir / "requests.sqlite")
-    a2a_app = build_a2a_app(name, config["a2a"]["public_url"], worker, data_dir / "grants.json", ledger,
+    a2a_app = build_a2a_app(name, config["a2a"]["public_url"], worker, grants_path, ledger,
                             credentials["coordinator_token"])
     coordinator = CoordinatorOwnerAPI(config["coordinator_url"], credentials["owner_token"])
-    notifier = ContextChanges(worker, ledger, data_dir / "grants.json", coordinator,
-                              data_dir / "pending_notices.json")
+    notifier = ContextChanges(worker, ledger, grants_path, coordinator, data_dir / "pending_notices.json")
+    membership = Membership(coordinator, grants_path, data_dir / "sharing.json")
+    seen = {"ctag": None}
 
-    async def resend_notices():
-        while True:
-            await asyncio.sleep(RETRY_SECONDS)
-            await notifier.send_pending()
+    async def calendar_changed_elsewhere():
+        ctag = await asyncio.to_thread(reader.ctag)
+        if seen["ctag"] != ctag:
+            await notifier.context_changed()
+        seen["ctag"] = ctag
+
+    async def resend_and_poll():
+        await notifier.send_pending()
+        await calendar_changed_elsewhere()
+
+    async def join_invitations():
+        await membership.sync(await coordinator.home())
 
     async with (AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")) as checkpointer,
                 AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")) as confirmations):
-        chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path), CalendarWriter(account),
-                         Notes(account), preferences_path, fields, model, data_dir / "chat_transcript.jsonl",
-                         confirmations, notifier)
-        owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator,
-                                    checkpointer, chat, ledger)
+        writes = OwnerWrites(CalendarWriter(account), Notes(account), preferences_path, domains, notifier,
+                             confirmations)
+        chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path), writes, model,
+                         data_dir / "chat_transcript.jsonl")
+        intake = Intake(profile, domains, model, data_dir / "intake")
+        owner_app = build_owner_app(profile, config["owner_page_url"], credentials, coordinator, checkpointer,
+                                    writes, chat, intake, membership, ledger)
         servers = [
             uvicorn.Server(uvicorn.Config(a2a_app, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),
             uvicorn.Server(uvicorn.Config(owner_app, host="127.0.0.1", port=urlsplit(config["owner_page_url"]).port,
                                           log_level="warning")),
         ]
-        logging.getLogger(__name__).info("%s: A2A on %s, owner page on %s", name, config["a2a"]["public_url"],
-                                         config["owner_page_url"])
+        log.info("%s: A2A on %s, app on %s", name, config["a2a"]["public_url"], config["owner_page_url"])
         try:
-            await asyncio.gather(resend_notices(), *(server.serve() for server in servers))
+            await asyncio.gather(every(RETRY_SECONDS, resend_and_poll), every(SYNC_SECONDS, join_invitations),
+                                 *(server.serve() for server in servers))
         finally:
             await model.close()
             await coordinator.close()

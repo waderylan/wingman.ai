@@ -1,20 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "proposal-field.schema.json",
-  "title": "Proposal field definition",
+  "title": "Proposal or request field definition",
+  "description": "Proposal fields are the terms of a plan. Request fields (domains/*.json request_fields) are the organizer's inputs and state how they bound the proposal fields.",
   "type": "object",
   "additionalProperties": false,
   "required": ["name", "type", "description"],
   "properties": {
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
-    "type": { "enum": ["string", "number", "datetime", "enum"] },
+    "type": { "enum": ["string", "number", "datetime", "enum", "list"], "description": "list is for request fields only: a list of choices for the proposal field named in choices_for" },
     "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Short name shown to people" },
     "description": { "type": "string", "minLength": 1, "maxLength": 300 },
     "values": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Allowed values for an enum field" },
     "minimum": { "type": "number" },
-    "unit": { "const": "usd", "description": "Marks a number field as an amount of money in US dollars" },
-    "role": { "enum": ["window_start", "window_end"], "description": "Marks the datetime fields that bound the time the proposal occupies" }
+    "maximum": { "type": "number" },
+    "unit": { "enum": ["usd", "minutes", "nights"], "description": "usd marks money; minutes and nights give a duration field its unit" },
+    "role": {
+      "enum": ["window_start", "window_end", "window_earliest", "window_latest", "duration"],
+      "description": "Proposal fields: window_start and window_end bound the time a plan occupies. Request fields: window_earliest and window_latest bound that window; duration sets its length in the field's unit"
+    },
+    "required": { "type": "boolean", "description": "Request fields: the organizer must give a value" },
+    "sets": { "type": "string", "description": "Request fields: the proposal field this value is copied into unchanged" },
+    "choices_for": { "type": "string", "description": "Request fields (list): the proposal field whose value must be one of these choices" },
+    "prices": { "type": "string", "description": "Request fields (list with choices_for): each choice carries a price, and the proposal field named here must equal the chosen one's price" },
+    "constrains": {
+      "type": "object", "additionalProperties": false, "required": ["field", "op"],
+      "properties": { "field": { "type": "string" }, "op": { "enum": ["<=", ">="] } },
+      "description": "Request fields (number): the proposal field must satisfy `field op value`"
+    }
   },
-  "if": { "properties": { "type": { "const": "enum" } } },
-  "then": { "required": ["values"] }
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "enum" } } }, "then": { "required": ["values"] } },
+    { "if": { "properties": { "type": { "const": "list" } } }, "then": { "required": ["choices_for"] } }
+  ]
 }

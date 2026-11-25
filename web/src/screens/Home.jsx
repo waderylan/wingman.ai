@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { api } from "../api.js";
+import { groupStatus, relativeTime } from "../format.js";
+import { Icon } from "../icons.jsx";
+import { useApp } from "../main.jsx";
+import { Avatars, ConfirmCard, Link, Status, TypeIcon } from "../ui.jsx";
+
+function Row({ title, asks, children }) {
+  return (
+    <div className="item">
+      <div className="grow">
+        <div className="truncate" style={{ fontWeight: 500 }}>{title}</div>
+        <div className="small muted">{asks}</div>
+      </div>
+      <div className="row">{children}</div>
+    </div>
+  );
+}
+
+export function Home() {
+  const { home, reloadHome, domains } = useApp();
+  const [busy, setBusy] = useState(null);
+  const act = async (key, path, body) => {
+    setBusy(key);
+    try {
+      await api(path, { method: "POST", body });
+    } finally {
+      setBusy(null);
+      reloadHome();
+    }
+  };
+  if (!home) return null;
+  const waiting = new Set(home.approvals.map((a) => a.group_id));
+  const rows = [
+    ...home.approvals.map((a) => (
+      a.unsent ? <Row key={`a-${a.thread_id}`} title={a.group_title} asks="Not sent">
+        <button className="btn" disabled={busy === a.thread_id}
+            onClick={() => act(a.thread_id, `/api/groups/${a.group_id}/decide`, { proposal_id: a.proposal_id, decision: "approve" })}>Send</button>
+      </Row> : <Link key={`a-${a.thread_id}`} to={`/groups/${a.group_id}`} className="item">
+        <div className="grow"><div style={{ fontWeight: 500 }}>{a.group_title}</div><div className="small muted">Approve plan</div></div>
+        <Icon name="chevron-right" />
+      </Link>
+    )),
+    ...home.reopen.map((r) => (
+      <Row key={`r-${r.group_id}`} title={r.group_title} asks="Conflicts with your calendar · Reopen?">
+        <button className="btn" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: false })}>Keep</button>
+        <button className="btn primary" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: true })}>Reopen</button>
+      </Row>
+    )),
+    ...home.lockouts.map((l) => (
+      <Row key={`l-${l.group_id}`} title={l.title} asks="Sharing paused">
+        <button className="btn" disabled={busy === l.group_id} onClick={() => act(l.group_id, `/api/lockouts/${l.group_id}/reset`)}>Resume</button>
+      </Row>
+    )),
+  ];
+  return (
+    <div className="stack" style={{ gap: 28 }}>
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <h1 className="screen-title">Home</h1>
+        <Link to="/new" className="btn primary"><Icon name="plus" />New group</Link>
+      </div>
+      {(rows.length > 0 || home.confirmations.length > 0) && (
+        <section className="section">
+          <h3>Needs you</h3>
+          {rows.length > 0 && <div className="list">{rows}</div>}
+          {home.confirmations.map((c) => <ConfirmCard key={c.thread_id} item={c} domains={domains} onDone={reloadHome} />)}
+        </section>
+      )}
+      <section className="section">
+        <h3>Groups</h3>
+        {home.groups.length === 0 ? <div className="empty">No groups</div> : (
+          <div className="list">
+            {home.groups.map((g) => (
+              <Link key={g.id} to={`/groups/${g.id}`} className="item">
+                <TypeIcon icon={g.icon} />
+                <div className="grow">
+                  <div className="truncate" style={{ fontWeight: 500 }}>{g.title}</div>
+                  <div className="small muted truncate">{g.domain_title}</div>
+                </div>
+                <Status status={groupStatus(g, { waiting: waiting.has(g.id) })} />
+                <span className="hide-sm"><Avatars names={g.members.map((m) => m.name)} /></span>
+                <span className="small faint hide-sm" style={{ width: 40, textAlign: "right" }}>{relativeTime(g.updated_at)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

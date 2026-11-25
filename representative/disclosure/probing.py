@@ -105,4 +105,4 @@ class RequestLedger:
 def _asked(request: dict) -> str:
     if request["type"] == "RequestContext":
         return operation(request)
-    return f"evaluate version {request['proposal_version']}"
+    return f"evaluate version {int(request['proposal_version'])}"

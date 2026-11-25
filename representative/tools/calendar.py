@@ -9,7 +9,7 @@ import recurring_ical_events
 
 def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime, zone: ZoneInfo,
                    shift: timedelta = timedelta(0)) -> list[dict]:
-    """Events overlapping [start, end), moved by `shift`, with `blocks` false for transparent events.
+    """Events overlapping [start, end), moved by `shift`. Every event is busy unless it is tentative.
 
     Floating and all-day times are read in `zone`, the owner's timezone.
     """
@@ -27,9 +27,14 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
                 "summary": str(event.get("SUMMARY", "")),
                 "start": ev_start.isoformat(),
                 "end": ev_end.isoformat(),
-                "blocks": str(event.get("TRANSP", "OPAQUE")).upper() != "TRANSPARENT",
+                "tentative": is_tentative(event),
             })
     return sorted(events, key=lambda e: e["start"])
+
+
+def is_tentative(event) -> bool:
+    """Only the explicit calendar status makes an event tentative."""
+    return str(event.get("STATUS", "")).upper() == "TENTATIVE"
 
 
 def _as_datetime(value, zone: ZoneInfo) -> datetime:

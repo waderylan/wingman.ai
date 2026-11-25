@@ -4,6 +4,8 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 
 ## Pricing and free tiers
 
+- A gcloud dictionary flag can use an alternate delimiter (`^DELIM^`) when a value contains commas; the delimiter must not occur inside a value. This preserves a comma-separated model-route string inside `--set-env-vars`. [gcloud escaping](https://docs.cloud.google.com/sdk/gcloud/reference/topic/escaping).
+
 | Service / SKU | Free allotment | Price beyond free tier | Scope of free tier |
 |---|---|---|---|
 | Cloud Run, request-based billing: CPU, active | 180,000 vCPU-s/month | $0.000024 per vCPU-s | Per billing account, monthly |

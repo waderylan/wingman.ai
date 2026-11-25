@@ -2,16 +2,19 @@
 
     python plugins/adk-agent/main.py --config plugins/adk-agent/config/dave.json
 
-It is a separate program: it uses only the message formats in schemas/messages/ and the A2A
-protocol (a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/.
-It answers EvaluateProposal with an Evaluation data artifact and rejects RequestContext. Every
-request except the Agent Card needs the coordinator's bearer credential issued for this agent.
+It is a separate program: it uses only the message formats in schemas/messages/, the A2A protocol
+(a2a-sdk, JSON-RPC binding), and the coordinator's owner API, and imports nothing from coordinator/ or
+representative/. It answers EvaluateProposal with an Evaluation data artifact and rejects RequestContext.
+Every A2A request except the Agent Card needs the coordinator's bearer credential issued for this agent.
+It also joins the groups its owner is invited to and serves the owner's approvals app (owner_app.py).
 """
 
 import argparse
+import asyncio
 import hmac
 import json
 import logging
+import sys
 import uuid
 from functools import cache
 from pathlib import Path
@@ -33,9 +36,14 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from evaluator import Evaluator, OwnerRecords
+from owner_app import Coordinator, build_owner_app, join_invitations
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from schemas.proposals import proposal_errors
+
 RPC_PATH = "/a2a/jsonrpc"
+SYNC_SECONDS = 5
 log = logging.getLogger("adk-agent")
 
 
@@ -69,8 +77,18 @@ class ContractExecutor(AgentExecutor):
             await updater.reject(new_text_message(f"invalid request: {invalid[:3]}"))
             return
         grant = json.loads(self.grants_path.read_text(encoding="utf-8")).get(request["group_id"])
+        if grant and "pending_operations" in grant:
+            await updater.failed(new_text_message("sharing update pending; retry later"))
+            return
         if not grant or grant.get("revoked"):
             await updater.reject(new_text_message("no active grant for this group"))
+            return
+        if request["domain"] != grant.get("domain"):
+            await updater.reject(new_text_message("group type does not match the owner's grant"))
+            return
+        request = {**request, "domain": grant["domain"]}
+        if proposal_errors(grant["domain"], request["fields"], request["terms"]):
+            await updater.reject(new_text_message("proposal does not match the group's declared fields"))
             return
         await updater.start_work()
         try:
@@ -80,6 +98,14 @@ class ContractExecutor(AgentExecutor):
             await updater.failed(new_text_message("request failed; retry later"))
             return
         message_id = str(uuid.uuid4())
+        grant = json.loads(self.grants_path.read_text(encoding="utf-8")).get(request["group_id"])
+        if grant and "pending_operations" in grant:
+            await updater.failed(new_text_message("sharing update pending; retry later"))
+            return
+        if not grant or grant.get("revoked") or grant.get("domain") != request["domain"] \
+                or "verdict" not in grant["operations"]:
+            await updater.reject(new_text_message("no active grant for this group"))
+            return
         evaluation = {"schema_version": "1", "message_id": message_id, "group_id": request["group_id"],
                       "type": "Evaluation", "correlation_id": request["message_id"],
                       "proposal_id": request["proposal_id"], "proposal_version": request["proposal_version"],
@@ -143,6 +169,29 @@ def build_app(config: dict) -> FastAPI:
     return app
 
 
+async def serve(config: dict):
+    data_dir = ROOT / config["data_dir"]
+    credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
+    coordinator = Coordinator(config["coordinator_url"], credentials["owner_token"])
+    name = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))["name"]
+    owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator)
+    join = join_invitations(coordinator, data_dir / "grants.json")
+
+    async def keep_joining():
+        while True:
+            await asyncio.sleep(SYNC_SECONDS)
+            try:
+                await join()
+            except Exception:
+                log.exception("joining invitations failed; trying again")
+
+    servers = [uvicorn.Server(uvicorn.Config(build_app(config), host=config["a2a"]["host"],
+                                             port=config["a2a"]["port"], log_level="info")),
+               uvicorn.Server(uvicorn.Config(owner_app, host="127.0.0.1",
+                                             port=int(config["owner_page_url"].rsplit(":", 1)[1]), log_level="warning"))]
+    await asyncio.gather(keep_joining(), *(s.serve() for s in servers))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, type=Path)
@@ -151,7 +200,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     for noisy in ("httpx", "LiteLLM", "google_adk", "google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
-    uvicorn.run(build_app(config), host=config["a2a"]["host"], port=config["a2a"]["port"], log_level="info")
+    asyncio.run(serve(config))
 
 
 if __name__ == "__main__":

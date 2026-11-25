@@ -1,11 +1,21 @@
 {
   "id": "study-session",
   "title": "Study session",
+  "icon": "book-open",
+  "keywords": ["study", "studying", "review session", "tutor", "exam", "midterm"],
   "proposal_fields": [
     { "name": "topic", "label": "Topic", "type": "string", "description": "What the group studies" },
     { "name": "start", "label": "Start time", "type": "datetime", "role": "window_start", "description": "Start date and time, ISO 8601 with offset" },
     { "name": "end", "label": "End time", "type": "datetime", "role": "window_end", "description": "End date and time, ISO 8601 with offset" },
     { "name": "format", "label": "Format", "type": "enum", "values": ["video_call", "in_person"], "description": "Whether members join by video call or meet in person" },
-    { "name": "fee_per_person_usd", "label": "Fee per person", "unit": "usd", "type": "number", "minimum": 0, "description": "Supplied estimate of the room or tutor fee per person in US dollars" }
+    { "name": "fee_per_person_usd", "label": "Fee per person", "unit": "usd", "type": "number", "minimum": 0, "description": "Room or tutor fee per person in US dollars, set by the organizer" }
+  ],
+  "request_fields": [
+    { "name": "topic", "label": "Topic", "type": "string", "sets": "topic", "required": true, "description": "What the group studies" },
+    { "name": "earliest", "label": "Earliest start", "type": "datetime", "role": "window_earliest", "required": true, "description": "The session starts no earlier than this" },
+    { "name": "latest", "label": "Latest end", "type": "datetime", "role": "window_latest", "required": true, "description": "The session ends no later than this" },
+    { "name": "duration_minutes", "label": "Length", "type": "number", "role": "duration", "unit": "minutes", "minimum": 15, "maximum": 480, "required": true, "description": "Session length in minutes" },
+    { "name": "formats", "label": "Format", "type": "list", "choices_for": "format", "description": "Formats allowed; all when empty" },
+    { "name": "fee_per_person_usd", "label": "Fee per person", "type": "number", "unit": "usd", "minimum": 0, "sets": "fee_per_person_usd", "required": true, "description": "Room or tutor fee per person" }
   ]
 }

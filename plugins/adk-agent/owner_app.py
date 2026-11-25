@@ -1,0 +1,161 @@
+"""The plug-in owner's approvals app and auto-join, using only the coordinator's owner API.
+
+Served on localhost under the owner's own hostname (for example dave.localhost:9204). The owner signs in
+with the password issued at seeding, sees what waits for a decision, and approves or declines; the
+decision goes to the coordinator with the owner's bearer credential. Invitations are joined with the
+plug-in's grant: verdict and reason categories (it answers no context requests).
+"""
+
+import hashlib
+import hmac
+import json
+import time
+from collections import deque
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel, Field
+
+SESSION_SECONDS = 8 * 3600
+PAGE = Path(__file__).with_name("owner.html")
+OPERATIONS = ["verdict", "reason_categories"]
+SIGN_IN_LIMIT = 10
+SIGN_IN_WINDOW = 60
+
+
+class Coordinator:
+    def __init__(self, base_url: str, owner_token: str):
+        self.http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=15.0,
+                                      headers={"Authorization": f"Bearer {owner_token}"})
+
+    async def call(self, method: str, path: str, body: dict | None = None) -> dict:
+        response = await self.http.request(method, path, json=body)
+        if response.status_code >= 400:
+            raise HTTPException(response.status_code, response.json().get("detail", ""))
+        return response.json()
+
+
+def join_invitations(coordinator: Coordinator, grants_path: Path):
+    """Writes this agent's grant for each new group and reports the operation names."""
+    def save(grants):
+        temp = grants_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(grants, indent=2), encoding="utf-8")
+        temp.replace(grants_path)
+
+    async def step():
+        home = await coordinator.call("GET", "/api/owner/home")
+        grants = json.loads(grants_path.read_text(encoding="utf-8")) if grants_path.exists() else {}
+        pending = {gid: g["domain"] for gid, g in grants.items() if g.get("pending_operations")}
+        invitations = {i["group_id"]: i["domain"] for i in home["invitations"]}
+        for group_id, domain in (pending | invitations).items():
+            previous = grants.get(group_id)
+            grant = previous or {"revision": 0, "operations": [], "revoked": True, "domain": domain}
+            grants[group_id] = {**grant, "pending_operations": OPERATIONS}
+            save(grants)
+            try:
+                await coordinator.call("POST", f"/api/groups/{group_id}/join", {"operations": OPERATIONS})
+            except HTTPException as exc:
+                if 400 <= exc.status_code < 500:
+                    if previous:
+                        grants[group_id] = {k: v for k, v in previous.items() if k != "pending_operations"}
+                    else:
+                        grants.pop(group_id)
+                    save(grants)
+                raise
+            grants[group_id] = {"revision": grant["revision"] + 1, "operations": OPERATIONS,
+                                "revoked": False, "domain": domain}
+            save(grants)
+    return step
+
+
+class Password(BaseModel):
+    password: str = Field(max_length=256)
+
+
+class Decision(BaseModel):
+    group_id: str = Field(max_length=128)
+    proposal_id: str = Field(max_length=128)
+    decision: str
+
+
+class Reopen(BaseModel):
+    group_id: str = Field(max_length=128)
+    reopen: bool
+
+
+def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, coordinator: Coordinator) -> FastAPI:
+    secret = credentials["session_secret"].encode()
+    cookie = f"owner_session_{persona}"
+    host = urlsplit(page_url).netloc
+    app = FastAPI(title=name, docs_url=None, redoc_url=None, openapi_url=None)
+    sign_ins = deque()
+
+    @app.middleware("http")
+    async def own_hostname(request: Request, call_next):
+        if request.headers.get("host") != host:
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(f"{page_url.rstrip('/')}{request.url.path}{query}", status_code=307)
+        return await call_next(request)
+
+    def sign(value: str) -> str:
+        return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
+
+    def session(request: Request) -> str:
+        value, _, signature = request.cookies.get(cookie, "").rpartition(".")
+        if not value or not hmac.compare_digest(signature, sign(value)) or float(value.split(":")[1]) < time.time():
+            raise HTTPException(401, "sign in")
+        if request.method != "GET" and not hmac.compare_digest(request.headers.get("x-csrf-token", ""),
+                                                               sign("csrf:" + value)):
+            raise HTTPException(403, "missing or wrong CSRF token")
+        return value
+
+    @app.get("/")
+    async def page():
+        return FileResponse(PAGE, media_type="text/html")
+
+    @app.post("/api/session")
+    async def sign_in(body: Password):
+        at = time.monotonic()
+        while sign_ins and sign_ins[0] <= at - SIGN_IN_WINDOW:
+            sign_ins.popleft()
+        if len(sign_ins) >= SIGN_IN_LIMIT:
+            raise HTTPException(429, "Too many sign-in attempts. Try again in a minute.",
+                                headers={"Retry-After": str(SIGN_IN_WINDOW)})
+        sign_ins.append(at)
+        if not hmac.compare_digest(body.password.encode(), credentials["owner_password"].encode()):
+            raise HTTPException(401, "wrong password")
+        value = f"{persona}:{time.time() + SESSION_SECONDS:.0f}"
+        response = JSONResponse({"signed_in": True})
+        response.set_cookie(cookie, f"{value}.{sign(value)}", httponly=True, samesite="strict", max_age=SESSION_SECONDS)
+        return response
+
+    @app.get("/api/home")
+    async def home(request: Request):
+        value = session(request)
+        data = await coordinator.call("GET", "/api/owner/home")
+        return {**data, "name": name, "csrf": sign("csrf:" + value)}
+
+    @app.post("/api/decide")
+    async def decide(body: Decision, request: Request):
+        session(request)
+        if body.decision not in ("approve", "reject"):
+            raise HTTPException(422, "approve or reject")
+        home = await coordinator.call("GET", "/api/owner/home")
+        item = next((p for p in home["pending"] if p["group_id"] == body.group_id
+                     and p["proposal_id"] == body.proposal_id), None)
+        if item is None:
+            raise HTTPException(409, "this version no longer waits for your decision")
+        return await coordinator.call("POST", f"/api/groups/{body.group_id}/decisions", {
+            "proposal_id": item["proposal_id"], "proposal_version": item["proposal_version"],
+            "terms_digest": item["terms_digest"], "evaluation_id": item["evaluation_id"],
+            "decision": body.decision, "operation_id": f"{item['proposal_id']}:{persona}"})
+
+    @app.post("/api/reopen")
+    async def reopen(body: Reopen, request: Request):
+        session(request)
+        return await coordinator.call("POST", f"/api/groups/{body.group_id}/reopen", {"reopen": body.reopen})
+
+    return app

@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "./api.js";
+import { avatarHue, changedRows, ruleText } from "./format.js";
+import { Icon } from "./icons.jsx";
+
+// Routing: the path is the state; links push history entries.
+export function navigate(path) {
+  if (path === window.location.pathname) return;
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function usePath() {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const update = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", update);
+    return () => window.removeEventListener("popstate", update);
+  }, []);
+  return path;
+}
+
+export function Link({ to, children, ...props }) {
+  return (
+    <a href={to} {...props} onClick={(e) => {
+      if (e.metaKey || e.ctrlKey || e.button !== 0) return;
+      e.preventDefault();
+      navigate(to);
+    }}>{children}</a>
+  );
+}
+
+// Reads `path` now and every `seconds` while the tab is visible; `reload` reads it again at once.
+export function usePoll(path, seconds) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const alive = useRef(true);
+  const reload = useCallback(async () => {
+    if (!path) return;
+    try {
+      const value = await api(path);
+      if (alive.current) { setData(value); setError(null); }
+    } catch (e) {
+      if (alive.current) setError(e);
+    }
+  }, [path]);
+  useEffect(() => {
+    alive.current = true;
+    reload();
+    const timer = seconds ? setInterval(() => document.visibilityState === "visible" && reload(), seconds * 1000) : null;
+    return () => { alive.current = false; clearInterval(timer); };
+  }, [reload, seconds]);
+  return { data, error, reload };
+}
+
+export function Avatar({ name, size = "" }) {
+  return (
+    <span className={`avatar ${size}`} style={{ background: `hsl(${avatarHue(name)} 45% 50%)` }} title={name}>
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export function Avatars({ names }) {
+  return <span className="avatars">{names.map((n) => <Avatar key={n} name={n} />)}</span>;
+}
+
+export function Status({ status }) {
+  return <span className="status"><span className={`dot ${status.tone}`} />{status.text}</span>;
+}
+
+export function TypeIcon({ icon }) {
+  return <span className="type-icon"><Icon name={icon ?? "calendar"} /></span>;
+}
+
+export function Plan({ fields, terms, previous, timeZone }) {
+  return (
+    <dl className="plan">
+      {changedRows(fields, previous, terms, timeZone).map((row) => (
+        <div key={row.key} style={{ display: "contents" }}>
+          <dt>{row.label}</dt>
+          <dd className={row.before ? "changed" : ""}>
+            {row.value}
+            {row.before && <span className="was">{row.before}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function domainOf(domains, id) {
+  return domains?.find((d) => d.id === id);
+}
+
+// A must-have change waiting for the owner: the exact rule and its group type, then Confirm or Cancel.
+export function ConfirmCard({ item, domains, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const rule = item.preference ?? item.before;
+  const domain = domainOf(domains, rule.domain);
+  const text = ruleText(rule, domain?.proposal_fields);
+  const verb = !item.preference ? "Remove must-have" : item.before ? "Change must-have" : "Add must-have";
+  const choose = async (choice) => {
+    setBusy(true);
+    try {
+      await api(`/api/confirm/${item.thread_id}`, { method: "POST", body: { choice } });
+    } finally {
+      setBusy(false);
+      onDone?.();
+    }
+  };
+  return (
+    <div className="confirm">
+      <div className="row small muted">{verb}{domain ? ` · ${domain.title}` : ""}</div>
+      <div className="rule-line">{text}</div>
+      {item.preference && item.before && <div className="small faint" style={{ textDecoration: "line-through" }}>
+        {ruleText(item.before, domain?.proposal_fields)}</div>}
+      <div className="row" style={{ justifyContent: "flex-end" }}>
+        <button className="btn" disabled={busy} onClick={() => choose("cancel")}>Cancel</button>
+        <button className="btn primary" disabled={busy} onClick={() => choose("confirm")}>Confirm</button>
+      </div>
+    </div>
+  );
+}
+
+export function Menu({ items }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  if (!items.length) return null;
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      <button className="btn ghost icon-only" aria-label="More" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="ellipsis" />
+      </button>
+      {open && (
+        <div className="menu" role="menu">
+          {items.map((item) => (
+            <button key={item.label} role="menuitem" className={item.danger ? "text-bad" : ""}
+              onClick={() => { setOpen(false); item.onSelect(); }}>{item.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Switch({ checked, onChange, label }) {
+  return <button type="button" className="switch" role="switch" aria-checked={checked} aria-label={label}
+    onClick={() => onChange(!checked)} />;
+}

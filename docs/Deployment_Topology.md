@@ -2,29 +2,29 @@
 
 > Context for Rylan Wade (course-staff alignment). Not instructions for implementing agents; the tech spec governs implementation.
 
-Rylan Wade, CSCI 599 Assignment 4 (Capstone). Status: planned design, not yet implemented.
+Rylan Wade, CSCI 599 Assignment 4 (Capstone). Status: local prototype; cloud deployment is configured and unverified.
 
 This document explains why the capstone uses an alternative deployment topology instead of one of the four named paths, and how that topology meets the assignment's deployment and persistence requirements. Citations refer to `docs/assignment/Assignment_4_Description.md`.
 
 ## The project in one paragraph
 
-Personal Agent Coordination: each participant in a group has a personal agent (a representative) that holds that person's calendar, notes, and preferences, and answers a group coordinator's questions only within the permissions the person granted. The coordinator runs the group's process (proposals, evaluations, revisions, owner approvals) until the group reaches an explicitly approved outcome or a stated blocker. Any agent that speaks A2A and implements the participant message contract can join a group.
+Personal Agent Coordination: each participant in a group has a personal agent (a representative) that holds that person's calendar, notes, and preferences, and answers a group coordinator's questions only within the permissions the person granted. Anyone starts a group from their own app; the coordinator's planner drafts plans and revises them from the members' answers (proposals, evaluations, revisions, owner approvals) until the group reaches an explicitly approved outcome or "No plan found" with its main reason. Any agent that speaks A2A and implements the participant message contract can join a group.
 
 ## Topology
 
 | Component | Runs on | Technology | State |
 | --- | --- | --- | --- |
-| Coordinator | Google Cloud Run | Custom Python/FastAPI service; Google Cloud Logging | Firestore (groups, proposal versions, approvals, task history); Cloud Tasks for retries and follow-ups |
-| Shared group web UI | Served with the coordinator | React | None of its own |
+| Coordinator | Local process; configured for Google Cloud Run | Custom Python/FastAPI JSON API with a planner that drafts and revises plans; Cloud Logging in the cloud configuration | Firestore (emulator locally) for groups and requests, proposal versions, approvals, task history, planner model-call ledger; local queue or Cloud Tasks for retries and follow-ups |
+| Each person's app | Served by that person's representative | React | None of its own |
 | Personal representatives | Local machine, one process per participant | One custom Python program (LangGraph agent loop, A2A Python SDK) run as N copies, each with its own identity, credentials, and data directory | Per-copy SQLite on persistent local disk; LangGraph approvals use a durable SQLite checkpointer |
 | Personal data sources | Local machine | Nextcloud (calendar and notes), one account per participant | Persistent Docker volume |
 | Example plug-in agent | Local machine | Google ADK agent implementing the same A2A contract | Its own local state |
 | Agent-to-coordinator link | Internet | A2A over authenticated HTTPS through local tunnels | — |
-| Models | Hosted | Provider-agnostic; Nebius Token Factory primary, NVIDIA NIM fallback | — |
+| Models | Hosted | Provider-agnostic; Nebius Token Factory primary, NVIDIA NIM fallback. Representatives send their owner's selected context; the coordinator's planner sends shared group information only (the request, verdicts, reason categories, and items members share) | — |
 
 ## Why none of the four named paths applies
 
-- Path 1 is "Cloud-hosted deployment using OpenClaw or Hermes, with Google Cloud Logging / Monitoring for observability" (Section 4, Path 1). The coordinator runs on Cloud Run with Cloud Logging, but it is not an OpenClaw or Hermes agent.
+- Path 1 is "Cloud-hosted deployment using OpenClaw or Hermes, with Google Cloud Logging / Monitoring for observability" (Section 4, Path 1). The coordinator is configured for Cloud Run with Cloud Logging, but it is not an OpenClaw or Hermes agent.
 - Paths 2, 3, and 4 are local deployments of NemoClaw/OpenShell, OpenClaw, or Hermes (Section 4, Paths 2-4). The representatives run locally, but on a custom LangGraph program rather than those platforms.
 - The system has two tiers with different requirements, a shared cloud service and per-person local agents, so no single named path describes it.
 

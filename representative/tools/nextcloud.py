@@ -11,6 +11,9 @@ from urllib.parse import quote
 
 import httpx
 import icalendar
+import recurring_ical_events
+
+from representative.tools.calendar import is_tentative
 
 DAV = "{DAV:}"
 CALDAV = "{urn:ietf:params:xml:ns:caldav}"
@@ -26,6 +29,10 @@ NOTES = "/index.php/apps/notes/api/v1/notes"
 
 class WriteError(Exception):
     """The write was not saved, or what Nextcloud holds afterwards differs from what was written."""
+
+
+class Stale(WriteError):
+    """The record changed since the owner read it; nothing was written."""
 
 
 @dataclass(frozen=True)
@@ -73,15 +80,22 @@ class CalendarReader:
         return ET.fromstring(response.content).findtext(".//{http://calendarserver.org/ns/}getctag") or ""
 
 
-def single_event(uid: str, summary: str, start: datetime, end: datetime, blocks: bool) -> icalendar.Calendar:
+def single_event(uid: str, summary: str, start: datetime, end: datetime, tentative: bool) -> icalendar.Calendar:
     event = icalendar.Event()
     event.add("uid", uid)
     event.add("dtstamp", datetime.now(timezone.utc))
     event.add("dtstart", start)
     event.add("dtend", end)
     event.add("summary", summary)
-    event.add("transp", "OPAQUE" if blocks else "TRANSPARENT")
+    set_tentative(event, tentative)
     return wrap(event)
+
+
+def set_tentative(event: icalendar.Event, tentative: bool):
+    for prop in ("STATUS", "TRANSP"):
+        event.pop(prop, None)
+    event.add("STATUS", "TENTATIVE" if tentative else "CONFIRMED")
+    event.add("TRANSP", "TRANSPARENT" if tentative else "OPAQUE")
 
 
 def wrap(event: icalendar.Event) -> icalendar.Calendar:
@@ -95,12 +109,26 @@ def wrap(event: icalendar.Event) -> icalendar.Calendar:
 
 def describe(event: icalendar.Event) -> dict:
     return {"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
-            "start": event.start.isoformat(), "end": event.end.isoformat(),
-            "blocks": str(event.get("TRANSP", "OPAQUE")).upper() != "TRANSPARENT"}
+            "start": event.start.isoformat(), "end": event.end.isoformat(), "tentative": is_tentative(event)}
 
 
 class CalendarWriter(CalendarReader):
-    """Owner-write access. Used only on the owner chat path and by seeding."""
+    """Owner-write access. Used only by the owner write path (agent/owner_writes.py) and by seeding."""
+
+    def events(self, start: datetime, end: datetime, zone) -> list[dict]:
+        """Occurrences overlapping [start, end) for the owner's calendar view, each with its object's ETag;
+        a repeating event's occurrences are marked so the view keeps them read-only."""
+        found = []
+        for obj in self.objects():
+            repeats = len(obj["ical"].events) > 1 or any(k in e for e in obj["ical"].events for k in ("RRULE", "RDATE"))
+            for event in recurring_ical_events.of(obj["ical"]).between(start, end):
+                if str(event.get("STATUS", "")).upper() == "CANCELLED":
+                    continue
+                ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
+                found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
+                              "start": ev_start.isoformat(), "end": ev_end.isoformat(),
+                              "tentative": is_tentative(event), "repeats": repeats, "etag": obj["etag"]})
+        return sorted(found, key=lambda e: e["start"])
 
     def _get(self, href: str) -> icalendar.Event | None:
         response = self.http.get(href)
@@ -133,22 +161,28 @@ class CalendarWriter(CalendarReader):
             raise WriteError(f"Nextcloud refused the event (HTTP {response.status_code})")
         return self._verified(href, event)
 
-    def update(self, uid: str, changes: dict) -> dict:
-        """Changes summary, start, end, or blocks of one non-recurring event, if it is unchanged since read."""
+    def _single(self, uid: str, etag: str | None) -> dict:
+        """The calendar object of one non-repeating event, checked against the ETag the owner saw."""
         obj = next((o for o in self.objects() if any(str(e.get("UID")) == uid for e in o["ical"].events)), None)
         if obj is None:
             raise WriteError(f"no event with uid {uid}")
         events = obj["ical"].events
         if len(events) > 1 or any(k in events[0] for k in ("RRULE", "RDATE")):
-            raise WriteError("this event repeats; changing a repeating event from chat is not supported")
-        event = events[0]
+            raise WriteError("this event repeats; repeating events are read-only here")
+        if etag and etag != obj["etag"]:
+            raise Stale("the event changed since it was read")
+        return obj
+
+    def update(self, uid: str, changes: dict, etag: str | None = None) -> dict:
+        """Changes summary, start, end, or tentative of one non-repeating event, if it is unchanged since read."""
+        obj = self._single(uid, etag)
+        event = obj["ical"].events[0]
         for key, prop in (("summary", "SUMMARY"), ("start", "DTSTART"), ("end", "DTEND")):
             if key in changes:
                 event.pop(prop, None)
                 event.add(prop, changes[key])
-        if "blocks" in changes:
-            event.pop("TRANSP", None)
-            event.add("TRANSP", "OPAQUE" if changes["blocks"] else "TRANSPARENT")
+        if "tentative" in changes:
+            set_tentative(event, changes["tentative"])
         if not event.start < event.end:
             raise WriteError("the event must end after it starts")
         event.pop("DTSTAMP", None)
@@ -161,14 +195,30 @@ class CalendarWriter(CalendarReader):
             if stored is None or int(stored.get("SEQUENCE", 0)) != sequence:
                 raise WriteError("the update timed out and Nextcloud does not hold it; nothing was changed")
         elif response.status_code == 412:
-            raise WriteError("the event changed since it was read; read the calendar again")
+            raise Stale("the event changed since it was read; read the calendar again")
         elif response.status_code not in (201, 204):
             raise WriteError(f"Nextcloud refused the update (HTTP {response.status_code})")
         return self._verified(obj["href"], event)
 
+    def delete(self, uid: str, etag: str | None = None) -> dict:
+        """Deletes one non-repeating event if it is unchanged since read; verified by reading it back."""
+        obj = self._single(uid, etag)
+        gone = describe(obj["ical"].events[0])
+        try:
+            response = self.http.delete(obj["href"], headers={"If-Match": obj["etag"]})
+        except httpx.TimeoutException:
+            response = None
+        if response is not None and response.status_code == 412:
+            raise Stale("the event changed since it was read; read the calendar again")
+        if response is not None and response.status_code not in (200, 204, 404):
+            raise WriteError(f"Nextcloud refused the delete (HTTP {response.status_code})")
+        if self._get(obj["href"]) is not None:
+            raise WriteError("Nextcloud still holds the event")
+        return gone
+
 
 class Notes:
-    """Owner notes. Used only on the owner chat path and by seeding."""
+    """Owner notes. Used only by the owner write path and by seeding."""
 
     def __init__(self, account: NextcloudAccount):
         self.http = account.client()
@@ -189,7 +239,7 @@ class Notes:
         stored = self.get(note_id)
         if stored["content"] != content:
             raise WriteError("Nextcloud does not hold the note as written")
-        return {k: stored[k] for k in ("id", "title", "content")}
+        return {k: stored[k] for k in ("id", "title", "content", "etag")}
 
     def create(self, title: str, content: str, category: str = "") -> dict:
         try:
@@ -203,15 +253,31 @@ class Notes:
             raise WriteError(f"Nextcloud refused the note (HTTP {response.status_code})")
         return self._verified(response.json()["id"], content)
 
-    def update(self, note_id: int, content: str) -> dict:
+    def update(self, note_id: int, content: str, etag: str | None = None) -> dict:
         current = self.get(note_id)
+        if etag and etag != current["etag"]:
+            raise Stale("the note changed since it was read")
         try:
             response = self.http.put(f"{NOTES}/{note_id}", json={"content": content},
                                      headers={"If-Match": f'"{current["etag"]}"'})
         except httpx.TimeoutException:
             return self._verified(note_id, content)
         if response.status_code == 412:
-            raise WriteError("the note changed since it was read; read it again")
+            raise Stale("the note changed since it was read; read it again")
         if response.status_code != 200:
             raise WriteError(f"Nextcloud refused the note update (HTTP {response.status_code})")
         return self._verified(note_id, content)
+
+    def delete(self, note_id: int, etag: str | None = None) -> dict:
+        current = self.get(note_id)
+        if etag and etag != current["etag"]:
+            raise Stale("the note changed since it was read")
+        try:
+            response = self.http.delete(f"{NOTES}/{note_id}")
+        except httpx.TimeoutException:
+            response = None
+        if response is not None and response.status_code not in (200, 404):
+            raise WriteError(f"Nextcloud refused the note delete (HTTP {response.status_code})")
+        if self.http.get(f"{NOTES}/{note_id}").status_code != 404:
+            raise WriteError("Nextcloud still holds the note")
+        return {k: current[k] for k in ("id", "title")}

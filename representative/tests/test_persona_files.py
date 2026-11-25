@@ -25,7 +25,18 @@ def test_shift_moves_recurring_and_single_events_by_whole_weeks_keeping_local_ti
     assert [e["summary"] for e in monday] == ["Work"]
 
 
-def test_transparent_events_do_not_block():
+def test_explicit_tentative_events_read_as_tentative():
     alice = PersonaFiles(PERSONAS / "alice")
     [call] = alice.events_between(datetime(2030, 1, 13, 9, tzinfo=LA), datetime(2030, 1, 13, 12, tzinfo=LA))
-    assert call["summary"].startswith("Call with sister") and call["blocks"] is False
+    assert call["summary"].startswith("Call with sister") and call["tentative"] is True
+
+
+def test_show_as_free_does_not_make_an_event_tentative():
+    import icalendar
+    from representative.tools.calendar import is_tentative
+
+    event = icalendar.Event()
+    event.add("transp", "TRANSPARENT")
+    assert is_tentative(event) is False
+    event.add("status", "TENTATIVE")
+    assert is_tentative(event) is True

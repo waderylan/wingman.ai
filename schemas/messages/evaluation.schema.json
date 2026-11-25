@@ -22,7 +22,7 @@
         "additionalProperties": false,
         "required": ["category"],
         "properties": {
-          "category": { "enum": ["schedule_conflict", "hard_requirement", "soft_preference", "missing_information"] },
+          "category": { "enum": ["schedule_conflict", "tentative_conflict", "hard_requirement", "soft_preference", "missing_information"] },
           "field": { "type": "string", "maxLength": 64 }
         }
       }

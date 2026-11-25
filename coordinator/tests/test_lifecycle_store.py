@@ -1,72 +1,120 @@
-"""Lifecycle transactions against the Firestore emulator (skipped when FIRESTORE_EMULATOR_HOST is unset)."""
+"""Lifecycle transactions against the Firestore emulator (skipped when FIRESTORE_EMULATOR_HOST is unset):
+create, auto-join, planner drafts and asks, decisions, Blocked with edit-and-retry, and the join deadline."""
 
 import asyncio
 import os
-import uuid
 
 import pytest
-from google.cloud.firestore import AsyncClient
 
-from coordinator.app.lifecycle import Conflict, Lifecycle
+from coordinator.app.lifecycle import Conflict
+from coordinator.tests.groups import (SHARES, all_evaluate, created, decide, evaluation, evaluating, group, joined,
+                                      new_store, proposal, request, terms)
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
 
-FIELDS = [{"name": "travel_mode", "type": "enum", "values": ["drive", "flight"], "description": "mode"}]
-MEMBERS = [{"owner_id": "a", "agent_id": "rep-a", "name": "A", "role": "organizer", "required": True},
-           {"owner_id": "b", "agent_id": "rep-b", "name": "B", "role": "participant", "required": True}]
 
-
-def evaluation(op: str, verdict: str = "acceptable") -> dict:
-    return {"verdict": verdict, "reasons": [], "grant_revision": 1, "context_revision": "0" * 16,
-            "message_id": f"msg-{op}"}
-
-
-async def scenario():
-    db = AsyncClient(project=f"test-{uuid.uuid4().hex[:8]}")
-    lifecycle = Lifecycle(db)
-    await db.collection("groups").document("g").set({
-        "id": "g", "title": "T", "purpose": "P", "proposal_fields": FIELDS, "members": MEMBERS,
-        "options": [{"id": "o1", "terms": {"travel_mode": "drive"}}, {"id": "o2", "terms": {"travel_mode": "flight"}}],
-        "tried_options": [], "state": "Draft", "round": 0, "current_version": 0, "current_proposal_id": None,
-        "rechecking": False, "limits": {"max_revision_rounds": 5, "max_delivery_attempts": 3}})
+async def invite_and_join():
+    lifecycle, db = await new_store()
+    group_id, ops = await created(lifecycle)
+    g = await group(lifecycle, group_id)
+    assert g["state"] == "Gathering" and [m["joined"] for m in g["members"]] == [False, False]
+    assert ops == [f"{group_id}.r1.join.deadline"]
     with pytest.raises(Conflict):
-        await lifecycle.start("g", "b")
-    ops = await lifecycle.start("g", "a")
-    assert sorted(ops) == ["g-v1.evaluate.rep-a", "g-v1.evaluate.rep-b"]
-    for op in ops:
+        await lifecycle.join(group_id, "stranger", SHARES)
+    with pytest.raises(Conflict):
+        await lifecycle.join(group_id, "a", ["everything"])
+    with pytest.raises(Conflict):  # limits only on this group's proposal fields
+        await lifecycle.join(group_id, "a", ["limit:cost_per_person_usd"])
+    assert await lifecycle.join(group_id, "a", SHARES) == []
+    assert await lifecycle.join(group_id, "a", SHARES + ["limit:fee_per_person_usd"]) == []  # sharing changed
+    [draft] = await lifecycle.join(group_id, "b", SHARES)
+    g = await group(lifecycle, group_id)
+    assert g["state"] == "Revising" and draft == f"{group_id}.r1.d1.draft"
+    assert g["members"][0]["shares"] == sorted(SHARES + ["limit:fee_per_person_usd"])
+    await lifecycle.record_deadline(f"{group_id}.r1.join.deadline")  # everyone joined in time: no effect
+    assert (await group(lifecycle, group_id))["state"] == "Revising"
+
+
+def test_invited_agents_join_and_the_planner_starts():
+    asyncio.run(invite_and_join())
+
+
+async def draft_to_agreement():
+    lifecycle, _ = await new_store()
+    group_id, draft = await joined(lifecycle)
+    ops = await lifecycle.record_draft(draft, {"action": "propose", "terms": terms(), "note": "first"})
+    assert sorted(ops) == [f"{group_id}-v1.evaluate.rep-a", f"{group_id}-v1.evaluate.rep-b"]
+    assert await lifecycle.record_draft(draft, {"action": "propose", "terms": terms(5), "note": ""}) == []  # duplicate
+    assert (await proposal(lifecycle, group_id, 1))["note"] == "first"
+    await all_evaluate(lifecycle, group_id, 1)
+    assert (await group(lifecycle, group_id))["state"] == "AwaitingOwners"
+    p = await proposal(lifecycle, group_id, 1)
+    body = {"proposal_id": p["id"], "proposal_version": 1, "terms_digest": p["terms_digest"],
+            "evaluation_id": f"msg-{p['id']}.evaluate.rep-a", "decision": "approve", "operation_id": "op-a"}
+    with pytest.raises(Conflict):
+        await lifecycle.record_decision(group_id, "a", {**body, "terms_digest": "0" * 64})
+    with pytest.raises(Conflict):
+        await lifecycle.record_decision(group_id, "a", {**body, "evaluation_id": f"msg-{p['id']}.evaluate.rep-b"})
+    assert await lifecycle.record_decision(group_id, "a", body) == []
+    assert await lifecycle.record_decision(group_id, "a", body) == []
+    rechecks = await decide(lifecycle, group_id, "b", 1)
+    assert sorted(rechecks) == [f"{group_id}-v1.recheck.rep-a", f"{group_id}-v1.recheck.rep-b"]
+    for op in rechecks:
         await lifecycle.record_evaluation(op, evaluation(op), "task", "ctx")
-    group = (await lifecycle.group_ref("g").get()).to_dict()
-    assert group["state"] == "AwaitingOwners"
-    proposal = (await lifecycle.group_ref("g").collection("proposals").document("g-v1").get()).to_dict()
-    decision = {"proposal_id": "g-v1", "proposal_version": 1, "terms_digest": proposal["terms_digest"],
-                "evaluation_id": "msg-g-v1.evaluate.rep-a", "decision": "approve", "operation_id": "op-a"}
+    assert (await group(lifecycle, group_id))["state"] == "Agreed"
 
+
+def test_a_drafted_plan_reaches_agreement():
+    asyncio.run(draft_to_agreement())
+
+
+async def revise_with_asks_then_stop():
+    lifecycle, db = await new_store()
+    group_id, _ = await evaluating(lifecycle)
+    await all_evaluate(lifecycle, group_id, 1, ("acceptable", "objection"))
+    g = await group(lifecycle, group_id)
+    assert (g["state"], g["round"], g["draft_key"]) == ("Revising", 1, "r1.d2")
+    draft = f"{group_id}.r1.d2.draft"
+    asks = await lifecycle.record_draft(draft, {"action": "ask", "asks": [
+        {"member": "b", "item": "availability"}, {"member": "a", "item": "availability"}]})
+    assert asks == [f"{draft}.ask0", f"{draft}.ask1"]
+    assert await lifecycle.record_ask(asks[0], {"status": "answered", "busy": []}) == []
+    [next_draft] = await lifecycle.record_ask(asks[1], {"status": "refused"})
+    assert next_draft == f"{group_id}.r1.d3.draft"
+    stored = (await lifecycle.group_ref(group_id).collection("planner_context").document(asks[0]).get()).to_dict()
+    assert (stored["member"], stored["status"], stored["busy"]) == ("b", "answered", [])
+    await lifecycle.record_draft(next_draft, {"action": "stop", "reason": "B · Busy"})
+    g = await group(lifecycle, group_id)
+    assert (g["state"], g["blocker_kind"], g["blocker"]) == ("Blocked", "no_plan", "B · Busy")
+
+    with pytest.raises(Conflict):  # nothing to try again without a new request
+        await lifecycle.resume(group_id, "b")
     with pytest.raises(Conflict):
-        await lifecycle.record_decision("g", "a", {**decision, "terms_digest": "0" * 64})
-    with pytest.raises(Conflict):
-        await lifecycle.record_decision("g", "a", {**decision, "evaluation_id": "msg-g-v1.evaluate.rep-b"})
-    assert await lifecycle.record_decision("g", "a", decision) == []
-    assert await lifecycle.record_decision("g", "a", decision) == []
-    with pytest.raises(Conflict):
-        await lifecycle.record_decision("g", "a", {**decision, "operation_id": "another"})
-
-    rechecks = await lifecycle.record_decision("g", "b", {**decision, "evaluation_id": "msg-g-v1.evaluate.rep-b",
-                                                           "operation_id": "op-b"})
-    assert sorted(rechecks) == ["g-v1.recheck.rep-a", "g-v1.recheck.rep-b"]
-    await lifecycle.record_evaluation(rechecks[0], evaluation(rechecks[0]), "task", "ctx")
-    await lifecycle.record_evaluation(rechecks[1], evaluation(rechecks[1], "objection"), "task", "ctx")
-    group = (await lifecycle.group_ref("g").get()).to_dict()
-    assert (group["state"], group["current_proposal_id"]) == ("Evaluating", "g-v2")
-
-    retry = await lifecycle.record_delivery_failure("g-v2.evaluate.rep-a", "agent unavailable", permanent=False)
-    assert retry == 10.0
-    assert await lifecycle.record_delivery_failure("g-v2.evaluate.rep-a", "agent unavailable", permanent=True) is None
-    group = (await lifecycle.group_ref("g").get()).to_dict()
-    assert group["state"] == "Blocked" and "silence is not approval" in group["blocker"]
-    late = await lifecycle.record_evaluation("g-v2.evaluate.rep-b", evaluation("late"), "task", "ctx")
-    assert late == []
-    assert (await lifecycle.group_ref("g").get()).get("state") == "Blocked"
+        await lifecycle.retry(group_id, "b", request())
+    [draft] = await lifecycle.retry(group_id, "a", request(duration_minutes=30))
+    g = await group(lifecycle, group_id)
+    assert (g["state"], g["round"], g["request_revision"], g["retries"]) == ("Revising", 0, 2, 1)
+    assert draft == f"{group_id}.r2.d4.draft" and g["request"]["values"]["duration_minutes"] == 30
+    await lifecycle.close(group_id, "a")
+    assert (await group(lifecycle, group_id))["state"] == "Closed"
 
 
-def test_lifecycle_transactions_against_the_emulator():
-    asyncio.run(scenario())
+def test_objections_go_back_to_the_planner_and_no_plan_can_be_retried():
+    asyncio.run(revise_with_asks_then_stop())
+
+
+async def join_deadline():
+    lifecycle, _ = await new_store()
+    group_id, [deadline] = await created(lifecycle)
+    await lifecycle.join(group_id, "a", SHARES)
+    await lifecycle.record_deadline(deadline)
+    g = await group(lifecycle, group_id)
+    assert (g["state"], g["blocker_kind"], g["blocker"]) == ("Blocked", "join", "B has not joined")
+    ops = await lifecycle.resume(group_id, "a")
+    assert ops == [f"{group_id}.r1.join.deadline"] and (await group(lifecycle, group_id))["state"] == "Gathering"
+    [draft] = await lifecycle.join(group_id, "b", SHARES)
+    assert (await group(lifecycle, group_id))["state"] == "Revising" and draft.endswith(".draft")
+
+
+def test_an_agent_that_never_joins_blocks_the_group():
+    asyncio.run(join_deadline())

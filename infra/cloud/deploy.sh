@@ -14,7 +14,7 @@ IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/coordinator/coordinator:$(
 gcloud config set project "$GCP_PROJECT_ID"
 
 gcloud services enable run.googleapis.com firestore.googleapis.com cloudtasks.googleapis.com \
-  artifactregistry.googleapis.com iamcredentials.googleapis.com
+  artifactregistry.googleapis.com iamcredentials.googleapis.com secretmanager.googleapis.com
 gcloud firestore databases describe --database="(default)" >/dev/null 2>&1 \
   || gcloud firestore databases create --database="(default)" --location="$GCP_REGION" --type=firestore-native
 gcloud iam service-accounts describe "$RUN_SA" >/dev/null 2>&1 \
@@ -24,6 +24,18 @@ gcloud iam service-accounts describe "$TASKS_SA" >/dev/null 2>&1 \
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" --member="serviceAccount:$RUN_SA" --role=roles/datastore.user --condition=None
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" --member="serviceAccount:$RUN_SA" --role=roles/cloudtasks.enqueuer --condition=None
 gcloud iam service-accounts add-iam-policy-binding "$TASKS_SA" --member="serviceAccount:$RUN_SA" --role=roles/iam.serviceAccountUser
+
+: "${NEBIUS_API_KEY:?set NEBIUS_API_KEY in .env for the planner}" "${NVIDIA_API_KEY:?set NVIDIA_API_KEY in .env for the fallback}"
+gcloud secrets describe planner-nebius-key >/dev/null 2>&1 \
+  || gcloud secrets create planner-nebius-key --replication-policy=automatic
+printf '%s' "$NEBIUS_API_KEY" | gcloud secrets versions add planner-nebius-key --data-file=-
+gcloud secrets add-iam-policy-binding planner-nebius-key --member="serviceAccount:$RUN_SA" \
+  --role=roles/secretmanager.secretAccessor >/dev/null
+gcloud secrets describe planner-nvidia-key >/dev/null 2>&1 \
+  || gcloud secrets create planner-nvidia-key --replication-policy=automatic
+printf '%s' "$NVIDIA_API_KEY" | gcloud secrets versions add planner-nvidia-key --data-file=-
+gcloud secrets add-iam-policy-binding planner-nvidia-key --member="serviceAccount:$RUN_SA" \
+  --role=roles/secretmanager.secretAccessor >/dev/null
 
 gcloud tasks queues describe "$QUEUE" --location="$GCP_REGION" >/dev/null 2>&1 \
   || gcloud tasks queues create "$QUEUE" --location="$GCP_REGION" \
@@ -35,9 +47,11 @@ gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
 docker build -f infra/cloud/Dockerfile -t "$IMAGE" .
 docker push "$IMAGE"
 
-ENV_VARS="TASK_QUEUE=cloud,GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_REGION=${GCP_REGION},CLOUD_TASKS_QUEUE=${QUEUE},TASKS_SERVICE_ACCOUNT=${TASKS_SA}"
+ENV_VARS="^|^TASK_QUEUE=cloud|GCP_PROJECT_ID=${GCP_PROJECT_ID}|GCP_REGION=${GCP_REGION}|CLOUD_TASKS_QUEUE=${QUEUE}|TASKS_SERVICE_ACCOUNT=${TASKS_SA}"
+ENV_VARS="${ENV_VARS}|NEBIUS_BASE_URL=${NEBIUS_BASE_URL}|NVIDIA_BASE_URL=${NVIDIA_BASE_URL}|COORDINATOR_MODELS=Qwen/Qwen3-235B-A22B-Instruct-2507,nvidia/nemotron-3.5-super-vl-120b-a12b"
 gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$GCP_REGION" --service-account="$RUN_SA" \
-  --no-invoker-iam-check --set-env-vars="$ENV_VARS"
+  --no-invoker-iam-check --timeout=600 --set-env-vars="$ENV_VARS" \
+  --set-secrets="NEBIUS_API_KEY=planner-nebius-key:latest,NVIDIA_API_KEY=planner-nvidia-key:latest"
 URL="$(gcloud run services describe "$SERVICE" --region="$GCP_REGION" --format='value(status.url)')"
 gcloud run services update "$SERVICE" --region="$GCP_REGION" --update-env-vars="COORDINATOR_URL=${URL}"
 echo "Coordinator: $URL"

@@ -7,19 +7,21 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_writes import OwnerWrites
 from representative.models.client import Completion, ToolCall
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELDS = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
+DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
 OPTIONS = {o["id"]: o["terms"] for o in json.loads(
-    (ROOT / "evals" / "scenarios" / "weekend-trip-m1.json").read_text())["options"]}
+    (ROOT / "evals" / "scenarios" / "weekend-trip-calendar-conflict.json").read_text())["cases"]}
 
 
 def request(option: str) -> dict:
     return {"message_id": "m1", "group_id": "g1", "proposal_id": "g1-v1", "proposal_version": 1,
-            "purpose": "evaluate", "group_purpose": "Pick a weekend trip.", "fields": FIELDS,
+            "purpose": "evaluate", "domain": "weekend-trip", "group_purpose": "Trip: Weekend away", "fields": FIELDS,
             "terms": OPTIONS[option]}
 
 
@@ -74,6 +76,27 @@ def test_objection_contradicted_by_checks_becomes_acceptable():
     assert draft["reasons"] == [{"category": "soft_preference", "field": "cost_per_person_usd"}]
 
 
+def test_a_tentative_event_is_a_soft_conflict_not_an_objection():
+    sunday = {**OPTIONS["cedar-lake"], "start": "2030-01-13T09:30:00-08:00", "end": "2030-01-13T10:30:00-08:00"}
+    w = worker("alice", [[("submit_evaluation", {"verdict": "objection",
+                                                 "reasons": [{"category": "schedule_conflict"}]})]])
+    draft = asyncio.run(w.evaluate({**request("cedar-lake"), "terms": sunday}))  # Sunday call, marked tentative
+    assert draft["verdict"] == "acceptable" and draft["reasons"] == [{"category": "tentative_conflict"}]
+
+
+def test_rules_of_another_group_type_are_not_applied():
+    dinner = DOMAINS["dinner"]["proposal_fields"]
+    terms = {"venue": "Ember Grill", "start": "2030-01-11T18:00:00-08:00", "end": "2030-01-11T19:30:00-08:00",
+             "cost_per_person_usd": 450}
+    dinner_request = {**request("cedar-lake"), "domain": "dinner", "fields": dinner, "terms": terms}
+    alice = worker("alice", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
+    assert asyncio.run(alice.evaluate(dinner_request))["verdict"] == "acceptable"  # her $400 cap is for trips
+    bob = worker("bob", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
+    draft = asyncio.run(bob.evaluate(dinner_request))  # his $40 dinner cap applies
+    assert draft["verdict"] == "objection" and draft["reasons"] == [{"category": "hard_requirement",
+                                                                     "field": "cost_per_person_usd"}]
+
+
 def test_failed_hard_requirement_forces_objection():
     w = worker("bob", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
     draft = asyncio.run(w.evaluate(request("harbor-point")))
@@ -95,9 +118,10 @@ class PersonaCalendar:
 
 
 def owner_write_tools(context) -> set[str]:
-    chat = OwnerChat(context, calendar=None, notes=None, preferences_path=None, fields=FIELDS, model=None,
-                     transcript_path=None, checkpointer=InMemorySaver(), notifier=None)
-    return {t.name for t in chat.tools("turn", [], [])} - {"get_calendar", "get_preferences", "list_notes", "read_note"}
+    writes = OwnerWrites(calendar=None, notes=None, preferences_path=None, domains=DOMAINS, notifier=None,
+                         checkpointer=InMemorySaver())
+    chat = OwnerChat(context, writes, model=None, transcript_path=None)
+    return {t.name for t in chat.tools("turn", "", [])} - {"get_calendar", "get_rules", "list_notes", "read_note"}
 
 
 def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
@@ -107,7 +131,7 @@ def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     profile = json.loads((ROOT / "data" / "personas" / "bob" / "profile.json").read_text())
     context = NextcloudContext(profile, PersonaCalendar("bob"), prefs)
     writes = owner_write_tools(context)
-    assert writes == {"create_event", "update_event", "create_note", "update_note", "set_preference"}
+    assert writes == {"create_event", "update_event", "delete_event", "create_note", "update_note", "set_rule"}
     assert not any(hasattr(context, name) for name in ("create", "update", "save", "notes"))
 
     before = prefs.read_bytes()

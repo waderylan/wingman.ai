@@ -1,5 +1,5 @@
 {
-  "name": "coordinator-web",
+  "name": "owner-app",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,6 +9,11 @@
     "test": "node --test src/format.test.js"
   },
   "dependencies": {
+    "@fullcalendar/core": "6.1.22",
+    "@fullcalendar/daygrid": "6.1.22",
+    "@fullcalendar/interaction": "6.1.22",
+    "@fullcalendar/react": "6.1.22",
+    "@fullcalendar/timegrid": "6.1.22",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

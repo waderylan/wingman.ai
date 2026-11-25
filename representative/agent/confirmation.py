@@ -1,6 +1,6 @@
-"""Owner path: a hard requirement is created or changed only after the owner confirms it on the chat page.
+"""Owner path: a hard requirement is created, changed, or removed only after the owner confirms it.
 
-The chat model can propose such a change but cannot save it. Each proposed change is a thread
+Neither the chat model nor a direct edit can save such a change. Each proposed change is a thread
 that pauses with interrupt() until the owner presses Confirm or Cancel; the pause is
 checkpointed in SQLite, so a pending confirmation survives a representative restart.
 """
@@ -14,7 +14,7 @@ CHOICES = ("confirm", "cancel")
 
 
 class ConfirmationState(TypedDict, total=False):
-    change: dict  # {"preference": the new preference, "before": the stored one with that id, or None}
+    change: dict  # {"preference": the new preference or None to remove, "before": the stored one, or None}
     choice: str
     outcome: dict
 
@@ -25,15 +25,14 @@ def needs_confirmation(preference: dict, before: dict | None) -> bool:
 
 
 def build_confirmation_graph(apply: Callable[[dict], dict], checkpointer):
-    """`apply(change)` saves a confirmed change and returns {"saved", "text"}."""
+    """`apply(change)` saves a confirmed change and returns its outcome."""
 
     def ask(state: ConfirmationState) -> dict:
         return {"choice": interrupt({"question": "confirm_hard_requirement", **state["change"]})}
 
     def decide(state: ConfirmationState) -> dict:
         if state["choice"] != "confirm":
-            return {"outcome": {"saved": False, "text": f"Cancelled; preference {state['change']['preference']['id']} "
-                                                        "was not changed"}}
+            return {"outcome": {"saved": False, "cancelled": True}}
         return {"outcome": apply(state["change"])}
 
     graph = StateGraph(ConfirmationState)

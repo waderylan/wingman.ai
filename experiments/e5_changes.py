@@ -1,198 +1,136 @@
-"""E5 (owner edits) and the M3 demo end to end, with simulated owners and real model calls.
+"""E5 (changes): restart mid-round, a calendar edit after approving, and an edit made directly in Nextcloud.
 
-    python infra/local/seed.py seed --scenario evals/scenarios/weekend-trip-m3.json   (representatives stopped)
-    start the coordinator and both representatives, then:
-    python experiments/e5_changes.py [--bob-log <file for the restarted representative's log>]
+    python infra/local/seed.py   (agents stopped), start the coordinator and every agent, then:
+    python experiments/e5_changes.py
 
-1. Alice starts the group. As soon as Bob's representative holds its A2A task for
-   version 1, the script stops that process, waits, and starts it again; the delivery is retried and
-   the group reaches AwaitingOwners on version 3. The restarted process keeps running afterward.
-2. Simulated owner Alice approves version 3 on her owner page, then in chat adds a soft
-   preference (saved at once, no reevaluation) and lowers her hard trip budget cap to $300, which
-   waits for her Confirm. After she confirms, her representative reports changed inputs; version 3
-   is superseded, her approval no longer counts, and Bob can no longer approve version 3.
-3. Both simulated owners approve the next version on their owner pages and the group reaches Agreed.
+With simulated owners and real model calls, on a trip group from evals/scenarios/weekend-trip-changes.json:
+1. Bob's representative process is stopped once his agent has joined and started again; the failed delivery
+   is retried and the group goes on.
+2. Alice approves, then adds a busy event over the plan in her Calendar; her approval no longer counts, a late
+   approval of the old version returns review needed, and the planner revises.
+3. After Agreed, Alice's calendar is edited directly in Nextcloud (not through her app); her representative's
+   ctag poll detects it, and her app asks "Reopen?"; Reopen re-checks the plan.
+Starts a new Bob representative that keeps running.
 """
 
-import argparse
-import json
 import os
-import re
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
-
-import httpx
-from google.cloud import firestore
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from experiments.e3_owner_chat import (check, group_view, page_client, results, sign_in, state,  # noqa: E402
-                                        transcript)
-from representative.tools.preferences import current, load as load_preferences  # noqa: E402
+from evals.harness import OwnerApp, approve, coordinator, create, load, view, wait  # noqa: E402
+from experiments.e3_owner_chat import check, results, state  # noqa: E402
+from representative.tools.nextcloud import CalendarWriter, NextcloudAccount, single_event  # noqa: E402
 
-GROUP = "weekend-trip-m3"
-COORDINATOR = "http://127.0.0.1:8010"
-BOB_OP = f"{GROUP}-v1.evaluate.rep-bob"
-PREFERENCES = ROOT / "infra" / "local" / "state" / "alice" / "preferences.json"
+SETTLED = ("AwaitingOwners", "Agreed", "Blocked")
+LA = ZoneInfo("America/Los_Angeles")
 
 
-def view() -> dict:
-    return group_view(GROUP)
+def stop_port(port: int):
+    subprocess.run(["powershell", "-NoProfile", "-Command",
+                    f"Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | "
+                    "ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"], capture_output=True,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
 
 
-def wait_for(states: tuple[str, ...], version: int | None = None, seconds: int = 300) -> dict:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        current_view = view()
-        group = current_view["group"]
-        if group["state"] in states and (version is None or group["current_version"] == version):
-            return current_view
-        time.sleep(2)
-    return view()
+def start_bob():
+    """A new hidden process outside this script's process tree, so it keeps running after the script ends."""
+    python, log = ROOT / ".venv" / "Scripts" / "python.exe", ROOT / "scratch" / "e5-bob.log"
+    subprocess.run(["powershell", "-NoProfile", "-Command",
+                    f"Start-Process -WindowStyle Hidden -WorkingDirectory '{ROOT}' -FilePath '{python}' "
+                    f"-ArgumentList '-m','representative','--config','representative/config/bob.json' "
+                    f"-RedirectStandardError '{log}'"],
+                   creationflags=subprocess.CREATE_NO_WINDOW, check=True)
 
 
-def listening_pid(port: int) -> int:
-    out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                          f"(Get-NetTCPConnection -LocalPort {port} -State Listen).OwningProcess"],
-                         capture_output=True, text=True).stdout.split()
-    return int(out[0])
+def restart_mid_round(group_id: str):
+    wait(group_id, "alice", lambda g: g["state"] != "Gathering", timeout=120)  # Bob's agent has joined
+    stop_port(9102)
+    stop_port(9202)
+    stopped = time.monotonic()
+    events = []
+    for _ in range(90):
+        events = [e["text"] for e in view(group_id, "alice")["events"]]
+        if any("failed (attempt 1 of 3)" in e for e in events):
+            break
+        time.sleep(1)
+    check("a stopped representative shows as a failed delivery with a retry",
+          any("delivery to Bob's agent failed (attempt 1 of 3)" in e and "retrying in 10 s" in e for e in events),
+          next((e for e in events if "failed" in e), "")[:160])
+    start_bob()
+    done = wait(group_id, "alice", lambda g: g["state"] in SETTLED, timeout=420)["group"]
+    check("after the restart the retried delivery completes and the group goes on",
+          done["state"] == "AwaitingOwners",
+          f"{done['state']} on version {done['current_version']}, {time.monotonic() - stopped:.0f} s after the stop")
 
 
-def restart_bob_mid_round(log: Path | None):
-    pid = listening_pid(9102)
-    outbox = firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone").collection(
-        "outbox").document(BOB_OP)
-    organizer = state("alice", "credentials.json")["owner_token"]
-    started = httpx.post(f"{COORDINATOR}/api/groups/{GROUP}/start", headers={"Authorization": f"Bearer {organizer}"},
-                         timeout=30)
-    print("[simulated owner Alice] start:", started.status_code, started.json())
-    while not ((snap := outbox.get()).exists and snap.get("task_id") and snap.get("status") == "pending"):
-        time.sleep(0.02)
-    subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
-    print(f"stopped Bob's representative (pid {pid}) while it held A2A task {snap.get('task_id')}")
-    time.sleep(6)
-    failed = [e["text"] for e in view()["events"] if e["kind"] == "delivery"]
-    check("the coordinator records the failed delivery and schedules a retry",
-          any("Bob" in t and "retrying" in t for t in failed), failed[-1] if failed else "")
-    output = log.open("a", encoding="utf-8") if log else subprocess.DEVNULL
-    subprocess.Popen([str(ROOT / ".venv" / "Scripts" / "python.exe"), "-m", "representative", "--config",
-                      str(ROOT / "representative" / "config" / "bob.json")], cwd=ROOT, stdout=output,
-                     stderr=output, creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
-    print("started Bob's representative again")
-    result = wait_for(("AwaitingOwners", "Blocked", "Agreed"))
-    first = result["proposals"][0]
-    bob = [e for e in first["evaluations"] if e["name"] == "Bob" and not e["late"]]
-    delivery = next(d for d in first["deliveries"] if d["name"] == "Bob" and d["purpose"] == "evaluate")
-    check("the retried delivery completes and the group continues to AwaitingOwners on version 3",
-          result["group"]["state"] == "AwaitingOwners" and result["group"]["current_version"] == 3 and len(bob) == 1
-          and delivery["status"] == "done" and delivery["attempts"] >= 1,
-          f"{result['group']['state']} v{result['group']['current_version']}; Bob on v1: "
-          f"{[e['verdict'] for e in bob]}; delivery {delivery}")
+def stale_approval(group_id: str):
+    approve(group_id, "alice").raise_for_status()
+    old = view(group_id, "alice")
+    proposal = next(p for p in old["proposals"] if p["id"] == old["group"]["current_proposal_id"])
+    edit = OwnerApp("alice").send("POST", "/api/calendar", {
+        "id": f"e5stale{int(time.time())}", "summary": "Plumber visit",
+        "start": proposal["terms"]["start"], "end": proposal["terms"]["end"]}).json()
+    check("her calendar edit tells the group, which re-checks", any("re-checking" in n for n in edit["notices"]),
+          str(edit["notices"]))
+    response = coordinator("bob", "POST", f"/api/groups/{group_id}/decisions", {
+        "proposal_id": proposal["id"], "proposal_version": proposal["version"], "terms_digest": proposal["terms_digest"],
+        "evaluation_id": "late", "decision": "approve", "operation_id": "e5-late"})
+    check("an approval of the replaced version returns review needed", response.status_code == 409,
+          response.text[:120])
+    after = wait(group_id, "alice", lambda g: g["current_version"] >= proposal["version"] + 2 and g["state"] in SETTLED,
+                 timeout=420)
+    versions = {p["version"]: p for p in after["proposals"]}
+    rechecked = versions[proposal["version"] + 1]
+    objection = [e for e in rechecked["evaluations"] if e["name"] == "Alice" and e["verdict"] == "objection"]
+    check("the same terms were re-checked as a new version and drew her objection (busy then)",
+          rechecked["terms_digest"] == proposal["terms_digest"] and bool(objection), str(objection)[:160])
+    check("her approval of the old version is history only and the planner revised",
+          versions[proposal["version"]]["status"] == "superseded" and after["group"]["state"] == "AwaitingOwners",
+          f"version {after['group']['current_version']}: {after['proposals'][-1]['terms']}")
 
 
-def decide_on_page(persona: str, decision: str = "approve") -> str:
-    client, _, _ = sign_in(persona, state(persona, "credentials.json")["owner_password"])
-    page = client.get("/").text
-    found = re.search(r'name="thread_id" value="([^"]+)"><input type="hidden" name="csrf" value="([^"]+)">'
-                      r'<button name="decision"', page)
-    if not found:
-        return "nothing to decide"
-    client.post("/decide", data={"thread_id": found.group(1), "csrf": found.group(2), "decision": decision})
-    return found.group(1)
-
-
-def say(client: httpx.Client, csrf: str, text: str) -> dict:
-    started = time.monotonic()
-    client.post("/chat", data={"message": text, "csrf": csrf})
-    reply = transcript("alice")[-1]
-    print(f"[simulated owner Alice] {text}\n[representative, {time.monotonic() - started:.1f} s] {reply['text']}\n"
-          f"  changes: {reply['changes']}  notices: {reply.get('notices')}  tools: {reply['tools']}")
-    return reply
-
-
-def change_requirements():
-    print("[simulated owner Alice] approves version 3:", decide_on_page("alice"))
-    time.sleep(2)
-    client, csrf, _ = sign_in("alice", state("alice", "credentials.json")["owner_password"])
-
-    revision = load_preferences(PREFERENCES)["revision"]
-    say(client, csrf, "Please add a soft preference: I would like a place with a hot tub if possible. It is only a "
-                      "wish, not a requirement.")
-    store = load_preferences(PREFERENCES)
-    added = [p for p in store["preferences"] if p["kind"] == "soft" and "tub" in p["text"].lower()]
-    time.sleep(4)
-    group = view()["group"]
-    check("a soft preference saves at once and does not restart the group",
-          store["revision"] == revision + 1 and len(added) == 1 and group["current_version"] == 3
-          and group["state"] == "AwaitingOwners", json.dumps(added))
-
-    reply = say(client, csrf, "Lower my weekend trip budget cap to $300 per person. It is still a hard limit.")
-    page = client.get("/chat").text
-    found = re.search(r'name="thread_id" value="([^"]+)"><button name="choice" value="confirm"', page)
-    cap = current(load_preferences(PREFERENCES), "trip-budget-cap")
-    check("the hard requirement change waits for the owner's confirmation",
-          found is not None and cap["value"] == 400 and any(c.get("pending") for c in reply["changes"]),
-          f"stored cap {cap['value']}; confirm card shown: {found is not None}")
-    if not found:
-        return
-    client.post("/confirm", data={"thread_id": found.group(1), "choice": "confirm", "csrf": csrf})
-    entry = transcript("alice")[-1]
-    cap = current(load_preferences(PREFERENCES), "trip-budget-cap")
-    print(f"[simulated owner Alice] presses Confirm -> {entry['changes']} notices: {entry.get('notices')}")
-    check("after Confirm the cap is saved and the group is told its inputs changed",
-          (cap["kind"], cap["value"]) == ("hard", 300) and any("re-evaluating" in n for n in entry.get("notices", [])),
-          json.dumps(entry.get("notices")))
-
-    result = wait_for(("AwaitingOwners", "Blocked", "Agreed"), version=5)
-    by_version = {p["version"]: p for p in result["proposals"]}
-    v3, v4 = by_version[3], by_version.get(4, {})
-    alice_v4 = next((e for e in v4.get("evaluations", []) if e["name"] == "Alice"), {})
-    check("version 4 re-evaluates the same terms and draws Alice's objection on the cost",
-          v4.get("terms_digest") == v3["terms_digest"] and alice_v4.get("verdict") == "objection" and
-          {"category": "hard_requirement", "field": "cost_per_person_usd"} in alice_v4.get("reasons", []),
-          json.dumps(alice_v4.get("reasons")))
-    check("version 3 is superseded with Alice's approval kept as history",
-          v3["status"] == "superseded" and [d["name"] for d in v3["decisions"]] == ["Alice"])
-    check("the group moves on to version 5 (mill-creek) awaiting owners",
-          result["group"]["state"] == "AwaitingOwners" and by_version.get(5, {}).get("option_id") == "mill-creek",
-          f"{result['group']['state']} v{result['group']['current_version']}")
-
-    bob_token = state("bob", "credentials.json")["owner_token"]
-    pending_v3 = httpx.get(f"{COORDINATOR}/api/owner/pending", headers={"Authorization": f"Bearer {bob_token}"})
-    old = httpx.post(f"{COORDINATOR}/api/groups/{GROUP}/decisions", headers={"Authorization": f"Bearer {bob_token}"},
-                     json={"proposal_id": f"{GROUP}-v3", "proposal_version": 3, "terms_digest": v3["terms_digest"],
-                           "evaluation_id": "not-current", "decision": "approve", "operation_id": "e5-stale"})
-    check("an approval of version 3 submitted now returns review needed",
-          old.status_code == 409 and "review needed" in old.json()["detail"] and
-          all(p["proposal_version"] != 3 for p in pending_v3.json()["pending"]), f"HTTP {old.status_code}")
-    alice_page = page_client("alice", timeout=30)
-    alice_page.post("/login", data={"password": state("alice", "credentials.json")["owner_password"]})
-    check("Alice's decisions page marks her version 3 approval stale",
-          "Replaced by v5" in alice_page.get("/").text)
-
-
-def agree():
+def edit_in_nextcloud(group_id: str):
     for persona in ("alice", "bob"):
-        print(f"[simulated owner {persona}] approves version 5:", decide_on_page(persona))
-    result = wait_for(("Agreed", "Blocked"))
-    check("both owners approve version 5 and the group reaches Agreed after freshness checks",
-          result["group"]["state"] == "Agreed" and result["group"]["current_version"] == 5, result["group"]["state"])
+        approve(group_id, persona).raise_for_status()
+    agreed = wait(group_id, "alice", lambda g: g["state"] in ("Agreed", "Blocked", "Evaluating", "Revising"),
+                  timeout=300)
+    check("both approve and the group is Agreed after freshness checks", agreed["group"]["state"] == "Agreed",
+          agreed["group"]["state"])
+    terms = next(p for p in agreed["proposals"] if p["id"] == agreed["group"]["current_proposal_id"])["terms"]
+    writer = CalendarWriter(NextcloudAccount(**state("alice", "credentials.json")["nextcloud"]))
+    writer.create(single_event(f"e5-direct-{int(time.time())}@nextcloud-web", "Edited in Nextcloud",
+                               *(datetime.fromisoformat(terms[k]).astimezone(LA) for k in ("start", "end")), False))
+    edited = time.monotonic()
+    app = OwnerApp("alice")
+    asked = None
+    while time.monotonic() - edited < 90:
+        if any(r["group_id"] == group_id for r in app.get("/api/home")["reopen"]):
+            asked = time.monotonic() - edited
+            break
+        time.sleep(2)
+    check("an edit made directly in Nextcloud is detected and her app asks Reopen?", asked is not None,
+          f"{asked:.0f} s after the edit" if asked else "not within 90 s")
+    response = app.send("POST", f"/api/groups/{group_id}/reopen", {"reopen": True}).json()
+    check("Reopen re-checks the agreed terms as a new version", response.get("reopening") is True, str(response))
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--bob-log", type=Path, help="log file for the restarted Bob representative")
-    args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
         raise SystemExit("FIRESTORE_EMULATOR_HOST is not set")
-    restart_bob_mid_round(args.bob_log)
-    change_requirements()
-    agree()
-    print(f"{sum(passed for _, passed, _ in results)}/{len(results)} checks passed")
+    group_id = create(load(ROOT / "evals" / "scenarios" / "weekend-trip-changes.json"))
+    print("group", group_id)
+    restart_mid_round(group_id)
+    stale_approval(group_id)
+    edit_in_nextcloud(group_id)
+    print(f"{sum(p for _, p, _ in results)}/{len(results)} checks passed")
 
 
 if __name__ == "__main__":

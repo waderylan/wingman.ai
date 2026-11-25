@@ -2,11 +2,14 @@
 
 Every operation reads, decides, and writes in one Firestore transaction. A transition and
 the outbox records for the work it creates are written together; the caller enqueues the
-returned operation IDs after the transaction commits.
+returned operation IDs after the transaction commits. Outbox purposes: `evaluate` and `recheck`
+(EvaluateProposal over A2A), `draft` (one planner step), `ask` (a planner RequestContext over A2A),
+and `deadline` (the join timeout).
 """
 
 import hashlib
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -14,11 +17,12 @@ from datetime import datetime, timedelta, timezone
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 
-from coordinator.app.proposals import term_errors
-
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
 REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
 MAX_CONTEXT_REQUESTS_PER_HOUR = 10
+LIMITS = {"max_revision_rounds": 5, "max_delivery_attempts": 3, "max_request_retries": 3,
+          "join_timeout_seconds": 300}
+SHARE = re.compile(r"^(verdict|reason_categories|availability|limit:[a-z][a-z0-9_]{0,63})$")
 
 
 class Conflict(Exception):
@@ -40,9 +44,10 @@ def now() -> datetime:
 @dataclass
 class Plan:
     transitions: list[tuple[str, str, str]] = field(default_factory=list)
-    new_option: dict | None = None
+    new_terms: dict | None = None  # {"terms", "note"}
+    draft: bool = False
     recheck: bool = False
-    blocker: str | None = None
+    blocker: tuple[str, str] | None = None  # (kind, text)
     agreed: bool = False
     counts_round: bool = True
 
@@ -52,7 +57,9 @@ def _names(members: list[dict]) -> str:
 
 
 def _categories(evaluations: dict, members: list[dict]) -> str:
-    found = sorted({r["category"] + (f" on {r['field']}" if r.get("field") else "")
+    words = {"schedule_conflict": "busy then", "tentative_conflict": "tentative then",
+             "hard_requirement": "must-have", "soft_preference": "wish", "missing_information": "needs information"}
+    found = sorted({words[r["category"]]
                     for m in members for r in evaluations[m["agent_id"]]["reasons"]})
     return ", ".join(found) or "no reason shared"
 
@@ -69,12 +76,12 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
             return revise(group, state, f"version {version}: objection from {_names(objecting)} "
                                         f"({_categories(evaluations, objecting)})")
         return Plan(transitions=[(state, "AwaitingOwners",
-                                  f"version {version}: no objection from any representative; "
+                                  f"version {version}: checks complete; "
                                   f"waiting for decisions from {_names(required)}")])
     if state == "AwaitingOwners":
         rejecting = [m for m in required if decisions.get(m["owner_id"], {}).get("decision") == "reject"]
         if rejecting:
-            return revise(group, state, f"version {version}: rejected by {_names(rejecting)}")
+            return revise(group, state, f"version {version}: declined by {_names(rejecting)}")
         if any(decisions.get(m["owner_id"], {}).get("decision") != "approve" for m in required):
             return None
         if not group.get("rechecking"):
@@ -90,34 +97,27 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
     return None
 
 
+def _out_of_rounds(group: dict, from_state: str, cause: str) -> Plan | None:
+    if group["round"] < group["limits"]["max_revision_rounds"]:
+        return None
+    text = f"Out of rounds ({group['limits']['max_revision_rounds']})"
+    return Plan(transitions=[(from_state, "Blocked", f"{cause}. {text}")], blocker=("no_plan", text))
+
+
 def revise(group: dict, from_state: str, cause: str) -> Plan:
-    remaining = [o for o in group["options"] if o["id"] not in group["tried_options"]]
-    if group["round"] >= group["limits"]["max_revision_rounds"]:
-        blocker = (f"Out of revision rounds. The limit of {group['limits']['max_revision_rounds']} revision rounds "
-                   "is reached.")
-    elif not remaining:
-        blocker = ("No option works for every required member. No supplied option is acceptable to all of them; "
-                   "this does not show that no acceptable option exists, and a required member can supply another.")
-    else:
-        option = remaining[0]
-        return Plan(transitions=[(from_state, "Revising", cause),
-                                 ("Revising", "Evaluating", f"version {group['current_version'] + 1} from supplied "
-                                                            f"option {option['id']} to resolve: {cause}")],
-                    new_option=option)
-    return Plan(transitions=[(from_state, "Blocked", f"{cause}. {blocker}")], blocker=blocker)
+    """Hands the objection to the planner for a new draft, unless the round limit is reached."""
+    return _out_of_rounds(group, from_state, cause) or Plan(
+        transitions=[(from_state, "Revising", f"{cause}; planning a revision")], draft=True)
 
 
 def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
     """A new version with the current terms, so earlier evaluations and approvals no longer count."""
     state, version = group["state"], group["current_version"]
-    if group["round"] >= group["limits"]["max_revision_rounds"]:
-        blocker = (f"Out of revision rounds. The limit of {group['limits']['max_revision_rounds']} revision rounds "
-                   "is reached.")
-        return Plan(transitions=[(state, "Blocked", f"{cause}. {blocker}")], blocker=blocker)
-    return Plan(transitions=[(state, "Revising", cause),
-                             ("Revising", "Evaluating", f"version {version + 1} re-evaluates the terms of version "
-                                                        f"{version}; decisions on version {version} no longer count")],
-                new_option={"id": proposal["option_id"], "terms": proposal["terms"]})
+    return _out_of_rounds(group, state, cause) or Plan(
+        transitions=[(state, "Revising", cause),
+                     ("Revising", "Evaluating", f"version {version + 1} re-evaluates the terms of version "
+                                                f"{version}; decisions on version {version} no longer count")],
+        new_terms={"terms": proposal["terms"], "note": proposal.get("note", "")})
 
 
 class Lifecycle:
@@ -155,69 +155,192 @@ class Lifecycle:
             group["state"] = to_state
             self._event(tx, group, cause, "transition", from_state=from_state, to_state=to_state)
         proposals = self.group_ref(group["id"]).collection("proposals")
-        if plan.new_option:
+        if plan.new_terms or plan.draft:
+            group["round"] += plan.counts_round and bool(group.get("current_proposal_id"))
+        if plan.new_terms:
             old_id = group.get("current_proposal_id")
             if old_id:
                 tx.update(proposals.document(old_id), {"status": "superseded"})
-                group["round"] += plan.counts_round
             version = group["current_version"] + 1
             proposal_id = f"{group['id']}-v{version}"
-            terms = plan.new_option["terms"]
+            terms = plan.new_terms["terms"]
             tx.set(proposals.document(proposal_id), {
-                "id": proposal_id, "version": version, "option_id": plan.new_option["id"], "terms": terms,
-                "terms_digest": terms_digest(terms), "predecessor_id": old_id, "status": "current",
-                "created_at": now()})
+                "id": proposal_id, "version": version, "terms": terms, "terms_digest": terms_digest(terms),
+                "note": plan.new_terms.get("note", ""), "request_revision": group["request_revision"],
+                "predecessor_id": old_id, "status": "current", "created_at": now()})
             group.update(current_proposal_id=proposal_id, current_version=version, rechecking=False, blocker=None,
-                         tried_options=group["tried_options"] + [plan.new_option["id"]])
-            ops += self._outbox(tx, group, "evaluate")
+                         blocker_kind=None)
+            ops += self._evaluate_ops(tx, group, "evaluate")
+        if plan.draft:
+            group["asks_this_round"] = 0
+            ops.append(self._draft_op(tx, group))
         if plan.recheck:
             group["rechecking"] = True
             self._event(tx, group, f"version {group['current_version']}: all required owners approved; "
-                                   "requesting freshness checks from every representative", "recheck")
-            ops += self._outbox(tx, group, "recheck")
+                                   "checking the plan again", "recheck")
+            ops += self._evaluate_ops(tx, group, "recheck")
         if plan.blocker:
-            group["blocker"] = plan.blocker
+            group["blocker_kind"], group["blocker"] = plan.blocker
         if plan.agreed:
             tx.update(proposals.document(group["current_proposal_id"]), {"status": "agreed", "agreed_at": now()})
         return ops
 
-    def _outbox(self, tx: AsyncTransaction, group: dict, purpose: str) -> list[str]:
-        ops = []
-        for member in group["members"]:
-            if not member["required"]:
-                continue
-            op_id = f"{group['current_proposal_id']}.{purpose}.{member['agent_id']}"
-            tx.set(self.db.collection("outbox").document(op_id), {
-                "group_id": group["id"], "agent_id": member["agent_id"], "name": member["name"],
-                "proposal_id": group["current_proposal_id"], "proposal_version": group["current_version"],
-                "purpose": purpose, "status": "pending", "attempts": 0, "polls": 0, "task_id": None,
-                "message_id": None, "lease_until": None, "last_error": None, "created_at": now()})
-            ops.append(op_id)
-        return ops
+    def _op(self, tx: AsyncTransaction, op_id: str, group: dict, purpose: str, agent_id: str, name: str, **extra):
+        tx.set(self.db.collection("outbox").document(op_id), {
+            "group_id": group["id"], "agent_id": agent_id, "name": name,
+            "proposal_id": group.get("current_proposal_id"), "proposal_version": group["current_version"],
+            "purpose": purpose, "status": "pending", "attempts": 0, "polls": 0, "task_id": None,
+            "message_id": None, "lease_until": None, "last_error": None, "created_at": now(), **extra})
+        return op_id
+
+    def _evaluate_ops(self, tx: AsyncTransaction, group: dict, purpose: str) -> list[str]:
+        return [self._op(tx, f"{group['current_proposal_id']}.{purpose}.{m['agent_id']}", group, purpose,
+                         m["agent_id"], m["name"]) for m in group["members"] if m["required"]]
+
+    def _draft_op(self, tx: AsyncTransaction, group: dict) -> str:
+        group["draft_seq"] = group.get("draft_seq", 0) + 1
+        group["draft_key"] = f"r{group['request_revision']}.d{group['draft_seq']}"
+        return self._op(tx, f"{group['id']}.{group['draft_key']}.draft", group, "draft", "coordinator", "Planner",
+                        draft_key=group["draft_key"])
+
+    def _deadline_op(self, tx: AsyncTransaction, group: dict) -> str:
+        due = now() + timedelta(seconds=group["limits"]["join_timeout_seconds"])
+        return self._op(tx, f"{group['id']}.r{group['request_revision']}.join.deadline", group, "deadline",
+                        "coordinator", "Join timeout", not_before=due, request_revision=group["request_revision"])
 
     def _save_group(self, tx: AsyncTransaction, group: dict):
         group["revision"] = group.get("revision", 0) + 1
         group["updated_at"] = now()
         tx.set(self.group_ref(group["id"]), group)
 
-    async def start(self, group_id: str, owner_id: str) -> list[str]:
+    def _member(self, group: dict, owner_id: str, required: bool = True) -> dict:
+        member = next((m for m in group["members"] if m["owner_id"] == owner_id and (m["required"] or not required)),
+                      None)
+        if member is None:
+            raise Conflict("not a required member of this group")
+        return member
+
+    async def create(self, organizer: dict, request: dict, domain: dict, invitees: list[dict]) -> tuple[str, list[str]]:
+        """Creates a group from a validated request: Draft and start are one action, so it opens in Gathering.
+        `organizer` and each of `invitees` are {"id", "name", "agent_id"}."""
+        group_id = f"{domain['id']}-{uuid.uuid4().hex[:8]}"
+
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            members = [{"owner_id": p["id"], "agent_id": p["agent_id"], "name": p["name"],
+                        "role": "organizer" if p is organizer else "participant", "required": True,
+                        "joined": False, "shares": []} for p in [organizer, *invitees]]
+            group = {"id": group_id, "title": request["title"], "domain": domain["id"],
+                     "domain_title": domain["title"], "icon": domain["icon"],
+                     "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"],
+                     "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
+                     "request_revision": 1, "retries": 0, "members": members,
+                     "member_owner_ids": [m["owner_id"] for m in members], "state": "Draft", "round": 0,
+                     "current_version": 0, "current_proposal_id": None, "rechecking": False, "blocker": None,
+                     "blocker_kind": None, "limits": dict(LIMITS), "agreement_rule": "unanimous",
+                     "created_at": now()}
+            self._event(tx, group, f"{organizer['name']} created the group", "transition", from_state="Draft",
+                        to_state="Gathering")
+            group["state"] = "Gathering"
+            ops = [self._deadline_op(tx, group)]
+            self._save_group(tx, group)
+            return ops
+        return group_id, await run(self.db.transaction())
+
+    async def join(self, group_id: str, owner_id: str, operations: list[str]) -> list[str]:
+        """A member's agent joins with the operations its owner's grant permits (names only; the grant stays
+        with the agent). Joining again updates the shared operations."""
         @async_transactional
         async def run(tx: AsyncTransaction):
             group, *_ = await self._load(tx, group_id)
-            organizer = next((m for m in group["members"] if m["role"] == "organizer"), None)
-            if not organizer or organizer["owner_id"] != owner_id:
-                raise Conflict("only the organizer can start this group")
-            if group["state"] != "Draft":
-                raise Conflict(f"group is {group['state']}, not Draft")
-            invalid = {o["id"]: term_errors(group["proposal_fields"], o["terms"]) for o in group["options"]}
-            if any(invalid.values()):
-                raise Conflict(f"supplied options do not match the proposal fields: {invalid}")
-            first = group["options"][0]
-            plan = Plan(transitions=[("Draft", "Gathering", f"{organizer['name']} started the group"),
-                                     ("Gathering", "Evaluating", f"all required members have joined; version 1 "
-                                                                 f"from supplied option {first['id']}")],
-                        new_option=first)
-            ops = self._apply(tx, group, plan)
+            member = self._member(group, owner_id, required=False)
+            fields = {f["name"] for f in group["proposal_fields"]}
+            if any(not SHARE.match(op) or (op.startswith("limit:") and op[6:] not in fields) for op in operations):
+                raise Conflict("unknown operation in shares")
+            first = not member["joined"]
+            member.update(joined=True, shares=sorted(set(operations)))
+            self._event(tx, group, f"{member['name']} {'joined' if first else 'updated sharing'}", "join")
+            ops = []
+            if group["state"] == "Gathering" and all(m["joined"] for m in group["members"] if m["required"]):
+                ops = self._apply(tx, group, Plan(transitions=[("Gathering", "Revising",
+                                                                "Everyone joined; planning the first plan")], draft=True))
+            self._save_group(tx, group)
+            return ops
+        return await run(self.db.transaction())
+
+    async def record_deadline(self, op_id: str):
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            op_ref = self.db.collection("outbox").document(op_id)
+            op = (await op_ref.get(transaction=tx)).to_dict()
+            if op["status"] != "pending":
+                return
+            group, *_ = await self._load(tx, op["group_id"])
+            tx.update(op_ref, {"status": "done", "lease_until": None})
+            if group["state"] == "Gathering" and op["request_revision"] == group["request_revision"]:
+                missing = [m for m in group["members"] if m["required"] and not m["joined"]]
+                text = f"{_names(missing)} has not joined" if len(missing) == 1 else \
+                    f"{_names(missing)} have not joined"
+                self._apply(tx, group, Plan(transitions=[("Gathering", "Blocked", text)], blocker=("join", text)))
+                self._save_group(tx, group)
+        await run(self.db.transaction())
+
+    async def record_draft(self, op_id: str, result: dict) -> list[str]:
+        """Applies one planner step: a validated proposal, asks for shared context, or a stop."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            op_ref = self.db.collection("outbox").document(op_id)
+            op = (await op_ref.get(transaction=tx)).to_dict()
+            if op["status"] != "pending":
+                return []
+            group, *_ = await self._load(tx, op["group_id"])
+            tx.update(op_ref, {"status": "done", "lease_until": None})
+            if group["state"] != "Revising" or op["draft_key"] != group.get("draft_key"):
+                self._save_group(tx, group)
+                return []
+            ops: list[str] = []
+            action = result["action"]
+            if action == "propose":
+                version = group["current_version"] + 1
+                ops = self._apply(tx, group, Plan(
+                    transitions=[("Revising", "Evaluating", f"Plan {version} is ready for checks")],
+                    new_terms={"terms": result["terms"], "note": result["note"]}, counts_round=False))
+            elif action == "ask":
+                names = {m["owner_id"]: m for m in group["members"]}
+                for i, ask in enumerate(result["asks"]):
+                    member = names[ask["member"]]
+                    ops.append(self._op(tx, f"{op_id}.ask{i}", group, "ask", member["agent_id"], member["name"],
+                                        ask=ask, draft_key=group["draft_key"]))
+                    self._event(tx, group, f"Requested {member['name']}'s shared "
+                                           f"{ask['item']}{' on ' + ask['field'] if ask.get('field') else ''}", "ask")
+                group["asks_this_round"] = group.get("asks_this_round", 0) + len(ops)
+                group["pending_asks"] = ops
+            else:
+                text = result.get("reason") or "No plan fits the request"
+                self._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("no_plan", text)))
+            self._save_group(tx, group)
+            return ops
+        return await run(self.db.transaction())
+
+    async def record_ask(self, op_id: str, outcome: dict) -> list[str]:
+        """Stores a planner ask's outcome for the next draft; when the round's asks are all done, drafts again."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            op_ref = self.db.collection("outbox").document(op_id)
+            op = (await op_ref.get(transaction=tx)).to_dict()
+            if op["status"] != "pending":
+                return []
+            group, *_ = await self._load(tx, op["group_id"])
+            tx.update(op_ref, {"status": "done", "lease_until": None})
+            tx.set(self.group_ref(group["id"]).collection("planner_context").document(op_id), {
+                "member": op["ask"]["member"], "item": op["ask"]["item"], "field": op["ask"].get("field"),
+                "request_revision": group["request_revision"], "at": now(), **outcome})
+            self._event(tx, group, f"{op['name']} {outcome['status']} the request for "
+                                   f"{op['ask']['item']}", "ask")
+            ops: list[str] = []
+            group["pending_asks"] = [o for o in group.get("pending_asks", []) if o != op_id]
+            if group["state"] == "Revising" and op["draft_key"] == group.get("draft_key") and not group["pending_asks"]:
+                ops.append(self._draft_op(tx, group))
             self._save_group(tx, group)
             return ops
         return await run(self.db.transaction())
@@ -244,7 +367,7 @@ class Lifecycle:
             reasons = ", ".join(r["category"] + (f" on {r['field']}" if r.get("field") else "")
                                 for r in evaluation["reasons"])
             label = "freshness check" if op["purpose"] == "recheck" else "evaluation"
-            self._event(tx, group, f"{label} from {op['name']}'s representative on version "
+            self._event(tx, group, f"{label} from {op['name']} on version "
                                    f"{op['proposal_version']}: {evaluation['verdict']}"
                                    + (f" ({reasons})" if reasons else "") + ("" if current else " [late; history only]"),
                         "evaluation")
@@ -262,9 +385,7 @@ class Lifecycle:
         @async_transactional
         async def run(tx: AsyncTransaction):
             group, evaluations, rechecks, decisions = await self._load(tx, group_id)
-            member = next((m for m in group["members"] if m["owner_id"] == owner_id and m["required"]), None)
-            if member is None:
-                raise Conflict("not a required member of this group")
+            member = self._member(group, owner_id)
             existing = decisions.get(owner_id)
             if existing and existing["proposal_id"] == body["proposal_id"]:
                 if existing["operation_id"] == body["operation_id"]:
@@ -285,9 +406,8 @@ class Lifecycle:
                         "operation_id": body["operation_id"], "at": now()}
             tx.set(self.group_ref(group_id).collection("decisions").document(f"{body['proposal_id']}.{owner_id}"),
                    decision)
-            verb = "approved" if body["decision"] == "approve" else "rejected"
-            self._event(tx, group, f"{member['name']} {verb} version {proposal['version']} on their approvals page",
-                        "decision")
+            verb = "approved" if body["decision"] == "approve" else "declined"
+            self._event(tx, group, f"{member['name']} {verb} version {proposal['version']}", "decision")
             decisions[owner_id] = decision
             plan = plan_next(group, evaluations, rechecks, decisions)
             ops = self._apply(tx, group, plan) if plan else []
@@ -310,13 +430,18 @@ class Lifecycle:
             delay = None if gave_up else 10.0 * 3 ** (attempts - 1)
             tx.update(op_ref, {"status": "failed" if gave_up else "pending", "attempts": attempts, "polls": 0,
                                "task_id": None, "lease_until": None, "last_error": error})
-            text = f"delivery to {op['name']}'s representative failed (attempt {attempts} of {limit}): {error}"
+            target = "the planner" if op["purpose"] == "draft" else f"{op['name']}"
+            text = f"delivery to {target} failed (attempt {attempts} of {limit}): {error}"
             self._event(tx, group, text + ("" if gave_up else f"; retrying in {delay:.0f} s"), "delivery")
-            current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] not in TERMINAL_STATES
+            if op["purpose"] == "draft":
+                current = group["state"] == "Revising" and op["draft_key"] == group.get("draft_key")
+                blocker = ("planner", "Planner unavailable")
+            else:
+                current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] not in TERMINAL_STATES
+                blocker = ("offline", f"{op['name']} is offline")
             if gave_up and current:
-                blocker = (f"{op['name']}'s agent is not answering. Its last error: {error}. {op['name']} remains a "
-                           "required member; silence is not approval.")
-                self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", blocker)], blocker=blocker))
+                self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", f"{blocker[1]}: {error}")],
+                                            blocker=blocker))
             self._save_group(tx, group)
             return delay
         return await run(self.db.transaction())
@@ -326,23 +451,20 @@ class Lifecycle:
         @async_transactional
         async def run(tx: AsyncTransaction):
             group, evaluations, rechecks, _ = await self._load(tx, group_id)
-            member = next((m for m in group["members"] if m["owner_id"] == owner_id and m["required"]), None)
-            if member is None:
-                raise Conflict("not a required member of this group")
+            member = self._member(group, owner_id)
             own = rechecks.get(member["agent_id"]) or evaluations.get(member["agent_id"])
             if (group["state"] not in REEVALUATED_STATES or body["proposal_id"] != group.get("current_proposal_id")
                     or own is None or own["context_revision"] == body["context_revision"]):
                 return [], f"No evaluation of the current version (version {group['current_version']}) is affected."
             if group["state"] == "Agreed":
                 group["reopen_requests"] = {**group.get("reopen_requests", {}), owner_id: group["current_proposal_id"]}
-                self._event(tx, group, f"{member['name']}'s representative reported that its evaluation inputs changed "
+                self._event(tx, group, f"{member['name']}'s calendar or rules changed "
                                        f"after agreement on version {group['current_version']}; the agreement stands "
                                        f"unless {member['name']} confirms reopening", "reopen")
                 self._save_group(tx, group)
-                return [], ("This conflicts with an agreed plan. The agreement stands until you confirm reopening "
-                            "on your Decisions page.")
+                return [], "This conflicts with an agreed plan."
             return await self._reevaluate(tx, group, f"version {group['current_version']}: {member['name']}'s "
-                                                     "representative reported that its evaluation inputs changed")
+                                                     "calendar or rules changed")
         return await run(self.db.transaction())
 
     async def _reevaluate(self, tx: AsyncTransaction, group: dict, cause: str) -> tuple[list[str], str]:
@@ -350,8 +472,7 @@ class Lifecycle:
                     .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
         ops = self._apply(tx, group, reevaluate(group, proposal, cause))
         self._save_group(tx, group)
-        return ops, f"The group is re-evaluating as version {group['current_version']}." if ops else \
-            f"The group is Blocked: {group['blocker']}"
+        return ops, f"Re-checking as version {group['current_version']}." if ops else f"No plan: {group['blocker']}"
 
     async def reopen(self, group_id: str, owner_id: str, confirmed: bool) -> tuple[list[str], str]:
         """The owner whose inputs changed after Agreed confirms reopening the group, or keeps the agreed plan."""
@@ -361,7 +482,7 @@ class Lifecycle:
             requests = group.get("reopen_requests", {})
             if group["state"] != "Agreed" or requests.get(owner_id) != group["current_proposal_id"]:
                 raise Conflict("no agreed plan is waiting for your decision to reopen it")
-            member = next(m for m in group["members"] if m["owner_id"] == owner_id)
+            member = self._member(group, owner_id, required=False)
             group["reopen_requests"] = {k: v for k, v in requests.items() if k != owner_id}
             version = group["current_version"]
             if confirmed:
@@ -369,43 +490,76 @@ class Lifecycle:
                                                          "the agreed plan after their inputs changed")
             self._event(tx, group, f"{member['name']} kept the agreed plan (version {version})", "reopen")
             self._save_group(tx, group)
-            return [], f"The agreed plan (version {version}) stands."
+            return [], f"Version {version} stands."
         return await run(self.db.transaction())
 
-    async def resume(self, group_id: str, owner_id: str, supplied: dict | None) -> list[str]:
-        """A required member resumes a Blocked group with a supplied option, or with the current terms."""
+    async def resume(self, group_id: str, owner_id: str) -> list[str]:
+        """Any required member tries a Blocked group again without changing the request: the same terms after an
+        agent was offline, otherwise a new draft (or a new wait for joins)."""
         @async_transactional
         async def run(tx: AsyncTransaction):
             group, *_ = await self._load(tx, group_id)
-            member = next((m for m in group["members"] if m["owner_id"] == owner_id and m["required"]), None)
-            if member is None:
-                raise Conflict("not a required member of this group")
+            member = self._member(group, owner_id)
             if group["state"] != "Blocked":
                 raise Conflict(f"group is {group['state']}, not Blocked")
-            option = supplied
-            if option is None:
-                if not group.get("current_proposal_id"):
-                    raise Conflict("no current proposal to evaluate again; supply an option")
+            cause = f"{member['name']} tried again"
+            if group.get("blocker_kind") == "offline" and group.get("current_proposal_id"):
                 proposal = (await self.group_ref(group_id).collection("proposals")
                             .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
-                option = {"id": proposal["option_id"], "terms": proposal["terms"]}
+                plan = Plan(transitions=[("Blocked", "Evaluating", f"{cause}; version {group['current_version'] + 1} "
+                                                                   "re-evaluates the same terms")],
+                            new_terms={"terms": proposal["terms"], "note": proposal.get("note", "")},
+                            counts_round=False)
+            elif not all(m["joined"] for m in group["members"] if m["required"]):
+                plan = Plan(transitions=[("Blocked", "Gathering", cause)])
+            elif group.get("blocker_kind") == "planner":
+                plan = Plan(transitions=[("Blocked", "Revising", cause)], draft=True, counts_round=False)
             else:
-                errors = term_errors(group["proposal_fields"], option["terms"])
-                known = next((o for o in group["options"] if o["id"] == option["id"]), None)
-                if errors:
-                    raise Conflict(f"the option does not match the proposal fields: {errors}")
-                if known and known["terms"] != option["terms"]:
-                    raise Conflict(f"option {option['id']} is already supplied with other terms")
-                if not known:
-                    group["options"] = group["options"] + [option]
-            plan = Plan(transitions=[("Blocked", "Evaluating", f"{member['name']} resumed the group; version "
-                                                               f"{group['current_version'] + 1} from supplied option "
-                                                               f"{option['id']}")],
-                        new_option=option, counts_round=False)
+                raise Conflict("no plan was found for this request; the organizer can edit it")
             ops = self._apply(tx, group, plan)
+            group["blocker"] = group["blocker_kind"] = None
+            if group["state"] == "Gathering":
+                ops.append(self._deadline_op(tx, group))
             self._save_group(tx, group)
             return ops
         return await run(self.db.transaction())
+
+    async def retry(self, group_id: str, owner_id: str, request: dict) -> list[str]:
+        """The organizer edits a Blocked group's request and tries again (bounded by max_request_retries)."""
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            member = self._member(group, owner_id)
+            if member["role"] != "organizer":
+                raise Conflict("only the organizer can edit the request")
+            if group["state"] != "Blocked":
+                raise Conflict(f"group is {group['state']}, not Blocked")
+            if group["retries"] >= group["limits"]["max_request_retries"]:
+                raise Conflict(f"the request was already edited {group['retries']} times")
+            group.update(request={k: request[k] for k in ("title", "timezone", "values", "details")},
+                         title=request["title"], request_revision=group["request_revision"] + 1,
+                         retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None)
+            cause = f"{member['name']} edited the request"
+            if all(m["joined"] for m in group["members"] if m["required"]):
+                ops = self._apply(tx, group, Plan(transitions=[("Blocked", "Revising", cause)], draft=True,
+                                                  counts_round=False))
+            else:
+                ops = self._apply(tx, group, Plan(transitions=[("Blocked", "Gathering", cause)]))
+                ops.append(self._deadline_op(tx, group))
+            self._save_group(tx, group)
+            return ops
+        return await run(self.db.transaction())
+
+    async def close(self, group_id: str, owner_id: str):
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            group, *_ = await self._load(tx, group_id)
+            member = self._member(group, owner_id)
+            if member["role"] != "organizer" or group["state"] == "Closed":
+                raise Conflict("only the organizer can close an open group")
+            self._apply(tx, group, Plan(transitions=[(group["state"], "Closed", f"{member['name']} closed the group")]))
+            self._save_group(tx, group)
+        await run(self.db.transaction())
 
     async def admit_context_request(self, group_id: str, owner_id: str, body: dict) -> dict:
         """Checks membership, the target, the field, and the asker's rate; stores the request as sent."""
@@ -442,7 +596,7 @@ class Lifecycle:
             asked = record["item"] + (f" on {record['field']}" if record["field"] else "")
             result = {"answered": "answered", "refused": f"refused ({reason})",
                       "unavailable": f"no answer ({reason})"}[status]
-            self._event(tx, group, f"{record['asker']} asked {record['member']}'s representative for {asked}: {result}",
+            self._event(tx, group, f"{record['asker']} requested {record['member']}'s shared {asked}: {result}",
                         "context_request")
             self._save_group(tx, group)
         await run(self.db.transaction())

@@ -4,7 +4,7 @@
   "title": "EvaluateProposal message",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "proposal_id", "proposal_version", "purpose", "group_purpose", "fields", "terms"],
+  "required": ["schema_version", "message_id", "group_id", "type", "correlation_id", "proposal_id", "proposal_version", "purpose", "domain", "group_purpose", "fields", "terms"],
   "properties": {
     "schema_version": { "const": "1" },
     "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -14,6 +14,7 @@
     "proposal_id": { "type": "string", "minLength": 1, "maxLength": 128 },
     "proposal_version": { "type": "number", "minimum": 1 },
     "purpose": { "enum": ["evaluate", "recheck"], "description": "recheck is the freshness check before a proposal is marked Agreed" },
+    "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$", "description": "id of the group's domain; preferences scoped to another domain are not applied" },
     "group_purpose": { "type": "string", "maxLength": 1000 },
     "fields": { "type": "array", "maxItems": 30, "items": { "$ref": "proposal-field.schema.json" } },
     "terms": { "type": "object", "maxProperties": 30 }

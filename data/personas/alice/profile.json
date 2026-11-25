@@ -2,7 +2,6 @@
   "id": "alice",
   "name": "Alice",
   "timezone": "America/Los_Angeles",
-  "domains": ["weekend-trip", "study-session"],
-  "purpose": "Simulated user. Exercises a fixed calendar commitment that makes a supplied trip unacceptable without disclosing the event, plus a hard spending cap (user stories 5, 6, 9). Usually grouped with bob; in the study-session group with bob, carol, and dave.",
+  "purpose": "Simulated user. A fixed calendar commitment (Wednesday pottery class, a Saturday garden shift) that makes some plans unacceptable without disclosing the event, plus a hard spending cap on trips.",
   "simulated": true
 }
