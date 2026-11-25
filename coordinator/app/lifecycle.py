@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
+from schemas.proposals import unknown_money_fields
 
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
 REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
@@ -75,10 +76,14 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
         if objecting:
             return revise(group, state, f"version {version}: objection from {_names(objecting)} "
                                         f"({_categories(evaluations, objecting)})")
+        if group.get("unknown_fields"):
+            return missing_information(group, state)
         return Plan(transitions=[(state, "AwaitingOwners",
                                   f"version {version}: checks complete; "
                                   f"waiting for decisions from {_names(required)}")])
     if state == "AwaitingOwners":
+        if group.get("unknown_fields"):
+            return missing_information(group, state)
         rejecting = [m for m in required if decisions.get(m["owner_id"], {}).get("decision") == "reject"]
         if rejecting:
             return revise(group, state, f"version {version}: declined by {_names(rejecting)}")
@@ -95,6 +100,12 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
         return Plan(transitions=[(state, "Agreed", f"version {version}: approved by {_names(required)}; "
                                                    "freshness checks found no objection")], agreed=True)
     return None
+
+
+def missing_information(group: dict, state: str) -> Plan:
+    labels = {f["name"]: f.get("label", f["name"]) for f in group["proposal_fields"]}
+    text = ", ".join(labels[name] for name in group["unknown_fields"]) + " is unknown. Add the missing amount to continue."
+    return Plan(transitions=[(state, "Blocked", text)], blocker=("information", text))
 
 
 def _out_of_rounds(group: dict, from_state: str, cause: str) -> Plan | None:
@@ -135,6 +146,9 @@ class Lifecycle:
         evaluations, rechecks, decisions = {}, {}, {}
         proposal_id = group.get("current_proposal_id")
         if proposal_id:
+            proposal = (await self.group_ref(group_id).collection("proposals").document(proposal_id)
+                        .get(transaction=tx)).to_dict()
+            group["unknown_fields"] = unknown_money_fields(group["proposal_fields"], proposal["terms"])
             where = FieldFilter("proposal_id", "==", proposal_id)
             for snap in await self.group_ref(group_id).collection("evaluations").where(filter=where).get(transaction=tx):
                 record = snap.to_dict()
@@ -169,7 +183,7 @@ class Lifecycle:
                 "note": plan.new_terms.get("note", ""), "request_revision": group["request_revision"],
                 "predecessor_id": old_id, "status": "current", "created_at": now()})
             group.update(current_proposal_id=proposal_id, current_version=version, rechecking=False, blocker=None,
-                         blocker_kind=None)
+                         blocker_kind=None, unknown_fields=unknown_money_fields(group["proposal_fields"], terms))
             ops += self._evaluate_ops(tx, group, "evaluate")
         if plan.draft:
             group["asks_this_round"] = 0
@@ -394,6 +408,8 @@ class Lifecycle:
             proposal = (await self.group_ref(group_id).collection("proposals")
                         .document(body["proposal_id"]).get(transaction=tx)).to_dict() or {}
             evaluation = evaluations.get(member["agent_id"])
+            if body["decision"] == "approve" and unknown_money_fields(group["proposal_fields"], proposal.get("terms", {})):
+                raise Conflict("the monetary amount is unknown; the organizer must add it before approval")
             if (group["state"] != "AwaitingOwners" or group.get("rechecking")
                     or body["proposal_id"] != group.get("current_proposal_id")
                     or body["proposal_version"] != proposal.get("version")

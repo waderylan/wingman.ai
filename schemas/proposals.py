@@ -26,13 +26,22 @@ def aware_time(value) -> datetime | None:
     return parsed if parsed and parsed.tzinfo else None
 
 
+def unknown_money_fields(fields: list[dict], terms: dict) -> list[str]:
+    """Explicit unknown amounts remain distinct from zero and from omitted terms."""
+    return [f["name"] for f in fields if f["type"] == "number" and f.get("unit") == "usd"
+            and f["name"] in terms and terms[f["name"]] is None]
+
+
 def term_errors(fields: list[dict], terms: dict) -> list[str]:
     errors = []
     names = {f["name"] for f in fields}
+    unknown = set(unknown_money_fields(fields, terms))
     errors += [f"{key}: not a declared field" for key in terms if key not in names]
     for field in fields:
         name, kind = field["name"], field["type"]
         value = terms.get(name)
+        if name in unknown:
+            continue
         if value is None:
             errors.append(f"{name}: missing")
         elif kind == "number" and not is_number(value, field):

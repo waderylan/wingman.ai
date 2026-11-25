@@ -57,6 +57,21 @@ def test_hard_requirements_override_the_model(state):
     assert (result["verdict"], result["reasons"]) == ("acceptable", [])
 
 
+def test_unknown_price_is_not_a_known_budget_failure_and_does_not_hide_other_objections(state):
+    records = OwnerRecords(state)
+    req = evaluate("tue-video")
+    req["terms"] = {**req["terms"], "fee_per_person_usd": None}
+    for verdict in ("acceptable", "objection"):
+        result = reconcile(records, req, {"verdict": verdict, "reasons": [
+            {"category": "hard_requirement", "field": "fee_per_person_usd"}]})
+        assert result["verdict"] == "unknown"
+        assert result["reasons"] == [{"category": "missing_information", "field": "fee_per_person_usd"}]
+    req["terms"]["format"] = "in_person"
+    result = reconcile(records, req, {"verdict": "acceptable", "reasons": []})
+    assert result["verdict"] == "objection"
+    assert {"category": "hard_requirement", "field": "format"} in result["reasons"]
+
+
 class ScriptedEvaluator:
     def __init__(self, records):
         self.records = records
@@ -94,9 +109,12 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
         incomplete = evaluate("tue-video")
         incomplete["terms"] = {k: v for k, v in incomplete["terms"].items() if k != "fee_per_person_usd"}
         missing_term = await send(app, {**incomplete, "message_id": "m4"})
-        return unauthenticated, evaluated, context, other_group, wrong_type, missing_term
+        pending = evaluate("tue-video")
+        pending["terms"] = {**pending["terms"], "fee_per_person_usd": None}
+        unknown_amount = await send(app, {**pending, "message_id": "m5"})
+        return unauthenticated, evaluated, context, other_group, wrong_type, missing_term, unknown_amount
 
-    unauthenticated, evaluated, context, other_group, wrong_type, missing_term = asyncio.run(scenario())
+    unauthenticated, evaluated, context, other_group, wrong_type, missing_term, unknown_amount = asyncio.run(scenario())
     assert unauthenticated.status_code == 401
     assert evaluated.status.state == TaskState.TASK_STATE_COMPLETED
     evaluation = get_data_parts(evaluated.artifacts[0].parts)[0]
@@ -107,6 +125,8 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     assert other_group.status.state == TaskState.TASK_STATE_REJECTED and not other_group.artifacts
     assert wrong_type.status.state == TaskState.TASK_STATE_REJECTED and not wrong_type.artifacts
     assert missing_term.status.state == TaskState.TASK_STATE_REJECTED and not missing_term.artifacts
+    assert unknown_amount.status.state == TaskState.TASK_STATE_COMPLETED
+    assert get_data_parts(unknown_amount.artifacts[0].parts)[0]["verdict"] == "unknown"
 
 
 def test_rules_of_another_group_type_are_not_applied(state):

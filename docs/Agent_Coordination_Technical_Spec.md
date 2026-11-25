@@ -31,7 +31,7 @@ Status: local consumer prototype; owner demo pending
 - **Decided:** seeding creates accounts only (one per persona: agent, Nextcloud account, credentials). Groups are created by people in their apps. Fixtures in `evals/scenarios/` are test inputs only and never appear in the app.
 - New personas may be created with the `add-persona` skill or written directly against the schemas.
 - **Decided:** three group types, each configuration only: trip, study session, and dinner. No custom type.
-- The organizer supplies candidates (places with prices), caps, fixed values, and a time window; the planner drafts plans from them. Read and update personal records through the owner's agent.
+- The organizer supplies candidates, caps, fixed values, and a time window; candidate prices may be explicitly unknown during initial coordination. The planner drafts plans from supplied values, preserving unknown prices. Read and update personal records through the owner's agent.
 - Explicit group sharing permissions, bounded rounds, owner approvals, and durable recovery.
 - Calendar (week and month) and Notes views in each person's app, editable directly and by chat.
 - Defer marketplace discovery, payments, automatic bookings, and broad external research.
@@ -123,7 +123,7 @@ Status: local consumer prototype; owner demo pending
 - An inferred preference may inform a question but cannot silently become a hard requirement.
 - Each agent joins the groups its owner is invited to, with the owner's default sharing (Rules), and reports only operation names.
 - Membership updates are serialized. A pending publication is stored before joining or changing sharing; uncertain replies are retried after restart even if the invitation disappears. Pending sharing produces a transient task failure; an explicit refusal restores the prior grant. Disclosure reloads the current grant after evaluation, and a proposal whose group type differs from the local grant is refused before reading records.
-- Both participant adapters also validate the exact field definitions and complete typed terms against their trusted local group-type configuration through `schemas/proposals.py`. A missing, renamed, or mistyped required term is refused before the model; coordinator-supplied field definitions cannot remove a must-have check.
+- Both participant adapters validate exact field definitions and typed terms against their trusted local group-type configuration through `schemas/proposals.py`. Every required term must be present. An explicitly null USD term means its amount is unknown during initial evaluation; all other missing, renamed, or mistyped terms are refused before the model. Unknown amounts cannot establish affordability or pass final approval. Coordinator-supplied field definitions cannot remove a must-have check.
 - The default representative's read-only source includes its owner's notes. Evaluation receives those notes privately; note citations and text never pass the disclosure gate. The request fingerprint includes notes conservatively, so owner-app note edits trigger the same saved-change notices as calendar and rule edits. Direct edits in Nextcloud Notes are consulted during the next evaluation or source check; the calendar ctag poll is not a dedicated notes poll.
 - Provide inspectable source references privately; do not expose private record titles in shared explanations.
 
@@ -150,9 +150,12 @@ Status: local consumer prototype; owner demo pending
 ## 9. Group configuration and proposal model
 
 - A group request (`schemas/group-request.schema.json`) holds the type, title, timezone, values for the type's request fields, organizer-authored details, and invitees. The form and the New group chat produce the same object; the organizer reviews it before Create.
+- New group opens in Chat. Intake maintains a private partial request across turns, applying additions and corrections while retaining supplied facts. It receives full configured field meanings and relationships, validates updates, and asks short follow-ups only for unresolved setup information. The path has no owner-write tools and creates no group until the organizer reviews and presses Create.
+- Clear activity descriptions select the supported group type. Natural dates are interpreted in the owner's timezone; date-only ranges describe flexible inclusive dates, represented internally by local day bounds. Nights and minutes retain their declared units. "Everyone" resolves against the platform directory, excluding the organizer from invitees. Budget caps remain per-person limits and never supply a candidate price. Optional values are absent unless supplied; unknown monetary values are explicit nulls.
 - Each type (`domains/*.json`) declares proposal fields and request fields. A request field may set a proposal field, list the choices for one (with a price per choice), cap one (`constrains`), or bound the time window and its length.
 - **Decided:** the planner may choose only times and enum values. Text, places, venues, and prices come only from the organizer's request; a type is valid only if every text and number term is set by a request field.
 - Code checks every request (types, required fields, window, caps against choices) and every planner output: terms against the declared fields and the request's bounds, choices and their prices, caps, no repeated terms, and no third value of one number among otherwise identical terms (the representatives refuse a fourth).
+- Shared request validation lives in `schemas/requests.py`; intake validates partial values, and creation validates complete setup. Monetary terms with unit USD may be explicitly null; numeric zero remains a supplied zero amount. A selected candidate's unknown price stays null. No model may substitute a spending cap, zero, or an invented quote for an unknown price.
 - The planner's input is built from an allow-list: the type's fields, the request, member names and shares, earlier versions with verdicts, reason categories, and declines, the planner's own context answers, and windows clear of shared busy times. It never sees records, notes, rule text, chats, or traces.
 - An invalid output gets one corrective turn with the errors only; a second makes the group Blocked ("Could not draft a valid plan"). After a schedule conflict, code sends the required busy-times asks itself (if shared, within the two-ask limit) before calling the model for its next plan or stop. Code refuses a stop while untried windows clear of shared busy times remain.
 - Code stops without the model when an objection names a value the request fixes, or the same objection repeats on every version.
@@ -203,7 +206,7 @@ Status: local consumer prototype; owner demo pending
 | Evaluating | Representatives assess a versioned proposal | An objection returns to Revising; none goes to AwaitingOwners |
 | AwaitingOwners | Every required owner decides, the organizer included | A decline returns to Revising; all approvals trigger freshness checks, then Agreed or Revising |
 | Agreed | Required owners approved current terms after freshness checks | A relevant change that the affected owner confirms supersedes the agreement |
-| Blocked | "No plan found" with its main reason, or a named stopped agent | The organizer edits the request and tries again (at most 3 times); any required member tries again with the same terms after an agent was offline |
+| Blocked | "No plan found" with its main reason, "Needs details" naming an unknown monetary amount, or a named stopped agent | The organizer edits the request and tries again (at most 3 times); supplied amounts produce a new evaluated proposal; any required member tries again with the same terms after an agent was offline |
 | Closed | The organizer closed the group | Explicit new group required |
 
 - Persist each transition and its cause; never infer completion from fluent model text.
@@ -224,6 +227,7 @@ Status: local consumer prototype; owner demo pending
 - Edits made outside the app (directly in Nextcloud) are detected by a calendar ctag poll every 30 seconds, which runs the same relevance check; continuous webhook support is optional, not presumed.
 - The first calendar poll after restart also compares durable evaluation fingerprints, so changes while the representative is stopped are not adopted silently as a new baseline.
 - Before marking Agreed, obtain fresh representative checks and all required approvals for the exact version.
+- A proposal with an unknown monetary amount cannot be approved or become Agreed. Representatives evaluate known constraints and identify missing amounts; after objections are handled, unresolved amounts produce a specific "Needs details" block. The organizer edits the request and retries with supplied amounts, producing a new version for evaluation and exact-term approval.
 - Store approval with owner identity, group, proposal version, terms digest, and evaluation revision.
 - Atomically verify those references when recording agreement; stale submissions return a review-needed response.
 - A new objection or relevant context change invalidates affected approvals and returns work to evaluation.

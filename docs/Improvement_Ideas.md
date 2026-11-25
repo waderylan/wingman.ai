@@ -16,7 +16,7 @@ These ideas are deferred. Current behavior and requirements live in the [technic
 - Allow owners to see which saved information affected a decision in their private app, while keeping the group's conversation limited to authorized answers.
 - Consider dedicated detection of changes made directly in Nextcloud Notes.
 - Evaluate whether agreed group plans should count as busy time in later coordination, without duplicating personal events or treating a group's own plan as a new conflict.
-- Improve intake so uncertain prices stay estimates and omitted optional information is not invented.
+- Extend intake checks across terse phrasing, corrections, and ambiguous estimates while preserving unknown facts.
 
 ## Measure improvement
 

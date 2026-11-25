@@ -28,7 +28,8 @@ Output exactly one JSON object:
 - {{"action": "stop", "reason": "<= 120 chars"}} when no plan within the request can work.
 Rules:
 - Times: choose start and end inside the request's earliest and latest times, with exactly the requested length. Write them as ISO 8601 with the offset of the request's timezone ({timezone}).
-- Text, places, and prices come only from the request: copy fixed values exactly, choose places from the organizer's list with that choice's price, and stay within caps.
+- A window bounded by midnight can express flexible dates, not a requested midnight departure. Prefer reasonable daytime start/end times when the request does not specify a time of day, while respecting shared availability and duration.
+- Text, places, and prices come only from the request: copy fixed values exactly, choose places from the organizer's list with that choice's price, and stay within caps. A null price or fixed monetary amount is unknown: copy null exactly, never replace it with zero, a budget cap, or an invented estimate. Unknown amounts cannot establish budget compliance or be approved.
 - Never propose terms already tried. After an objection, change what the objection names: a busy member needs another time, a must-have on a field needs another value for that field.
 - With no versions yet, propose a plan; do not ask. After a schedule conflict, ask that member for availability if they share it (every round), then choose a time from open_times. Ask only after an objection, only for an item in that member's "askable" list ("availability", or "limit:<field>" asked as item "limit" with that field), and never twice for the same item. If nothing useful is shared, propose a different plan instead.
 - Busy times you receive are the only calendar facts you will get. "open_times" lists windows of the requested length that are clear of every busy time shared so far and were not tried; prefer them. Do not stop while open_times is not empty.
@@ -68,11 +69,13 @@ def output_schema(group: dict) -> dict:
     choices = {rf["choices_for"]: [c["value"] if isinstance(c, dict) else c for c in group["request"]["values"].get(rf["name"]) or []]
                for rf in group["request_fields"] if rf["type"] == "list"}
     terms = {}
+    nullable = lambda s: {"anyOf": [s, {"type": "null"}]}
     for f in group["proposal_fields"]:
         allowed = choices.get(f["name"]) or f.get("values")
         terms[f["name"]] = ({"type": "string", "enum": allowed} if allowed
                             else {"type": "number"} if f["type"] == "number" else {"type": "string"})
-    nullable = lambda s: {"anyOf": [s, {"type": "null"}]}
+        if f["type"] == "number" and f.get("unit") == "usd":
+            terms[f["name"]] = nullable(terms[f["name"]])
     ask = {"type": "object", "additionalProperties": False, "required": ["member", "item", "field"],
            "properties": {"member": {"type": "string", "enum": [m["owner_id"] for m in group["members"]]},
                           "item": {"type": "string", "enum": ["availability", "limit"]},

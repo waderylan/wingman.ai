@@ -262,3 +262,28 @@ def test_note_writes_change_the_fingerprint_and_notify_the_existing_group(tmp_pa
     assert len(coordinator.messages) == 1 and coordinator.messages[0]["type"] == "ContextChanged"
     assert quote not in json.dumps(coordinator.messages) and "Food" not in json.dumps(coordinator.messages)
     assert json.loads(grants_path.read_text()) == grant and json.loads(prefs.read_text())["preferences"] == []
+
+
+def test_unknown_price_is_reported_without_claiming_a_budget_failure_or_acceptance(tmp_path):
+    req = dinner_request()
+    req["terms"]["cost_per_person_usd"] = None
+    source = note_source(tmp_path)
+    (tmp_path / "preferences.json").write_text(json.dumps([{"id": "budget", "kind": "hard", "source": "explicit",
+        "domain": "dinner", "text": "Dinner at most $40", "field": "cost_per_person_usd", "op": "<=", "value": 40}]))
+    w = CoordinationWorker(source, None)
+    for verdict in ("acceptable", "objection"):
+        draft = w._reconcile(req, {"verdict": verdict, "reasons": [
+            {"category": "hard_requirement", "field": "cost_per_person_usd"}]})
+        assert draft["verdict"] == "unknown"
+        assert draft["reasons"] == [{"category": "missing_information", "field": "cost_per_person_usd"}]
+
+
+def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tmp_path):
+    source = note_source(tmp_path)
+    req = dinner_request()
+    req["terms"]["cost_per_person_usd"] = None
+    draft = CoordinationWorker(source, None)._reconcile(req, {"verdict": "acceptable", "reasons": [],
+        "note_evidence": [{"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}]})
+    assert draft["verdict"] == "objection"
+    assert {"category": "hard_requirement", "field": "venue"} in draft["reasons"]
+    assert {"category": "missing_information", "field": "cost_per_person_usd"} in draft["reasons"]

@@ -11,12 +11,14 @@ export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCo
 export const fieldLabel = (fields, name) => fields?.find((f) => f.name === name)?.label ?? humanize(name);
 
 export function formatMoney(value) {
+  if (value == null) return "Unknown";
   return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
   }).format(value);
 }
 
 export function formatValue(field, value, timeZone) {
+  if (value === null && field?.unit === "usd") return "Unknown";
   if (value === null || value === undefined) return "";
   if (field?.type === "datetime") {
     return new Date(value).toLocaleString("en-US", {
@@ -123,6 +125,7 @@ export function groupStatus(group, me) {
     case "Agreed":
       return { tone: "ok", text: "Agreed" };
     case "Blocked":
+      if (group.blocker_kind === "information") return { tone: "warn", text: "Needs details" };
       if (group.blocker_kind === "offline") return { tone: "warn", text: "Offline" };
       if (group.blocker_kind === "join") return { tone: "warn", text: "Not joined" };
       return { tone: "bad", text: "No plan" };

@@ -2,18 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fieldErrors } from "../api.js";
 import { formatMoney, formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
+import { choiceText, inclusiveDate, requestBody, requestMissing } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { Avatar, TypeIcon, domainOf, navigate } from "../ui.jsx";
+import { Avatar, Status, TypeIcon, domainOf, navigate } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
-
-function missing(domain, form, users) {
-  if (!domain || !form.title.trim() || !form.invitees.length) return true;
-  if (form.invitees.some((i) => !users.some((u) => u.id === i))) return true;
-  return domain.request_fields.some((f) => f.required && (form.values[f.name] == null || form.values[f.name] === ""
-    || (Array.isArray(form.values[f.name]) && (!form.values[f.name].length || form.values[f.name].some((c) => !c.value?.trim() || c.price === "")))));
-}
 
 function PriceList({ value = [], onChange, label }) {
   const rows = value.length ? value : [{ value: "", price: "" }];
@@ -25,8 +19,8 @@ function PriceList({ value = [], onChange, label }) {
           <input className="input" aria-label={`${label} ${i + 1}`} placeholder="Name" value={r.value}
             onChange={(e) => set(i, "value", e.target.value)} />
           <div className="money"><span>$</span>
-            <input className="input" aria-label={`Price ${i + 1}`} inputMode="decimal" value={r.price}
-              onChange={(e) => set(i, "price", e.target.value === "" ? "" : Number(e.target.value) || 0)} />
+            <input className="input" aria-label={`Price ${i + 1}`} type="number" min="0" step="0.01" placeholder="Unknown" value={r.price ?? ""}
+              onChange={(e) => set(i, "price", e.target.value === "" ? null : Number(e.target.value))} />
           </div>
           <button type="button" className="btn ghost icon-only" aria-label="Remove" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
             <Icon name="x" />
@@ -91,17 +85,27 @@ function People({ users, value, onChange, invalid }) {
   );
 }
 
-function RequestField({ field, domain, value, onChange, timeZone, error }) {
+function RequestField({ field, domain, value, onChange, timeZone, error, dateOnly }) {
   const target = domain.proposal_fields.find((p) => p.name === field.choices_for);
   let control;
   if (field.type === "list" && field.prices) control = <PriceList label={field.label} value={value} onChange={onChange} />;
   else if (field.type === "list") control = <Chips options={target.values} value={value} onChange={onChange} />;
   else if (field.type === "datetime") {
-    control = <input className={`input ${error ? "invalid" : ""}`} type="datetime-local" aria-label={field.label} value={toLocalInput(value, timeZone)}
-      onChange={(e) => onChange(zonedIso(e.target.value, timeZone))} />;
+    const latest = field.role === "window_latest";
+    control = <input className={`input ${error ? "invalid" : ""}`} type={dateOnly ? "date" : "datetime-local"} aria-label={field.label}
+      value={dateOnly ? inclusiveDate(value, timeZone, latest) : toLocalInput(value, timeZone)}
+      onChange={(e) => {
+        let input = e.target.value;
+        if (dateOnly && input) {
+          if (latest) input = new Date(new Date(`${input}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
+          input += "T00:00";
+        }
+        onChange(input ? zonedIso(input, timeZone) : undefined);
+      }} />;
   } else if (field.type === "number") {
     const input = <input className={`input ${error ? "invalid" : ""}`} type="number" aria-label={field.label} min={field.minimum} max={field.maximum}
-      step={field.unit === "minutes" ? 15 : 1} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />;
+      step={field.unit === "minutes" ? 15 : 1} placeholder={field.unit === "usd" && field.sets ? "Unknown" : undefined}
+      value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />;
     control = field.unit === "usd" ? <div className="money"><span>$</span>{input}</div> : input;
   } else {
     control = <input className={`input ${error ? "invalid" : ""}`} aria-label={field.label} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
@@ -140,7 +144,7 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
           </label>
           <div className="grid2">
             {datetimes.map((f) => <RequestField key={f.name} field={f} domain={domain} value={form.values[f.name]} timeZone={me.timezone}
-              error={errors[f.name]} onChange={(v) => setValue(f.name, v)} />)}
+              error={errors[f.name]} dateOnly={form.date_only?.includes(f.name)} onChange={(v) => setValue(f.name, v)} />)}
           </div>
           {domain.request_fields.filter((f) => f.type !== "datetime").map((f) => (
             <RequestField key={f.name} field={f} domain={domain} value={form.values[f.name]} timeZone={me.timezone}
@@ -161,43 +165,52 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
   );
 }
 
-function Preview({ request, domains, users }) {
+function Preview({ request, domains, users, timeZone, dateOnly = [], ready }) {
   const domain = domainOf(domains, request?.domain);
-  if (!request || !domain) return <div className="preview"><span className="muted small">No request yet</span></div>;
-  const rows = domain.request_fields.filter((f) => request.values[f.name] != null).map((f) => {
+  if (!request || !domain) return <div className="preview card card-pad"><h2>Draft request</h2><Status status={{ text: "Waiting for a plan", tone: "" }} /></div>;
+  const rows = domain.request_fields.filter((f) => f.name in (request.values ?? {})).map((f) => {
     const v = request.values[f.name];
     const target = domain.proposal_fields.find((p) => p.name === f.choices_for);
-    const value = Array.isArray(v) ? v.map((c) => (typeof c === "object" ? `${c.value} · ${formatMoney(c.price)}` : formatValue(target, c))).join(", ")
-      : f.type === "datetime" ? formatValue(f, v) : f.unit === "usd" ? formatMoney(v) : String(v);
+    const value = Array.isArray(v) ? v.map((c) => typeof c === "object" ? choiceText(c, formatMoney) : formatValue(target, c)).join(", ")
+      : f.type === "datetime" ? dateOnly.includes(f.name) ? new Date(new Date(v).getTime() - (f.role === "window_latest" ? 1 : 0))
+        .toLocaleDateString("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" })
+        : formatValue(f, v, timeZone) : v == null ? "Unknown" : f.unit === "usd" ? formatMoney(v) : String(v);
     return [f.label, value];
   });
   return (
     <div className="preview card card-pad">
-      <div className="row"><TypeIcon icon={domain.icon} /><div className="grow"><div style={{ fontWeight: 600 }}>{request.title}</div><div className="small muted">{domain.title}</div></div></div>
+      <div className="row"><TypeIcon icon={domain.icon} /><div className="grow"><div style={{ fontWeight: 600 }}>{request.title || domain.title}</div><div className="small muted">{domain.title}</div></div>
+        <Status status={{ text: ready ? "Ready" : "Draft", tone: ready ? "ok" : "" }} /></div>
       <dl className="plan">
         {rows.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
-        <div style={{ display: "contents" }}><dt>People</dt><dd>{request.invitees.map((i) => users.find((u) => u.id === i)?.name ?? i).join(", ")}</dd></div>
+        <div style={{ display: "contents" }}><dt>People</dt><dd>{request.invitees?.map((i) => users.find((u) => u.id === i)?.name ?? i).join(", ") || "—"}</dd></div>
         {request.details && <div style={{ display: "contents" }}><dt>Details</dt><dd>{request.details}</dd></div>}
       </dl>
     </div>
   );
 }
 
-function IntakeChat({ draft, setDraft, domains, users, onReview }) {
+function IntakeChat({ draft, setDraft, domains, users, me, onReview }) {
   const [text, setText] = useState("");
   const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working]);
   const send = async () => {
     const message = text.trim();
     if (!message || working) return;
     setText("");
+    setError("");
     setDraft({ ...draft, turns: [...draft.turns, { role: "owner", text: message }] });
     setWorking(true);
     try {
       const reply = await api("/api/intake", { method: "POST", body: { message, draft_id: draft.id } });
-      setDraft((d) => ({ id: reply.draft_id, request: reply.request ?? d.request,
+      setDraft((d) => ({ id: reply.draft_id, request: reply.request ?? d.request, ready: reply.ready,
+        missing: reply.missing ?? [], date_only: reply.date_only ?? [],
         turns: [...d.turns, { role: "reply", text: reply.reply }] }));
+    } catch (e) {
+      setError(e.message);
+      setText(message);
     } finally {
       setWorking(false);
     }
@@ -206,8 +219,11 @@ function IntakeChat({ draft, setDraft, domains, users, onReview }) {
     <div className="intake">
       <div className="chat-col">
         <div className="thread">
-          {draft.turns.map((t, i) => <div key={i} className={t.role === "owner" ? "msg-owner" : "msg-reply"}>{t.text}</div>)}
-          {working && <div className="working">Working…</div>}
+          {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
+            <div className="message-bubble"><p>{t.text}</p></div>
+          </div>)}
+          {working && <Status status={{ text: "Updating draft", tone: "" }} />}
+          {error && <div role="alert" className="small text-bad">{error}</div>}
           <div ref={end} />
         </div>
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -217,8 +233,8 @@ function IntakeChat({ draft, setDraft, domains, users, onReview }) {
         </form>
       </div>
       <div className="stack" style={{ gap: 12 }}>
-        <Preview request={draft.request} domains={domains} users={users} />
-        <button className="btn primary" disabled={!draft.request} onClick={onReview}>Review</button>
+        <Preview request={draft.request} domains={domains} users={users} timeZone={me.timezone} dateOnly={draft.date_only} ready={draft.ready} />
+        <button className="btn primary" disabled={!draft.ready || working} onClick={onReview}>Review request</button>
       </div>
     </div>
   );
@@ -227,12 +243,17 @@ function IntakeChat({ draft, setDraft, domains, users, onReview }) {
 export function NewGroup() {
   const { me, domains, reloadHome } = useApp();
   const editId = useMemo(() => new URLSearchParams(window.location.search).get("edit"), []);
-  const [mode, setMode] = useState("form");
+  const [mode, setMode] = useState(editId ? "form" : "chat");
   const [form, setForm] = useState(empty);
   const [users, setUsers] = useState([]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState({ id: null, request: null, turns: [] });
+  const draftKey = `group-draft:${me.id}`;
+  const [draft, setDraft] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey)) ?? { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
+    catch { return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
+  });
+  useEffect(() => { if (!editId) sessionStorage.setItem(draftKey, JSON.stringify(draft)); }, [draft, draftKey, editId]);
   useEffect(() => {
     api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
     if (editId) {
@@ -247,13 +268,14 @@ export function NewGroup() {
   const submit = async () => {
     setBusy(true);
     setErrors({});
-    const body = { ...form, title: form.title.trim() };
+    const body = requestBody(form, domain);
     try {
       if (editId) {
         await api(`/api/groups/${editId}/retry`, { method: "POST", body });
         navigate(`/groups/${editId}`);
       } else {
         const created = await api("/api/groups", { method: "POST", body });
+        sessionStorage.removeItem(draftKey);
         navigate(`/groups/${created.id}`);
       }
       reloadHome();
@@ -264,7 +286,7 @@ export function NewGroup() {
     }
   };
   const review = () => {
-    setForm({ ...empty, ...draft.request });
+    setForm({ ...empty, ...draft.request, date_only: draft.date_only });
     setMode("form");
   };
   const errorList = Object.entries(errors).filter(([k]) => !domain?.request_fields.some((f) => f.name === k) && !["title", "invitees"].includes(k));
@@ -275,18 +297,18 @@ export function NewGroup() {
         <h1 className="grow screen-title">{editId ? "Edit request" : "New group"}</h1>
         {!editId && (
           <div className="segmented" role="group" aria-label="Mode">
-            <button aria-pressed={mode === "form"} onClick={() => setMode("form")}>Form</button>
             <button aria-pressed={mode === "chat"} onClick={() => setMode("chat")}>Chat</button>
+            <button aria-pressed={mode === "form"} onClick={() => setMode("form")}>Form</button>
           </div>
         )}
       </div>
-      {mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} onReview={review} /> : (
+      {mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onReview={review} /> : (
         <>
           <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
           {domain && (
             <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button className="btn primary lg" disabled={busy || missing(domain, form, users)} onClick={submit}>
+              <button className="btn primary lg" disabled={busy || requestMissing(domain, form, users)} onClick={submit}>
                 {editId ? "Try again" : "Create"}
               </button>
             </div>

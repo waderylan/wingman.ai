@@ -19,6 +19,14 @@
 - Owner-app note edits participate in source fingerprints and notify groups. A dedicated poll for edits made directly in Nextcloud Notes is not implemented; subsequent evaluations or source checks consult them.
 - Deferred learning and clarification ideas are in `docs/Improvement_Ideas.md`, explicitly requested by rwade. Automatic learning is not implemented.
 
+## Current requested work
+
+- rwade requests an easy New group chat, committed first, followed by an intuitive rework of Calendar, Notes, Chat, and Rules using the coordination UI's visual clarity rather than copying its content.
+- Intake keeps validated partial drafts, uses full field metadata, resolves natural/date-only owner-local windows, preserves nights and per-person caps, and grounds price/invitee changes in owner input. Unknown monetary amounts stay explicit nulls through form, request, planner and participant checks; no approval or Agreed transition is allowed until amounts are supplied.
+- New group opens in Chat, retains the draft across reloads, previews known facts and Unknown costs, and requires explicit review/Create. Model or validation failures lock Review rather than silently accepting a failed correction. Replies are not sliced at 600 characters.
+- First phase verification: 66 representative tests, 41 coordinator tests, 7 plug-in tests, and 15 frontend tests pass; build passes. Live model transcript/restart/correction: `scratch/intake-work/ski-8b6a0971/results.json`. Isolated real A2A over real Bob records returns unknown for null price: `scratch/intake-work/unknown-money-live.json`. Independent browser checks pass the ski flow, correction, review, reload and 390px layout without creating a group: `scratch/intake-work/browser/`.
+- Calendar/Notes/Chat/Rules rework is authorized and follows the intake commit. No push is requested.
+
 ## Verification
 
 - Representative tests: 56 passed. Coordinator tests: 36 passed against isolated emulator projects. ADK plug-in tests: 6 passed in its own environment. Frontend tests: 12 passed; production build passes. No dependencies added.
@@ -35,7 +43,7 @@
 - Coordinator JSON API: 127.0.0.1:8010; current startup uses `--env-file .env`.
 - Alice: http://alice.localhost:9201; Bob: http://bob.localhost:9202; Carol: http://carol.localhost:9203; Dave: http://dave.localhost:9204. Each simulated password is the lowercase first name. A2A ports: 9101?9104.
 - All four agents/apps and the coordinator run. Verification services on 8020/9121?9124/9221?9224 are not started. Cloud deployment is not run.
-- Current service logs: `scratch/group-ui/*20261124-193539*.log`; coordinator's latest logs use `20261124-194126`. Coordinator restarts produce transient connection errors in polling agents, which retry.
+- Current service logs: newest per-service files in `scratch/intake-work/`; group UI review artifacts remain in `scratch/group-ui/`. Coordinator restarts produce transient connection errors in polling agents, which retry.
 - Do not reseed over the owner's groups. `infra/local/seed.py` resets state and records.
 
 ## Existing owner groups and open work
@@ -45,5 +53,5 @@
 - The browser owner should refresh, inspect both accounts' conversation, expand an A2A response, follow Calendar links, and use Reopen on the taco group to exercise the changed evaluation.
 - E7 fair baselines, M6 evaluation deliverables including three real injection traces, and M7 submission remain open. Do not start them unasked.
 - Cloud configuration exists but deployment/project billing/tunnels are not verified. Dave has no durable local approval graph; coordinator decisions persist. Pending A2A tasks in participant adapters are in memory and retried by the coordinator.
-- Intake can still introduce optional values the organizer did not supply; request review remains necessary. Agreed calendar projections do not themselves become busy records for future evaluations. Those are documented improvement ideas.
+- Intake uses guarded draft updates; semantic interpretation remains model-dependent and organizer review remains required. Agreed calendar projections do not themselves become busy records for future evaluations. Those are documented improvement ideas.
 - Owner-held brief/spec differences include fixed supported types, unanimous agreement, auto-join, and unimplemented leave/revoke. The launch-video brief is not an application requirement.

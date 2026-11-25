@@ -27,7 +27,6 @@ from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 
 MAX_MESSAGE_CHARS = 2000
-MAX_REPLY_CHARS = 600
 HISTORY_ENTRIES = 12
 MAX_CALENDAR_WINDOW = timedelta(days=31)
 TENTATIVE_WORDS = re.compile(r"\b(tentative(ly)?|pencil(led)? (it )?in)\b",
@@ -79,7 +78,7 @@ def reply_text(state: dict) -> str:
 
 
 def plain(text: str) -> str:
-    return EMOJI.sub("", MARKDOWN.sub("", text)).strip()[:MAX_REPLY_CHARS]
+    return EMOJI.sub("", MARKDOWN.sub("", text)).strip()
 
 
 class OwnerChat:

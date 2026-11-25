@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { formatMoney, formatValue, formatWhen, groupStatus, reasonText } from "../format.js";
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
+import { choiceText } from "../intake.js";
 import { Menu, Plan, Status, Switch, TypeIcon, navigate } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
@@ -39,7 +40,7 @@ function requestRows(group, timeZone) {
     if (v == null || v === "" || f === earliest || f === latest || (Array.isArray(v) && !v.length)) continue;
     const target = group.proposal_fields.find((p) => p.name === f.choices_for);
     const value = Array.isArray(v)
-      ? v.map((c) => (typeof c === "object" ? `${c.value} · ${formatMoney(c.price)}` : formatValue(target, c))).join(", ")
+      ? v.map((c) => (typeof c === "object" ? choiceText(c, formatMoney) : formatValue(target, c))).join(", ")
       : f.unit === "usd" ? formatMoney(v) : f.unit === "minutes" ? `${v} min` : String(v);
     rows.push({ label: f.label, value });
   }
@@ -170,9 +171,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
     {group.state === "Blocked" && <div className="banner bad">
-      <div className="grow"><strong>{["offline", "join"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
+      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : ["offline", "join"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
         <div className="small muted">{group.blocker}</div></div>
-      {group.blocker_kind === "no_plan" ? isOrganizer && group.retries < group.limits.max_request_retries &&
+      {["no_plan", "information"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
         <button className="btn primary" onClick={() => navigate(`/new?edit=${group.id}`)}>Edit request</button>
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>}
     </div>}
