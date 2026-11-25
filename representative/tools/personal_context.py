@@ -16,11 +16,15 @@ from representative.tools.nextcloud import CalendarReader, NotesReader
 
 class NextcloudContext:
     def __init__(self, profile: dict, calendar_reader: CalendarReader, preferences_path: Path,
-                 notes_reader: NotesReader | None = None):
+                 notes_reader: NotesReader | None = None, commitments=None):
         self._profile = profile
         self._calendar = calendar_reader
         self._preferences_path = preferences_path
         self._notes = notes_reader
+        self._commitments = commitments
+
+    def set_commitments(self, reader):
+        self._commitments = reader
 
     def profile(self) -> dict:
         return self._profile
@@ -32,7 +36,8 @@ class NextcloudContext:
         """Changes whenever the calendar, preferences, or notes change."""
         revision = preferences.load(self._preferences_path)["revision"]
         notes = json.dumps(self.notes(), sort_keys=True)
-        return hashlib.sha256(f"{self._calendar.ctag()}|{revision}|{notes}".encode()).hexdigest()[:16]
+        commitments = self._commitments.revision() if self._commitments else ""
+        return hashlib.sha256(f"{self._calendar.ctag()}|{revision}|{notes}|{commitments}".encode()).hexdigest()[:16]
 
     def notes(self) -> list[dict]:
         if self._notes is None:
@@ -41,4 +46,10 @@ class NextcloudContext:
                 for n in sorted(self._notes.list(), key=lambda n: str(n["id"]))]
 
     def events_between(self, start: datetime, end: datetime) -> list[dict]:
-        return calendar.events_between(self._calendar.calendar(), start, end, ZoneInfo(self._profile["timezone"]))
+        events = calendar.events_between(self._calendar.calendar(), start, end, ZoneInfo(self._profile["timezone"]))
+        if self._commitments:
+            # A saved agreement is busy immediately, including while its calendar write is retried.
+            linked = self._commitments.events_between(start, end)
+            groups = self._commitments.group_ids()
+            events = [e for e in events if e.get("group_id") not in groups] + linked
+        return sorted(events, key=lambda e: (e["start"], e.get("uid", "")))

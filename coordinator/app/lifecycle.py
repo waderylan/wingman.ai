@@ -203,6 +203,7 @@ class Lifecycle:
         tx.set(self.db.collection("outbox").document(op_id), {
             "group_id": group["id"], "agent_id": agent_id, "name": name,
             "proposal_id": group.get("current_proposal_id"), "proposal_version": group["current_version"],
+            "request_revision": group["request_revision"],
             "purpose": purpose, "status": "pending", "attempts": 0, "polls": 0, "task_id": None,
             "message_id": None, "lease_until": None, "last_error": None, "created_at": now(), **extra})
         return op_id
@@ -346,6 +347,8 @@ class Lifecycle:
                 return []
             group, *_ = await self._load(tx, op["group_id"])
             tx.update(op_ref, {"status": "done", "lease_until": None})
+            if op["draft_key"] != group.get("draft_key") or group["state"] != "Revising":
+                return []
             tx.set(self.group_ref(group["id"]).collection("planner_context").document(op_id), {
                 "member": op["ask"]["member"], "item": op["ask"]["item"], "field": op["ask"].get("field"),
                 "request_revision": group["request_revision"], "at": now(), **outcome})
@@ -367,7 +370,7 @@ class Lifecycle:
             if op["status"] != "pending":
                 return []
             group, evaluations, rechecks, decisions = await self._load(tx, op["group_id"])
-            current = (op["proposal_id"] == group.get("current_proposal_id") and group["state"] not in TERMINAL_STATES
+            current = (op["proposal_id"] == group.get("current_proposal_id") and group["state"] in ("Evaluating", "AwaitingOwners")
                        and (op["purpose"] == "recheck") == bool(group.get("rechecking")))
             record = {"agent_id": op["agent_id"], "proposal_id": op["proposal_id"],
                       "proposal_version": op["proposal_version"], "purpose": op["purpose"],
@@ -453,7 +456,7 @@ class Lifecycle:
                 current = group["state"] == "Revising" and op["draft_key"] == group.get("draft_key")
                 blocker = ("planner", "Planner unavailable")
             else:
-                current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] not in TERMINAL_STATES
+                current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] in ("Evaluating", "AwaitingOwners")
                 blocker = ("offline", f"{op['name']} is offline")
             if gave_up and current:
                 self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", f"{blocker[1]}: {error}")],
@@ -540,27 +543,59 @@ class Lifecycle:
             return ops
         return await run(self.db.transaction())
 
-    async def retry(self, group_id: str, owner_id: str, request: dict) -> list[str]:
-        """The organizer edits a Blocked group's request and tries again (bounded by max_request_retries)."""
+    async def append_conversation(self, group_id: str, owner_id: str, entry: dict):
+        @async_transactional
+        async def run(tx: AsyncTransaction):
+            snap = await self.group_ref(group_id).get(transaction=tx)
+            if not snap.exists:
+                raise Conflict("no such group")
+            group = snap.to_dict()
+            self._member(group, owner_id)
+            at = now()
+            if group.get("conversation_at") and at <= group["conversation_at"]:
+                at = group["conversation_at"] + timedelta(microseconds=1)
+            entry["at"] = at
+            group["conversation_at"] = at
+            tx.set(self.group_ref(group_id).collection("conversation").document(entry["id"]), entry)
+            self._save_group(tx, group)
+        await run(self.db.transaction())
+
+    async def retry(self, group_id: str, owner_id: str, request: dict,
+                    request_revision: int | None = None, proposal_version: int | None = None) -> list[str]:
+        """Apply an organizer-reviewed request, retaining limits and invalidating earlier decisions."""
         @async_transactional
         async def run(tx: AsyncTransaction):
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if member["role"] != "organizer":
                 raise Conflict("only the organizer can edit the request")
-            if group["state"] != "Blocked":
-                raise Conflict(f"group is {group['state']}, not Blocked")
+            if group["state"] in ("Agreed", "Closed"):
+                raise Conflict(f"group is {group['state']}; the agreed request cannot be edited")
+            if request_revision is not None and request_revision != group["request_revision"]:
+                raise Conflict("the request changed; review the latest request before applying")
+            if proposal_version is not None and proposal_version != group["current_version"]:
+                raise Conflict("the plan changed; review the latest plan before applying")
+            invitees = {m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id}
+            if request.get("domain") != group["domain"] or set(request.get("invitees", [])) != invitees:
+                raise Conflict("the group type and people cannot change")
+            if request.get("timezone") != group["request"]["timezone"]:
+                raise Conflict("the group timezone cannot change")
             if group["retries"] >= group["limits"]["max_request_retries"]:
                 raise Conflict(f"the request was already edited {group['retries']} times")
+            if group.get("current_proposal_id"):
+                tx.update(self.group_ref(group_id).collection("proposals").document(group["current_proposal_id"]),
+                          {"status": "superseded"})
             group.update(request={k: request[k] for k in ("title", "timezone", "values", "details")},
                          title=request["title"], request_revision=group["request_revision"] + 1,
-                         retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None)
+                         retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None,
+                         rechecking=False, pending_asks=[])
             cause = f"{member['name']} edited the request"
+            from_state = group["state"]
             if all(m["joined"] for m in group["members"] if m["required"]):
-                ops = self._apply(tx, group, Plan(transitions=[("Blocked", "Revising", cause)], draft=True,
+                ops = self._apply(tx, group, Plan(transitions=[(from_state, "Revising", cause)], draft=True,
                                                   counts_round=False))
             else:
-                ops = self._apply(tx, group, Plan(transitions=[("Blocked", "Gathering", cause)]))
+                ops = self._apply(tx, group, Plan(transitions=[(from_state, "Gathering", cause)]))
                 ops.append(self._deadline_op(tx, group))
             self._save_group(tx, group)
             return ops

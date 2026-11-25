@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { groupStatus, relativeTime } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { groupTitle } from "../conversation.js";
+import { groupSummary, groupTitle } from "../conversation.js";
 import { Avatars, ConfirmCard, Link, Status, TypeIcon } from "../ui.jsx";
 
 function Row({ title, asks, children }) {
@@ -75,18 +75,24 @@ export function Home() {
         <h3>Groups</h3>
         {home.groups.length === 0 ? <div className="empty">No groups</div> : (
           <div className="list">
-            {home.groups.map((g) => (
+            {home.groups.map((g) => { const summary = groupSummary(g, me.timezone); return (
               <Link key={g.id} to={`/groups/${g.id}`} className={`item ${g.state === "Agreed" ? "agreed-group" : ""}`}>
                 <TypeIcon icon={g.icon} />
                 <div className="grow">
                   <div className="truncate" style={{ fontWeight: 500 }}>{groupTitle(g, me.id)}</div>
-                  <div className="small muted truncate">{g.domain_title}</div>
+                  {g.state === "Blocked" ? <>
+                    <div className="small text-bad group-summary">{summary.action || "No plan found"}</div>
+                    {summary.plan && <div className="small muted group-summary">Last plan · {summary.plan}</div>}
+                  </> : <>
+                    <div className="small muted group-summary">{summary.plan || g.domain_title}</div>
+                    {summary.action && <div className="small group-summary text-accent">{summary.action}</div>}
+                  </>}
                 </div>
                 <Status status={groupStatus(g, { waiting: waiting.has(g.id) })} />
                 <span className="hide-sm"><Avatars names={g.members.map((m) => m.name)} /></span>
                 <span className="small faint hide-sm" style={{ width: 40, textAlign: "right" }}>{relativeTime(g.updated_at)}</span>
               </Link>
-            ))}
+            ); })}
           </div>
         )}
       </section>

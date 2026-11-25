@@ -22,6 +22,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from representative.a2a_adapter.server import build_a2a_app
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.context_changes import ContextChanges
+from representative.agent.commitments import AgreedCommitments
 from representative.agent.intake import Intake
 from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat
@@ -72,12 +73,16 @@ async def run(config: dict):
     name = profile["name"]
     model = ModelClient(config["models"], ledger=data_dir / "model_calls.jsonl")
     reader = CalendarReader(account)
-    worker = CoordinationWorker(NextcloudContext(profile, reader, preferences_path, NotesReader(account)), model)
+    calendar_writer = CalendarWriter(account)
+    commitments = AgreedCommitments(data_dir / "commitments.sqlite", calendar_writer, owner_id=profile["id"])
+    source = NextcloudContext(profile, reader, preferences_path, NotesReader(account), commitments.readonly())
+    worker = CoordinationWorker(source, model, evidence_path=data_dir / "private_evidence.sqlite")
     ledger = RequestLedger(data_dir / "requests.sqlite")
     a2a_app = build_a2a_app(name, config["a2a"]["public_url"], worker, grants_path, ledger,
                             credentials["coordinator_token"])
     coordinator = CoordinatorOwnerAPI(config["coordinator_url"], credentials["owner_token"])
     notifier = ContextChanges(worker, ledger, grants_path, coordinator, data_dir / "pending_notices.json")
+    commitments.after = notifier.context_changed
     membership = Membership(coordinator, grants_path, data_dir / "sharing.json")
     seen = {"ctag": None}
 
@@ -92,17 +97,33 @@ async def run(config: dict):
         await calendar_changed_elsewhere()
 
     async def join_invitations():
-        await membership.sync(await coordinator.home())
+        home = await coordinator.home()
+        await membership.sync(home)
+        views = []
+        for group in home["groups"]:
+            if group["state"] != "Agreed":
+                continue
+            saved = commitments.status(group["id"])
+            if (saved and saved["event"]["proposal_id"] == group["current_proposal_id"]
+                    and saved["event"]["summary"] == commitments.title_for(group)):
+                continue
+            try:
+                views.append(await coordinator.group(group["id"]))
+            except Exception:
+                log.warning("could not read an agreed group; calendar sync retries")
+        await commitments.reconcile(views)
 
     async with (AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")) as checkpointer,
                 AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")) as confirmations):
-        writes = OwnerWrites(CalendarWriter(account), Notes(account), preferences_path, domains, notifier,
+        writes = OwnerWrites(calendar_writer, Notes(account), preferences_path, domains, notifier,
                              confirmations)
-        chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path), writes, model,
+        chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path,
+                                         NotesReader(account), commitments.readonly()), writes, model,
                          data_dir / "chat_transcript.jsonl")
         intake = Intake(profile, domains, model, data_dir / "intake")
         owner_app = build_owner_app(profile, config["owner_page_url"], credentials, coordinator, checkpointer,
-                                    writes, chat, intake, membership, ledger)
+                                    writes, chat, intake, membership, ledger, commitments=commitments,
+                                    private_evaluation=worker.private_evaluation)
         servers = [
             uvicorn.Server(uvicorn.Config(a2a_app, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),

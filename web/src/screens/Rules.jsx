@@ -4,7 +4,8 @@ import { groupTitle } from "../conversation.js";
 import { askedText, humanize, relativeTime, ruleText } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { Link, Status, Switch, TypeIcon, usePoll } from "../ui.jsx";
+import { Result } from "./Chat.jsx";
+import { Link, RuleReview, Status, Switch, TypeIcon, usePoll } from "../ui.jsx";
 
 const OPS = { number: ["<=", ">=", "<", ">", "==", "!="], enum: ["==", "!=", "in", "not_in"], string: ["==", "!=", "in", "not_in"] };
 const WORDS = { "<=": "at most", ">=": "at least", "<": "less than", ">": "more than", "==": "is", "!=": "is not", in: "is one of", not_in: "is not one of" };
@@ -100,12 +101,42 @@ function RuleEditor({ domains, scope, initial, revision, onCancel, onSaved }) {
   </form>;
 }
 
+function NaturalRule({ onDone }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState(null);
+  const [error, setError] = useState("");
+  const send = async (event) => {
+    event.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true); setError("");
+    try {
+      const result = await api("/api/chat", { method: "POST", body: { message: text.trim() } });
+      setReply(result); setText(""); await onDone();
+    } catch (err) { setError(errorText(err)); }
+    finally { setBusy(false); }
+  };
+  return <div className="rules-natural">
+    <form className="group-composer" onSubmit={send}>
+      <textarea className="textarea" rows={1} aria-label="Rule in your words" placeholder="Add or change a rule" maxLength={2000} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
+      <button className="btn primary icon-only lg" aria-label="Save rule in your words" disabled={!text.trim() || busy}><Icon name="arrow-up" /></button>
+    </form>
+    {busy && <Status status={{ text: "Updating rules", tone: "" }} />}
+    {error && <div className="rules-error" role="alert">{error}</div>}
+    {reply?.text && <p className="small muted">{reply.text}</p>}
+    {reply?.changes?.map((change, i) => <Result key={i} change={change} />)}
+  </div>;
+}
+
 function RuleConfirmation({ item, domains, onDone, onError }) {
   const [busy, setBusy] = useState(false);
   const rule = item.preference ?? item.before;
   const domain = domains.find((d) => d.id === rule.domain);
   const fields = domain?.proposal_fields;
-  const title = !item.preference ? "Remove must-have" : item.before ? "Change must-have" : "Add must-have";
+  const priorityChanged = item.preference && item.before && item.preference.kind !== item.before.kind;
+  const title = !item.preference ? "Remove must-have" : priorityChanged
+    ? item.preference.kind === "hard" ? "Make must-have" : "Make preference"
+    : item.before ? "Change must-have" : "Add must-have";
   const choose = async (choice) => {
     setBusy(true);
     try {
@@ -119,8 +150,7 @@ function RuleConfirmation({ item, domains, onDone, onError }) {
   return <div className="rules-confirmation">
     <div className="rules-section-head"><span className="row small muted"><Icon name="lock" />{title}</span><Status status={{ text: "Confirm", tone: "warn" }} /></div>
     <span className="small muted">{domain?.title ?? "Every type"}</span>
-    <div className="rules-confirm-condition">{ruleText(rule, fields)}</div>
-    {item.preference && item.before && <div className="rules-before">{ruleText(item.before, fields)}</div>}
+    <RuleReview preference={item.preference} before={item.before} fields={fields} conditionClass="rules-confirm-condition" beforeClass="rules-before" />
     <div className="rules-editor-actions"><button className="btn" disabled={busy} onClick={() => choose("cancel")}>Cancel</button>
       <button className="btn primary" disabled={busy} onClick={() => choose("confirm")}>Confirm</button></div>
   </div>;
@@ -183,6 +213,29 @@ export function RulesPage() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
+  const [ruleTarget, setRuleTarget] = useState(() => ({ id: new URLSearchParams(window.location.search).get("rule") }));
+  const focusPending = useRef(Boolean(ruleTarget.id));
+  useEffect(() => {
+    const followLink = () => {
+      const query = new URLSearchParams(window.location.search);
+      setSelected(query.get("type") ?? "all");
+      setView(query.get("tab") === "sharing" ? "sharing" : "rules");
+      setKind("all");
+      setEditor(null);
+      focusPending.current = Boolean(query.get("rule"));
+      setRuleTarget({ id: query.get("rule") });
+    };
+    window.addEventListener("popstate", followLink);
+    return () => window.removeEventListener("popstate", followLink);
+  }, []);
+  useEffect(() => {
+    if (!focusPending.current || !ruleTarget.id) return;
+    const row = document.getElementById(`rule-${ruleTarget.id}`);
+    if (!row) return;
+    focusPending.current = false;
+    row.scrollIntoView({ block: "nearest" });
+    row.focus({ preventScroll: true });
+  }, [data, domains, ruleTarget, selected, kind, view]);
   if (!data || !domains) return <div className="rules-page"><div className="rules-section-head"><h1>Rules</h1></div>
     {loadError ? <div className="rules-error" role="alert">Could not load rules<button className="btn" onClick={reload}>Retry</button></div>
       : <Status status={{ text: "Loading rules", tone: "" }} />}</div>;
@@ -231,6 +284,7 @@ export function RulesPage() {
       </button>)}</nav>
       <div className="rules-main">
         <div className="rules-section-head"><h2>{active.title}</h2><button className="btn primary" onClick={() => { setEditor({ initial: null }); setError(""); setNotice(null); }}><Icon name="plus" />New rule</button></div>
+        <NaturalRule onDone={refresh} />
         {pending.length > 0 && <section className="rules-pending" aria-label="Pending rule confirmations">
           {pending.map((item) => <RuleConfirmation key={item.thread_id} item={item} domains={domains} onDone={refresh} onError={setError} />)}
         </section>}
@@ -242,7 +296,7 @@ export function RulesPage() {
         {groups.map((scope) => <section key={scope.key} className="rules-panel rules-rule-group">
           {active.key === "all" && <div className="rules-group-title"><TypeIcon icon={scope.icon} /><h3>{scope.title}</h3></div>}
           {scope.rules.map((rule) => { const domain = domains.find((d) => d.id === rule.domain); const condition = ruleText(rule, domain?.proposal_fields);
-            return <div key={rule.id} className={"rules-entry " + rule.kind}>
+            return <div key={rule.id} id={`rule-${rule.id}`} tabIndex={-1} className={"rules-entry " + rule.kind + (ruleTarget.id === rule.id ? " rule-focused" : "")}>
               <span className="rules-priority"><span className={"dot " + (rule.kind === "hard" ? "accent" : "")} />{rule.kind === "hard" ? "Must-have" : "Preference"}</span>
               <div className="rules-entry-body"><div className="rules-entry-condition">{condition}</div>
                 {rule.source === "inferred" && <span className="small muted">Inferred</span>}

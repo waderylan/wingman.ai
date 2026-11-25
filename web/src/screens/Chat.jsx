@@ -11,7 +11,7 @@ const KIND = { event: "calendar", note: "file-text", rule: "list-checks" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled" };
 const WORKSPACE = [["calendar", "Calendar"], ["notes", "Notes"], ["rules", "Rules"]];
 
-function Result({ change, compact = false }) {
+export function Result({ change, compact = false }) {
   const { me } = useApp();
   if (change.pending) return null;
   const target = resultTarget(change);
@@ -51,6 +51,7 @@ function Message({ entry, me, optimistic = false }) {
     </div>
     {entry.text && <div className="message-bubble"><p>{entry.text}</p></div>}
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
+    {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}
   </article>;
 }
@@ -182,6 +183,9 @@ export function ChatPage() {
           <Icon name={KIND[path === "calendar" ? "event" : path === "notes" ? "note" : "rule"]} /><span>{label}</span><Icon name="chevron-right" />
         </Link>)}
       </section>
+      {home?.groups?.length > 0 && <section className="private-chat-context"><h2>Your groups</h2>
+        {home.groups.map((group) => <Link key={group.id} to={`/groups/${encodeURIComponent(group.id)}`} className="private-workspace-link"><Icon name="message-square" /><span>{groupTitle(group, me.id)}</span><Icon name="chevron-right" /></Link>)}
+      </section>}
       {recent.length > 0 && <section className="private-chat-context"><h2>Recent results</h2>
         <div className="private-chat-results">{recent.map((change, i) => <Result key={i} change={change} compact />)}</div>
       </section>}

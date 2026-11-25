@@ -108,7 +108,7 @@ class Dispatcher:
             else:
                 await self._ask(op_id, op, group)
             return
-        if op["proposal_id"] != group.get("current_proposal_id") or group["state"] in TERMINAL_STATES:
+        if op["proposal_id"] != group.get("current_proposal_id") or group["state"] not in ("Evaluating", "AwaitingOwners"):
             await ref.update({"status": "superseded", "lease_until": None})
             return
         agent = (await self.db.collection("agents").document(op["agent_id"]).get()).to_dict()
@@ -197,7 +197,8 @@ class Dispatcher:
             output, errors = planner.parse(answer.text)
             errors = errors or planner.output_errors(group, output, tried, asked,
                                                      bool(planner.open_times(group, versions, context)),
-                                                     planner.unasked_busy(group, versions, context))
+                                                     planner.unasked_busy(group, versions, context),
+                                                     planner.untried_choices(group, versions))
             if not errors:
                 result = planner.clean(output)
                 break
@@ -206,6 +207,8 @@ class Dispatcher:
                                    {"role": "user", "content": "That answer was rejected: " + "; ".join(errors[:6])
                                                                + ". Answer again with one corrected JSON object."}]
         result = result or {"action": "invalid", "reason": "Could not draft a valid plan"}
+        if result["action"] == "stop":
+            result["reason"] = planner.unresolved_reason(group, versions)
         await self.enqueue_all(await self.lifecycle.record_draft(op_id, result))
 
     async def _ask(self, op_id: str, op: dict, group: dict):

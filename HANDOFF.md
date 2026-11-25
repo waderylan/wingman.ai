@@ -1,62 +1,47 @@
 # Handoff
 
-`AGENTS.md`, the project brief, technical spec, and assignment govern this repository. Address the owner as rwade; use short technical bullets. Rylan Wade is the external name.
+`AGENTS.md`, the [brief](docs/Agent_Coordination_Project_Brief.md), [technical spec](docs/Agent_Coordination_Technical_Spec.md), and [assignment](docs/assignment/Assignment_4_Description.md) govern this repository. Address the owner as rwade; use short direct bullets.
 
 ## Working rules
 
-- Work in the current checkout on main. Commit working blocks; push only when rwade asks.
-- rwade authorizes subagents. Reviews and simulated-owner checks use isolated agents given only the brief/spec and the current requested behavior.
-- Start background services hidden and use headless browsers. Never touch port 8000; it belongs to another project.
-- The owner runs and accepts milestone demos in the browser. Automated checks on simulated accounts do not count as owner acceptance.
-- Keep the project brief and launch video brief unchanged unless rwade asks to edit them. `PROCESS_LOG.md` belongs to Rylan Wade.
+- Work in the current checkout on main. Commit working blocks; push only when asked. No new branches or worktrees.
+- rwade authorizes Codex native GPT-6.1 Sol high subagents. Do not use the design-taste-frontend skill. Reviews use fresh isolated context, product requirements and ordinary goals, without implementation or prior results.
+- The required review order is functional fixes, independent design review, design corrections, then a fresh simulated-user review last.
+- Start services hidden and browsers headless. Never touch port 8000, which belongs to another project.
+- No owner records or groups are reset or seeded. The owner runs and accepts the milestone demo; simulated reviews do not count as acceptance. Do not edit PROCESS_LOG.md or the launch-video brief.
 
-## Current state
+## Current work
 
-- M1-M4 run locally. M5 includes the owner apps, user-created groups, coordinator planner, and shared Group conversation. Owner acceptance remains pending.
-- Group uses one shared React view for default representatives and Dave's ADK approvals app. Every member sees the same recorded entries; person labels and conventional group titles vary by viewer. Representatives show one named label without a second "Your representative" line. People and representatives have distinct colors; the coordinator is distinct. Conversation text uses iMessage-style bubbles: own person/representative messages on the right in blue, others on the left in speaker tints, coordinator neutral; A2A details sit beneath the bubble. Current terms, approval state, and controls stay beside the conversation; technical A2A fields are collapsed per entry. On mobile, current terms collapse above it.
-- Home colors Agreed groups green. Calendar renders Agreed plans as green read-only entries and Proposed plans as outlined read-only entries; each links to its group conversation. Group links focus Calendar on its date. These are projections of coordinator state, not writes to Nextcloud.
-- Default representatives read private notes during evaluation. Direct owner preferences can cause proposal-specific objections backed by a known note and exact quote. Citation validation and the disclosure gate keep evidence private; notes do not write structured rules, change grants, or approve proposals. Meaning remains model-evaluated.
-- Owner-app note edits participate in source fingerprints and notify groups. A dedicated poll for edits made directly in Nextcloud Notes is not implemented; subsequent evaluations or source checks consult them.
-- Deferred learning and clarification ideas are in `docs/Improvement_Ideas.md`, explicitly requested by rwade. Automatic learning is not implemented.
-
-## Current requested work
-
-- rwade requests an easy New group chat, committed first, followed by an intuitive rework of Calendar, Notes, Chat, and Rules using the coordination UI's visual clarity rather than copying its content.
-- Intake keeps validated partial drafts, uses full field metadata, resolves natural/date-only owner-local windows, preserves nights and per-person caps, and grounds price/invitee changes in owner input. Unknown monetary amounts stay explicit nulls through form, request, planner and participant checks; no approval or Agreed transition is allowed until amounts are supplied.
-- New group opens in Chat, retains the draft across reloads, previews known facts and Unknown costs, and requires explicit review/Create. Model or validation failures lock Review rather than silently accepting a failed correction. Replies are not sliced at 600 characters.
-- First phase verification: 66 representative tests, 41 coordinator tests, 7 plug-in tests, and 15 frontend tests pass; build passes. Live model transcript/restart/correction: `scratch/intake-work/ski-8b6a0971/results.json`. Isolated real A2A over real Bob records returns unknown for null price: `scratch/intake-work/unknown-money-live.json`. Independent browser checks pass the ski flow, correction, review, reload and 390px layout without creating a group: `scratch/intake-work/browser/`.
-- Intake is committed as `189df4f`. Calendar/Notes/Chat/Rules use the shared app style: selected-day agenda and event dialog; searchable notes with visible draft/save/failure state; private chat bubbles with linked verified results; type and priority filters separate from Sharing. Calendar uses owner-local today and retains the selected day across views. Group-to-calendar links include the plan date, including blocked plans.
-- Notes serializes conditional writes across editor remounts, retains unsaved text in session storage, and shows failure status beside the affected note after navigation. Retry reconciles an uncertain outcome; stale edits require an explicit discard before reloading saved text. No automatic note learning is implemented.
-- Dave's standalone entry point establishes the shared-schema import path before importing its evaluator. Its actual app and A2A Agent Card load after restart.
-- No push is requested.
+- M1-M4 run locally. M5's connected owner apps and shared coordination workflow are implemented; owner acceptance remains pending. Current behavior and boundaries live in the technical spec and README Capability-to-Code Map.
+- The requested eight improvements cover shared questions/corrections, private Chat group context, conversational request edits, practical shared explanations, useful Home summaries, real agreed calendar commitments, private source explanations, and natural Rules entry.
+- Functional integration and independent design corrections are complete. The fresh final simulated-user reviewer completes dinner creation, reviewed correction, exact-term approvals, Agreed Calendar links, private Chat and Rules. Its date and note defects are fixed and browser-verified; original failures remain recorded.
+- Design review: `scratch/connected-ux/design-review/feedback.json`. Its material fixes cover mobile composer and approval access, event status controls, edit identity, blocked-plan hierarchy and repeated notices. Browser verification: `scratch/connected-ux/ui-fixes-verification.json`, `fixed-*.png`.
+- Earlier simulated reviews and real model replays remain in `scratch/connected-ux/`; recorded failures are retained as evidence. The interrupted third and earlier partial final reviewers are not the final fresh review.
+- The connected UX work is complete in the current commit. No push is requested. No further implementation starts without rwade's next request.
 
 ## Verification
 
-- Representative tests: 66 passed. Coordinator tests: 41 passed against isolated emulator projects. ADK plug-in tests: 7 passed in its own environment. Frontend tests: 17 passed; production build passes. No dependencies added.
-- Real A2A to the running Bob representative evaluates the existing taco proposal as an objection on venue. The exact private note text is absent from its released response and all 68 coordinator group/model-call/outbox documents inspected. Evidence: `scratch/group-ui/bob-note-a2a.json`.
-- A real coordinator restart preserves both existing group states, proposal versions, and approval history. Evidence: `scratch/group-ui/coordinator-restart.json`.
-- An independent read-only browser check on simulated Alice/Bob/Dave accounts confirms matching shared conversation records, owner timezones and own labels, viewer-relative conventional titles, collapsed technical details, desktop/mobile/light/dark rendering, mobile collapse, and working Agreed/Proposed calendar links in week/day/month views. No horizontal overflow or page exceptions in inspected states. Evidence: `scratch/group-ui/independent-review/`.
-- New approval submissions and blocked-state interactions are not exercised in this browser check. Existing route/lifecycle tests cover decisions and stale approvals. This check does not replace M6 evaluation or owner acceptance.
-
-- The iMessage-style bubble layout passes a read-only browser check across Alice/Bob/Dave on desktop/mobile in light/dark themes: own speakers align right, others left, protocol details expand, and no document overflow or page exceptions occur. Evidence: `scratch/group-ui/bubbles-review/`.
-- Personal-page browser evidence is in `scratch/personal-pages/review/`: desktop/mobile, light/dark, owner-local Calendar navigation, event-dialog cancellation, Notes search and selection, Chat draft retention and exact-note result links, Rules filters/editors, and Sharing controls. One explicitly simulated read-only private Chat query checks owner timezone; personal records, rules, groups, and owner decisions remain unchanged. Notes mutation checks use browser-intercepted responses only.
-- Mocked Notes checks confirm visible PUT503 failures after navigation, retained draft/error on return, HTTP412 recovery on desktop/mobile, and waiting for a delayed save before reusing the returned ETag. These are browser behavior checks, not evidence of new live writes. Both existing groups retain their state and current proposal after the representative restart.
+- Coordinator and representative suite: 182 passed, zero skipped; `scratch/connected-ux/final-tests.xml`. ADK plug-in: 8 passed. Web: 23 passed; production build passes. No dependencies added.
+- Final fresh simulated-user report: `scratch/connected-ux/post-design-mock/feedback.json`. Date regression passes in `followup.json`; the named note's exact title, full body, result link and reload persistence pass in `note-followup-final.json`. These are simulated observations with fictional accounts, not owner acceptance.
+- Real configured-model replays cover typed conversational corrections, explicit timezone conversion, recorded approval status, scoped natural rules, and subjective note applicability. Evidence: `scratch/connected-ux/final-functional-fixes/verified.json` and neighboring replay directories. Subjective note and text-rule meaning remains model-evaluated.
+- Real Nextcloud verification finds one linked event per Alice/Bob for the isolated agreed dinner, at the exact approved instants: `scratch/connected-ux/real-nextcloud-commitments.json`. Fixed-offset writes serialize in UTC and conditional updates compare equivalent instants.
+- A real restart retains recorded shared messages and human decisions across six main/isolated groups: `scratch/connected-ux/persistence-after.json`. Coordinator privacy scan finds no matches for five private note passages across 259 isolated documents including model-call records: `privacy-scan.json`.
+- Main app authentication and existing group states are inspected in `scratch/connected-ux/final-service-status.json`; the final simulated dinner remains Agreed after the representative restart. No owner decisions are fabricated.
+- Physical mobile keyboard behavior, new M6 evaluation/baselines and complete injection-trace deliverables, cloud deployment, and owner milestone acceptance remain unverified or deferred.
 
 ## Running locally
 
-- Firestore emulator: 127.0.0.1:8085. Nextcloud: 127.0.0.1:8080. Docker volumes and owner records remain intact.
-- Coordinator JSON API: 127.0.0.1:8010; current startup uses `--env-file .env`.
-- Alice: http://alice.localhost:9201; Bob: http://bob.localhost:9202; Carol: http://carol.localhost:9203; Dave: http://dave.localhost:9204. Each simulated password is the lowercase first name. A2A ports: 9101-9104.
-- All four agents/apps and the coordinator run; authenticated home responses and all four Agent Cards are inspected. Verification services on 8020/9121-9124/9221-9224 and the isolated intake A2A service on 9152 are stopped. Cloud deployment is not run.
-- Current service logs: newest per-service files in `scratch/intake-work/`; group UI review artifacts remain in `scratch/group-ui/`. Coordinator restarts produce transient connection errors in polling agents, which retry.
-- Do not reseed over the owner's groups. `infra/local/seed.py` resets state and records.
+- Main Firestore emulator: 127.0.0.1:8085; Nextcloud: 127.0.0.1:8080. Keep both running; stopping the in-memory emulator loses coordinator state.
+- Main coordinator: 127.0.0.1:8010, emulator project `demo-capstone`. Before starting it explicitly set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` and `GCP_PROJECT_ID=demo-capstone`; `.env` alone does not select the emulator.
+- Main apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204. Simulated passwords are lowercase first names. A2A ports9101-9104. All four apps/agents and the coordinator run with the current functional sources and production UI.
+- Main owner groups: `dinner-69b7d0b2` is Blocked v2; `dinner-405309c7` is AwaitingOwners v2. Owner states and recorded decisions survive restarts.
+- Earlier isolated review stack is stopped: coordinator8025, apps9321-9324, A2A9221-9224, project `ux-20261125094416`; manifest/config/state in `scratch/connected-ux/verification/`. Existing simulated review groups remain intact.
+- Fresh final mock stack is stopped: coordinator8045, apps9341-9344, A2A9241-9244, project `uxmock-20261125110221`; manifest/config/state in `scratch/connected-ux/final-mock/`. The reviewer creates its own groups through the UI after accounts-only seeding. Its records and reports remain intact.
+- All isolated review services and review browsers are stopped. Main services remain running. Test accounts and directories are preserved.
+- Latest service logs are under `scratch/connected-ux/` and the corresponding isolated-stack directories. Port9521 and the earlier isolated9152 service are stopped. Nothing is deployed to cloud.
 
-## Existing owner groups and open work
+## Remaining scope
 
-- `dinner-69b7d0b2` is the owner's taco group, Agreed on version 1. The updated source check asks Alice/Bob to Reopen; existing agreement remains until an owner confirms. A direct diagnostic A2A evaluation returns Bob's objection; no owner decision is forged or changed.
-- `dinner-405309c7` is the In-N-Out group with Alice/Bob/Dave, awaiting approvals on version 2 after source fingerprints change. Earlier decisions remain in its conversation/history.
-- The browser owner should refresh, inspect both accounts' conversation, expand an A2A response, follow Calendar links, and use Reopen on the taco group to exercise the changed evaluation.
-- E7 fair baselines, M6 evaluation deliverables including three real injection traces, and M7 submission remain open. Do not start them unasked.
-- Cloud configuration exists but deployment/project billing/tunnels are not verified. Dave has no durable local approval graph; coordinator decisions persist. Pending A2A tasks in participant adapters are in memory and retried by the coordinator.
-- Intake uses guarded draft updates; semantic interpretation remains model-dependent and organizer review remains required. Agreed calendar projections do not themselves become busy records for future evaluations. Those are documented improvement ideas.
-- Owner-held brief/spec differences include fixed supported types, unanimous agreement, auto-join, and unimplemented leave/revoke. The launch-video brief is not an application requirement.
+- The owner can review the main apps and run the browser demo in README; existing groups and owner decisions remain intact.
+- Automatic learning is deferred; owner-confirmed improvement ideas are in the explicitly requested `docs/Improvement_Ideas.md`.
+- M6 fair baselines and real injection traces, M7 submission work, cloud billing/tunnels/deployment, and owner acceptance remain separate work. Do not start them unasked.

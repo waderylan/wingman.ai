@@ -11,6 +11,10 @@ test("verified chat results link to their exact surviving record", () => {
   assert.equal(resultTarget({ kind: "note", action: "created", record: { id: 12 } }), "/notes/12");
   assert.equal(resultTarget({ kind: "note", action: "deleted", record: { id: 12 } }), "/notes");
   assert.equal(resultTarget({ kind: "rule", record: { preference: { domain: "dinner" } } }), "/rules?type=dinner");
+  const ruleTarget = new URL(resultTarget({ kind: "rule", action: "set", record: { id: "dinner budget", domain: "dinner" } }), "http://alice.localhost:9201");
+  assert.equal(ruleTarget.searchParams.get("type"), "dinner");
+  assert.equal(ruleTarget.searchParams.get("rule"), "dinner budget");
+  assert.equal(resultTarget({ kind: "rule", action: "removed", record: { id: "dinner-budget", domain: "dinner" } }), "/rules?type=dinner");
 });
 
 test("pending actions remain confirmations and ambiguous group titles never select an arbitrary conversation", () => {

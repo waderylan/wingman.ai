@@ -24,6 +24,7 @@ from google.adk.tools import ToolContext
 from google.genai import types
 from pydantic import BaseModel
 from schemas.proposals import unknown_money_fields
+from personal_context import PrivateEvidence, committed_events, uid_for_group
 
 OPS = {"<=": operator.le, "<": operator.lt, ">=": operator.ge, ">": operator.gt, "==": operator.eq,
        "!=": operator.ne, "in": lambda a, b: a in b, "not_in": lambda a, b: a not in b}
@@ -63,17 +64,23 @@ class OwnerRecords:
             digest.update((self.dir / name).read_bytes())
         return digest.hexdigest()[:16]
 
-    def events_between(self, start: datetime, end: datetime) -> list[dict]:
+    def events_between(self, start: datetime, end: datetime, group_id: str | None = None) -> list[dict]:
         zone = ZoneInfo(self.profile["timezone"])
         calendar = icalendar.Calendar.from_ical((self.dir / "calendar.ics").read_bytes())
         events = []
         for event in recurring_ical_events.of(calendar).between(start, end):
+            if str(event.get("STATUS", "")).upper() == "CANCELLED":
+                continue
             ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
             if ev_start < end and ev_end > start:
-                events.append({"summary": str(event.get("SUMMARY", "")), "start": ev_start.isoformat(),
+                events.append({"uid": str(event.get("UID", "")), "group_id": str(event.get("X-CAPSTONE-GROUP-ID", "")),
+                               "summary": str(event.get("SUMMARY", "")), "start": ev_start.isoformat(),
                                "end": ev_end.isoformat(),
                                "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
-        return events
+        commitments, groups = committed_events(self.dir, start, end)
+        events = [e for e in events if e.get("group_id") not in groups] + commitments
+        return sorted([e for e in events if not group_id or (
+            e.get("group_id") != group_id and e.get("uid") != uid_for_group(group_id))], key=lambda e: e["start"])
 
 
 def check_requirements(preferences: list[dict], terms: dict) -> list[dict]:
@@ -109,7 +116,7 @@ def reconcile(records: OwnerRecords, request: dict, submitted: dict | None) -> d
     unknown = set(unknown_money_fields(request["fields"], request["terms"]))
     forced = [{"category": "hard_requirement", "field": c["field"]}
               for c in checks if c["kind"] == "hard" and c["status"] == "not_met"]
-    events = records.events_between(*window) if window else []
+    events = records.events_between(*window, group_id=request["group_id"]) if window else []
     if any(not e["tentative"] for e in events):
         forced.append({"category": "schedule_conflict"})
     elif events:
@@ -151,6 +158,7 @@ def reconcile(records: OwnerRecords, request: dict, submitted: dict | None) -> d
 class Evaluator:
     def __init__(self, records: OwnerRecords, model_config: dict):
         self.records = records
+        self.evidence = PrivateEvidence(records.dir)
         self.model = LiteLlm(model=model_config["name"], api_base=os.environ[model_config["base_url_env"]],
                              api_key=os.environ[model_config["key_env"]], temperature=0.2, max_tokens=2048,
                              extra_body=model_config.get("extra_body", {}))
@@ -181,7 +189,7 @@ class Evaluator:
             if not (window[0].tzinfo and window[1].tzinfo and window[0] < window[1] <= window[0] + MAX_CALENDAR_WINDOW):
                 return {"error": "start and end need offsets, start < end, and at most 14 days apart"}
             return {"events": [{k: e[k] for k in ("start", "end", "tentative")} | {"title": e["summary"]}
-                               for e in records.events_between(*window)]}
+                               for e in records.events_between(*window, group_id=request["group_id"])]}
 
         def submit_evaluation(verdict: Literal["acceptable", "objection", "unknown", "owner_input_required"],
                               reasons: list[Reason], tool_context: ToolContext) -> dict:
@@ -210,4 +218,12 @@ class Evaluator:
                 model_calls += 1
                 tokens += event.usage_metadata.total_token_count or 0
         await runner.close()
-        return {**reconcile(self.records, request, submitted or None), "model_calls": model_calls, "tokens": tokens}
+        result = {**reconcile(self.records, request, submitted or None), "model_calls": model_calls, "tokens": tokens}
+        self.evidence.save(self.records, request, result)
+        return result
+
+    def private_evaluation(self, group_id, proposal_id=None):
+        saved = self.evidence.get(group_id, proposal_id)
+        if saved:
+            saved["context_changed"] = saved.pop("context_revision") != self.records.revision()
+        return saved

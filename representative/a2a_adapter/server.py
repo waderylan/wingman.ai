@@ -88,6 +88,11 @@ class CoordinationExecutor(AgentExecutor):
                 answer = release_context(request, grant, self.worker.source)
             else:
                 draft = await self.worker.evaluate(request)
+                fingerprint = draft.get("_inputs_fingerprint") or self.worker.inputs_fingerprint(request)
+                if fingerprint != self.worker.inputs_fingerprint(request):
+                    self.worker.evaluation_finished(request, "stale")
+                    await updater.failed(new_text_message("personal context changed during evaluation; retry later"))
+                    return
                 grant = load_grants(self.grants_path).get(request["group_id"])
                 if grant and "pending_operations" in grant:
                     await updater.failed(new_text_message("sharing update pending; retry later"))
@@ -95,7 +100,6 @@ class CoordinationExecutor(AgentExecutor):
                 if grant and request["domain"] != grant.get("domain"):
                     raise Refused("group type does not match the owner's grant")
                 answer = release(request, draft, grant, self.worker.source.context_revision())
-                fingerprint = self.worker.inputs_fingerprint(request)
         except Refused as exc:
             await self._refuse(updater, request, str(exc))
             return
@@ -104,6 +108,8 @@ class CoordinationExecutor(AgentExecutor):
             await updater.failed(new_text_message("request failed; retry later"))
             return
         self.ledger.record(request, "released", fingerprint=fingerprint)
+        if request["type"] == "EvaluateProposal":
+            self.worker.evaluation_finished(request, "released")
         log.info("%s for group %s answered: %s", request["type"], request["group_id"],
                  {k: answer[k] for k in ("verdict", "reasons", "item", "field") if k in answer})
         await updater.add_artifact([new_data_part(answer)], name=answer["type"])

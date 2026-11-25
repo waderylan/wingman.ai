@@ -1,4 +1,4 @@
-import { fieldLabel, reasonText, windowOf } from "./format.js";
+import { fieldLabel, formatWhen, planRows, reasonText, ruleText, windowOf } from "./format.js";
 
 export const joinNames = (names) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
@@ -24,8 +24,9 @@ export function speakerColors(members) {
   return colors;
 }
 
-export function groupCalendarEvents(groups, viewer) {
-  return groups.filter((g) => g.terms && !["Closed", "Blocked"].includes(g.state)).flatMap((g) => {
+export function groupCalendarEvents(groups, viewer, calendar = []) {
+  const linked = new Set(calendar.filter((e) => e.linked_group).map((e) => e.group_id));
+  return groups.filter((g) => g.terms && !["Closed", "Blocked"].includes(g.state) && !(g.state === "Agreed" && linked.has(g.id))).flatMap((g) => {
     const [start, end] = windowOf(g.proposal_fields) ?? [];
     return start && end ? [{ id: `plan-${g.id}`, title: groupTitle(g, viewer),
       start: g.terms[start.name], end: g.terms[end.name],
@@ -42,9 +43,9 @@ function speaker(member, role = "representative") {
 
 function verdictText(e, version, fields) {
   const plan = `plan ${version}`;
-  let text = ({ acceptable: `No objections to ${plan}.`, objection: `I object to ${plan}.`,
-    unknown: `I could not determine whether ${plan} works.`, owner_input_required: `My owner needs to review ${plan}.` })[e.verdict] ?? e.verdict;
-  const reasons = e.reasons.map((r) => r.category === "hard_requirement"
+  let text = ({ acceptable: `No objections to ${plan}.`, objection: `${plan[0].toUpperCase() + plan.slice(1)} does not work for ${e.name}.`,
+    unknown: `I could not determine whether ${plan} works.`, owner_input_required: `${e.name} needs to review ${plan}.` })[e.verdict] ?? e.verdict;
+  const reasons = (e.reasons ?? []).map((r) => r.category === "hard_requirement"
     ? `${r.field ? fieldLabel(fields, r.field) : "This plan"} conflicts with a requirement.`
     : `${reasonText(r, fields)}.`);
   if (reasons.length) text += ` ${reasons.join(" ")}`;
@@ -60,11 +61,15 @@ export function groupConversation(data) {
   const byOwner = (id) => group.members.find((m) => m.owner_id === id);
   const byName = (name) => group.members.find((m) => m.name === name);
   const add = (id, at, actor, text, extra = {}) => entries.push({ id, at, actor, text, ...extra });
+  for (const message of data.conversation ?? []) {
+    add(`message:${message.id}`, message.at, message.role === "owner" ? speaker(byOwner(message.owner_id), "person") : coordinator, message.text, { requestDraft: message.request_draft });
+  }
   for (const event of events) {
     if (["evaluation", "decision", "context_request"].includes(event.kind)) continue;
     if (event.kind === "ask" && planner_asks.length) continue;
     if (event.to_state === "Evaluating") continue;
     let actor = coordinator, text = event.text;
+    if (event.to_state === "Blocked") text = event.text || "The group needs a change before planning can continue.";
     if (event.from_state === "Draft") {
       actor = speaker(group.members.find((m) => m.role === "organizer"), "person");
       text = "Created the group.";
@@ -72,16 +77,25 @@ export function groupConversation(data) {
       actor = speaker(group.members.find((m) => event.text === `${m.name} joined`));
       text = "Joined the group.";
     } else if (event.to_state === "AwaitingOwners") {
-      text = "Checks complete. Waiting for each person to approve the plan.";
+      text = "This plan is ready for everyone to approve.";
     } else if (event.to_state === "Agreed") {
-      text = "The plan is agreed. Everyone approved, and the final checks found no objections.";
+      text = "Everyone approved this plan. The final checks found no objections.";
     } else if (event.kind === "reopen") {
       const member = group.members.find((m) => event.text.startsWith(`${m.name}'s`));
-      if (member) text = `${member.name}’s information changed after agreement. ${member.name} must confirm before the group reopens.`;
+      if (member) text = `${member.name}’s information changed after agreement.`;
     } else if (event.from_state === "Gathering" && event.to_state === "Revising") {
-      text = "Everyone joined. Planning the first proposal.";
+      text = "Everyone joined. Finding a plan that works for the group.";
+    } else if (event.to_state === "Revising") {
+      text = event.from_state === "Evaluating" ? "The checks found objections. Looking for another option."
+        : "The request changed. Finding a plan that works for the group.";
     } else if (event.kind === "recheck") {
-      text = "Everyone approved. Asking the representatives to check the plan again before agreement.";
+      text = "Everyone approved. Checking for changes before confirming the plan.";
+    }
+    if (event.kind === "delivery") {
+      const target = group.members.find((m) => event.text.startsWith(`delivery to ${m.name} `));
+      text = event.text.includes("personal context changed during evaluation")
+        ? "The check stopped because personal information changed during evaluation."
+        : target ? `The check with ${target.name} could not finish.` : "The planning attempt could not finish.";
     }
     add(`event:${event.seq}`, event.at, actor, text, { details: { event: event.kind, ...event } });
   }
@@ -92,9 +106,8 @@ export function groupConversation(data) {
       const deliveries = p.deliveries.filter((d) => d.purpose === purpose);
       if (!deliveries.length) continue;
       const at = deliveries.map((d) => d.created_at).filter(Boolean).sort()[0] ?? p.created_at;
-      const sent = deliveries.every((d) => d.task_sent || d.task_id);
       add(`request:${p.id}:${purpose}`, at, coordinator,
-        `${sent ? "Asked" : "Requesting"} ${joinNames(deliveries.map((d) => d.name))} to ${purpose === "recheck" ? "recheck" : "review"} plan ${p.version}.`,
+        `${purpose === "recheck" ? "Checking for changes with" : "Checking whether this plan works for"} ${joinNames(deliveries.map((d) => d.name))}.`,
         { technicalLabel: "A2A requests", details: { type: "EvaluateProposal", purpose,
           group_id: group.id, proposal_id: p.id, proposal_version: p.version, terms: p.terms,
           deliveries: deliveries.map(({ owner_id, ...d }) => d) } });
@@ -112,24 +125,34 @@ export function groupConversation(data) {
     }
   }
   for (const ask of planner_asks) {
-    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    const item = ask.item === "availability" ? "available times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
     add(`ask:${ask.id}`, ask.requested_at ?? ask.at, coordinator, `Asked ${ask.member} for shared ${item}.`,
       { technicalLabel: "A2A request", details: { type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field } });
     if (ask.at) add(`answer:${ask.id}`, ask.at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? `Returned shared ${item}.` : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
       { technicalLabel: "A2A response fields", details: { status: ask.status, ...ask.answer } });
   }
   for (const ask of context_requests) {
-    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    const item = ask.item === "availability" ? "available times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
     add(`member-ask:${ask.id}`, ask.at, speaker(byOwner(ask.asker_id) ?? byName(ask.asker), "person"),
       `Asked ${ask.member} for shared ${item}.`, { technicalLabel: "A2A request fields", details: {
         type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field,
         window_start: ask.window_start, window_end: ask.window_end } });
     if (ask.answered_at) add(`member-answer:${ask.id}`, ask.answered_at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? `Returned shared ${item}.` : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
       { technicalLabel: "A2A response fields", details: { status: ask.status, reason: ask.reason, ...ask.answer } });
   }
-  return entries.sort((a, b) => new Date(a.at) - new Date(b.at) || a.id.localeCompare(b.id));
+  const sorted = entries.sort((a, b) => new Date(a.at) - new Date(b.at) || a.id.localeCompare(b.id));
+  return sorted.reduce((visible, entry) => {
+    const previous = visible.at(-1);
+    if (entry.details?.event === "reopen" && previous?.details?.event === "reopen"
+        && entry.text === previous.text) {
+      const events = [...(previous.details.events ?? [previous.details]), entry.details];
+      visible[visible.length - 1] = { ...entry, repeatCount: events.length,
+        details: { event: "reopen", events } };
+    } else visible.push(entry);
+    return visible;
+  }, []);
 }
 
 export function waitingText(group, proposal) {
@@ -137,4 +160,23 @@ export function waitingText(group, proposal) {
   const approved = new Set(proposal.decisions.filter((d) => d.decision === "approve").map((d) => d.owner_id ?? d.name));
   const waiting = group.members.filter((m) => m.required && !approved.has(m.owner_id) && !approved.has(m.name));
   return waiting.length ? `Waiting for ${joinNames(waiting.map((m) => m.name))} to approve plan ${proposal.version}.` : null;
+}
+
+function sharedAnswerText(ask, fields) {
+  const answer = ask.answer ?? {};
+  if (ask.item === "availability") {
+    if (!Array.isArray(answer.busy)) return "No times were shared.";
+    const busy = answer.busy;
+    return busy.length ? `Unavailable during ${busy.map((window) => formatWhen(window.start, window.end)).join("; ")}.` : "No busy times in the shared window.";
+  }
+  if (!Array.isArray(answer.limits)) return "No limit was shared.";
+  const limits = answer.limits;
+  return limits.length ? `${limits.map((limit) => ruleText({ field: ask.field, ...limit }, fields)).join("; ")}.` : "No must-have limit on this field.";
+}
+
+export function groupSummary(group, timeZone) {
+  const plan = group.terms ? planRows(group.proposal_fields, group.terms, timeZone).map((r) => r.value).filter(Boolean).join(" \u00b7 ") : "";
+  const waiting = group.waiting_on ?? [];
+  const action = group.blocker || (waiting.length ? `Waiting for ${joinNames(waiting.map((m) => typeof m === "string" ? m : m.name))}` : "");
+  return { plan, action };
 }

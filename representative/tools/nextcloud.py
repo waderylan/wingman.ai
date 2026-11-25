@@ -8,12 +8,13 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import httpx
 import icalendar
 import recurring_ical_events
 
-from representative.tools.calendar import is_tentative
+from representative.tools.calendar import group_metadata, is_tentative
 
 DAV = "{DAV:}"
 CALDAV = "{urn:ietf:params:xml:ns:caldav}"
@@ -81,6 +82,11 @@ class CalendarReader:
 
 
 def single_event(uid: str, summary: str, start: datetime, end: datetime, tentative: bool) -> icalendar.Calendar:
+    # Fixed offsets have no IANA name for TZID; UTC preserves their instant on round trips.
+    if start.tzinfo is not None and not isinstance(start.tzinfo, ZoneInfo):
+        start = start.astimezone(timezone.utc)
+    if end.tzinfo is not None and not isinstance(end.tzinfo, ZoneInfo):
+        end = end.astimezone(timezone.utc)
     event = icalendar.Event()
     event.add("uid", uid)
     event.add("dtstamp", datetime.now(timezone.utc))
@@ -109,7 +115,8 @@ def wrap(event: icalendar.Event) -> icalendar.Calendar:
 
 def describe(event: icalendar.Event) -> dict:
     return {"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
-            "start": event.start.isoformat(), "end": event.end.isoformat(), "tentative": is_tentative(event)}
+            "start": event.start.isoformat(), "end": event.end.isoformat(), "tentative": is_tentative(event),
+            **group_metadata(event)}
 
 
 class CalendarWriter(CalendarReader):
@@ -127,7 +134,8 @@ class CalendarWriter(CalendarReader):
                 ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
                 found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
                               "start": ev_start.isoformat(), "end": ev_end.isoformat(),
-                              "tentative": is_tentative(event), "repeats": repeats, "etag": obj["etag"]})
+                              "tentative": is_tentative(event), "repeats": repeats, "etag": obj["etag"],
+                              **group_metadata(event)})
         return sorted(found, key=lambda e: e["start"])
 
     def _get(self, href: str) -> icalendar.Event | None:
@@ -161,12 +169,46 @@ class CalendarWriter(CalendarReader):
             raise WriteError(f"Nextcloud refused the event (HTTP {response.status_code})")
         return self._verified(href, event)
 
+    def sync_group(self, cal: icalendar.Calendar, previous: list[dict] | dict | None = None) -> dict:
+        """Owner path only: reconcile one stable group resource, with a conditional verified write."""
+        event = cal.events[0]
+        expected = describe(event)
+        uid = expected["uid"]
+        objects = [o for o in self.objects() if any(str(e.get("UID")) == uid for e in o["ical"].events)]
+        if not objects:
+            return self.create(cal)
+        if len(objects) != 1 or len(objects[0]["ical"].events) != 1:
+            raise Stale("More than one calendar record uses this plan's identifier")
+        obj = objects[0]
+        current = describe(obj["ical"].events[0])
+        def matches(record):
+            if not record:
+                return False
+            times = ("start", "end")
+            return ({k: v for k, v in current.items() if k not in times} ==
+                    {k: v for k, v in record.items() if k not in times} and
+                    all(datetime.fromisoformat(current[k]) == datetime.fromisoformat(record[k]) for k in times))
+
+        if matches(expected):
+            return current  # includes reconciliation after an uncertain PUT
+        prior = previous if isinstance(previous, list) else [previous]
+        if not any(matches(record) for record in prior):
+            raise Stale("The linked calendar event changed. Review it before syncing the agreed plan")
+        response = self._put(obj["href"], cal, {"If-Match": obj["etag"]})
+        if response is not None and response.status_code == 412:
+            raise Stale("The calendar changed while saving the agreed plan; it will be checked again")
+        if response is not None and response.status_code not in (201, 204):
+            raise WriteError(f"Nextcloud refused the agreed plan (HTTP {response.status_code})")
+        return self._verified(obj["href"], event)
+
     def _single(self, uid: str, etag: str | None) -> dict:
         """The calendar object of one non-repeating event, checked against the ETag the owner saw."""
         obj = next((o for o in self.objects() if any(str(e.get("UID")) == uid for e in o["ical"].events)), None)
         if obj is None:
             raise WriteError(f"no event with uid {uid}")
         events = obj["ical"].events
+        if group_metadata(events[0]):
+            raise WriteError("This event belongs to an agreed group plan. Open the group to change it")
         if len(events) > 1 or any(k in events[0] for k in ("RRULE", "RDATE")):
             raise WriteError("this event repeats; repeating events are read-only here")
         if etag and etag != obj["etag"]:

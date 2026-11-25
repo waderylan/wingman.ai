@@ -37,7 +37,13 @@ class ScriptedModel:
         self.turns = turns
 
     async def complete(self, messages, tools):
-        calls = [ToolCall(id=f"c{i}", name=name, arguments=args) for i, (name, args) in enumerate(self.turns.pop(0))]
+        if not self.turns and [t["function"]["name"] for t in tools] == ["submit_note_check"]:
+            # Tests of calendar/structured checks use a neutral note-pass stub unless explicitly scripted.
+            turn = [("submit_note_check", {"applies": False, "violates": False, "uncertain": False, "quote": "", "field": "",
+                     "comparison": "No note conflict is supplied by this test"})]
+        else:
+            turn = self.turns.pop(0)
+        calls = [ToolCall(id=f"c{i}", name=name, arguments=args) for i, (name, args) in enumerate(turn)]
         return Completion(content="", tool_calls=calls, finish_reason="tool_calls", provider="test", model="test",
                           usage={}, seconds=0.0)
 
@@ -181,7 +187,10 @@ def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note
             return await super().complete(messages, tools)
 
     model = InspectModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": [],
-                                                 "note_evidence": evidence})]])
+                                                 "note_evidence": evidence})],
+        [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+            "comparison": "The known venue chooses the owner's explicitly disliked food",
+            "quote": quote, "field": "venue"})]])
     before = (tmp_path / "preferences.json").read_bytes()
     draft = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert draft["verdict"] == "objection"
@@ -283,7 +292,59 @@ def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tm
     req = dinner_request()
     req["terms"]["cost_per_person_usd"] = None
     draft = CoordinationWorker(source, None)._reconcile(req, {"verdict": "acceptable", "reasons": [],
-        "note_evidence": [{"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}]})
+        "_verified_note_evidence": [{"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}]})
     assert draft["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "venue"} in draft["reasons"]
     assert {"category": "missing_information", "field": "cost_per_person_usd"} in draft["reasons"]
+
+
+def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(tmp_path):
+    source = note_source(tmp_path)
+    quote = source.notes()[0]["content"]
+    model = ScriptedModel([
+        [("submit_evaluation", {"verdict": "acceptable", "reasons": [], "note_evidence": []})],
+        [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+            "comparison": "The proposal chooses the owner's explicitly disliked food",
+            "quote": quote, "field": "venue"})],
+    ])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+    assert result["verdict"] == "objection"
+    assert result["note_evidence"] == [{"note_id": "food", "quote": quote, "field": "venue"}]
+    assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == [
+        "submit_evaluation", "submit_note_check"]
+
+
+@pytest.mark.parametrize("status", ["satisfied", "out_of_scope", "unrelated"])
+def test_a_genuine_but_nonconflicting_note_citation_cannot_force_an_objection(tmp_path, status):
+    source = note_source(tmp_path)
+    citation = {"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}
+    model = ScriptedModel([
+        [("submit_evaluation", {"verdict": "objection", "reasons": [{"category": "hard_requirement", "field": "venue"}],
+                                "note_evidence": [citation]})],
+        [("submit_note_check", {"applies": status == "satisfied", "violates": False, "uncertain": False,
+                                  "comparison": "The known proposal does not violate this passage",
+                                  "quote": citation["quote"], "field": "venue"})],
+    ])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+    assert result["verdict"] == "acceptable" and result["reasons"] == [] and result["note_evidence"] == []
+
+
+def test_uncertain_note_check_does_not_become_acceptance(tmp_path):
+    source = note_source(tmp_path)
+    model = ScriptedModel([
+        [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
+        [("submit_note_check", {"applies": True, "violates": False, "uncertain": True, "quote": "", "field": "",
+            "comparison": "A needed property of the proposed venue is unknown"})],
+    ])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+    assert result["verdict"] == "unknown" and result["reasons"] == [{"category": "missing_information"}]
+
+
+def test_note_pass_never_uses_a_fabricated_quote(tmp_path):
+    source = note_source(tmp_path)
+    invalid = [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+                                       "comparison": "A claim without a genuine passage",
+                                       "field": "venue", "quote": "invented"})]
+    model = ScriptedModel([[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]] + [invalid] * 2)
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+    assert result["verdict"] == "unknown" and result["note_evidence"] == []

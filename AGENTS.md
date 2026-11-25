@@ -100,7 +100,7 @@ scratch/             git-ignored one-off scripts and output
 - Fix root causes in shared code. Never hardcode behavior to make a specific test or example pass.
 - Write a test only for behavior that could break and matters. Never add tests to raise the passing count.
 - UI: modern SaaS polish, intuitive without instructions. No helper text or explanatory labels; show state through visual cues, and use words only for names, plans, and short reasons. No emoji; icons only when they carry meaning, from one consistent professional SVG set. No marketing copy or friendly filler.
-- No AI-isms in the UI: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots or sparkle motifs, no suggested-prompt chips. Group conversations use iMessage-style text bubbles with tails, with the viewer's own person and representative on the right. Cards 8 px radius, controls 6 px, 1 px borders, shadows only on popovers and menus; status as a dot and a word, not a badge on every row. A write in chat shows as a result row, not as model prose; replies are one or two sentences.
+- No AI-isms in the UI: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots or sparkle motifs, no suggested-prompt chips, no chat bubbles with tails. Group conversations use rounded text bubbles, with the viewer's own person and representative on the right. Cards 8 px radius, controls 6 px, 1 px borders, shadows only on popovers and menus; status as a dot and a word, not a badge on every row. A write in chat shows as a result row, not as model prose; replies are one or two sentences.
 
 ## Docs
 

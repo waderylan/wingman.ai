@@ -34,7 +34,8 @@ class Coordinator:
                                       headers={"Authorization": f"Bearer {owner_token}"})
 
     async def call(self, method: str, path: str, body: dict | None = None) -> dict:
-        response = await self.http.request(method, path, json=body)
+        response = await self.http.request(method, path, json=body,
+                                           timeout=300.0 if path.endswith("/messages") else 15.0)
         if response.status_code >= 400:
             raise HTTPException(response.status_code, response.json().get("detail", ""))
         return response.json()
@@ -88,8 +89,12 @@ class Reopen(BaseModel):
     reopen: bool
 
 
+class Message(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
 def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, coordinator: Coordinator,
-                    timezone: str = "America/Los_Angeles") -> FastAPI:
+                    timezone: str = "America/Los_Angeles", commitments=None, private_evaluation=None) -> FastAPI:
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{persona}"
     host = urlsplit(page_url).netloc
@@ -172,7 +177,21 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
         home = await coordinator.call("GET", "/api/owner/home")
         view["my_decision"] = {"waiting": any(p["group_id"] == group_id and
             p["proposal_id"] == view["group"]["current_proposal_id"] for p in home["pending"])}
+        if private_evaluation:
+            view["private_evidence"] = private_evaluation(group_id, view["group"].get("current_proposal_id"))
+        if commitments:
+            view["calendar_sync"] = commitments.status(group_id)
         return view
+
+    @app.post("/api/groups/{group_id}/messages")
+    async def message_group(group_id: str, body: Message, request: Request):
+        session(request)
+        return await coordinator.call("POST", f"/api/groups/{group_id}/messages", {"message": body.message})
+
+    @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
+    async def apply_request(group_id: str, draft_id: str, request: Request):
+        session(request)
+        return await coordinator.call("POST", f"/api/groups/{group_id}/request-drafts/{draft_id}/apply", {})
 
     @app.post("/api/groups/{group_id}/resume")
     async def resume(group_id: str, request: Request):

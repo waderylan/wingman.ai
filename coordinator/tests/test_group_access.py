@@ -6,7 +6,9 @@ import hashlib
 import json
 import os
 import uuid
+from types import SimpleNamespace
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -151,3 +153,40 @@ def test_planner_asks_include_pending_requests_and_the_authorized_response(clien
     assert answered["status"] == "answered" and answered["answer"] == {"busy": []}
     assert answered["owner_id"] == "b" and answered["at"] is not None
     assert "PRIVATE-" not in json.dumps(answered)
+
+
+def test_public_messages_are_shared_and_preview_requires_organizer_apply(client, monkeypatch):
+    fixed = datetime.now(timezone.utc)
+    monkeypatch.setattr("coordinator.app.lifecycle.now", lambda: fixed)
+    changed = {**request(), "values": {**request()["values"], "topic": "Probability"}}
+
+    class Model:
+        async def complete_json(self, messages, schema, *args):
+            assert "PRIVATE-" not in json.dumps(messages)
+            if "intent" in schema["properties"]:
+                return SimpleNamespace(text=json.dumps({"intent": "change_request"}))
+            return SimpleNamespace(text=json.dumps({"reply": "Probability is the proposed topic.", "question": None,
+                "values": {"topic": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
+
+    client.app.state.conversation_model = Model()
+    group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{group_id}"
+    assert client.post(route + "/messages", json={"message": "Change topic"}).status_code == 401
+    assert client.post(route + "/messages", headers=as_("eve"), json={"message": "Change topic"}).status_code == 403
+    sent = client.post(route + "/messages", headers=as_("a"), json={"message": "Change topic to Probability"})
+    assert sent.status_code == 200, sent.text
+    entries = sent.json()["entries"]
+    assert [e["role"] for e in entries] == ["owner", "coordinator"]
+    a = client.get(route, headers=as_("a")).json()
+    b = client.get(route, headers=as_("b")).json()
+    assert a["conversation"] == b["conversation"] == entries
+    assert a["group"]["request"]["values"]["topic"] == "Stats" and a["group"]["request_revision"] == 1
+    assert not a["proposals"]
+    draft_id = sent.json()["request_draft"]["id"]
+    apply = route + f"/request-drafts/{draft_id}/apply"
+    assert client.post(apply, headers=as_("b"), json={}).status_code == 409
+    assert client.post(apply, headers=as_("a"), json={}).status_code == 200
+    latest = client.get(route, headers=as_("a")).json()
+    assert latest["group"]["request"]["values"]["topic"] == "Probability"
+    assert latest["group"]["request_revision"] == 2 and latest["group"]["state"] == "Gathering"
+    assert client.post(apply, headers=as_("a"), json={}).status_code == 409

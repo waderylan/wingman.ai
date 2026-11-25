@@ -31,7 +31,7 @@ function route(path) {
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
   if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", title: "Group", wide: true };
-  if (path === "/new") return { screen: <NewGroup />, tab: "/", title: "New group" };
+  if (path === "/new") return { screen: <NewGroup />, tab: "/", title: new URLSearchParams(window.location.search).has("edit") ? "Edit request" : "New group" };
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", title: "Calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", title: "Notes", bare: true };
   if (path === "/chat") return { screen: <ChatPage />, tab: "/chat", title: "Chat", bare: true };

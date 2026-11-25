@@ -10,7 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from representative.agent.loop import ToolInputError
-from representative.agent.owner_chat import OwnerChat, names_type, owner_says_tentative
+from representative.agent.owner_chat import OwnerChat, names_type, owner_says_tentative, requests_rule
 from representative.agent.owner_writes import OwnerWrites
 from representative.tools import preferences
 from representative.tools.nextcloud import describe
@@ -118,6 +118,74 @@ def test_calendar_tool_ignores_an_incorrect_model_offset(prefs):
     assert describe(calendar.events[saved["uid"]])["start"] == "2030-01-19T14:00:00-08:00"
 
 
+@pytest.mark.parametrize("owner_message,title,body", [
+    ("Save a note titled Dinner ideas: Cedar Cafe has a quiet patio. Ask for a table outside if the weather is nice.",
+     "Dinner ideas", "Cedar Cafe has a quiet patio. Ask for a table outside if the weather is nice."),
+    ('Please create a note called "Packing: weekend": Bring a coat.\nCheck the forecast first.',
+     "Packing: weekend", "Bring a coat.\nCheck the forecast first."),
+    ("Add a note named 'Reading list' with the books we discussed.", "Reading list", "Model-selected body"),
+    ("Save a note about next week's supplies", "Inferred title", "Model-selected body"),
+])
+def test_note_creation_preserves_explicit_owner_title_and_full_body(prefs, owner_message, title, body):
+    class Notes:
+        def create(self, title, content):
+            self.record = {"id": 42, "title": title, "content": content}
+            return self.record
+
+    owner_writes = writes(prefs)
+    owner_writes.notes = notes = Notes()
+    chat = OwnerChat(Profile(), owner_writes, None, None)
+    changes = []
+    create = next(t.run for t in chat.tools("note-turn", owner_message, changes) if t.name == "create_note")
+    assert create({"title": "Inferred title", "content": "Model-selected body"}) == {"saved": True, "id": 42}
+    assert notes.record == {"id": 42, "title": title, "content": body}
+    assert changes[0]["record"] == notes.record and changes[0]["title"] == title
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_complete_named_note_writes_once_despite_earlier_done_reply(prefs, tmp_path, fails):
+    from representative.tools.nextcloud import WriteError
+
+    class Notes:
+        calls = 0
+
+        def create(self, title, content):
+            self.calls += 1
+            if fails:
+                raise WriteError("Nextcloud does not hold the note as written")
+            return {"id": 42, "title": title, "content": content}
+
+    class UnusedModel:
+        async def complete(self, messages, tools):
+            pytest.fail("A complete named-note write does not depend on a model acknowledgment")
+
+    class UnusedCoordinator:
+        async def home(self):
+            pytest.fail("Private note creation does not read group records")
+
+    title, body = "Dinner ideas", "I must ask for a table outside. Check the weather first."
+    prompt = f"Save a note titled {title}: {body}"
+    notifier = RecordingNotifier()
+    owner_writes = writes(prefs, notifier=notifier)
+    owner_writes.notes = notes = Notes()
+    chat = OwnerChat(Profile(), owner_writes, UnusedModel(), tmp_path / "notes.jsonl")
+    chat.coordinator = UnusedCoordinator()
+    chat._append({"role": "owner", "text": prompt})
+    chat._append({"role": "representative", "text": "Done.", "changes": []})
+    entry = asyncio.run(chat.reply(prompt))
+    assert notes.calls == 1 and len(entry["changes"]) == 1
+    change = entry["changes"][0]
+    assert change["kind"] == "note" and change["saved"] is not fails
+    assert "Done" not in entry["text"]
+    if fails:
+        assert change["error"] == "Could not save this change" and "record" not in change
+        assert notifier.calls == 0
+    else:
+        assert change["record"] == {"id": 42, "title": title, "content": body}
+        assert entry["text"] == "" and notifier.calls == 1
+    assert entry["notices"] == ([] if fails else ["Trip · re-checking"])
+
+
 def test_an_earlier_message_does_not_authorize_tentative(prefs, tmp_path):
     from representative.tests.test_worker import ScriptedModel
 
@@ -195,13 +263,14 @@ def test_repeated_create_in_one_turn_makes_one_event(prefs):
 class Claims:
     """A model that says it saved something without calling any tool."""
 
-    def __init__(self):
+    def __init__(self, content="Got it. I've saved the rule."):
         self.calls = 0
+        self.content = content
 
     async def complete(self, messages, tools):
         from representative.models.client import Completion
         self.calls += 1
-        return Completion(content="Got it. I've saved the rule.", tool_calls=[], finish_reason="stop", provider="test",
+        return Completion(content=self.content, tool_calls=[], finish_reason="stop", provider="test",
                           model="test", usage={}, seconds=0.0)
 
 
@@ -210,3 +279,113 @@ def test_a_claimed_write_without_a_tool_call_is_not_shown_as_saved(prefs, tmp_pa
     chat = OwnerChat(Profile(), writes(prefs), model=model, transcript_path=tmp_path / "t.jsonl")
     entry = asyncio.run(chat.reply("For study sessions, never more than $10 per person; a must-have"))
     assert entry["text"] == "Nothing was saved. Try again." and entry["changes"] == [] and model.calls == 2
+
+
+def test_bare_done_without_a_write_retries_then_reports_nothing_saved(prefs, tmp_path):
+    model = Claims("Done.")
+    chat = OwnerChat(Profile(), writes(prefs), model, tmp_path / "done.jsonl")
+    entry = asyncio.run(chat.reply("Save a note about bringing my library card on Friday."))
+    assert model.calls == 2 and entry["changes"] == []
+    assert entry["text"] == "Nothing was saved. Try again."
+
+
+def test_private_group_tools_are_member_scoped_read_only_and_return_links(prefs):
+    class Coordinator:
+        async def home(self):
+            return {"groups": [{"id": "mine", "title": "Dinner"}]}
+
+        async def group(self, group_id):
+            assert group_id == "mine"
+            return {"group": {"id": "mine", "title": "Dinner", "current_proposal_id": "p1"}}
+
+    chat = OwnerChat(Profile(), writes(prefs), None, None)
+    chat.coordinator = Coordinator()
+    chat.private_evaluation = lambda gid, pid: {"sources": [{"title": "Private note"}]}
+    links = []
+    tools = {t.name: t.run for t in asyncio.run(chat.group_tools(links))}
+    assert set(tools) == {"list_groups", "read_group"}
+    assert tools["list_groups"]({})["groups"][0]["id"] == "mine"
+    assert tools["read_group"]({"group_id": "mine"})["private_evidence"]["sources"][0]["title"] == "Private note"
+    assert links == [{"group_id": "mine", "title": "Dinner"}]
+    with pytest.raises(ToolInputError):
+        tools["read_group"]({"group_id": "someone-elses"})
+
+
+def test_plural_group_type_rule_declaration_is_an_actionable_request():
+    text = "For dinners, I must keep the cost at or below $35 per person."
+    assert names_type(text, DOMAINS["dinner"]) and requests_rule(text, DOMAINS)
+    assert names_type("For trips I prefer driving", DOMAINS["weekend-trip"])
+    assert not requests_rule("Do my dinner rules allow this?", DOMAINS)
+
+
+def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_claims(prefs, tmp_path):
+    from representative.models.client import Completion, ToolCall
+
+    class Coordinator:
+        async def home(self):
+            return {"groups": [{"id": "mine", "title": "Dinner"}]}
+
+        async def group(self, gid):
+            return {"group": {"id": gid, "title": "Dinner", "state": "AwaitingOwners",
+                "current_proposal_id": "p1", "proposal_fields": DOMAINS["dinner"]["proposal_fields"],
+                "members": [{"owner_id": "alice", "name": "Alice", "required": True},
+                            {"owner_id": "bob", "name": "Bob", "required": True}]},
+                "proposals": [{"id": "p1", "terms": {"start": "2026-12-04T18:00:00-08:00"},
+                    "evaluations": [{"owner_id": "alice", "purpose": "evaluate", "verdict": "acceptable"}],
+                    "decisions": []}]}
+
+    class Model:
+        def __init__(self):
+            self.calls = 0
+
+        async def complete(self, messages, tools):
+            self.calls += 1
+            return Completion(content="Both approved it for Thursday. I'll update the proposal.",
+                tool_calls=[ToolCall("route", "route_owner_message", {"intent": "group_question", "group_ids": ["mine"]})],
+                finish_reason="stop", provider="test", model="test", usage={}, seconds=0)
+
+    chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "private.jsonl")
+    chat.coordinator = Coordinator()
+    chat._append({"role": "owner", "text": "For dinners I must keep cost below $35."})
+    chat._append({"role": "representative", "text": "The dinner is approved as-is."})
+    result = asyncio.run(chat.reply("What is happening with dinner with Bob, and does it work for me?"))
+    assert "Friday, Dec 4" in result["text"] and "waiting for Alice and Bob to approve" in result["text"]
+    assert "Your check found no objection" in result["text"] and "Thursday" not in result["text"]
+    assert "I'll update" not in result["text"] and result["changes"] == []
+
+
+def test_unsaved_memory_acknowledgment_requires_rule_tool_or_truthful_failure(prefs, tmp_path):
+    from representative.models.client import Completion
+
+    class Model:
+        def __init__(self):
+            self.calls = 0
+
+        async def complete(self, messages, tools):
+            self.calls += 1
+            return Completion(content="I'll keep that rule in mind for future dinner proposals.", tool_calls=[],
+                              finish_reason="stop", provider="test", model="test", usage={}, seconds=0)
+
+    model = Model()
+    chat = OwnerChat(Profile(), writes(prefs), model, tmp_path / "rules.jsonl")
+    entry = asyncio.run(chat.reply("For dinners, I must keep the cost at or below $35 per person."))
+    assert model.calls == 2 and entry["changes"] == []
+    assert "keep that rule in mind" not in entry["text"] and "saved" in entry["text"].lower()
+
+
+@pytest.mark.parametrize("verdict,expected", [("acceptable", "found no objection"),
+    ("unknown", "could not confirm"), ("owner_input_required", "needs your review")])
+def test_group_summary_uses_requested_zone_viewer_title_and_exact_verdict(verdict, expected):
+    from representative.agent.group_conversation import group_reply
+    from zoneinfo import ZoneInfo
+
+    group = {"title": "Dinner with Bob", "domain_title": "Dinner", "state": "AwaitingOwners",
+        "current_proposal_id": "p1", "proposal_fields": DOMAINS["dinner"]["proposal_fields"],
+        "members": [{"owner_id": "alice", "name": "Alice", "role": "organizer"},
+                    {"owner_id": "bob", "name": "Bob", "role": "participant"}]}
+    view = {"group": group, "proposals": [{"id": "p1", "terms": {"start": "2026-12-12T21:00:00-05:00"},
+        "decisions": [], "evaluations": [{"owner_id": "bob", "verdict": verdict, "reasons": []}]}]}
+    text = group_reply(view, "bob", ZoneInfo("America/Los_Angeles"))
+    assert text.startswith("Dinner with Alice on Saturday, Dec 12 at 6:00 PM PST:") and expected in text
+    group["title"] = "Saturday supper"
+    assert group_reply(view, "bob", ZoneInfo("America/Los_Angeles")).startswith("Saturday supper on")

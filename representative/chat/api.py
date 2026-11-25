@@ -9,8 +9,10 @@ coordinator with the owner's credential, which the coordination worker never hol
 through the durable approval graph (agent/approval.py).
 """
 
+import asyncio
 import hashlib
 import hmac
+import inspect
 import time
 import uuid
 from collections import deque
@@ -56,7 +58,8 @@ class CoordinatorOwnerAPI:
                                        headers={"Authorization": f"Bearer {owner_token}"})
 
     async def _json(self, method: str, path: str, body: dict | None = None) -> dict:
-        response = await self._http.request(method, path, json=body)
+        response = await self._http.request(method, path, json=body,
+                                            timeout=300.0 if path.endswith("/messages") else 15.0)
         if response.status_code >= 500:
             response.raise_for_status()
         if response.status_code >= 400:
@@ -152,7 +155,10 @@ class Operations(BaseModel):
 
 def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
                     checkpointer, writes: OwnerWrites, chat: OwnerChat, intake: Intake, membership: Membership,
-                    ledger: RequestLedger, web_dist: Path = WEB_DIST) -> FastAPI:
+                    ledger: RequestLedger, web_dist: Path = WEB_DIST, commitments=None,
+                    private_evaluation=None) -> FastAPI:
+    chat.coordinator = coordinator
+    chat.private_evaluation = private_evaluation
     graph = build_approval_graph(coordinator.decide, checkpointer)
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{profile['id']}"
@@ -268,6 +274,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             data["approvals"] = await approvals(data)
         titles = {g["id"]: g["title"] for g in (data or {}).get("groups", [])}
         return {**(data or {"groups": [], "pending": [], "reopen": [], "approvals": []}), "offline": data is None,
+                "calendar_sync": commitments.status() if commitments else {},
                 "confirmations": await writes.pending_confirmations(),
                 "lockouts": [{"group_id": g, "title": titles.get(g, g)} for g in ledger.locked_groups()]}
 
@@ -284,11 +291,49 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         pid = view["group"]["current_proposal_id"]
         state = await graph.aget_state({"configurable": {"thread_id": f"{group_id}:{pid}"}}) if pid else None
         view["my_decision"] = None
+        if private_evaluation:
+            evidence = await asyncio.to_thread(private_evaluation, group_id, pid)
+            view["private_evidence"] = await evidence if inspect.isawaitable(evidence) else evidence
+        if commitments:
+            view["calendar_sync"] = commitments.status(group_id)
         if state and state.values:
             view["my_decision"] = {"waiting": state.next == ("ask",), "unsent": state.next == ("submit",),
                                    "decision": state.values.get("decision"),
                                    "outcome": state.values.get("outcome"), "request": state.values["request"]}
         return view
+
+    @app.post("/api/groups/{group_id}/messages")
+    async def message_group(group_id: str, body: Message, request: Request):
+        owner(request)
+        return await coordinator.action(group_id, "messages", {"message": body.message})
+
+    @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
+    async def apply_group_request(group_id: str, draft_id: str, request: Request):
+        owner(request)
+        return await coordinator.action(group_id, f"request-drafts/{draft_id}/apply")
+
+    async def correction_view(group_id: str) -> dict:
+        view = await coordinator.group(group_id)
+        group = view["group"]
+        if not any(m["owner_id"] == profile["id"] and m["role"] == "organizer" for m in group["members"]):
+            raise HTTPException(403, "only the organizer can edit the request")
+        if group["state"] in ("Agreed", "Closed"):
+            raise HTTPException(409, "the agreed request cannot be edited")
+        return view
+
+    @app.get("/api/groups/{group_id}/intake")
+    async def correction_draft(group_id: str, request: Request):
+        owner(request)
+        return intake.seed_group(await correction_view(group_id))
+
+    @app.post("/api/groups/{group_id}/intake")
+    async def correction_turn(group_id: str, body: Message, request: Request):
+        owner(request)
+        seed = intake.seed_group(await correction_view(group_id))
+        if body.draft_id and body.draft_id != seed["draft_id"]:
+            raise HTTPException(409, "the request changed; review the latest request")
+        result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"])
+        return {**result, "request_revision": seed["request_revision"], "proposal_version": seed["proposal_version"]}
 
     @app.post("/api/groups/{group_id}/decide")
     async def decide(group_id: str, body: Decision, request: Request):
@@ -312,7 +357,10 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             raise HTTPException(404)
         body = await request.json() if action in ("reopen", "retry") else {}
         if action == "retry":
-            body = {**body, "timezone": profile["timezone"]}
+            if "request" in body:
+                body = {**body, "request": {**body["request"], "timezone": profile["timezone"]}}
+            else:
+                body = {**body, "timezone": profile["timezone"]}
         return await coordinator.action(group_id, action, body)
 
     @app.put("/api/groups/{group_id}/sharing")
@@ -330,7 +378,12 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         start_at, end_at = api_time(start, zone), api_time(end, zone)
         if not start_at < end_at or (end_at - start_at).days > MAX_CALENDAR_DAYS:
             raise HTTPException(422, "start before end, at most 62 days")
-        return {"events": writes.calendar.events(start_at, end_at, zone)}
+        events = writes.calendar.events(start_at, end_at, zone)
+        if commitments:
+            overlays = commitments.events_between(start_at, end_at)
+            linked = {e["group_id"] for e in overlays}
+            events = [e for e in events if e.get("group_id") not in linked] + overlays
+        return {"events": events}
 
     async def outcome(result: dict) -> JSONResponse:
         notices = await writes.after([result])

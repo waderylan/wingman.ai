@@ -7,9 +7,10 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from representative.agent import intake as intake_module
-from representative.agent.intake import Intake, request_problems
+from representative.agent.intake import Intake, relative_day, request_problems
 from representative.agent.owner_chat import plain
 from representative.models.client import Completion, ToolCall
+from schemas.requests import request_values_schema
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
@@ -41,6 +42,127 @@ def chat(tmp_path, model):
 
 def turn(agent, text, draft=None):
     return asyncio.run(agent.reply(draft, text, USERS))
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("next Wednesday evening", "2026-12-02"), ("next Thursday", "2026-11-26"),
+    ("today", "2026-11-25"), ("tomorrow", "2026-11-26"), ("day after tomorrow", "2026-11-27"),
+    ("next Wednesday, December 9", None), ("next Wednesday, 12/9", None),
+    ("next Wednesday, 2026-12-09", None), ("next Wednesday through Friday", None),
+    ("not today", None), ("avoid next Wednesday", None)])
+def test_relative_day_uses_a_future_weekday_and_preserves_explicit_dates(text, expected):
+    now = datetime(2026, 11, 25, 11, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
+    result = relative_day(text, now)
+    assert (result.isoformat() if result else None) == expected
+
+
+def test_relative_weekday_uses_the_owners_current_local_date():
+    instant = datetime.fromisoformat("2026-11-26T05:30:00+00:00")
+    assert relative_day("next Thursday", instant.astimezone(ZoneInfo("America/Los_Angeles"))).isoformat() == "2026-11-26"
+    assert relative_day("next Thursday", instant.astimezone(ZoneInfo("America/New_York"))).isoformat() == "2026-12-03"
+
+
+def test_next_same_weekday_corrects_model_date_and_retains_clocks_across_corrections(tmp_path, monkeypatch):
+    now = datetime(2026, 11, 25, 11, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
+    monkeypatch.setattr(intake_module, "current_time", lambda zone: now.astimezone(zone))
+    values = {"venues": [{"value": "Luna Trattoria", "price": 30}, {"value": "Cedar Cafe", "price": 25}],
+              "earliest": "2026-11-25T18:00", "latest": "2026-11-25T20:00",
+              "duration_minutes": 120, "budget_cap_usd": 40}
+    model = Model({"domain": "dinner", "title": "Dinner with Bob and Carol", "invitees": ["bob", "carol"], "values": values},
+                  {"values": {"earliest": "2026-12-03T18:00", "latest": "2026-12-03T20:00"}},
+                  {"values": {"earliest": "2026-12-09T18:00", "latest": "2026-12-09T20:00"}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Plan dinner with Bob and Carol next Wednesday evening, from 6 to 8. Luna Trattoria for $30 each or Cedar Cafe for $25 each, budget $40 per person.")
+    assert first["ready"] and first["date_only"] == []
+    assert first["request"]["values"]["earliest"] == "2026-12-02T18:00:00-08:00"
+    assert first["request"]["values"]["latest"] == "2026-12-02T20:00:00-08:00"
+    assert first["reply"].count("with Bob and Carol") == 1
+    second = turn(agent, "Actually make it tomorrow instead, keeping the same time and places.", first["draft_id"])
+    assert second["ready"] and second["request"]["values"]["earliest"] == "2026-11-26T18:00:00-08:00"
+    assert second["request"]["values"]["latest"] == "2026-11-26T20:00:00-08:00"
+    third = turn(agent, "Actually next Wednesday, December 9. Keep the times unchanged.", first["draft_id"])
+    assert third["ready"] and third["request"]["values"]["earliest"] == "2026-12-09T18:00:00-08:00"
+    assert third["request"]["values"]["venues"] == first["request"]["values"]["venues"]
+
+
+def test_typed_values_schema_requires_canonical_choice_keys():
+    import jsonschema
+
+    schema = request_values_schema(DOMAINS["dinner"])
+    jsonschema.validate({"venues": [{"value": "Luna", "price": 35}]}, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({"venues": [{"name": "Luna", "price": 35}]}, schema)
+
+
+def test_direct_priced_choices_keep_owner_amounts_without_model_quote_metadata(tmp_path):
+    model = Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "values": {
+        "venues": [{"value": "Olive Garden", "price": 30}, {"value": "Luna Trattoria", "price": 35}],
+        "earliest": "2026-12-04T18:00", "latest": "2026-12-04T21:00", "duration_minutes": 90,
+        "budget_cap_usd": 40}})
+    result = turn(chat(tmp_path, model), "Dinner with Bob on December 4, 6 to 9 pm. Olive Garden for $30 each or Luna Trattoria for $35 each, 90 minutes. Budget $40 each.")
+    assert result["ready"] and result["request"]["values"]["venues"] == [
+        {"value": "Olive Garden", "price": 30}, {"value": "Luna Trattoria", "price": 35}]
+    assert result["request"]["values"]["budget_cap_usd"] == 40
+
+
+def test_weekend_trip_description_does_not_override_explicit_calendar_dates(tmp_path):
+    model = Model({"domain": "weekend-trip", "title": "Trip", "invitees": ["bob"], "values": {
+        "destinations": [{"value": "Joshua Tree", "price": None}], "earliest": "2026-12-11",
+        "latest": "2026-12-13", "night_count": 2, "travel_modes": ["drive"], "budget_cap_usd": 3000}})
+    result = turn(chat(tmp_path, model), "Weekend trip with Bob December 11 to December 13, Joshua Tree, two nights, drive. Budget 3k each.")
+    values = result["request"]["values"]
+    assert result["ready"] and values["earliest"] == "2026-12-11T00:00:00-08:00"
+    assert values["latest"] == "2026-12-14T00:00:00-08:00" and values["destinations"][0]["price"] is None
+
+
+def test_date_only_metadata_cannot_widen_explicit_times_or_later_corrections(tmp_path):
+    values = {"venues": [{"value": "Luna", "price": 35}], "earliest": "2026-12-04T18:00",
+              "latest": "2026-12-04T21:00", "duration_minutes": 90, "budget_cap_usd": 40}
+    first = turn(chat(tmp_path, Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"],
+        "values": values, "date_only": ["earliest", "latest"]})),
+        "Dinner with Bob December 4 between 6 and 9 pm, Luna for $35 each, 90 minutes, budget $40 each.")
+    assert first["ready"] and first["date_only"] == []
+    assert first["request"]["values"]["earliest"] == "2026-12-04T18:00:00-08:00"
+    assert first["request"]["values"]["latest"] == "2026-12-04T21:00:00-08:00"
+    assert "06:00 PM to 09:00 PM" in first["reply"]
+    next_turn = turn(chat(tmp_path, Model({"values": {"earliest": "2026-12-04", "latest": "2026-12-04",
+        "budget_cap_usd": 38}, "date_only": ["earliest", "latest"]})), "Actually budget $38 each", first["draft_id"])
+    assert next_turn["ready"] and next_turn["date_only"] == []
+    assert next_turn["request"]["values"]["earliest"] == first["request"]["values"]["earliest"]
+    assert next_turn["request"]["values"]["latest"] == first["request"]["values"]["latest"]
+
+
+def test_date_literal_for_an_explicit_clock_request_gets_a_corrective_tool_turn(tmp_path):
+    base = {"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "date_only": ["earliest", "latest"],
+            "values": {"venues": [{"value": "Luna", "price": None}], "earliest": "2026-12-04",
+                       "latest": "2026-12-04", "duration_minutes": 90}}
+    model = Model(base, {**base, "date_only": [], "values": {**base["values"],
+        "earliest": "2026-12-04T18:00", "latest": "2026-12-04T21:00"}})
+    result = turn(chat(tmp_path, model), "Dinner with Bob December 4, Luna, 90 minutes, between 6 and 9 pm")
+    assert result["ready"] and result["date_only"] == [] and len(model.calls) == 2
+    assert "clock time" in json.dumps(model.calls[1][0])
+
+
+def test_seeded_group_correction_retains_request_and_draft_after_restart(tmp_path):
+    request = {"domain": "dinner", "title": "Dinner", "timezone": PROFILE["timezone"], "invitees": ["bob"],
+               "details": "Catch up", "values": {"venues": [{"value": "Luna", "price": None}],
+                   "earliest": "2026-11-27T18:00:00-08:00", "latest": "2026-11-27T21:00:00-08:00",
+                   "duration_minutes": 60}}
+    view = {"group": {"id": "dinner-1", "domain": "dinner", "request_revision": 2, "current_version": 3,
+                      "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
+                      "members": [{"owner_id": "alice"}, {"owner_id": "bob"}]}}
+    agent = chat(tmp_path, Model({"values": {"duration_minutes": 90}}))
+    seed = agent.seed_group(view)
+    assert seed["request"] == request and seed["ready"]
+    result = turn(agent, "Make it 90 minutes", seed["draft_id"])
+    assert result["request"]["values"]["duration_minutes"] == 90
+    resumed = chat(tmp_path, Model()).seed_group(view)
+    assert resumed["draft_id"] == seed["draft_id"] and resumed["request"] == result["request"]
+    assert resumed["request_revision"] == 2 and resumed["proposal_version"] == 3
+    assert view["group"]["request"]["values"]["duration_minutes"] == 60
+    view["group"]["current_version"] = 4
+    reviewed = chat(tmp_path, Model()).seed_group(view)
+    assert reviewed["request"] == resumed["request"] and reviewed["proposal_version"] == 4
 
 
 def test_partial_draft_survives_restart_and_the_ski_flow_uses_nights_person_budget_and_unknown_prices(tmp_path):

@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT))
 
 from evaluator import Evaluator, OwnerRecords
 from owner_app import Coordinator, build_owner_app, join_invitations
+from personal_context import Commitments, PrivateEvidence
 from schemas.proposals import proposal_errors
 
 RPC_PATH = "/a2a/jsonrpc"
@@ -175,8 +176,17 @@ async def serve(config: dict):
     coordinator = Coordinator(config["coordinator_url"], credentials["owner_token"])
     profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
     name = profile["name"]
+    commitments = Commitments(data_dir)
+    evidence = PrivateEvidence(data_dir)
+
+    def private_evaluation(group_id, proposal_id=None):
+        saved = evidence.get(group_id, proposal_id)
+        if saved:
+            saved["context_changed"] = saved.pop("context_revision") != OwnerRecords(data_dir).revision()
+        return saved
+
     owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator,
-                                profile["timezone"])
+                                profile["timezone"], commitments=commitments, private_evaluation=private_evaluation)
     join = join_invitations(coordinator, data_dir / "grants.json")
 
     async def keep_joining():
@@ -184,7 +194,11 @@ async def serve(config: dict):
             await asyncio.sleep(SYNC_SECONDS)
             try:
                 await join()
+                home = await coordinator.call("GET", "/api/owner/home")
+                views = [await coordinator.call("GET", f"/api/groups/{g['id']}") for g in home["groups"]]
+                await commitments.reconcile(views)
             except Exception:
+                await commitments.reconcile([])
                 log.exception("joining invitations failed; trying again")
 
     servers = [uvicorn.Server(uvicorn.Config(build_app(config), host=config["a2a"]["host"],

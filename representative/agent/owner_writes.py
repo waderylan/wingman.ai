@@ -23,6 +23,11 @@ def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
             "evaluation_input": saved and kind in ("event", "rule", "note"), **extra}
 
 
+def rule_record(preference: dict) -> dict:
+    return {"id": preference["id"], "title": preference["text"],
+            **({"domain": preference["domain"]} if "domain" in preference else {})}
+
+
 class OwnerWrites:
     def __init__(self, calendar: CalendarWriter, notes: Notes, preferences_path: Path, domains: dict[str, dict],
                  notifier, checkpointer):
@@ -76,7 +81,7 @@ class OwnerWrites:
             return change(False, "rule", "set", preference["text"], pending=True,
                           confirm={"preference": preference, "before": before})
         return self._write("rule", "set", preference["text"], lambda: {
-            "title": preference["text"],
+            **rule_record(preference),
             "revision": preferences.save(self.preferences_path, preference, revision, self.domains)["revision"]})
 
     def remove_rule(self, rule_id: str, revision: int) -> dict:
@@ -88,7 +93,7 @@ class OwnerWrites:
             return change(False, "rule", "removed", before["text"], pending=True,
                           confirm={"preference": None, "before": before})
         return self._write("rule", "removed", before["text"], lambda: {
-            "title": before["text"],
+            **rule_record(before),
             "revision": preferences.save(self.preferences_path, None, revision, self.domains, remove=rule_id)["revision"]})
 
     async def ask(self, pending: dict) -> str:
@@ -105,7 +110,7 @@ class OwnerWrites:
         stored = preferences.current(store, target["id"])
         action = "set" if preference else "removed"
         if stored == preference:  # already applied: this step ran again after a restart
-            return change(True, "rule", action, target["text"])
+            return change(True, "rule", action, target["text"], record=rule_record(target))
         if stored != before:
             return change(False, "rule", action, target["text"], error="changed after you were asked")
         try:
@@ -113,7 +118,7 @@ class OwnerWrites:
                              remove=None if preference else before["id"])
         except preferences.PreferenceError as exc:
             return change(False, "rule", action, target["text"], error=str(exc))
-        return change(True, "rule", action, target["text"])
+        return change(True, "rule", action, target["text"], record=rule_record(target))
 
     async def pending_confirmations(self) -> list[dict]:
         """Must-have changes waiting for the owner, oldest first."""

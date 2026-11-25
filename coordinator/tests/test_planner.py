@@ -145,11 +145,11 @@ def test_code_stops_on_an_objection_to_a_value_the_request_fixes():
     fee = {"version": 1, "terms": terms(), "outcome": "superseded", "declined_by": [],
            "evaluations": [{"member": "carol", "verdict": "objection",
                             "reasons": [{"category": "hard_requirement", "field": "fee_per_person_usd"}]}]}
-    assert planner.deterministic_stop(g, [fee]) == "Carol · Fee per person"
+    assert planner.deterministic_stop(g, [fee]) == "Carol needs a different fee per person"
     busy = {**fee, "evaluations": [{"member": "carol", "verdict": "objection",
                                     "reasons": [{"category": "schedule_conflict"}]}]}
     assert planner.deterministic_stop(g, [busy]) is None
-    assert planner.deterministic_stop(g, [busy, busy, busy]) == "Carol · Busy"
+    assert planner.deterministic_stop(g, [busy, busy, busy]) == "Carol is unavailable at this time"
 
 
 @pytest.mark.parametrize("domain_id", ["weekend-trip", "study-session", "dinner"])
@@ -174,6 +174,38 @@ def test_open_times_avoid_shared_busy_times_and_tried_windows():
     assert planner.output_errors(g, stop, [], [], open_times_left=True) == ["open_times is not empty; propose one of them"]
     ask = {"member": "alice", "item": "availability", "field": None}
     assert planner.clean({"action": "ask", "asks": [ask, ask]})["asks"] == [{"member": "alice", "item": "availability"}]
+
+
+def test_shared_empty_busy_times_leave_untried_windows_and_stop_reasons_use_checks():
+    g = group()
+    availability = [{"member": "alice", "item": "availability", "status": "answered", "busy": []}]
+    versions = [{"version": 1, "terms": terms(start=iso(0), end=iso(1.5)),
+                 "evaluations": [{"member": "carol", "verdict": "objection",
+                                  "reasons": [{"category": "hard_requirement", "field": "fee_per_person_usd"}]}]}]
+    windows = planner.open_times(g, versions, availability)
+    assert windows[0] == {"start": iso(0.5), "end": iso(2)}
+    assert planner.output_errors(g, {"action": "stop", "reason": "No open times"}, [], [],
+                                 open_times_left=bool(windows))
+    assert planner.unresolved_reason(g, versions) == "The last plan still has objections: Carol needs a different fee per person"
+    assert planner.open_times(g, [], [{**availability[0], "status": "refused"}]) == []
+
+
+def test_budget_objection_tries_an_untried_supplied_price_before_stopping():
+    domain = domains()["dinner"]
+    request = {"title": "Dinner", "timezone": "America/Los_Angeles", "details": "", "values": {
+        "venues": [{"value": "Green Fork", "price": 22}, {"value": "Luna", "price": 32}],
+        "earliest": iso(0), "latest": iso(3), "duration_minutes": 90, "budget_cap_usd": 40,
+    }}
+    g = {**group(), "request": request, "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"]}
+    version = {"version": 1, "terms": {"venue": "Luna", "cost_per_person_usd": 32, "start": iso(0), "end": iso(1.5)},
+               "evaluations": [{"member": "carol", "verdict": "objection", "reasons": [
+                   {"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
+    choices = planner.untried_choices(g, [version])
+    assert choices == ["Green Fork"]
+    assert planner.output_errors(g, {"action": "stop", "reason": "No options"}, [], [], remaining_choices=choices)
+    assert planner.deterministic_stop(g, [version] * 3) is None
+    cheaper = {**version, "terms": {**version["terms"], "venue": "Green Fork", "cost_per_person_usd": 22}}
+    assert planner.untried_choices(g, [version, cheaper]) == []
 
 
 def test_after_a_schedule_conflict_the_member_is_asked_again_before_a_plan_or_a_stop():

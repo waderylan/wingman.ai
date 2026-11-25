@@ -118,3 +118,24 @@ async def join_deadline():
 
 def test_an_agent_that_never_joins_blocks_the_group():
     asyncio.run(join_deadline())
+
+
+def test_concurrent_reviewed_edits_allow_one_and_late_checks_do_not_restore_old_approvals():
+    async def run():
+        lifecycle, _ = await new_store()
+        group_id, ops = await evaluating(lifecycle)
+        results = await asyncio.gather(
+            lifecycle.retry(group_id, "a", request(duration_minutes=30), 1, 1),
+            lifecycle.retry(group_id, "a", request(duration_minutes=90), 1, 1), return_exceptions=True)
+        assert sum(isinstance(r, Conflict) for r in results) == 1
+        edited = await group(lifecycle, group_id)
+        assert edited["request_revision"] == 2 and edited["state"] == "Revising"
+        assert (await proposal(lifecycle, group_id, 1))["status"] == "superseded"
+        for op in ops:
+            assert await lifecycle.record_evaluation(op, evaluation(op), "task", "context") == []
+        assert (await group(lifecycle, group_id))["state"] == "Revising"
+        with pytest.raises(Conflict):
+            await decide(lifecycle, group_id, "a", 1)
+        with pytest.raises(Conflict):
+            await lifecycle.retry(group_id, "b", request(), 2, 1)
+    asyncio.run(run())

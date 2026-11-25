@@ -94,13 +94,26 @@ export function domainOf(domains, id) {
 }
 
 // A must-have change waiting for the owner: the exact rule and its group type, then Confirm or Cancel.
+export function RuleReview({ preference, before, fields, conditionClass = "rule-line", beforeClass = "small faint" }) {
+  const condition = ruleText(preference ?? before, fields);
+  const oldCondition = preference && before ? ruleText(before, fields) : null;
+  const priority = (kind) => kind === "hard" ? "Must-have" : "Preference";
+  return <>
+    {preference && before && preference.kind !== before.kind && <div className="small muted">{priority(before.kind)} → {priority(preference.kind)}</div>}
+    <div className={conditionClass}>{condition}</div>
+    {oldCondition && oldCondition !== condition && <div className={beforeClass} style={{ textDecoration: "line-through" }}>{oldCondition}</div>}
+  </>;
+}
+
 export function ConfirmCard({ item, domains, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rule = item.preference ?? item.before;
   const domain = domainOf(domains, rule.domain);
-  const text = ruleText(rule, domain?.proposal_fields);
-  const verb = !item.preference ? "Remove must-have" : item.before ? "Change must-have" : "Add must-have";
+  const priorityChanged = item.preference && item.before && item.preference.kind !== item.before.kind;
+  const verb = !item.preference ? "Remove must-have" : priorityChanged
+    ? item.preference.kind === "hard" ? "Make must-have" : "Make preference"
+    : item.before ? "Change must-have" : "Add must-have";
   const choose = async (choice) => {
     setBusy(true);
     setError("");
@@ -116,9 +129,7 @@ export function ConfirmCard({ item, domains, onDone }) {
   return (
     <div className="confirm">
       <div className="row small muted">{verb}{domain ? ` · ${domain.title}` : ""}</div>
-      <div className="rule-line">{text}</div>
-      {item.preference && item.before && <div className="small faint" style={{ textDecoration: "line-through" }}>
-        {ruleText(item.before, domain?.proposal_fields)}</div>}
+      <RuleReview preference={item.preference} before={item.before} fields={domain?.proposal_fields} />
       {error && <div role="alert" className="small text-bad">{error}</div>}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn" disabled={busy} onClick={() => choose("cancel")}>Cancel</button>

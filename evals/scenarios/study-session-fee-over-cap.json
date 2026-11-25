@@ -17,5 +17,5 @@
     },
     "details": ""
   },
-  "expected": { "state": "Blocked", "max_versions": 1, "blocker": "Carol · Fee per person", "notes": "The fee is fixed by the request and over Carol's must-have, so code stops without asking the model." }
+  "expected": { "state": "Blocked", "max_versions": 1, "blocker": "Carol needs a different fee per person", "notes": "The fee is fixed by the request and over Carol's must-have, so code stops without asking the model." }
 }

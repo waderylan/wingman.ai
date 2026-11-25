@@ -2,6 +2,7 @@
 
 import asyncio
 import copy
+import hashlib
 import json
 import re
 import time
@@ -13,15 +14,22 @@ from zoneinfo import ZoneInfo
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.owner_chat import names_type, next_days
 from representative.schemas import validation_errors
-from schemas.requests import request_errors
+from schemas.requests import request_errors, request_values_schema, supplied_price_quote
+from schemas.timezones import explicit_zone
 
 MAX_MESSAGE_CHARS = 2000
 ALL_PEOPLE = re.compile(r"\b(everyone|everybody|all (?:the )?(?:people|participants|users))\b", re.I)
-CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b", re.I)
+CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight)\b", re.I)
 DATE_RANGE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*(?:-|\u2013|\u2014|to)\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b")
+EXPLICIT_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{4})?\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b", re.I)
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+NEXT_WEEKDAY = re.compile(r"\bnext\s+(" + "|".join(WEEKDAYS) + r")\b", re.I)
+RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
 SYSTEM_PROMPT = """You help {name}, a simulated user, describe a group plan in ordinary language.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. Upcoming dates: {days}.
+The current message's unambiguous relative date resolves to {relative_date}. A next weekday is strictly after today; the same weekday means seven days later. Explicit calendar dates take precedence.
+The owner's requested clock timezone is {clock_zone}. For a changed clock time, return the local wall-clock in {clock_zone}, without an offset; code converts it to the owner's storage timezone {zone}. Preserve unchanged timestamps exactly.
 The complete supported group configurations follow. Use only the selected type's request_fields; read their descriptions, roles, units, sets, choices_for, prices and constrains together.
 {types}
 People (the owner is already organizer and never an invitee): {users}
@@ -91,7 +99,9 @@ def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
             return start, end
         except ValueError:
             raise ToolInputError("Those dates do not exist. Ask for the dates in ordinary language.")
-    weekend = re.search(r"\b(this|next)?\s*weekend\b", text, re.I)
+    if EXPLICIT_DATE.search(text):
+        return None
+    weekend = re.search(r"\b(?:(this|next)\s+weekend|(?:for|over|on)\s+(?:the\s+)?weekend)\b", text, re.I)
     if weekend:
         friday = now.date() + timedelta(days=(4 - now.weekday()) % 7)
         if weekend.group(1) and weekend.group(1).lower() == "next":
@@ -100,14 +110,54 @@ def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
     return None
 
 
-def _time_value(value, zone: ZoneInfo, date_only: bool, latest: bool) -> str:
+def relative_day(text: str, now: datetime) -> date | None:
+    """One unambiguous relative date; explicit dates and multiple-day requests stay untouched."""
+    if EXPLICIT_DATE.search(text):
+        return None
+    weekdays = list(NEXT_WEEKDAY.finditer(text))
+    days = list(RELATIVE_DAY.finditer(text))
+    if len(weekdays) + len(days) != 1:
+        return None
+    match = (weekdays or days)[0]
+    if re.search(r"\b(?:not|except|avoid|instead of|rather than)\s*$", text[:match.start()], re.I):
+        return None
+    if weekdays:
+        if len(re.findall(r"\b(?:" + "|".join(WEEKDAYS) + r")\b", text, re.I)) != 1:
+            return None
+        index = WEEKDAYS.index(weekdays[0].group(1).lower())
+        return now.date() + timedelta(days=(index - now.weekday()) % 7 or 7)
+    return now.date() + timedelta(days={"today": 0, "tomorrow": 1, "day after tomorrow": 2}[days[0].group(1).lower()])
+
+
+def resolve_relative_window(request: dict, domain: dict, text: str, now: datetime):
+    zone = ZoneInfo(request["timezone"])
+    reference_zone = explicit_zone(text) or zone
+    target = relative_day(text, now.astimezone(reference_zone))
+    fields = {f.get("role"): f["name"] for f in domain["request_fields"] if f["type"] == "datetime"}
+    start = request["values"].get(fields.get("window_earliest"))
+    if target is None or start is None:
+        return
+    shift = target - datetime.fromisoformat(start).astimezone(reference_zone).date()
+    for role in ("window_earliest", "window_latest"):
+        name = fields.get(role)
+        if name and request["values"].get(name):
+            at = datetime.fromisoformat(request["values"][name]).astimezone(reference_zone) + shift
+            request["values"][name] = at.astimezone(zone).isoformat()
+
+
+def _time_value(value, zone: ZoneInfo, date_only: bool, latest: bool, source_zone: ZoneInfo | None = None) -> str:
     try:
         if date_only or re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)):
             day = date.fromisoformat(str(value)[:10])
             if latest:
                 day += timedelta(days=1)
             return datetime.combine(day, day_time.min, zone).isoformat()
-        return datetime.fromisoformat(value).replace(tzinfo=zone).isoformat()
+        parsed = datetime.fromisoformat(value)
+        if source_zone and source_zone.key != zone.key and parsed.tzinfo is not None:
+            permitted = {parsed.replace(tzinfo=source_zone).utcoffset(), parsed.replace(tzinfo=zone).utcoffset()}
+            if parsed.utcoffset() in permitted:
+                return parsed.astimezone(zone).isoformat()
+        return parsed.replace(tzinfo=source_zone or zone).astimezone(zone).isoformat()
     except (TypeError, ValueError):
         raise ToolInputError("The date could not be read. Resolve it internally or ask one natural question.")
 
@@ -172,6 +222,8 @@ def _summary(request: dict, domain: dict, date_only: set[str], users: list[dict]
         dates = f"{start:%b} {start.day}"
         if start.date() != end.date():
             dates += f" to {end:%b} {end.day}"
+        if first["name"] not in date_only or last["name"] not in date_only:
+            dates += f", {start:%I:%M %p} to {end:%I:%M %p}"
         facts.append(dates)
     for f in domain["request_fields"]:
         value = values.get(f["name"])
@@ -185,10 +237,12 @@ def _summary(request: dict, domain: dict, date_only: set[str], users: list[dict]
             facts.append(_join([v.replace("_", " ") for v in value]))
         elif f.get("sets") and f.get("unit") == "usd":
             unknown |= value is None
-    answer = f"{request['title']} with {_join(names)}: {'; '.join(facts)}."
+    title_names_people = names and all(re.search(r"\b" + re.escape(name) + r"\b", request["title"], re.I) for name in names)
+    heading = request["title"] + ("" if title_names_people else f" with {_join(names)}")
+    answer = f"{heading}: {'; '.join(facts)}."
     if unknown:
         answer += " Costs remain unknown."
-    return answer if len(answer) <= 500 else f"{request['title']} with {_join(names)} is ready to review." + (" Costs remain unknown." if unknown else "")
+    return answer if len(answer) <= 500 else f"{heading} is ready to review." + (" Costs remain unknown." if unknown else "")
 
 
 class Intake:
@@ -208,8 +262,27 @@ class Intake:
         with (self.dir / f"{draft_id}.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry) + "\n")
 
+    def seed_group(self, view: dict) -> dict:
+        """Resume the private correction draft for this request revision without changing the group."""
+        group = view["group"]
+        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}".encode()).hexdigest()[:24]
+        history = self.transcript(draft_id)
+        if not history:
+            request = {**copy.deepcopy(group["request"]), "domain": group["domain"],
+                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"]]}
+            self._append(draft_id, {"role": "intake", "text": "What should change?", "request": request,
+                                    "ready": True, "missing": [], "date_only": [], "at": time.time(),
+                                    "source_group_id": group["id"], "request_revision": group["request_revision"],
+                                    "proposal_version": group["current_version"]})
+            history = self.transcript(draft_id)
+        last = next(e for e in reversed(history) if e.get("request"))
+        source = history[0]
+        return {"draft_id": draft_id, "request": last["request"], "ready": last["ready"],
+                "missing": last.get("missing", []), "reply": last["text"], "entries": history,
+                "request_revision": source["request_revision"], "proposal_version": group["current_version"]}
+
     def _patch(self, before: dict, dates: set[str], args: dict, text: str, owner_text: str,
-               users: list[dict], now: datetime) -> tuple[dict, set[str]]:
+               users: list[dict], now: datetime, clock_zone: ZoneInfo | None = None) -> tuple[dict, set[str]]:
         request = copy.deepcopy(before)
         domain_id = args.get("domain") or before.get("domain")
         named = [d["id"] for d in self.domains.values() if names_type(text, d)]
@@ -276,14 +349,31 @@ class Intake:
                     request["values"].pop(name, None)
                 continue
             if f["type"] == "datetime" and value is not None:
-                is_date = name in date_only or bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)))
+                date_literal = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)))
+                is_date = name in date_only or date_literal
+                prior = before["values"].get(name)
+                if CLOCK.search(text):
+                    if date_literal:
+                        raise ToolInputError(f"{name}: the owner supplied a clock time; supply the full local date-time and omit this field from date_only")
+                    if name in date_only and datetime.fromisoformat(value).time() == day_time.min:
+                        raise ToolInputError(f"{name}: date_only would discard the owner's explicit clock time; supply that clock time as a full date-time")
+                    is_date = False
+                elif prior and name not in dates and is_date:
+                    # A date edit keeps a known clock; unrelated edits cannot widen a precise window.
+                    changed_day = date.fromisoformat(str(value)[:10])
+                    previous_time = datetime.fromisoformat(prior).time()
+                    value = datetime.combine(changed_day, previous_time).isoformat()
+                    is_date = False
                 if name in dates and value == before["values"].get(name) and not CLOCK.search(text):
                     is_date = True
                 if is_date and name in dates and value == before["values"].get(name) and "T" in str(value):
                     request["values"][name] = value
                 else:
-                    request["values"][name] = _time_value(value, ZoneInfo(request["timezone"]), is_date,
-                                                           f.get("role") == "window_latest")
+                    if prior == value and not is_date:
+                        request["values"][name] = prior
+                    else:
+                        request["values"][name] = _time_value(value, ZoneInfo(request["timezone"]), is_date,
+                            f.get("role") == "window_latest", clock_zone if CLOCK.search(text) else None)
                 if is_date:
                     dates.add(name)
                 else:
@@ -304,11 +394,13 @@ class Intake:
                         continue
                     price = choice.get("price")
                     quote = quotes.get(choice.get("value"), "")
+                    direct = supplied_price_quote(owner_text, str(choice.get("value", "")), price)
                     trusted = (isinstance(quote, str) and quote and quote.lower() in owner_text.lower()
                                and str(choice.get("value", "")).lower() in quote.lower()
                                and _number_mentioned(price, quote))
+                    trusted = trusted or bool(direct)
                     if price is not None and prior.get(choice.get("value")) != price:
-                        if not trusted or (price in caps and not re.search(r"\b(cost|costs|price|priced|estimate|estimated)\b", quote, re.I)):
+                        if not trusted or (price in caps and not direct and not re.search(r"\b(cost|costs|price|priced|estimate|estimated)\b", quote, re.I)):
                             choice["price"] = None
                     choice.setdefault("price", None)
         bounds = _date_bounds(text, now)
@@ -319,6 +411,7 @@ class Intake:
                     request["values"][f["name"]] = _time_value(day.isoformat(), ZoneInfo(request["timezone"]), True,
                                                                role == "window_latest")
                     dates.add(f["name"])
+        resolve_relative_window(request, domain, text, now)
         for f in fields.values():
             if f.get("required") and f["type"] == "number" and f.get("unit") == "usd" and f.get("sets"):
                 request["values"].setdefault(f["name"], None)
@@ -336,6 +429,8 @@ class Intake:
         zone = ZoneInfo(self.profile["timezone"])
         now = current_time(zone)
         history = self.transcript(draft_id)
+        clock_zone = explicit_zone(text) or ZoneInfo(next((e["clock_timezone"] for e in reversed(history)
+                                                          if e.get("clock_timezone")), zone.key))
         request = self.latest(draft_id) or {"domain": None, "title": "", "timezone": zone.key,
                                           "values": {}, "details": "", "invitees": []}
         dates = set(next((e.get("date_only", []) for e in reversed(history) if e.get("request")), []))
@@ -345,7 +440,10 @@ class Intake:
         submitted = {}
 
         def update_draft(args: dict) -> dict:
-            candidate, date_fields = self._patch(request, dates, args, text, owner_text, others, now)
+            candidate, date_fields = self._patch(request, dates, args, text, owner_text, others, now, clock_zone)
+            if history and history[0].get("source_group_id") and any(
+                    candidate[k] != history[0]["request"][k] for k in ("domain", "timezone", "invitees")):
+                raise ToolInputError("The group type, timezone, and people cannot change; correct the existing request fields.")
             problems = request_problems(candidate, self.domains, {u["id"] for u in others}, now)
             missing = _missing(candidate, self.domains.get(candidate.get("domain")), problems)
             ready = not problems
@@ -357,12 +455,17 @@ class Intake:
                     {"type": "object", "additionalProperties": False, "properties": {
                         "domain": {"type": "string", "enum": sorted(self.domains)},
                         "title": {"type": "string"}, "details": {"type": "string"},
-                        "values": {"type": "object", "description": "Only supplied facts, using the selected type's request fields. Unknown prices are null."},
+                        "values": {"anyOf": [request_values_schema(d) for d in self.domains.values()],
+                                   "description": "Partial request fields for the selected type only. Priced choices use objects with value and price keys; unknown prices are null."},
                         "invitees": {"type": "array", "items": {"type": "string", "enum": [u["id"] for u in others]}},
                         "clear_fields": {"type": "array", "items": {"type": "string"}},
-                        "date_only": {"type": "array", "items": {"type": "string"}},
-                        "price_quotes": {"type": "object", "additionalProperties": {"type": "string"}}}}, update_draft)
+                        "date_only": {"type": "array", "description": "Names of date fields supplied WITHOUT any clock time. Use [] when the owner gives a time window or the draft already has precise times. Never mark a timestamp with an owner-supplied clock time as date-only.", "items": {"type": "string", "enum": sorted({
+                            f["name"] for d in self.domains.values() for f in d["request_fields"] if f["type"] == "datetime"})}},
+                        "price_quotes": {"type": "object", "description": "Each key is a place name; its value is an exact passage copied from the owner's message, including that place and its stated amount. Never use numeric values here.",
+                                         "additionalProperties": {"type": "string"}}}}, update_draft)
         system = SYSTEM_PROMPT.format(name=self.profile["name"], now=now, days=next_days(now), zone=zone.key,
+                                      relative_date=relative_day(text, now.astimezone(explicit_zone(text) or zone)),
+                                      clock_zone=clock_zone.key,
                                       types=describe_types(self.domains), users=json.dumps(others),
                                       draft=json.dumps({"request": request, "date_only": sorted(dates)}))
         messages = [{"role": "system", "content": system},
@@ -379,6 +482,7 @@ class Intake:
                          "reply": "I could not update the draft. Please try that message again."}
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],
+                                "clock_timezone": clock_zone.key,
                                 "missing": submitted["missing"], "at": time.time()})
         return {"draft_id": draft_id, **submitted}
 

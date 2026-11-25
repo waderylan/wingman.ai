@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupCalendarEvents, groupConversation, groupTitle, speakerColors, waitingText } from "./conversation.js";
+import { groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -11,6 +11,37 @@ const fields = [{ name: "venue", label: "Place", type: "string" },
 const group = { id: "dinner", title: "Dinner with Bob", domain_title: "Dinner", members,
   state: "AwaitingOwners", proposal_fields: fields };
 const terms = { venue: "In-N-Out", start: "2026-11-27T18:00:00-08:00", end: "2026-11-27T19:00:00-08:00" };
+
+test("historical blocked reasons keep their recorded meaning after later changes", () => {
+  const entries = groupConversation({ group: { ...group, blocker: "Current price is unknown" }, events: [
+    { seq: 1, at: "2026-11-25T03:00:00Z", kind: "transition", to_state: "Blocked", text: "Bob has not joined" },
+    { seq: 2, at: "2026-11-25T04:00:00Z", kind: "transition", to_state: "Blocked", text: "Current price is unknown" },
+  ] });
+  assert.equal(entries[0].text, "Bob has not joined");
+  assert.equal(entries[1].text, "Current price is unknown");
+});
+
+test("repeated agreement-change notices collapse without losing recorded updates", () => {
+  const events = [1, 2, 3].map((seq) => ({ seq, at: `2026-11-25T03:0${seq}:00Z`, kind: "reopen",
+    text: "Alice's information changed after agreement on version 1; the agreement stands unless Alice confirms reopening" }));
+  const entries = groupConversation({ group, events });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].repeatCount, 3);
+  assert.deepEqual(entries[0].details.events.map((e) => e.seq), [1, 2, 3]);
+  assert.equal(entries[0].at, events[2].at);
+  const separated = groupConversation({ group, events: [...events,
+    { seq: 4, at: "2026-11-25T03:04:00Z", kind: "reopen", text: "Alice kept the agreed plan (version 1)" },
+    { ...events[0], seq: 5, at: "2026-11-25T03:05:00Z" }] });
+  assert.equal(separated.length, 3);
+});
+
+test("delivery failures show a factual reason while preserving protocol errors in Details", () => {
+  const text = "delivery to Bob failed (attempt 1 of 3): TASK_STATE_FAILED personal context changed during evaluation; retry later; retrying in 10 s";
+  const [entry] = groupConversation({ group, events: [{ seq: 1, at: "2026-11-25T03:00:00Z", kind: "delivery", text }] });
+  assert.equal(entry.text, "The check stopped because personal information changed during evaluation.");
+  assert.equal(entry.details.text, text);
+  assert.ok(!entry.text.includes("retry"));
+});
 const p = { id: "dinner-v1", version: 1, terms, created_at: "2026-11-25T03:09:48Z", note: "First plan.",
   deliveries: [{ owner_id: "bob", name: "Bob", purpose: "evaluate", created_at: "2026-11-25T03:09:49Z", task_id: "actual-task" }],
   evaluations: [{ owner_id: "bob", name: "Bob", purpose: "evaluate", verdict: "acceptable", reasons: [],
@@ -68,4 +99,29 @@ test("Agreed and proposed calendar entries remain distinct; replaced and closed 
   assert.equal(events[1].title, "Dinner with Alice");
   assert.equal(events[1].extendedProps.group, "done");
   assert.equal(events[1].start, terms.start);
+});
+
+test("public messages retain their person and shared correction without copying private evidence", () => {
+  const request = { domain: "dinner", title: "Earlier dinner", values: {}, invitees: ["bob"] };
+  const publicEntry = { id: "question", role: "owner", owner_id: "bob", text: "Could we start earlier?", at: p.created_at };
+  const reply = { id: "reply", role: "coordinator", text: "Review this earlier window.", at: p.created_at,
+    request_draft: { id: "draft1", request, request_revision: 2, proposal_version: 1 } };
+  const entries = groupConversation({ group, conversation: [publicEntry, reply], private_evidence: { sources: [{ title: "Private calendar title" }] } });
+  assert.equal(entries[0].actor.key, "person:bob");
+  assert.deepEqual(entries[1].requestDraft.request, request);
+  assert.ok(!JSON.stringify(entries).includes("Private calendar title"));
+});
+
+test("calendar keeps a new proposed plan when a previous agreement exists, and suppresses a duplicate agreement", () => {
+  const linked = [{ linked_group: true, group_id: group.id }];
+  assert.equal(groupCalendarEvents([{ ...group, terms, state: "Agreed" }], "alice", linked).length, 0);
+  assert.equal(groupCalendarEvents([{ ...group, terms }], "alice", linked).length, 1);
+});
+
+test("Home summary uses proposal terms and identifies the people with the next action", () => {
+  const summary = groupSummary({ ...group, terms, waiting_on: ["Bob"] }, "America/Los_Angeles");
+  assert.match(summary.plan, /In-N-Out/);
+  assert.match(summary.plan, /6:00 PM/);
+  assert.equal(summary.action, "Waiting for Bob");
+  assert.equal(groupSummary({ ...group, blocker: "No shared time" }).action, "No shared time");
 });

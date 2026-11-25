@@ -18,6 +18,7 @@
 .rules-page .rules-group-title h3 { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .rules-page .rules-entry { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 17px 0; border-top: 1px solid var(--border); }
 .rules-page .rules-entry:first-child, .rules-page .rules-group-title + .rules-entry { border-top: 0; }
+.rules-page .rules-entry.rule-focused { background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: 5px; border-radius: var(--control); }
 .rules-page .rules-priority { display: inline-flex; align-items: center; gap: 6px; padding-top: 3px; font-size: 12px; color: var(--muted); }
 .rules-page .rules-entry.hard .rules-priority { color: var(--text); }
 .rules-page .rules-priority .dot { width: 5px; height: 5px; }

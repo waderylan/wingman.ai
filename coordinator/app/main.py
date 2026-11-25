@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from a2a.types import TaskState
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
+from coordinator.app import conversation
 from coordinator.app.auth import owner_from, verify_cloud_task
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited
 from coordinator.app.model_client import CoordinatorModel
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
     queue = LocalTaskQueue(dispatcher.run) if settings.task_queue == "local" else CloudTasksQueue(settings)
     dispatcher.enqueue = queue.enqueue
     app.state.db, app.state.lifecycle, app.state.dispatcher, app.state.a2a = db, lifecycle, dispatcher, dispatcher.a2a
+    app.state.conversation_model = model
     await dispatcher.sweep()
     sweeper = asyncio.create_task(sweep_idle(dispatcher)) if settings.task_queue == "local" else None
     yield
@@ -76,6 +78,10 @@ class DecisionBody(BaseModel):
 
 class DispatchBody(BaseModel):
     op_id: str = Field(max_length=512)
+
+
+class GroupMessageBody(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
 
 
 class ReopenBody(BaseModel):
@@ -204,6 +210,9 @@ async def group_view(group_id: str, request: Request):
                                                                                 "joined", "shares")}
                                                          for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events,
+            "conversation": [{k: v for k, v in s.to_dict().items() if k in
+                              ("id", "role", "owner_id", "name", "text", "at", "request_draft")}
+                             for s in await group_ref.collection("conversation").order_by("at").get()],
             "planner_asks": asks,
             "context_requests": [{**{k: r.get(k) for k in ("id", "asker_id", "asker", "member", "item", "field",
                                                          "window_start", "window_end", "status", "reason", "at",
@@ -229,10 +238,32 @@ async def owner_home(request: Request):
         group_ref = db.collection("groups").document(group["id"])
         pid = group.get("current_proposal_id")
         current = (await group_ref.collection("proposals").document(pid).get()).to_dict() if pid else None
+        current_evaluations = [s.to_dict() for s in await group_ref.collection("evaluations").where(
+            filter=FieldFilter("proposal_id", "==", pid)).get()] if pid else []
+        current_decisions = [s.to_dict() for s in await group_ref.collection("decisions").where(
+            filter=FieldFilter("proposal_id", "==", pid)).get()] if pid else []
+        names = {m["agent_id"]: m for m in group["members"]}
+        shared_evaluations = [{"owner_id": names[e["agent_id"]]["owner_id"], "name": names[e["agent_id"]]["name"],
+                               **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")}}
+                              for e in current_evaluations if not e.get("late")]
+        shared_decisions = [{k: d[k] for k in ("owner_id", "decision")} for d in current_decisions]
+        required = [m for m in group["members"] if m["required"]]
+        if group["state"] == "Gathering":
+            waiting = [m["name"] for m in required if not m["joined"]]
+        elif group["state"] == "Evaluating" or group.get("rechecking"):
+            purpose = "recheck" if group.get("rechecking") else "evaluate"
+            checked = {e["owner_id"] for e in shared_evaluations if e["purpose"] == purpose}
+            waiting = [m["name"] for m in required if m["owner_id"] not in checked]
+        elif group["state"] == "AwaitingOwners":
+            decided = {d["owner_id"] for d in shared_decisions}
+            waiting = [m["name"] for m in required if m["owner_id"] not in decided]
+        else:
+            waiting = []
         groups.append({**{k: group.get(k) for k in ("id", "title", "domain", "domain_title", "icon", "state", "blocker",
                                                     "blocker_kind", "current_version", "current_proposal_id",
                                                     "rechecking", "updated_at", "proposal_fields")},
                        "terms": current["terms"] if current else None,
+                       "evaluations": shared_evaluations, "decisions": shared_decisions, "waiting_on": waiting,
                        "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined")} for m in group["members"]],
                        "organizer": next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")})
         if not member["joined"]:
@@ -279,13 +310,53 @@ async def join_group(group_id: str, body: JoinBody, request: Request):
 
 @app.post("/api/groups/{group_id}/retry")
 async def retry_group(group_id: str, request: Request):
-    """The organizer edits the request of a Blocked group and tries again."""
+    """The organizer applies a reviewed request before agreement and starts fresh checks."""
     owner = await owner_from(request, request.app.state.db)
-    body, domain = checked_request(await request.json())
+    payload = await request.json()
+    if "request" in payload and any(type(payload.get(k)) is not int for k in ("request_revision", "proposal_version")):
+        raise HTTPException(422, "review the current request and plan before applying")
+    body, domain = checked_request(payload.get("request", payload))
     group = await member_view(request.app.state.db, group_id, owner["id"])
     if domain["id"] != group["domain"]:
         raise HTTPException(422, {"errors": ["domain: the group type cannot change"]})
-    await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body)
+    await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body,
+                        payload.get("request_revision"), payload.get("proposal_version"))
+    return {"retried": group_id}
+
+
+@app.post("/api/groups/{group_id}/messages")
+async def group_message(group_id: str, body: GroupMessageBody, request: Request):
+    owner = await owner_from(request, request.app.state.db)
+    view = await group_view(group_id, request)
+    member = next(m for m in view["group"]["members"] if m["owner_id"] == owner["id"])
+    if not body.message.strip():
+        raise HTTPException(422, "message is empty")
+    entries = [{"id": uuid.uuid4().hex, "role": "owner", "owner_id": owner["id"],
+                "name": member["name"], "text": body.message.strip()}]
+    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
+    reply, revised = await conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message)
+    response = {"id": uuid.uuid4().hex, "role": "coordinator", "owner_id": None,
+                "name": "Coordinator", "text": reply}
+    if revised:
+        response["request_draft"] = {"id": response["id"], "request": revised,
+                                     "request_revision": view["group"]["request_revision"],
+                                     "proposal_version": view["group"]["current_version"]}
+    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
+    entries.append(response)
+    return {"entries": entries, "request_draft": response.get("request_draft")}
+
+
+@app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
+async def apply_request_draft(group_id: str, draft_id: str, request: Request):
+    owner = await owner_from(request, request.app.state.db)
+    await member_view(request.app.state.db, group_id, owner["id"])
+    snap = await request.app.state.lifecycle.group_ref(group_id).collection("conversation").document(draft_id).get()
+    draft = (snap.to_dict() or {}).get("request_draft")
+    if not draft:
+        raise HTTPException(404, "no revised request")
+    body, _ = checked_request(draft["request"])
+    await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body,
+                        draft["request_revision"], draft["proposal_version"])
     return {"retried": group_id}
 
 

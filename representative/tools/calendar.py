@@ -28,8 +28,23 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
                 "start": ev_start.isoformat(),
                 "end": ev_end.isoformat(),
                 "tentative": is_tentative(event),
+                **group_metadata(event),
             })
     return sorted(events, key=lambda e: e["start"])
+
+
+def group_metadata(event) -> dict:
+    """Only application-owned calendar events carry a link to an agreed group."""
+    group_id = str(event.get("X-CAPSTONE-GROUP-ID", ""))
+    if not group_id:
+        return {}
+    return {"group_id": group_id, "proposal_id": str(event.get("X-CAPSTONE-PROPOSAL-ID", "")),
+            "terms_digest": str(event.get("X-CAPSTONE-TERMS-DIGEST", "")), "linked_group": True}
+
+
+def group_uid(group_id: str) -> str:
+    import hashlib
+    return f"group-{hashlib.sha256(group_id.encode()).hexdigest()}@capstone.local"
 
 
 def is_tentative(event) -> bool:

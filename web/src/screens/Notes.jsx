@@ -8,6 +8,7 @@ import { Link, navigate, usePoll } from "../ui.jsx";
 const draftKey = (id) => `note-draft:${id}`;
 const DRAFT_CHANGED = "notes-draft-changed";
 const noteSaves = new Map();
+const noteCreates = new Map();
 function readDraft(id) {
   try { return JSON.parse(sessionStorage.getItem(draftKey(id))); }
   catch { return null; }
@@ -218,13 +219,32 @@ function Editor({ noteId, metadata, timeZone, onSaved, onNew }) {
 export function NotesPage({ noteId }) {
   const { me } = useApp();
   const { data, error, reload } = usePoll("/api/notes", 20);
+  const titleKey = `new-note-title:${me.id}`;
   const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState("");
+  const [creating, setCreating] = useState(() => Boolean(sessionStorage.getItem(titleKey)) && !noteId);
+  const [title, setTitle] = useState(() => sessionStorage.getItem(titleKey) ?? "");
   const [createError, setCreateError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(() => noteCreates.has(me.id));
   const [lastSelected, setLastSelected] = useState("");
   const [, refreshDrafts] = useState(0);
+  const mounted = useRef(false);
+  const createIntent = useRef(null);
+  useEffect(() => {
+    mounted.current = true;
+    const moved = () => { createIntent.current = null; setCreating(false); };
+    window.addEventListener("popstate", moved);
+    const pendingCreate = noteCreates.get(me.id);
+    if (pendingCreate) pendingCreate.then(() => {
+      if (mounted.current) { setTitle(""); setCreating(false); reload(); }
+    }, (err) => {
+      if (mounted.current) setCreateError(err.body?.change?.error ?? err.message);
+    }).finally(() => { if (mounted.current) setBusy(false); });
+    return () => { mounted.current = false; createIntent.current = null; window.removeEventListener("popstate", moved); };
+  }, [me.id]);
+  const changeTitle = (value) => {
+    setTitle(value);
+    sessionStorage.setItem(titleKey, value);
+  };
   useEffect(() => {
     const changed = () => refreshDrafts((value) => value + 1);
     window.addEventListener(DRAFT_CHANGED, changed);
@@ -237,35 +257,44 @@ export function NotesPage({ noteId }) {
   useEffect(() => { if (selectedId && !query) setLastSelected(selectedId); }, [selectedId, query]);
   const metadata = notes.find((n) => String(n.id) === String(selectedId));
   const beginCreate = () => {
+    if (noteId) navigate("/notes");
     setCreating(true);
     setCreateError("");
-    if (noteId) navigate("/notes");
   };
   const create = async (e) => {
     e.preventDefault();
     if (!title.trim() || busy) return;
     setBusy(true);
     setCreateError("");
+    const intent = {};
+    createIntent.current = intent;
+    const request = api("/api/notes", { method: "POST", body: { title: title.trim(), content: "" } });
+    noteCreates.set(me.id, request);
     try {
-      const result = await api("/api/notes", { method: "POST", body: { title: title.trim(), content: "" } });
+      const result = await request;
+      sessionStorage.removeItem(titleKey);
+      if (mounted.current) setTitle("");
+      if (!mounted.current || createIntent.current !== intent) return;
       setCreating(false);
-      setTitle("");
       setQuery("");
       await reload();
-      navigate(`/notes/${result.change.record.id}`);
-    } catch (e) { setCreateError(e.body?.change?.error ?? e.message); }
-    finally { setBusy(false); }
+      if (mounted.current && createIntent.current === intent) navigate(`/notes/${result.change.record.id}`);
+    } catch (e) { if (mounted.current) setCreateError(e.body?.change?.error ?? e.message); }
+    finally {
+      if (noteCreates.get(me.id) === request) noteCreates.delete(me.id);
+      if (mounted.current) { setBusy(false); reload(); }
+    }
   };
   return <div className={`notes-workspace ${noteId ? "note-open" : ""}`}>
     <aside className="note-index" aria-label="Notes list">
       <div className="note-index-head"><h1>Notes <span>{notes.length}</span></h1>
-        <button className="btn primary" aria-label="New note" onClick={beginCreate}><Icon name="plus" /><span>New note</span></button>
+        <button className="btn primary" aria-label="New note" disabled={busy} onClick={beginCreate}><Icon name="plus" /><span>New note</span></button>
       </div>
       <div className="note-search"><input className="input" type="search" aria-label="Search titles or categories" placeholder="Search titles or categories" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
       {creating && <form className="note-create" onSubmit={create}>
-        <input className="input" aria-label="Title" placeholder="Note title" maxLength={200} autoFocus value={title} disabled={busy} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setCreating(false); }} />
+        <input className="input" aria-label="Title" placeholder="Note title" maxLength={200} autoFocus value={title} disabled={busy} onChange={(e) => changeTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && !busy) setCreating(false); }} />
         {createError && <span className="small text-bad" role="alert">{createError}</span>}
-        <div className="row"><button type="button" className="btn" disabled={busy} onClick={() => { setCreating(false); setTitle(""); }}>Cancel</button>
+        <div className="row"><button type="button" className="btn" disabled={busy} onClick={() => { setCreating(false); changeTitle(""); }}>Cancel</button>
           <button className="btn primary" disabled={busy || !title.trim()}>{busy ? "Creating" : "Create note"}</button></div>
       </form>}
       {error && <div className="note-list-error" role="alert"><span>Notes unavailable</span><button className="btn" onClick={reload}>Retry</button></div>}
@@ -288,7 +317,10 @@ export function NotesPage({ noteId }) {
         {!data && !error && <div className="note-list-empty small muted">Loading notes</div>}
       </div>
     </aside>
-    {selectedId ? <Editor key={selectedId} noteId={selectedId} metadata={metadata} timeZone={me.timezone} onSaved={reload} onNew={beginCreate} />
+    {creating ? <section className="note-editor-pane note-create-preview" aria-label="New note">
+      <div className="note-editor-toolbar"><span className="note-save-state" role="status"><span className="dot" />{busy ? "Creating" : "Draft"}</span></div>
+      <div className="note-document-head"><h1>{title || "New note"}</h1></div>
+    </section> : selectedId ? <Editor key={selectedId} noteId={selectedId} metadata={metadata} timeZone={me.timezone} onSaved={reload} onNew={beginCreate} />
       : <section className="note-editor-pane note-editor-empty"><Icon name="file-text" /><h2>{query ? "No matching notes" : "Notes"}</h2>
         {data && !notes.length && <button className="btn primary" onClick={beginCreate}><Icon name="plus" />New note</button>}
       </section>}

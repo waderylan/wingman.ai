@@ -84,7 +84,7 @@ function Speaker({ actor, viewer, colors, small = false }) {
   </span>;
 }
 
-function Conversation({ data, me, colors }) {
+function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer }) {
   const entries = groupConversation(data);
   const scroll = useRef(null);
   const follow = useRef(true);
@@ -118,18 +118,99 @@ function Conversation({ data, me, colors }) {
                 {entry.proposal.note && <p className="proposal-note">{entry.proposal.note}</p>}
               </div>}
             </div>
-            <details className="fold message-details">
-              <summary><Icon name="chevron-right" />{entry.technicalLabel ?? "Details"}</summary>
+            {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
+            {entry.details && <details className="fold message-details">
+              <summary><Icon name="chevron-right" />{entry.repeatCount ? `${entry.repeatCount} updates` : "Details"}</summary>
+              {entry.technicalLabel && <div className="small muted">{entry.technicalLabel}</div>}
               <pre>{JSON.stringify(entry.details, null, 2)}</pre>
-            </details>
+            </details>}
           </div>
         </li>)}
       </ol>
     </div>
+    {messagingAvailable && <GroupComposer group={data.group} me={me} onReload={onReload} />}
   </section>;
 }
 
-export function GroupView({ data, me, home, busy, error, onAction, onReload, sharingAvailable = true }) {
+function GroupComposer({ group, me, onReload }) {
+  const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
+  const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sending = useRef(false);
+  useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
+  const send = async () => {
+    const message = text.trim();
+    if (!message || sending.current) return;
+    sending.current = true; setBusy(true); setError("");
+    try {
+      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: { message } });
+      setText(""); await onReload();
+    } catch (err) { setError(err.message); }
+    finally { sending.current = false; setBusy(false); }
+  };
+  return <div className="group-composer-wrap">
+    {error && <p className="small text-bad" role="alert">{error}</p>}
+    <form className="group-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <textarea className="textarea" rows={1} aria-label="Message group" placeholder="Message group" maxLength={2000} value={text} disabled={busy || group.state === "Closed"}
+        onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+      <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || group.state === "Closed"}><Icon name="arrow-up" /></button>
+    </form>
+    {busy && <Status status={{ text: "Sending to group", tone: "" }} />}
+  </div>;
+}
+
+function RequestDraft({ draft, group, me, onReload, canApply }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const current = group.request_revision === draft.request_revision && group.current_version === draft.proposal_version;
+  const apply = async () => {
+    setBusy(true); setError("");
+    try { await api(`/api/groups/${group.id}/request-drafts/${draft.id}/apply`, { method: "POST", body: {} }); await onReload(); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  return <section className="request-draft card card-pad stack" aria-label="Suggested request change">
+    <h2>{current ? "Suggested request" : "Previous suggestion"}</h2>
+    <dl className="plan">{requestRows({ ...group, request: draft.request }, me.timezone).map((row) => <div key={row.label} style={{ display: "contents" }}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
+      {draft.request.details && <><dt>Details</dt><dd>{draft.request.details}</dd></>}
+    </dl>
+    {canApply && current && <button className="btn primary" disabled={busy} onClick={apply}>Apply request</button>}
+    {error && <p className="small text-bad" role="alert">{error}</p>}
+  </section>;
+}
+
+function PrivateEvidence({ evidence: data, group, timeZone }) {
+  if (!data) return null;
+  const verdict = { acceptable: "No objections", objection: "Does not work", unknown: "Could not confirm", owner_input_required: "Your review needed" }[data.verdict];
+  return <details className="private-evidence card">
+    <summary><Icon name="lock" /><span className="grow">Your check</span><Icon name="chevron-right" /></summary>
+    <div className="private-evidence-body stack">
+      <span className="small muted">Plan {data.proposal_version}{data.context_changed || data.status === "stale" ? " · Outdated" : ""}</span>
+      {data.current_input_changes?.map((change, i) => {
+        const source = change.after ?? change.before;
+        const Component = change.after ? "a" : "div";
+        return <Component key={`input:${change.kind}:${change.id}:${i}`} href={change.after?.href} className="evidence-source">
+          <Icon name={source.kind === "calendar" ? "calendar" : source.kind === "note" ? "file-text" : "list-checks"} />
+          <span className="grow"><strong>{source.title}</strong><span className="small muted">{change.after ? change.before ? "Changed since this check" : "Added since this check" : "Removed since this check"}</span></span>
+          {change.after && <Icon name="chevron-right" />}
+        </Component>;
+      })}
+      {verdict && <strong>{verdict}</strong>}
+      {data.reasons?.length > 0 && <p>{data.reasons.map((reason) => typeof reason === "string" ? reason : reasonText(reason, group.proposal_fields)).join(" · ")}</p>}
+      {data.sources?.map((source, i) => <a key={`${source.kind}:${source.id}:${i}`} href={source.href} className="evidence-source">
+        <Icon name={source.kind === "calendar" ? "calendar" : source.kind === "note" ? "file-text" : "list-checks"} /><span className="grow"><strong>{source.title}</strong>{!source.quote && <span className="small muted">{source.kind === "calendar" && source.start ? formatWhen(source.start, source.end, timeZone) : source.description}</span>}{source.quote && <q>{source.quote}</q>}</span>{source.href && <Icon name="chevron-right" />}
+      </a>)}
+      {data.changes?.length > 0 && <div className="evidence-changes">{data.changes.map((change, i) => <div key={`${change.kind}:${change.id}:${i}`} className="evidence-change">
+        <span className="small muted">{change.after ? change.before ? "Changed" : "Added" : "Removed"}</span>
+        {change.before && <del>{change.before.title}{change.before.description ? ` · ${change.before.description}` : ""}</del>}
+        {change.after && <a href={change.after.href}>{change.after.title}{change.after.description ? ` · ${change.after.description}` : ""}</a>}
+      </div>)}</div>}
+    </div>
+  </details>;
+}
+
+export function GroupView({ data, me, home, busy, error, onAction, onReload, sharingAvailable = true, messagingAvailable = true }) {
   const [sharing, setSharing] = useState(false);
   const [planOpen, setPlanOpen] = useState(() => window.innerWidth > 950);
   useEffect(() => {
@@ -147,6 +228,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const isOrganizer = group.members.find((m) => m.role === "organizer")?.owner_id === me.id;
   const mine = data.my_decision;
   const myTurn = mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking;
+  useEffect(() => { if (myTurn) setPlanOpen(true); }, [myTurn, current?.id]);
   const reopen = home?.reopen?.find((r) => r.group_id === group.id);
   const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate").map((e) => e.name)).size : 0;
   const decided = current ? current.decisions.length : 0;
@@ -156,7 +238,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const colors = speakerColors(group.members);
   const waiting = waitingText(group, current);
   const menu = [
-    ...(isOrganizer && group.state === "Blocked" ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
+    ...(isOrganizer && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
     ...(sharingAvailable ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
     ...(isOrganizer && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
   ];
@@ -168,7 +250,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
     {error && <div role="alert" className="banner bad">{error}</div>}
     {working && <div className="progress" aria-label={status.text} />}
     {sharing && <SharingPanel group={group} me={me} onDone={() => { setSharing(false); onReload(); }} />}
-    {reopen && <div className="banner"><span className="grow">Your information changed</span>
+    {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? ` \u00b7 ${reopen.reason}` : ""}</span>
       <button className="btn" disabled={busy} onClick={() => onAction("reopen", { reopen: false })}>Keep</button>
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
@@ -180,7 +262,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>}
     </div>}
     <div className="group-layout">
-      <Conversation data={data} me={me} colors={colors} />
+      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable} isOrganizer={isOrganizer} />
       <aside className="group-plan-column">
         {current && <details className={`card current-plan ${group.state === "Agreed" ? "agreed-plan-card" : ""}`} open={planOpen}
           onToggle={(e) => setPlanOpen(e.currentTarget.open)}>
@@ -189,7 +271,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
           <div className="current-plan-body">
             <Plan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} />
             {sharingAvailable && <a href={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="btn group-calendar-link">
-              <Icon name="calendar" />Calendar<Icon name="chevron-right" />
+              <Icon name="calendar" />{group.state === "Agreed" ? data.calendar_sync?.status === "synced" && data.calendar_sync?.event?.proposal_id === current.id ? "On your calendar" : "Calendar sync pending" : "Calendar"}<Icon name="chevron-right" />
             </a>}
             <div className="plan-people">{group.members.map((m) => {
               const line = m.owner_id === me.id && myTurn ? { text: "Your approval needed", tone: "text-accent" }
@@ -207,6 +289,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
             {mine?.outcome?.status === "review_needed" && <p className="small muted">Replaced before your decision was recorded</p>}
           </div>
         </details>}
+        {sharingAvailable && current && <PrivateEvidence group={group} evidence={data.private_evidence} timeZone={me.timezone} />}
         <details className="fold group-request"><summary><Icon name="chevron-right" />Original request</summary>
           <dl className="plan">{requestRows(group, me.timezone).map((r) =>
             <div key={r.label} style={{ display: "contents" }}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}

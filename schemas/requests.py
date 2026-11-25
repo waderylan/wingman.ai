@@ -1,5 +1,6 @@
 """Shared validation of organizer requests against declarative domain fields."""
 
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -7,6 +8,41 @@ from schemas.proposals import aware_time as _aware, is_number as _is_number
 
 MAX_WINDOW = timedelta(days=14)
 MAX_CHOICES = 20
+
+
+def supplied_price_quote(text: str, name: str, price: float) -> str | None:
+    """A direct place-price statement in owner text; budgets and unpriced lists do not qualify."""
+    pattern = re.escape(name) + r"\s+(?:for|at|costs?|priced(?: at)?|price(?: is)?)\s*\$?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand)?(?![\w.])"
+    for match in re.finditer(pattern, text, re.I):
+        amount = float(match.group(1).replace(",", "")) * (1000 if match.group(2) else 1)
+        if amount == price:
+            return match.group(0)
+    return None
+
+
+def request_values_schema(domain: dict) -> dict:
+    """Partial request values for model tools, derived from the same declarative fields as validation."""
+    targets = {f["name"]: f for f in domain["proposal_fields"]}
+    properties = {}
+    for field in domain["request_fields"]:
+        kind = field["type"]
+        spec = {"description": field["description"]}
+        if kind == "list":
+            target = targets[field["choices_for"]]
+            if field.get("prices"):
+                item = {"type": "object", "additionalProperties": False, "required": ["value", "price"],
+                        "properties": {"value": {"type": "string", "description": "The place name; use the exact key value"},
+                                       "price": {"type": ["number", "null"],
+                                                 "description": "Owner-supplied price per person, or null when unknown"}}}
+            else:
+                item = {"type": "string", **({"enum": target["values"]} if target.get("values") else {})}
+            spec.update(type="array", items=item, maxItems=MAX_CHOICES)
+        elif kind == "number":
+            spec.update(type=["number", "null"], **{k: field[k] for k in ("minimum", "maximum") if k in field})
+        else:
+            spec.update(type="string")
+        properties[field["name"]] = spec
+    return {"type": "object", "additionalProperties": False, "properties": properties}
 
 
 def domain_errors(domain: dict) -> list[str]:
@@ -83,7 +119,7 @@ def _list_errors(rf: dict, value, target: dict) -> list[str]:
                  and (c["price"] is None or _is_number(c["price"], {"minimum": 0})) for c in value)
         names = [c["value"] for c in value] if ok else []
         if not ok:
-            return [f"{rf['name']}: each choice needs a name and a price (null when unknown)"]
+            return [f"{rf['name']}: each choice must use exactly the keys value (place name) and price (null when unknown)"]
     else:
         names = value
         if target["type"] == "enum" and any(v not in target["values"] for v in value):

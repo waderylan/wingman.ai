@@ -4,7 +4,7 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { groupCalendarEvents } from "../conversation.js";
+import { groupCalendarEvents, groupTitle } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { Switch, navigate } from "../ui.jsx";
@@ -68,7 +68,7 @@ function EventEditor({ draft, timeZone, onClose, onSaved }) {
           <label className="field"><span>Title</span><input className="input calendar-event-title" aria-label="Title" placeholder="Event name" value={summary} autoFocus required disabled={busy} onChange={(e) => setSummary(e.target.value)} /></label>
           <label className="field"><span>Start</span><input className="input" type="datetime-local" aria-label="Start" value={start} required disabled={busy} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field"><span>End</span><input className="input" type="datetime-local" aria-label="End" value={end} required disabled={busy} onChange={(e) => setEnd(e.target.value)} /></label>
-          <div className="calendar-event-availability"><span className="row"><span className={`dot ${tentative ? "warn" : ""}`} />{tentative ? "Tentative" : "Busy"}</span>
+          <div className="calendar-event-availability"><span>Tentative</span>
             <Switch label="Tentative" checked={tentative} onChange={(value) => !busy && setTentative(value)} /></div>
           {error && <div className="small text-bad" role="alert">{error}</div>}
           {deleting ? <div className="calendar-delete-confirm"><strong>Delete this event?</strong><div className="row">
@@ -103,9 +103,15 @@ export function CalendarPage() {
   const focusedGroup = query.get("group");
   const focusedEvent = query.get("event");
   const dateQuery = query.get("date");
-  const focusedDate = dateQuery && !Number.isNaN(new Date(dateQuery).getTime()) ? dateQuery : null;
-  const groupEvents = groupCalendarEvents(home?.groups ?? [], me.id);
-  const focusedStart = groupEvents.find((g) => g.extendedProps.group === focusedGroup)?.start ?? focusedDate;
+  const focusedDate = dateQuery && !Number.isNaN(new Date(dateQuery).getTime())
+    ? /^\d{4}-\d{2}-\d{2}$/.test(dateQuery) ? zonedIso(`${dateQuery}T00:00`, tz) : dateQuery : null;
+  const groupEvents = groupCalendarEvents(home?.groups ?? [], me.id, events);
+  const focusedStart = groupEvents.find((g) => g.extendedProps.group === focusedGroup)?.start
+    ?? events.find((event) => event.uid === focusedEvent)?.start ?? focusedDate;
+  const eventTitle = (event) => {
+    const group = event.linked_group && home?.groups.find((item) => item.id === event.group_id);
+    return group ? groupTitle(group, me.id) : event.summary;
+  };
   const zoneName = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value;
   // Named zones without a FullCalendar plugin use UTC dates as wall-clock values.
   const ownerDate = (date) => zonedIso(date.toISOString().slice(0, 16), tz);
@@ -144,7 +150,7 @@ export function CalendarPage() {
   };
   const move = async (info) => {
     const e = info.event;
-    if (!e.extendedProps.uid || e.extendedProps.repeats) { info.revert(); return; }
+    if (!e.extendedProps.uid || e.extendedProps.repeats || e.extendedProps.linked_group) { info.revert(); return; }
     const saved = await changed(() => api(`/api/calendar/${encodeURIComponent(e.extendedProps.uid)}`, {
       method: "PATCH", body: { start: ownerDate(e.start), end: ownerDate(e.end), etag: e.extendedProps.etag },
     }));
@@ -153,16 +159,16 @@ export function CalendarPage() {
   };
   const plans = groupEvents.map((g) => ({ ...g, start: toLocalInput(g.start, tz), end: toLocalInput(g.end, tz) }));
   const items = events.map((e) => ({
-    id: `${e.uid}-${e.start}`, title: e.summary, start: toLocalInput(e.start, tz), end: toLocalInput(e.end, tz), editable: !e.repeats,
-    classNames: [e.tentative ? "tentative" : "busy", e.repeats ? "locked" : ""],
-    extendedProps: e,
+    id: `${e.uid}-${e.start}`, title: eventTitle(e), start: toLocalInput(e.start, tz), end: toLocalInput(e.end, tz), editable: !e.repeats && !e.linked_group,
+    classNames: [e.linked_group ? "agreed-plan" : e.tentative ? "tentative" : "busy", e.repeats ? "locked" : ""],
+    extendedProps: { ...e, ...(e.linked_group ? { group: e.group_id, state: "Agreed" } : {}) },
   }));
   const api_ = () => ref.current?.getApi();
   const chooseDay = (day) => { setSelectedDay(day); api_()?.gotoDate(day); };
   const dayStart = selectedDay && new Date(zonedIso(`${selectedDay}T00:00`, tz));
   const dayEnd = selectedDay && new Date(zonedIso(`${dayAfter(selectedDay)}T00:00`, tz));
   const agenda = [
-    ...events.map((e) => ({ ...e, id: `${e.uid}-${e.start}`, title: e.summary, state: e.tentative ? "Tentative" : "Busy" })),
+    ...events.map((e) => ({ ...e, id: `${e.uid}-${e.start}`, title: eventTitle(e), state: e.linked_group ? "Agreed" : e.tentative ? "Tentative" : "Busy", ...(e.linked_group ? { group: e.group_id } : {}) })),
     ...groupEvents.map((g) => ({ id: g.id, title: g.title, start: g.start, end: g.end, group: g.extendedProps.group, state: g.extendedProps.state === "Agreed" ? "Agreed" : "Proposed" })),
   ].filter((e) => dayStart && new Date(e.start) < dayEnd && new Date(e.end) > dayStart)
     .sort((a, b) => new Date(a.start) - new Date(b.start) || a.title.localeCompare(b.title));
