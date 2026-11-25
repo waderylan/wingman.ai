@@ -435,7 +435,7 @@ E8 results (awaits owner acceptance):
 - Fixtures in `evals/scenarios/` keep earlier behavior covered as later milestones land.
 
 - Core advanced features: A2A collaboration, cross-session persistent memory, and consequential human approval.
-- Claim planning/self-correction only if traces show a generated strategy, verification, and a genuine strategy revision.
+- Strengthening planning with self-correction is a priority for the fourth assignment feature. Its demo and evaluation traces must show a generated strategy, verification against real representative feedback, and a genuine strategy revision; repeated counterproposals alone do not establish this capability.
 - Build a new application, not an Assignment 3 continuation; demonstrate at least equivalent complexity.
 - README includes setup/deployment and a Capability-to-Code Map for features, guardrails, evaluation, and persistence.
 - Demo: 5–10 minutes, actual end-to-end behavior, every claimed feature, and at least one guardrail engaging.

@@ -42,6 +42,7 @@
 
 ## Remaining scope
 
+- Follow the planning-with-self-correction priority in technical spec section 17. This note records the requested focus; implementation and evaluation work are not started by this documentation change.
 - The owner can review the main apps and run the browser demo in README; existing groups and owner decisions remain intact.
 - Automatic learning is deferred; owner-confirmed improvement ideas are in the explicitly requested `docs/Improvement_Ideas.md`.
 - M6 fair baselines and real injection traces, M7 submission work, cloud billing/tunnels/deployment, and owner acceptance remain separate work. Do not start them unasked.
