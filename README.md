@@ -4,6 +4,8 @@ People's personal AI agents (representatives) coordinate toward a shared group d
 
 Current state: milestones M1–M4 run locally, and M5 (consumer app and coordinator model) is built and waiting for the owner's browser demo. Each person has one app, served by their own representative under their own hostname: Home, New group (form or chat), Group, Calendar (day, week, month, and agenda), Notes, Chat, and Rules. Invited agents join automatically with the owner's default sharing. Three group types (trip, study session, dinner) run through the same coordinator. Representatives read and write each persona's calendar and notes in a local Nextcloud. Dave's agent is a Google ADK plug-in with its own approvals app and the same shared group conversation. The coordinator uses the Firestore emulator and an in-process task queue; the Cloud Run deployment files exist but nothing is deployed. All personas are simulated.
 
+Next implementation milestone: [M5a: Planning with self-correction](docs/Planning_Self_Correction_Spec.md). The specification defines proposed behavior, implementation decisions, and evaluation evidence; implementation is pending.
+
 ## Setup
 
 Requirements: Python 3.12 with `uv`, Node.js 22, Docker. Copy `.env.example` to `.env` and set `NEBIUS_API_KEY`, `NVIDIA_API_KEY`, `NEXTCLOUD_ADMIN_USER`, and `NEXTCLOUD_ADMIN_PASSWORD` (any values; Nextcloud installs with them on first start).

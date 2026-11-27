@@ -4,45 +4,41 @@
 
 ## Working rules
 
-- Work in the current checkout on main. Commit working blocks; push only when asked. No new branches or worktrees.
-- rwade authorizes Codex native GPT-6.1 Sol high subagents. Do not use the design-taste-frontend skill. Reviews use fresh isolated context, product requirements and ordinary goals, without implementation or prior results.
-- The required review order is functional fixes, independent design review, design corrections, then a fresh simulated-user review last.
-- Start services hidden and browsers headless. Never touch port 8000, which belongs to another project.
-- No owner records or groups are reset or seeded. The owner runs and accepts the milestone demo; simulated reviews do not count as acceptance. Do not edit PROCESS_LOG.md or the launch-video brief.
+- Use native Codex GPT-6.1 Sol High subagents when delegation is requested. No external development-agent processes. Do not use the design-taste-frontend skill.
+- Preserve real A2A, owner-local private context, code-enforced disclosure and probing limits, exact-term human approvals, and configuration-only domain differences.
+- Work in the current checkout. New branches, pushes and PR creation require the owner's instruction; this planning branch and PR are explicitly authorized. Do not merge without being asked.
+- Start services hidden and browsers headless. Never touch port 8000. Never reset owner data or seed groups. Owner acceptance is a real browser demo, separate from simulated verification.
+- Reviews and new evaluation cases follow AGENTS.md isolation rules. Do not edit PROCESS_LOG.md or the launch-video brief.
 
-## Current work
+## Current requested work
 
-- M1-M4 run locally. M5's connected owner apps and shared coordination workflow are implemented; owner acceptance remains pending. Current behavior and boundaries live in the technical spec and README Capability-to-Code Map.
-- The requested eight improvements cover shared questions/corrections, private Chat group context, conversational request edits, practical shared explanations, useful Home summaries, real agreed calendar commitments, private source explanations, and natural Rules entry.
-- Functional integration and independent design corrections are complete. The fresh final simulated-user reviewer completes dinner creation, reviewed correction, exact-term approvals, Agreed Calendar links, private Chat and Rules. Its date and note defects are fixed and browser-verified; original failures remain recorded.
-- Design review: `scratch/connected-ux/design-review/feedback.json`. Its material fixes cover mobile composer and approval access, event status controls, edit identity, blocked-plan hierarchy and repeated notices. Browser verification: `scratch/connected-ux/ui-fixes-verification.json`, `fixed-*.png`.
-- Earlier simulated reviews and real model replays remain in `scratch/connected-ux/`; recorded failures are retained as evidence. The interrupted third and earlier partial final reviewers are not the final fresh review.
-- The connected UX work is complete in the current commit. No push is requested. No further implementation starts without rwade's next request.
+- The owner requests a research-backed, decision-complete planning-with-self-correction specification, exactly one next-up milestone linking to it, and a concise PR with 2-6 paragraphs covering behavior, implementation approach, grading and product value. No feature code is requested in this task.
+- Native planning_spec_author researches current primary literature, then assignment requirements, then existing implementation, and authors docs/Planning_Self_Correction_Spec.md plus the technical-spec cross-reference/milestone. Root personally reviews the work and owns README, this handoff, Git and PR creation.
+- The owner explicitly emphasizes the Evaluation and Results criterion: the feature's measurable evidence also feeds the broader capstone evaluation. Follow the specification for decisions, evaluation protocol and scope.
+- The researched specification and root review are complete. Root checks source citations, executable strategy changes, atomic verification, privacy, budgets and evaluation comparability; documentation validation precedes the planning commit and PR. Implementation and evaluation execution are not started.
 
-## Verification
+## Git state
 
-- Coordinator and representative suite: 182 passed, zero skipped; `scratch/connected-ux/final-tests.xml`. ADK plug-in: 8 passed. Web: 23 passed; production build passes. No dependencies added.
-- Final fresh simulated-user report: `scratch/connected-ux/post-design-mock/feedback.json`. Date regression passes in `followup.json`; the named note's exact title, full body, result link and reload persistence pass in `note-followup-final.json`. These are simulated observations with fictional accounts, not owner acceptance.
-- Real configured-model replays cover typed conversational corrections, explicit timezone conversion, recorded approval status, scoped natural rules, and subjective note applicability. Evidence: `scratch/connected-ux/final-functional-fixes/verified.json` and neighboring replay directories. Subjective note and text-rule meaning remains model-evaluated.
-- Real Nextcloud verification finds one linked event per Alice/Bob for the isolated agreed dinner, at the exact approved instants: `scratch/connected-ux/real-nextcloud-commitments.json`. Fixed-offset writes serialize in UTC and conditional updates compare equivalent instants.
-- A real restart retains recorded shared messages and human decisions across six main/isolated groups: `scratch/connected-ux/persistence-after.json`. Coordinator privacy scan finds no matches for five private note passages across 259 isolated documents including model-call records: `privacy-scan.json`.
-- Main app authentication and existing group states are inspected in `scratch/connected-ux/final-service-status.json`; the final simulated dinner remains Agreed after the representative restart. No owner decisions are fabricated.
-- Physical mobile keyboard behavior, new M6 evaluation/baselines and complete injection-trace deliverables, cloud deployment, and owner milestone acceptance remain unverified or deferred.
+- Main and origin/main include `23e9c48`; the owner explicitly authorizes pushing the five preceding local commits to main, and that push is complete.
+- Current branch: docs/planning-self-correction-spec, created from updated main. The planning PR targets main and contains documentation only.
+- Do not merge this PR or start implementation without a new owner request.
 
-## Running locally
+## Application baseline
 
-- Main Firestore emulator: 127.0.0.1:8085; Nextcloud: 127.0.0.1:8080. Keep both running; stopping the in-memory emulator loses coordinator state.
-- Main coordinator: 127.0.0.1:8010, emulator project `demo-capstone`. Before starting it explicitly set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` and `GCP_PROJECT_ID=demo-capstone`; `.env` alone does not select the emulator.
-- Main apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204. Simulated passwords are lowercase first names. A2A ports9101-9104. All four apps/agents and the coordinator run with the current functional sources and production UI.
-- Main owner groups: `dinner-69b7d0b2` is Blocked v2; `dinner-405309c7` is AwaitingOwners v2. Owner states and recorded decisions survive restarts.
-- Earlier isolated review stack is stopped: coordinator8025, apps9321-9324, A2A9221-9224, project `ux-20261125094416`; manifest/config/state in `scratch/connected-ux/verification/`. Existing simulated review groups remain intact.
-- Fresh final mock stack is stopped: coordinator8045, apps9341-9344, A2A9241-9244, project `uxmock-20261125110221`; manifest/config/state in `scratch/connected-ux/final-mock/`. The reviewer creates its own groups through the UI after accounts-only seeding. Its records and reports remain intact.
-- All isolated review services and review browsers are stopped. Main services remain running. Test accounts and directories are preserved.
-- Latest service logs are under `scratch/connected-ux/` and the corresponding isolated-stack directories. Port9521 and the earlier isolated9152 service are stopped. Nothing is deployed to cloud.
+- The connected owner-app implementation is in `621f519`. Its scope and capability mapping live in README and the technical spec. M5 owner browser acceptance remains pending.
+- Recorded code verification: 182 coordinator/representative tests with zero skipped, 8 ADK plug-in tests, 23 web tests and production build pass. These are the baseline's recorded results, not fresh checks for this documentation-only task.
+- Independent design review precedes the final fresh simulated-user review. The simulated dinner reaches Agreed through explicit approvals and opens its linked Calendar event. Relative-date and named-note defects pass focused browser rechecks. Reports remain in scratch/connected-ux/post-design-mock/; initial failures are retained.
+- Actual Nextcloud writes and restart persistence are inspected in scratch/connected-ux/real-nextcloud-commitments.json and persistence-after.json. Subjective note/text-rule interpretation remains model-evaluated. Automatic learning is deferred.
 
-## Remaining scope
+## Runtime
 
-- Follow the planning-with-self-correction priority in technical spec section 17. This note records the requested focus; implementation and evaluation work are not started by this documentation change.
-- The owner can review the main apps and run the browser demo in README; existing groups and owner decisions remain intact.
-- Automatic learning is deferred; owner-confirmed improvement ideas are in the explicitly requested `docs/Improvement_Ideas.md`.
-- M6 fair baselines and real injection traces, M7 submission work, cloud billing/tunnels/deployment, and owner acceptance remain separate work. Do not start them unasked.
+- This planning task does not start, stop, reset or deploy application services. Recheck live status before a browser demo; runtime observations in earlier artifacts are not a fresh health check.
+- Main addresses: coordinator 127.0.0.1:8010; Firestore emulator 127.0.0.1:8085; Nextcloud 127.0.0.1:8080. Apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204; simulated passwords are lowercase first names. A2A ports 9101-9104.
+- Coordinator startup explicitly needs FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 and GCP_PROJECT_ID=demo-capstone; .env alone does not select the emulator. Stopping the in-memory emulator erases coordinator state.
+- Last inspected main groups: dinner-69b7d0b2 Blocked v2 and dinner-405309c7 AwaitingOwners v2. Preserve owner records and decisions.
+- Isolated review stacks on 8025/9321-9324/9221-9224 and 8045/9341-9344/9241-9244 are stopped; their data remains intact. Port 9521 and the isolated 9152 service are stopped. Cloud deployment is unverified.
+
+## Next work
+
+- The next implementation milestone is M5a in technical spec section 17, linked to the planning-with-self-correction specification. Its proposed behavior and acceptance gates remain unimplemented until separately authorized.
+- M6 broader evaluation, complete real injection-trace deliverables, M7 submission, cloud deployment and owner acceptance remain separate work. Feature-level evaluation does not complete those milestones automatically.
