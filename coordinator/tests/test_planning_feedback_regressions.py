@@ -71,6 +71,42 @@ def test_trigger_retains_a_genuinely_shared_current_typed_reason():
     assert payload["available_targets"] == [{"version": 1, **reason}]
 
 
+def test_initial_strategy_prompt_explicitly_has_no_base_proposal():
+    payload = json.loads(planning.strategy_messages(configured(), [], [], SOON)[1]["content"])
+    assert "base_proposal" in payload and payload["base_proposal"] is None
+
+
+@pytest.mark.parametrize("amount", [None, 0])
+def test_strategy_prompt_projects_latest_base_terms_without_changing_unknown_or_zero(amount):
+    current = configured()
+    versions = history()
+    latest = deepcopy(versions[0])
+    latest.update(version=2)
+    latest["terms"].update(fee_per_person_usd=amount, private_annotation="PRIVATE-BASE-ANNOTATION")
+    versions.append(latest)
+    stored = deepcopy(versions)
+    payload = json.loads(planning.strategy_messages(current, versions, [], SOON)[1]["content"])
+    assert versions == stored
+    allowed = {f["name"] for f in current["proposal_fields"]}
+    assert payload["base_proposal"] == {"version": 2,
+        "terms": {key: value for key, value in latest["terms"].items() if key in allowed}}
+    assert "private_annotation" not in payload["base_proposal"]["terms"]
+    observed = payload["base_proposal"]["terms"]["fee_per_person_usd"]
+    if amount is None:
+        assert observed is None
+    else:
+        assert observed == 0 and not isinstance(observed, bool)
+
+
+def test_replacement_prompt_omits_initial_only_no_base_and_empty_change_instructions():
+    initial = planning.strategy_messages(configured(), [], [], SOON)[0]["content"]
+    replacement = planning.strategy_messages(configured(), history(), [], SOON,
+        previous=strategy(), trigger={"type": "verification", "id": "check", "status": "mismatch"})[0]["content"]
+    assert replacement != initial
+    assert "no base proposal exists" not in replacement.lower()
+    assert "preserve=[]" not in replacement and "change=[]" not in replacement
+
+
 def ask_after_bare_objection():
     return strategy(base=1, change=["format"],
         asks=[{"member": "alice", "item": "availability", "field": None}],
