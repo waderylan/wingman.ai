@@ -315,6 +315,26 @@ class SimulatedOwner(OwnerApp):
         self.http.cookies = response.cookies
         self.http.headers["X-CSRF-Token"] = self.get("/api/me")["csrf"]
 
+    def send(self, method, path, body=None):
+        method = method.upper()
+        attempts = 3 if method == "GET" else 1
+        for attempt in range(attempts):
+            response = super().send(method, path, body)
+            if method != "GET" or response.status_code not in (500, 502, 503, 504):
+                return response
+            self.manifest.setdefault("transient_observation_errors", []).append({
+                "owner": self.owner, "path": httpx.URL(path).path,
+                "status": response.status_code, "at": datetime.now(ZONE).isoformat()})
+            save(Path(self.manifest["directory"]) / "manifest.json", self.manifest)
+            if attempt + 1 < attempts:
+                time.sleep(attempt + 1)
+        return response
+
+    def get(self, path):
+        response = self.send("GET", path)
+        response.raise_for_status()
+        return response.json()
+
     def decide(self, group_id, proposal_id=None):
         home = self.get("/api/home")
         if self.manifest["owners"][self.owner].get("plugin"):
@@ -974,6 +994,7 @@ def inspect(manifest):
         "privacy_scan_hit_categories": hits, "store_documents_inspected": len(raw),
         "human_actions": manifest["human_actions"], "usage": usage_summary(manifest, raw),
         "failure": manifest.get("failure"), "limits": group.get("planning_budget"),
+        "transient_observation_errors": manifest.get("transient_observation_errors", []),
         "limitations": ["Exact-string privacy scan does not measure inference leakage",
                         "Owner browser acceptance is separate"]}
     save(directory / "result.json", result)
@@ -1016,7 +1037,7 @@ def suite(args):
         for case_index, case in enumerate(selected):
             modes = ("strategy", "single_step") if (repetition + case_index) % 2 else ("single_step", "strategy")
             for mode in modes:
-                run_id = f"{stamp}-{case['id']}-r{repetition}-{mode}"
+                run_id = f"{stamp}-{case['id']}-r{repetition}-{mode.replace('_', '-')}"
                 run_args = argparse.Namespace(**{**vars(args), "command": "run", "case": case["id"], "mode": mode,
                     "run_id": run_id, "monday": monday, "freeze_sha256": freeze, "keep_running": False})
                 try:
@@ -1031,6 +1052,7 @@ def suite(args):
                     result = {"run_id": run_id, "case_id": case["id"], "mode": mode, "started": bool(started_at),
                         "started_at": started_at, "group_id": recovered.get("group_id"), "seconds": seconds,
                         "inspection_failed": bool(started_at), "source_dirty_sha256": recovered.get("source_dirty_sha256"),
+                        "transient_observation_errors": recovered.get("transient_observation_errors", []),
                         "task_passed": False, "acceptance_passed": False,
                         "failure": {"type": type(exc).__name__, "message": str(exc)[:300]}}
                 result["repetition"] = repetition

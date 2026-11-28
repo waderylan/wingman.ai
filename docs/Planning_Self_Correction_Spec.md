@@ -31,26 +31,19 @@ Synthesis: use a small generated strategy with externally checked expectations a
 
 ## 3. Single-step baseline and strategy-mode extension
 
-The source-inspection baseline below identifies the strategy extension's responsibilities; it is not runtime evidence. Background technology facts are checked against `docs/research/` files for providers, A2A, LangGraph, Firestore, probing, injection, calendars, live updates, and evaluation.
+The two modes share the group, request, disclosure and approval contracts. The table defines their component responsibilities; execution evidence and source identities live in [Evaluation](EVALUATION.md). Background technology facts live in `docs/research/`.
 
-| Inspected source | Present behavior | Required extension |
+| Component | Shared or single-step responsibility | Strategy-mode contract |
 | --- | --- | --- |
 | `coordinator/app/planner.py` | Builds an explicit shared-data projection; emits one `propose`, `ask`, or `stop`; computes up to 12 suggested open windows; validates bounds, repeats, shares, and numeric probing. | Generate and validate an executable multi-step strategy with typed expectations, then bind concrete terms from current evidence. |
 | `coordinator/app/outbox.py` | Runs bounded durable work, makes mandatory busy-time asks in code before the next model call, permits one corrective turn, and stores context outcomes. | Execute active strategy steps; record verification; invoke strategy replacement only for a recorded mismatch/change. |
 | `coordinator/app/lifecycle.py` | Transactions install immutable proposals, pending work, transitions and decisions; draft keys and proposal references reject many stale results. Request revisions retain history; freshness checks precede Agreed. | Atomically fence strategy revisions, bound cumulative planning work, and link action/evidence/verification records. |
-| `coordinator/app/model_client.py` | Configured routes, provider retries/fallback, model-call messages/output/usage ledger; ledger entry follows the call. | Reserve each physical attempt before dispatch and attach purpose/strategy/step/input references; retain uncertain attempts after crashes. |
+| `coordinator/app/model_client.py` | Configured routes, provider retries/fallback, physical-attempt intent and captured output/usage. | Reserve each planning attempt before dispatch and attach operation/strategy/step/input references; retain uncertain attempts and recover matching durable completed responses. |
 | `representative/disclosure/`, `representative/a2a_adapter/`, `schemas/messages/` | Grants, category-only evaluations, deterministic context projections, local probing history, and actual A2A tasks. | Preserve these boundaries; make duplicate handling explicit for the default representative. No new remote capability. |
 | `coordinator/tests/test_planner.py`, `test_changes.py`, `test_lifecycle_store.py` | Cover validators, mandated asks, supplied alternatives, stale decisions and durable transitions; emulator tests use scripted models/participants. | Keep these checks; add focused execution/fencing checks and separate real-agent evidence. Existing tests do not establish a generated strategy or measured gains. |
 | `coordinator/app/main.py`, `web/src/conversation.js`, `web/src/screens/GroupView.jsx` | Existing group projection and shared conversation show proposals, asks, responses and decisions. | Add concise strategy action/result entries derived from durable records, through the same authenticated view. |
 
-The implementation and its review must address these baseline limitations. Their corresponding execution evidence remains subject to the evaluation gates:
-
-- Technical specification §11 requires model-call/time/token budgets; current code has round/ask/delivery bounds and a per-draft timeout, but no durable cumulative planner-call/token/active-time budget.
-- Technical specification §9 says the corrective turn uses errors only; `_draft` sends the original messages, rejected answer, and errors. This plan preserves a shared-data projection for repair and does not describe an errors-only payload as current behavior.
-- `ContextAnswer` already contains grant/context revisions, but `_ask`/`record_ask` retain only status and busy/limit content, losing that provenance. They also do not fully match returned group/item/field against the request.
-- `_message` and `_ask` generate application message IDs immediately before sending; a crash before recording the remote task can resend with a different ID. Existing leases do not fence a late worker with a claim generation.
-- `plan_next` treats a completed non-objection evaluation, including `unknown` or `owner_input_required`, as eligible for owner review; unknown monetary amounts separately block approval. Preserve the existing human judgment path, while never reporting such evaluations as verified acceptance.
-- `record_context_change` does not act while Revising. A strategy using prior shared context needs invalidation when a relevant authenticated change arrives during that state.
+The detailed execution, recovery and permission requirements below govern both implementation and review. The README Capability-to-Code Map identifies current sources; test counts and observed outcomes remain in the evaluation report.
 
 ## 4. Product boundary and visible behavior
 
@@ -73,6 +66,7 @@ The implementation and its review must address these baseline limitations. Their
 - Each step declares an action from `ask`, `propose`, or `verify`, prior-step dependencies, typed parameters, and a success predicate from the table below. Dependencies point only backward; execution is sequential except existing per-proposal evaluation fan-out.
 - A strategy contains one `propose` immediately followed by its `verify`; optional `ask` steps precede it. This is a small coordination-specific format, not a generic workflow engine. The initial strategy begins with `propose`, preserving the initial no-ask behavior. The model can select zero, one, or two optional asks only after an objection, within remaining allowance.
 - A `propose` step declares configured fields to preserve/change relative to a cited proposal, an ordered subset of supplied choices or configured enum values for affected choice fields, and a time source: current time retained, request window, or windows clear of specified answered busy-time requests. Empty optional lists mean no additional restriction; the full request still applies.
+- Supplied choice/price pairs remain coupled. Before binding, a finite check can prove that every eligible supplied pair conflicts with the saved preserve/change policy. That records a mismatch and bounded replacement without changing the model's strategy or calling a binding provider. A surviving pair, absent optional list or unknown compatible price is not proof of complete feasibility or infeasibility.
 - Require at least one requested change addressing each targeted objection unless an authorized ask is the next action needed to determine it. A strategy cannot require changing fixed fields; that produces the existing request blocker instead.
 - Binding references name a prior step result or an existing current evidence record, never a hypothetical future answer, private field, executable expression, tool name, or URL. Bounds, enum values, predicate names, field sets, and reference types are checked in code.
 

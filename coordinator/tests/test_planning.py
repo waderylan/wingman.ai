@@ -81,6 +81,15 @@ def test_initial_provider_schema_excludes_actions_and_parameters_without_existin
         assert list(Draft202012Validator(schema).iter_errors(value))
 
 
+def test_replacement_provider_schema_excludes_a_stale_base_proposal():
+    versions = history() + [{**history()[0], "version": 2}]
+    validate = Draft202012Validator(planning.strategy_schema(configured(), versions, []))
+    value = strategy(base=2, change=["format"], targets=[{**target(), "version": 2}])
+    assert list(validate.iter_errors(value)) == []
+    value["steps"][0]["proposal"]["base_version"] = 1
+    assert list(validate.iter_errors(value))
+
+
 def test_binding_provider_schema_requires_exact_terms_and_null_unused_decisions():
     validate = Draft202012Validator(planning.binding_schema(configured()))
     assert list(validate.iter_errors(binding())) == []

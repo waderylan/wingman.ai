@@ -63,3 +63,10 @@ def strategy_value(value: dict) -> dict:
     return {"action": value["action"], "steps": steps, "reason": value["reason"],
             "targets": [{k: target[k] for k in ("version", "member", "category", "field")}
                         for target in value["targets"]]}
+
+
+def conflict_value(conflicts: list[dict]) -> list[dict]:
+    """Project only supplied choice/price facts and their deterministic restrictions."""
+    return [{"field": conflict["field"], "price_field": conflict["price_field"],
+             "rejected": [{"value": row["value"], "price": row["price"], "reasons": list(row["reasons"])}
+                          for row in conflict["rejected"]]} for conflict in conflicts]

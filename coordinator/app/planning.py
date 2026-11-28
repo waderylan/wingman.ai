@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 from coordinator.app import planner
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors
-from schemas.planning import strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
+from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
 from schemas.proposals import aware_time, unknown_money_fields
 
 
@@ -33,6 +33,8 @@ Use answered busy evidence to avoid known conflicts. Priority is an ordered subs
 the binding must use the first still-valid choice. Empty optional lists add no restriction.
 choice_priority is ONLY for supplied list choices or configured enum fields. Never put fixed text,
 times, durations, amounts or numeric values in choice_priority. Leave it [] if no priority is needed.
+Supplied choices and their quoted prices are coupled. Changing a choice may require changing its
+price field; never preserve an old amount that the permitted supplied choices cannot keep.
 Target existing objection references {version,member,category,field}, including all current objections.
 Copy each target object VERBATIM from available_targets. Target field identifies only the recorded
 reason field; null stays null. Never replace a null reason field with fields you plan to change.
@@ -80,6 +82,9 @@ def strategy_schema(group, versions=None, context=None):
         result["$defs"]["step"]["properties"]["ask"] = {"type": "null"}
         result["properties"]["steps"]["anyOf"][0]["maxItems"] = 2
         result["properties"]["targets"]["maxItems"] = 0
+    else:
+        current = versions[-1]["version"] if versions is not None else group["current_version"]
+        result["$defs"]["proposal"]["properties"]["base_version"] = {"type": "integer", "enum": [current]}
     return result
 
 
@@ -106,6 +111,8 @@ def _trigger_projection(trigger):
         if key in trigger:
             result[key] = [{k: r[k] for k in ("version", "member", "category", "field", "status") if k in r}
                            for r in trigger[key]]
+    if trigger.get("conflicts"):
+        result["conflicts"] = conflict_value(trigger["conflicts"])
     return result
 
 
@@ -113,6 +120,10 @@ def strategy_messages(group, versions, context, now, previous=None, trigger=None
     data = _projection(group, versions, context, now)
     data["previous_strategy"] = strategy_value(previous) if previous else None
     data["trigger"] = _trigger_projection(trigger)
+    if data["trigger"] and data["trigger"].get("type") == "verification":
+        released = {(r["member"], r["category"], r.get("field")) for r in data["available_targets"]}
+        data["trigger"]["new_objections"] = [r for r in data["trigger"].get("new_objections", [])
+            if (r.get("member"), r.get("category"), r.get("field")) in released]
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps(data)}]
 
 
@@ -212,7 +223,9 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
         return ["strategy must contain optional asks followed by one propose and one verify"]
     if not versions and len(steps) != 2:
         errors.append("initial strategy must begin with propose")
-    if versions and any(s["action"] == "ask" for s in steps) and not _objections(versions):
+    objected = versions and (any(e["verdict"] == "objection" for e in versions[-1]["evaluations"])
+                             or versions[-1].get("declined_by"))
+    if versions and any(s["action"] == "ask" for s in steps) and not objected:
         errors.append("optional asks require an objection or rejection")
     asks = []
     for index, step in enumerate(steps):
@@ -300,6 +313,40 @@ def binding_schema(group):
     result["properties"]["asks"] = {"type": "null"}
     result["properties"]["reason"] = {"type": "null"}
     return result
+
+
+def binding_conflicts(group, strategy, versions):
+    """Prove only finite supplied choice/price contradictions, never full infeasibility."""
+    policy = _proposal(strategy)
+    base = next((v["terms"] for v in versions if v["version"] == policy["base_version"]), None)
+    if base is None:
+        return []
+    conflicts = []
+    for request_field in group["request_fields"]:
+        field, price_field = request_field.get("choices_for"), request_field.get("prices")
+        supplied = group["request"]["values"].get(request_field["name"])
+        if not field or not price_field or not isinstance(supplied, list) or not supplied:
+            continue
+        if any(not isinstance(row, dict) or not {"value", "price"} <= row.keys() for row in supplied):
+            continue
+        priority = next((c["values"] for c in policy["choice_priority"] if c["field"] == field), [])
+        eligible = [row for row in supplied if not priority or row["value"] in priority]
+        rejected = []
+        for row in eligible:
+            reasons = []
+            for name, value in ((field, row["value"]), (price_field, row["price"])):
+                if value is None or base.get(name) is None:
+                    continue
+                if name in policy["preserve"] and value != base[name]:
+                    reasons.append(f"{name}: strategy preserves its base value")
+                if name in policy["change"] and value == base[name]:
+                    reasons.append(f"{name}: strategy requires changing its base value")
+            if not reasons:
+                break
+            rejected.append({"value": row["value"], "price": row["price"], "reasons": reasons})
+        if rejected and len(rejected) == len(eligible):
+            conflicts.append({"field": field, "price_field": price_field, "rejected": rejected})
+    return conflicts
 
 
 def binding_dependency_errors(group, strategy, context):
@@ -537,7 +584,7 @@ def verify_strategy(group, strategy, proposal, evaluations, context, decisions=(
         target_results.append({**target, "status": status})
     for member, record in current.items():
         if record["verdict"] == "objection":
-            reasons = record.get("reasons") or [{"category": "hard_requirement", "field": None}]
+            reasons = record.get("reasons", [])
             known += [{"member": member, "category": r["category"], "field": r.get("field")} for r in reasons]
     new = [r for r in known if not any(all(r.get(k) == t.get(k) for k in ("member", "category", "field"))
                                      for t in strategy["targets"])]
@@ -545,7 +592,8 @@ def verify_strategy(group, strategy, proposal, evaluations, context, decisions=(
                   if record["verdict"] in ("unknown", "owner_input_required")]
     unresolved += [t["member"] for t in target_results if t["status"] == "unresolved" and t["member"] not in unresolved]
     rejected = [d for d in exact_decisions.values() if d.get("decision") == "reject"]
-    mismatch = bool(known or errors or rejected or any(t["status"] in ("persists", "changed") for t in target_results))
+    objected = any(record["verdict"] == "objection" for record in current.values())
+    mismatch = bool(objected or errors or rejected or any(t["status"] in ("persists", "changed") for t in target_results))
     status = "waiting" if missing else "mismatch" if mismatch else "unresolved" if unresolved else "passed"
     return {"status": status, "ready_for_owner_review": not missing and not mismatch,
             "targets": target_results, "new_objections": new, "unresolved": unresolved,

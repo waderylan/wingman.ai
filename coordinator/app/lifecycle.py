@@ -168,7 +168,11 @@ class Lifecycle:
         group["active_strategy_id"] = None
         group["active_step"] = None
         group["planning_trigger"] = trigger
-        self._event(tx, group, "Planning inputs changed", "planning", outcome="invalidated")
+        if trigger.get("type") == "binding_mismatch":
+            self._event(tx, group, "No supplied option fits that revision.", "planning",
+                        strategy_id=group.get("previous_strategy_id"), step_id=trigger["id"], outcome="binding_mismatch")
+        else:
+            self._event(tx, group, "Planning inputs changed", "planning", outcome="invalidated")
 
     def _blocked(self, tx, group, text):
         if group["state"] not in TERMINAL_STATES:
@@ -540,17 +544,31 @@ class Lifecycle:
             return ops
         return await run(self.db.transaction())
 
-    async def invalidate_strategy(self, op_id: str, claim_generation: int, reason: str) -> list[str]:
+    async def invalidate_strategy(self, op_id: str, claim_generation: int, reason: str,
+                                  conflicts: list[dict] | None = None) -> list[str]:
         @async_transactional
         async def run(tx):
             ref = self.db.collection("outbox").document(op_id)
             op = (await ref.get(transaction=tx)).to_dict()
             group, *_ = await self._load(tx, op["group_id"])
-            if not self._fenced(op, claim_generation) or not self._planning_current(group, op):
+            if not self._fenced(op, claim_generation):
+                return []
+            if not self._planning_current(group, op) or group["state"] != "Revising":
+                tx.update(ref, {"status": "superseded", "lease_until": None})
+                return []
+            if not self._work_allowed(tx, group):
+                tx.update(ref, {"status": "superseded", "lease_until": None})
+                self._save_group(tx, group)
                 return []
             tx.update(ref, {"status": "superseded", "lease_until": None})
-            self._invalidate_planning(tx, group, {"type": reason, "id": op.get("step_id", op_id)})
-            ops = [self._draft_op(tx, group)]
+            trigger = {"type": reason, "id": op.get("step_id", op_id)}
+            if conflicts:
+                trigger["conflicts"] = conflicts
+                tx.update(self.group_ref(group["id"]).collection("planning_steps").document(op["step_id"]),
+                          {"status": "done", "result": {"status": "mismatch", "conflicts": conflicts},
+                           "completed_at": now(), "claim_generation": claim_generation})
+            self._invalidate_planning(tx, group, trigger)
+            ops = [self._draft_op(tx, group)] if group["state"] == "Revising" else []
             self._save_group(tx, group)
             return ops
         return await run(self.db.transaction())

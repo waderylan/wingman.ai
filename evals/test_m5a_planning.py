@@ -6,6 +6,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import tempfile
 import unittest
+import httpx
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +14,37 @@ from experiments import m5a_planning as runner
 
 
 class StartedFailureAccounting(unittest.TestCase):
+    def test_observation_retry_is_bounded_and_excludes_auth_and_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            owner = runner.SimulatedOwner.__new__(runner.SimulatedOwner)
+            owner.owner = "alice"
+            owner.manifest = {"directory": temporary}
+            statuses = iter([503, 200, 401, 503, 503, 503, 503])
+            seen = []
+
+            def respond(request):
+                seen.append((request.method, request.url.path))
+                return httpx.Response(next(statuses), json={"state": "checked"})
+
+            owner.http = httpx.Client(base_url="http://isolated", transport=httpx.MockTransport(respond))
+            with patch.object(runner.time, "sleep") as sleep:
+                self.assertEqual(owner.get("/api/groups/g"), {"state": "checked"})
+                self.assertEqual(len(seen), 2)
+                with self.assertRaises(httpx.HTTPStatusError):
+                    owner.get("/api/me")
+                self.assertEqual(len(seen), 3)
+                self.assertEqual(owner.send("POST", "/api/groups/g/decide", {}).status_code, 503)
+                self.assertEqual(len(seen), 4)
+                with self.assertRaises(httpx.HTTPStatusError):
+                    owner.get("/api/groups/g")
+                self.assertEqual(len(seen), 7)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 1, 2])
+            errors = runner.load(Path(temporary) / "manifest.json")["transient_observation_errors"]
+            self.assertEqual(len(errors), 4)
+            self.assertTrue(all(set(error) == {"owner", "path", "status", "at"} for error in errors))
+            self.assertTrue(all(error["owner"] == "alice" and error["status"] == 503 for error in errors))
+            owner.http.close()
+
     def test_unrelated_strategy_trigger_cannot_establish_correction(self):
         now = datetime(2026, 1, 1, tzinfo=timezone.utc)
         at = lambda seconds: now + timedelta(seconds=seconds)
@@ -99,6 +131,7 @@ class StartedFailureAccounting(unittest.TestCase):
                 run_id="suite", case=None, runs=1, timeout=1, keep_running=False)
 
             def started_then_inspection_fails(run_args):
+                self.assertRegex(run_args.run_id, r"^[a-zA-Z0-9-]{1,90}$")
                 directory = root / "scratch" / "m5a" / run_args.run_id
                 directory.mkdir(parents=True)
                 runner.save(directory / "manifest.json", {"started_at": "2026-11-27T23:00:00-08:00",

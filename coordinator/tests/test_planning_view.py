@@ -89,3 +89,19 @@ def test_reused_strategy_checks_match_their_own_proposal_and_execution():
     ambiguous = [steps[1], {**steps[1], "id": "s2.s1.v3", "proposal_id": "p4"}]
     legacy = public_planning_events(GROUP, [event("mismatch")], [STRATEGY], ambiguous)[0]
     assert legacy["conversation_hidden"] and "proposal_id" not in legacy
+
+
+def test_binding_mismatch_requires_its_completed_step_and_projects_only_supplied_facts():
+    proof = {"field": "selection", "price_field": "amount", "private_note": "PRIVATE PROOF",
+             "rejected": [{"value": "B", "price": 22, "reasons": ["amount: strategy preserves its base value"],
+                           "private_note": "PRIVATE ROW"}]}
+    step = {**STEP, "result": {"status": "mismatch", "conflicts": [proof], "reason": "PRIVATE MODEL"}}
+    raw = {**event("binding_mismatch"), "step_id": step["id"]}
+    projected = public_planning_events(GROUP, [raw], [STRATEGY], [step])[0]
+    assert projected["text"] == "No supplied option fits that revision."
+    assert not projected["conversation_hidden"]
+    assert "PRIVATE" not in json.dumps(projected)
+    assert projected["conflicts"][0]["rejected"][0]["price"] == 22
+    for invalid in ({**step, "status": "pending"}, {**step, "id": "other-step"}):
+        absent = public_planning_events(GROUP, [raw], [STRATEGY], [invalid])[0]
+        assert absent["conversation_hidden"] and "conflicts" not in absent

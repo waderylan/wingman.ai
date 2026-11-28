@@ -1,5 +1,7 @@
 """Shared planning records and factual conversation text, without model prose."""
 
+from schemas.planning import conflict_value
+
 
 STEP_FIELDS = ("id", "strategy_id", "step_index", "action", "status", "proposal_id", "context_id",
                "created_at", "completed_at", "mandatory", "evaluation_ids")
@@ -88,6 +90,15 @@ def public_planning_events(group, events, strategies, steps):
             event["conversation_hidden"] = text is None
         elif outcome == "invalidated":
             event["text"] = "Updated information needs checking."
+        elif outcome == "binding_mismatch":
+            failed = next((step for step in related if step.get("id") == event.get("step_id")
+                           and step.get("action") == "propose" and step.get("status") == "done"
+                           and step.get("result", {}).get("status") == "mismatch"
+                           and step.get("result", {}).get("conflicts")), None)
+            event["text"] = "No supplied option fits that revision." if failed else "Planning result unavailable."
+            event["conversation_hidden"] = failed is None
+            if failed:
+                event["conflicts"] = conflict_value(failed["result"]["conflicts"])
         else:
             verified = outcome in ("passed", "unresolved", "mismatch") and len(checks) == 1
             event["text"] = ({"passed": "The checks found no objections.",

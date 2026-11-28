@@ -341,6 +341,11 @@ class Dispatcher:
                         c["item"] == prior["ask"]["item"] and c.get("field") == prior["ask"].get("field") for c in context):
                     await self.enqueue_all(await self.lifecycle.invalidate_strategy(op_id, generation, "dependency_expired"))
                     return
+            conflicts = planning.binding_conflicts(group, strategy, versions)
+            if conflicts:
+                await self.enqueue_all(await self.lifecycle.invalidate_strategy(
+                    op_id, generation, "binding_mismatch", conflicts))
+                return
             messages = planning.binding_messages(group, strategy, versions, context, now())
             schema = planning.binding_schema(group)
             validate = lambda output: planning.binding_errors(group, output, strategy, versions, context)
