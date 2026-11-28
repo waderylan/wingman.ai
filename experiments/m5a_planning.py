@@ -222,6 +222,7 @@ def prepare(args):
         "mode": args.mode, "coordinator_url": f"http://127.0.0.1:{coordinator_port}",
         "coordinator_port": coordinator_port, "owners": {}, "group_id": None, "processes": {},
         "created_at": now.isoformat(), "request": request_for(case, monday), "human_actions": [],
+        "mechanism_oracle_version": 2,
         "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     manifest["source_dirty_sha256"] = source_fingerprint()
     manifest["runner_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
@@ -725,6 +726,39 @@ def usage_summary(manifest, raw):
         "adk_underlying_physical_attempts": "unmeasured" if adk else "not applicable"}
 
 
+def executable_strategy(value, group):
+    """Compare public restrictions; a current singleton choice has no ordering freedom."""
+    choices = {field["name"]: field["values"] for field in group.get("proposal_fields", [])
+               if field.get("type") == "enum" and field.get("values")}
+    values = group.get("request", {}).get("values", {})
+    for field in group.get("request_fields", []):
+        supplied = values.get(field["name"])
+        if field.get("type") == "list" and field.get("choices_for") and supplied:
+            choices[field["choices_for"]] = [row["value"] if isinstance(row, dict) else row for row in supplied]
+    singleton = {field: options[0] for field, options in choices.items()
+                 if len({canonical(option) for option in options}) == 1}
+    result = json.loads(canonical({key: value.get(key) for key in ("action", "steps", "targets", "reason")}))
+    result.pop("reason")
+    for target in result["targets"]:
+        target.pop("version", None)
+    result["targets"].sort(key=canonical)
+    for step in result["steps"]:
+        step["depends_on"].sort()
+        parameters = step.get("proposal")
+        if parameters:
+            parameters.pop("base_version", None)
+            for field in ("preserve", "change"):
+                parameters[field].sort()
+            parameters["choice_priority"] = [priority for priority in parameters["choice_priority"]
+                if priority["field"] not in singleton
+                or any(option != singleton[priority["field"]] for option in priority["values"])]
+            references = parameters["time_source"]["references"] + [s["reference"] for s in parameters["limit_sources"]]
+            for reference in references:
+                if reference["source"] == "context":
+                    reference["id"] = "current evidence"
+    return result
+
+
 def mechanism_evidence(manifest, raw):
     """Grade the evidence chain from records, independently of the executor's checker."""
     prefix = f"groups/{manifest['group_id']}/"
@@ -739,24 +773,7 @@ def mechanism_evidence(manifest, raw):
     def generated_contract(value):
         return {key: value.get(key) for key in ("action", "steps", "targets", "reason")}
 
-    def executable(value):
-        value = json.loads(canonical(generated_contract(value)))
-        value.pop("reason")
-        for target in value["targets"]:
-            target.pop("version", None)
-        value["targets"].sort(key=canonical)
-        for step in value["steps"]:
-            step["depends_on"].sort()
-            parameters = step.get("proposal")
-            if parameters:
-                parameters.pop("base_version", None)
-                for field in ("preserve", "change"):
-                    parameters[field].sort()
-                references = parameters["time_source"]["references"] + [s["reference"] for s in parameters["limit_sources"]]
-                for reference in references:
-                    if reference["source"] == "context":
-                        reference["id"] = "current evidence"
-        return value
+    comparison_group = raw.get(f"groups/{manifest['group_id']}", {}) if manifest.get("mechanism_oracle_version", 1) >= 2 else {}
 
     def model_generated(strategy):
         if not 2 <= len(strategy.get("steps", [])) <= 4:
@@ -846,7 +863,7 @@ def mechanism_evidence(manifest, raw):
         checks = {"previous_model_generated": model_generated(previous),
             "previous_actual_execution": bool(before), "actual_external_mismatch": bool(external),
             "replacement_cites_trigger": bool(trigger_cited), "replacement_model_generated": model_generated(replacement),
-            "executable_policy_changed": executable(previous) != executable(replacement),
+            "executable_policy_changed": executable_strategy(previous, comparison_group) != executable_strategy(replacement, comparison_group),
             "replacement_actual_execution": bool(after), "matching_real_verification_clears": cleared}
         chains.append({"previous_strategy_id": previous["id"], "replacement_strategy_id": replacement["id"],
             "trigger_type": trigger.get("type"), "checks": checks,
@@ -854,6 +871,7 @@ def mechanism_evidence(manifest, raw):
             "replacement_proposal_id": after["proposal"]["id"] if after else None,
             "passed": all(checks.values())})
     return {"strategies": len(strategies), "steps": len(steps), "chains": chains,
+            "oracle_version": manifest.get("mechanism_oracle_version", 1),
             "provenance": "direct saved operation and attempt IDs" if all(s.get("source_op_id") for s in strategies.values())
                 else "legacy development matched outbox records",
             "genuine_change_verified": any(chain["passed"] for chain in chains)}

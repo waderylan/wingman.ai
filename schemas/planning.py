@@ -67,6 +67,16 @@ def strategy_value(value: dict) -> dict:
 
 def conflict_value(conflicts: list[dict]) -> list[dict]:
     """Project only supplied choice/price facts and their deterministic restrictions."""
-    return [{"field": conflict["field"], "price_field": conflict["price_field"],
-             "rejected": [{"value": row["value"], "price": row["price"], "reasons": list(row["reasons"])}
-                          for row in conflict["rejected"]]} for conflict in conflicts]
+    result = []
+    for conflict in conflicts:
+        priced = conflict.get("price_field") is not None
+        projected = {"field": conflict["field"], "rejected": []}
+        if priced:
+            projected["price_field"] = conflict["price_field"]
+        for row in conflict["rejected"]:
+            rejected = {"value": row["value"], "reasons": list(row["reasons"])}
+            if priced:
+                rejected["price"] = row["price"]
+            projected["rejected"].append(rejected)
+        result.append(projected)
+    return result

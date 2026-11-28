@@ -4,10 +4,49 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from schemas.proposals import aware_time as _aware, is_number as _is_number
+from schemas.proposals import aware_time as _aware, is_number as _is_number, same_value
 
 MAX_WINDOW = timedelta(days=14)
 MAX_CHOICES = 20
+
+
+def choice_sets(domain: dict, request: dict) -> list[dict]:
+    """Effective finite choices: supplied lists precede configured enum defaults."""
+    result = []
+    for field in domain["request_fields"]:
+        supplied = request["values"].get(field["name"])
+        if field.get("type") != "list" or not field.get("choices_for") or not isinstance(supplied, list) or not supplied:
+            continue
+        choices = [{"value": row["value"], "price": row.get("price")} if isinstance(row, dict)
+                   else {"value": row, "price": None} for row in supplied]
+        result.append({"field": field["choices_for"], "price_field": field.get("prices"), "choices": choices})
+    supplied_fields = {item["field"] for item in result}
+    for field in domain["proposal_fields"]:
+        if field.get("values") and field["name"] not in supplied_fields:
+            result.append({"field": field["name"], "price_field": None,
+                           "choices": [{"value": value, "price": None} for value in field["values"]]})
+    return result
+
+
+def fixed_values(domain: dict, request: dict) -> dict:
+    """Values fixed by present request fields or singleton effective choices."""
+    result = {field["sets"]: request["values"][field["name"]] for field in domain["request_fields"]
+              if field.get("sets") and field["name"] in request["values"]}
+    for choices in choice_sets(domain, request):
+        if len(choices["choices"]) == 1:
+            only = choices["choices"][0]
+            result.setdefault(choices["field"], only["value"])
+            if choices["price_field"]:
+                result.setdefault(choices["price_field"], only["price"])
+    return result
+
+
+def fixed_fields(domain: dict, request: dict, base: dict) -> set[str]:
+    """Fixed current values that already match the cited base cannot be changed."""
+    fixed = fixed_values(domain, request)
+    return {field["name"] for field in domain["proposal_fields"]
+            if field["name"] in fixed and field["name"] in base
+            and same_value(field, base[field["name"]], fixed[field["name"]])}
 
 
 def supplied_price_quote(text: str, name: str, price: float) -> str | None:

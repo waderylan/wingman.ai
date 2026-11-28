@@ -9,7 +9,8 @@ from coordinator.app import planner
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors
 from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
-from schemas.proposals import aware_time, unknown_money_fields
+from schemas.proposals import aware_time, same_value, unknown_money_fields
+from schemas.requests import choice_sets, fixed_fields, fixed_values
 
 
 SYSTEM = """Generate a saved coordination strategy, never exact proposal terms. Use only supplied data.
@@ -93,6 +94,14 @@ def strategy_schema(group, versions=None, context=None):
     else:
         current = versions[-1]["version"] if versions is not None else group["current_version"]
         result["$defs"]["proposal"]["properties"]["base_version"] = {"type": "integer", "enum": [current]}
+        if versions:
+            fixed = fixed_fields(group, group["request"], versions[-1]["terms"])
+            mutable = [f["name"] for f in group["proposal_fields"] if f["name"] not in fixed]
+            change = result["$defs"]["proposal"]["properties"]["change"]
+            if mutable:
+                change["items"] = {"type": "string", "enum": mutable}
+            else:
+                change["maxItems"] = 0
     return result
 
 
@@ -212,9 +221,8 @@ def _reference_errors(group, strategy, reference, context, index, item, field=No
 
 
 def _choices(group):
-    return {f["choices_for"]: [c["value"] if isinstance(c, dict) else c
-                              for c in group["request"]["values"].get(f["name"], [])]
-            for f in group["request_fields"] if f["type"] == "list"}
+    return {item["field"]: [row["value"] for row in item["choices"]]
+            for item in choice_sets(group, group["request"])}
 
 
 def strategy_errors(group, output, versions, context, previous=None, trigger=None):
@@ -274,7 +282,7 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
         errors.append("preserved or changed fields require a base proposal")
     if set(proposal["preserve"]) & set(proposal["change"]):
         errors.append("a field cannot be both preserved and changed")
-    fixed = {f["sets"] for f in group["request_fields"] if f.get("sets")}
+    fixed = fixed_fields(group, group["request"], base["terms"] if base else {})
     if fixed & set(proposal["change"]):
         errors.append("strategy cannot change request-fixed fields")
     choices = _choices(group)
@@ -314,7 +322,7 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
     if previous:
         if not trigger:
             errors.append("replacement requires a recorded external trigger")
-        if not strategy_changed(previous, output):
+        if not strategy_changed(group, previous, output):
             errors.append("replacement must change executable strategy restrictions")
     return errors
 
@@ -329,30 +337,35 @@ def binding_schema(group):
 
 
 def binding_conflicts(group, strategy, versions):
-    """Prove only finite supplied choice/price contradictions, never full infeasibility."""
+    """Prove finite configured-choice contradictions, never full proposal feasibility."""
     policy = _proposal(strategy)
     base = next((v["terms"] for v in versions if v["version"] == policy["base_version"]), None)
     if base is None:
         return []
+    fixed = fixed_values(group, group["request"])
+    sets = choice_sets(group, group["request"])
+    represented = {name for item in sets for name in (item["field"], item["price_field"])}
+    sets += [{"field": name, "price_field": None, "choices": [{"value": value, "price": None}]}
+             for name, value in fixed.items() if name not in represented]
+    fields = {field["name"]: field for field in group["proposal_fields"]}
     conflicts = []
-    for request_field in group["request_fields"]:
-        field, price_field = request_field.get("choices_for"), request_field.get("prices")
-        supplied = group["request"]["values"].get(request_field["name"])
-        if not field or not price_field or not isinstance(supplied, list) or not supplied:
-            continue
-        if any(not isinstance(row, dict) or not {"value", "price"} <= row.keys() for row in supplied):
-            continue
+    for item in sets:
+        field, price_field, supplied = item["field"], item["price_field"], item["choices"]
         priority = next((c["values"] for c in policy["choice_priority"] if c["field"] == field), [])
         eligible = [row for row in supplied if not priority or row["value"] in priority]
         rejected = []
         for row in eligible:
             reasons = []
             for name, value in ((field, row["value"]), (price_field, row["price"])):
-                if value is None or base.get(name) is None:
+                if name is None or value is None:
                     continue
-                if name in policy["preserve"] and value != base[name]:
+                if fixed.get(name) is not None and not same_value(fields[name], value, fixed[name]):
+                    reasons.append(f"{name}: request fixes its value")
+                if base.get(name) is None:
+                    continue
+                if name in policy["preserve"] and not same_value(fields[name], value, base[name]):
                     reasons.append(f"{name}: strategy preserves its base value")
-                if name in policy["change"] and value == base[name]:
+                if name in policy["change"] and same_value(fields[name], value, base[name]):
                     reasons.append(f"{name}: strategy requires changing its base value")
             if not reasons:
                 break
@@ -411,9 +424,7 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
     def same(field):
         before, after = base.get(field), terms.get(field)
         configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
-        if configured.get("type") == "datetime":
-            return aware_time(before) == aware_time(after)
-        return before == after
+        return same_value(configured, before, after)
 
     for field in proposal["preserve"]:
         if base is not None and not same(field):
@@ -516,8 +527,10 @@ def binding_choice_skips(group, output, strategy, versions, context):
     return result
 
 
-def strategy_changed(previous, current):
+def strategy_changed(group, previous, current):
     """Ignore prose, persistence IDs, concrete terms and base-version bookkeeping."""
+    singletons = {item["field"]: item["choices"][0]["value"]
+                  for item in choice_sets(group, group["request"]) if len(item["choices"]) == 1}
     def executable(value):
         result = deepcopy(strategy_value(value))
         result.pop("reason", None)
@@ -531,6 +544,9 @@ def strategy_changed(previous, current):
                 proposal.pop("base_version", None)
                 for key in ("preserve", "change"):
                     proposal[key] = sorted(proposal[key])
+                proposal["choice_priority"] = [choice for choice in proposal["choice_priority"]
+                    if choice["field"] not in singletons or
+                    choice["values"] not in ([], [singletons[choice["field"]]])]
                 references = proposal["time_source"]["references"] + [s["reference"] for s in proposal["limit_sources"]]
                 for reference in references:
                     if reference["source"] == "context":

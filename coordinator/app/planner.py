@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors, numeric_variant_errors
+from schemas.requests import fixed_fields
 
 MAX_ASKS = 2
 MAX_TEXT = 120
@@ -242,10 +243,10 @@ def clean(output: dict) -> dict:
 def deterministic_stop(group: dict, versions: list[dict]) -> str | None:
     """A reason to stop that code can see without the model: an objection to a value the request fixes, or the
     same objection on every version of this request."""
-    fixed = {rf["sets"] for rf in group["request_fields"] if rf.get("sets")}
     names = {m["owner_id"]: m["name"] for m in group["members"]}
     last = versions[-1] if versions else None
     if last:
+        fixed = fixed_fields(group, group["request"], last["terms"])
         for e in last["evaluations"]:
             for r in e["reasons"]:
                 if e["verdict"] == "objection" and r["category"] == "hard_requirement" and r.get("field") in fixed:

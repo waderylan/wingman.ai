@@ -235,9 +235,9 @@ def test_strategy_change_ignores_wording_ids_binding_terms_and_evidence_id_churn
     second.update(id="new", revision=3, reason="Different explanation.", terms={"start": iso(5)})
     second["steps"][0]["proposal"]["base_version"] = 9
     second["steps"][0]["proposal"]["time_source"]["references"][0]["id"] = "ctx-2"
-    assert not planning.strategy_changed(first, second)
+    assert not planning.strategy_changed(configured(), first, second)
     second["steps"][0]["proposal"]["time_source"] = {"kind": "retain", "references": []}
-    assert planning.strategy_changed(first, second)
+    assert planning.strategy_changed(configured(), first, second)
 
 
 def test_replacement_requires_external_trigger_and_executable_change():

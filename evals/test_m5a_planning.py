@@ -14,6 +14,55 @@ from experiments import m5a_planning as runner
 
 
 class StartedFailureAccounting(unittest.TestCase):
+    def test_current_singleton_priority_has_no_independent_executable_effect(self):
+        group = {"proposal_fields": [{"name": "format", "type": "enum", "values": ["in_person", "video_call"]}],
+            "request_fields": [{"name": "formats", "type": "list", "choices_for": "format"}],
+            "request": {"values": {"formats": ["in_person"]}}}
+        previous = {"action": "strategy", "targets": [], "reason": "first", "steps": [
+            {"action": "propose", "depends_on": [], "ask": None, "success": "installed", "proposal": {
+                "base_version": 1, "preserve": [], "change": [], "choice_priority": [],
+                "time_source": {"kind": "request_window", "references": []}, "limit_sources": []}}]}
+        revised = deepcopy(previous)
+        revised["steps"][0]["proposal"]["choice_priority"] = [{"field": "format", "values": ["in_person"]}]
+        stored = deepcopy((group, previous, revised))
+        self.assertEqual(runner.executable_strategy(previous, group), runner.executable_strategy(revised, group))
+        self.assertEqual((group, previous, revised), stored)
+        # Legacy manifests pass no domain/request into this comparison and retain their original grade.
+        self.assertNotEqual(runner.executable_strategy(previous, {}), runner.executable_strategy(revised, {}))
+        for supplied in (None, []):
+            with self.subTest(enum_fallback=supplied):
+                fallback = deepcopy(group)
+                fallback["request"]["values"] = {} if supplied is None else {"formats": supplied}
+                fallback["proposal_fields"][0]["values"] = ["in_person"]
+                self.assertEqual(runner.executable_strategy(previous, fallback), runner.executable_strategy(revised, fallback))
+        current = deepcopy(group)
+        current["request"]["values"]["formats"] = ["video_call"]
+        self.assertNotEqual(runner.executable_strategy(previous, current), runner.executable_strategy(revised, current))
+        multiple = deepcopy(group)
+        multiple["request"]["values"]["formats"] = ["in_person", "video_call"]
+        self.assertNotEqual(runner.executable_strategy(previous, multiple), runner.executable_strategy(revised, multiple))
+        priced = {"proposal_fields": [{"name": "format", "type": "string"}],
+            "request_fields": [{"name": "places", "type": "list", "choices_for": "format", "prices": "amount"}],
+            "request": {"values": {"places": [{"value": "in_person", "price": None}]}}}
+        self.assertEqual(runner.executable_strategy(previous, priced), runner.executable_strategy(revised, priced))
+        ordered = deepcopy(revised)
+        ordered["steps"][0]["proposal"]["choice_priority"][0]["values"] = ["video_call", "in_person"]
+        self.assertNotEqual(runner.executable_strategy(revised, multiple), runner.executable_strategy(ordered, multiple))
+        for restriction in ("preserve", "change", "time_source", "dependency", "ask"):
+            with self.subTest(restriction=restriction):
+                changed = deepcopy(revised)
+                proposal = changed["steps"][0]["proposal"]
+                if restriction in ("preserve", "change"):
+                    proposal[restriction] = ["start"]
+                elif restriction == "time_source":
+                    proposal["time_source"]["kind"] = "retain"
+                elif restriction == "dependency":
+                    changed["steps"][0]["depends_on"] = [1]
+                else:
+                    changed["steps"].insert(0, {"action": "ask", "depends_on": [], "proposal": None,
+                        "ask": {"member": "alice", "item": "availability", "field": None}, "success": "answered"})
+                self.assertNotEqual(runner.executable_strategy(previous, group), runner.executable_strategy(changed, group))
+
     def test_observation_retry_is_bounded_and_excludes_auth_and_writes(self):
         with tempfile.TemporaryDirectory() as temporary:
             owner = runner.SimulatedOwner.__new__(runner.SimulatedOwner)
