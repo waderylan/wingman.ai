@@ -65,6 +65,7 @@ export function groupConversation(data) {
     add(`message:${message.id}`, message.at, message.role === "owner" ? speaker(byOwner(message.owner_id), "person") : coordinator, message.text, { requestDraft: message.request_draft });
   }
   for (const event of events) {
+    if (event.kind === "planning" && event.conversation_hidden) continue;
     if (["evaluation", "decision", "context_request"].includes(event.kind)) continue;
     if (event.kind === "ask" && planner_asks.length) continue;
     if (event.to_state === "Evaluating") continue;
@@ -97,11 +98,23 @@ export function groupConversation(data) {
         ? "The check stopped because personal information changed during evaluation."
         : target ? `The check with ${target.name} could not finish.` : "The planning attempt could not finish.";
     }
-    add(`event:${event.seq}`, event.at, actor, text, { details: { event: event.kind, ...event } });
+    const planning = event.kind === "planning" && event.strategy_id
+      ? { strategy_id: event.strategy_id,
+          steps: (data.planning?.steps ?? []).filter((step) => step.strategy_id === event.strategy_id
+            && (!event.proposal_id || !step.proposal_id || step.proposal_id === event.proposal_id)) }
+      : {};
+    add(`event:${event.seq}`, event.at, actor, text, { details: { event: event.kind, ...event, ...planning } });
   }
   for (const p of proposals) {
+    const strategyIds = new Set((data.planning?.steps ?? [])
+      .filter((step) => step.proposal_id === p.id).map((step) => step.strategy_id).filter(Boolean));
+    const planning = events.filter((event) => event.kind === "planning" && strategyIds.has(event.strategy_id)
+      && (!event.proposal_id || event.proposal_id === p.id));
     add(`plan:${p.id}`, p.created_at, coordinator, `Proposed plan ${p.version}.`, { proposal: p,
-      details: { proposal_id: p.id, version: p.version, status: p.status, terms_digest: p.terms_digest } });
+      details: { proposal_id: p.id, version: p.version, status: p.status, terms_digest: p.terms_digest,
+        ...(planning.length ? { planning: { events: planning,
+          steps: (data.planning?.steps ?? []).filter((step) => strategyIds.has(step.strategy_id)
+            && (!step.proposal_id || step.proposal_id === p.id)) } } : {}) } });
     for (const purpose of ["evaluate", "recheck"]) {
       const deliveries = p.deliveries.filter((d) => d.purpose === purpose);
       if (!deliveries.length) continue;

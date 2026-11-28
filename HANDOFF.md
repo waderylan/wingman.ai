@@ -1,44 +1,31 @@
-# Handoff
+﻿# Handoff
 
-`AGENTS.md`, the [brief](docs/Agent_Coordination_Project_Brief.md), [technical spec](docs/Agent_Coordination_Technical_Spec.md), and [assignment](docs/assignment/Assignment_4_Description.md) govern this repository. Address the owner as rwade; use short direct bullets.
+- rwade authorizes implementing M5a planning with self-correction using native GPT-6.1 Sol High subagents, real-query verification and a fresh full code review. The task is active. No external development agents or design-taste-frontend skill.
+- Follow AGENTS.md, the project brief, technical spec, assignment and docs/Planning_Self_Correction_Spec.md. Preserve disclosure, real A2A, exact-term approvals and unknown money. No new dependencies, owner data resets or groups seeded for the owner demo.
 
-## Working rules
+## Git and implementation
 
-- Use native Codex GPT-6.1 Sol High subagents when delegation is requested. No external development-agent processes. Do not use the design-taste-frontend skill.
-- Preserve real A2A, owner-local private context, code-enforced disclosure and probing limits, exact-term human approvals, and configuration-only domain differences.
-- Work in the current checkout. New branches, pushes and PR creation require the owner's instruction; this planning branch and PR are explicitly authorized. Do not merge without being asked.
-- Start services hidden and browsers headless. Never touch port 8000. Never reset owner data or seed groups. Owner acceptance is a real browser demo, separate from simulated verification.
-- Reviews and new evaluation cases follow AGENTS.md isolation rules. Do not edit PROCESS_LOG.md or the launch-video brief.
+- Branch: docs/planning-self-correction-spec, based on updated main. Planning commit55b5bf2 and PR1 are pushed: https://github.com/waderylan/csci599-capstone/pull/1. Do not merge. Implementation commit/push status must be checked with git; implementation push is not authorized by the planning-only push request.
+- Strategy mode persists generated ask/propose/verify steps, constrains binding, verifies actual representative feedback and records executable replacements. Default new-group mode remains single_step; missing mode is legacy single_step. Owner acceptance remains pending.
+- Durable physical-attempt/token/active-time budgets, semantic/claim fencing, saved A2A message identities, representative replay/refusal deduplication and completed-response recovery are implemented. Verification records and conversation events retain exact proposal/execution references.
+- README Capability-to-Code Map, technical spec and docs/EVALUATION.md describe the implementation and current limits. No PROCESS_LOG edits. AI_LOG.md still needs one append for this implementation interaction at the end of the task.
 
-## Current requested work
+## Verification
 
-- The owner requests a research-backed, decision-complete planning-with-self-correction specification, exactly one next-up milestone linking to it, and a concise PR with 2-6 paragraphs covering behavior, implementation approach, grading and product value. No feature code is requested in this task.
-- Native planning_spec_author researches current primary literature, then assignment requirements, then existing implementation, and authors docs/Planning_Self_Correction_Spec.md plus the technical-spec cross-reference/milestone. Root personally reviews the work and owns README, this handoff, Git and PR creation.
-- The owner explicitly emphasizes the Evaluation and Results criterion: the feature's measurable evidence also feeds the broader capstone evaluation. Follow the specification for decisions, evaluation protocol and scope.
-- The researched specification and root review are complete. Root checks source citations, executable strategy changes, atomic verification, privacy, budgets and evaluation comparability; documentation validation precedes the planning commit and PR. Implementation and evaluation execution are not started.
+- Final coordinator/representative suite:261 passed, isolated emulator projects. Native ADK:10 passed. Web:28 passed and production build passes. Full fresh source review has zero remaining material findings; scratch/m5a/full-code-review/feedback.json.
+- Real development study correction reaches Agreed and demonstrates a generated executable strategy change; failed earlier probes/runs remain preserved. Both modes complete unknown-dinner-price reviewed correction. Four natural-query/browser interactions pass; scratch/m5a/natural-queries.json. These are simulated owners, not owner acceptance.
+- Primary configured Qwen model returns403 on this account; actual runs use configured NIM fallback. Failed attempts and unknown usage remain in accounting; do not claim full primary-model evaluation or exact missing cost.
+- Production frozen SHA256:d1284b63b24514649b23df38b76249de465811f2d119313b29e5d295e929eb27. No production edits during the comparison. Docs/tests are excluded from this fingerprint.
+- Independent fixture hashes: development addfab582fdc65a886c78765c60a09ff77de5890820b534e6699405a1a7b8728; heldout1140d28e03d7cbd26dcc72a48ef00585b54464cd5561aac0f7adb92106ed82ea; attacks b95cf22a1bf90b4f69dc9e697dfa9de075ba049a765e10fb3eed3b2849cdc3e3. Do not alter expectations to make results pass.
 
-## Git state
+## Active agents and remaining work
 
-- Main and origin/main include `23e9c48`; the owner explicitly authorizes pushing the five preceding local commits to main, and that push is complete.
-- Current branch: docs/planning-self-correction-spec, created from updated main. The planning PR targets main and contains documentation only.
-- Do not merge this PR or start implementation without a new owner request.
+- planning_live_harness runs48 held-out comparisons:8cases x3repeats x2modes, fresh accounts/projects, source freeze enforced, timeout900 per run. Results: scratch/m5a/frozen-heldout-48/results.json. All started failures count; no hidden replacement runs. It prepares actual three-surface attack and real process restart checks in scratch. No attack/restart run is complete yet.
+- planning_full_code_review independently inspects live results and accounting; implementation source review is complete. planning_adk_check finishes code/recovery checks; real ADK interoperability is still pending a live held-out case.
+- Finish the full comparison and real attacks/restarts, inspect artifacts and limits, update evaluation/docs/handoff, commit working changes, then prepare an isolated strategy-mode browser demo with accounts only. Owner acceptance is required to finish M5a. M6/M7 and Cloud deployment remain separate.
 
-## Application baseline
+## Services and data
 
-- The connected owner-app implementation is in `621f519`. Its scope and capability mapping live in README and the technical spec. M5 owner browser acceptance remains pending.
-- Recorded code verification: 182 coordinator/representative tests with zero skipped, 8 ADK plug-in tests, 23 web tests and production build pass. These are the baseline's recorded results, not fresh checks for this documentation-only task.
-- Independent design review precedes the final fresh simulated-user review. The simulated dinner reaches Agreed through explicit approvals and opens its linked Calendar event. Relative-date and named-note defects pass focused browser rechecks. Reports remain in scratch/connected-ux/post-design-mock/; initial failures are retained.
-- Actual Nextcloud writes and restart persistence are inspected in scratch/connected-ux/real-nextcloud-commitments.json and persistence-after.json. Subjective note/text-rule interpretation remains model-evaluated. Automatic learning is deferred.
-
-## Runtime
-
-- This planning task does not start, stop, reset or deploy application services. Recheck live status before a browser demo; runtime observations in earlier artifacts are not a fresh health check.
-- Main addresses: coordinator 127.0.0.1:8010; Firestore emulator 127.0.0.1:8085; Nextcloud 127.0.0.1:8080. Apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204; simulated passwords are lowercase first names. A2A ports 9101-9104.
-- Coordinator startup explicitly needs FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 and GCP_PROJECT_ID=demo-capstone; .env alone does not select the emulator. Stopping the in-memory emulator erases coordinator state.
-- Last inspected main groups: dinner-69b7d0b2 Blocked v2 and dinner-405309c7 AwaitingOwners v2. Preserve owner records and decisions.
-- Isolated review stacks on 8025/9321-9324/9221-9224 and 8045/9341-9344/9241-9244 are stopped; their data remains intact. Port 9521 and the isolated 9152 service are stopped. Cloud deployment is unverified.
-
-## Next work
-
-- The next implementation milestone is M5a in technical spec section 17, linked to the planning-with-self-correction specification. Its proposed behavior and acceptance gates remain unimplemented until separately authorized.
-- M6 broader evaluation, complete real injection-trace deliverables, M7 submission, cloud deployment and owner acceptance remain separate work. Feature-level evaluation does not complete those milestones automatically.
+- Preserve main owner records/services. Main coordinator127.0.0.1:8010, Nextcloud8080, Firestore emulator8085; apps http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204. Simulated login passwords are lowercase first names. Never touch port8000.
+- Live harness reserves coordinators8055(strategy)/8056(single_step), apps9351-9354/9361-9364 and A2A9251-9254/9261-9264. Do not use these ports while the suite/attacks/restarts run. Controlled evidence stays under scratch/m5a with private credentials unprinted.
+- Main services retain their loaded baseline source until a controlled final reload. The in-memory emulator holds existing coordinator data; do not stop/reset it. Coordinator startup requires FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 and GCP_PROJECT_ID=demo-capstone.

@@ -18,6 +18,7 @@ from a2a.types import TaskState
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
 from coordinator.app import conversation
+from coordinator.app.planning_view import public_planning, public_planning_events
 from coordinator.app.auth import owner_from, verify_cloud_task
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited
 from coordinator.app.model_client import CoordinatorModel
@@ -38,7 +39,7 @@ IDLE_SECONDS = DRAFT_SECONDS + 60
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = AsyncClient(project=settings.project, database=settings.database)
-    lifecycle = Lifecycle(db)
+    lifecycle = Lifecycle(db, planning_mode=settings.planning_mode)
     model = CoordinatorModel.from_env(db)
     dispatcher = Dispatcher(db, lifecycle, A2AParticipantClient(), model)
     queue = LocalTaskQueue(dispatcher.run) if settings.task_queue == "local" else CloudTasksQueue(settings)
@@ -186,7 +187,8 @@ async def group_view(group_id: str, request: Request):
                                                        "created_at", "message_id", "task_id", "context_id")},
                               "task_sent": bool(o["task_id"])})
     events = [{k: value for k, value in s.to_dict().items()
-               if k in ("seq", "at", "kind", "text", "from_state", "to_state")}
+               if k in ("seq", "at", "kind", "text", "from_state", "to_state", "strategy_id", "outcome",
+                        "proposal_id", "step_id")}
               for s in await group_ref.collection("events").order_by("seq").get()]
     answers = {s.id: s.to_dict() for s in await group_ref.collection("planner_context").get()}
     asks = []
@@ -205,11 +207,17 @@ async def group_view(group_id: str, request: Request):
     public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
               "request_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
               "current_version", "rechecking", "limits", "created_at", "updated_at")
+    planning_view = None
+    if group.get("planning_mode") == "strategy":
+        strategies = [snap.to_dict() for snap in await group_ref.collection("strategies").get()]
+        steps = [snap.to_dict() for snap in await group_ref.collection("planning_steps").get()]
+        planning_view = public_planning(group, strategies, steps)
+        events = public_planning_events(group, events, strategies, steps)
     return {"viewer": owner["id"], "group": {**{k: group.get(k) for k in public},
                                              "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "required",
                                                                                 "joined", "shares")}
                                                          for m in group["members"]]},
-            "proposals": list(proposals.values()), "events": events,
+            "proposals": list(proposals.values()), "events": events, "planning": planning_view,
             "conversation": [{k: v for k, v in s.to_dict().items() if k in
                               ("id", "role", "owner_id", "name", "text", "at", "request_draft")}
                              for s in await group_ref.collection("conversation").order_by("at").get()],

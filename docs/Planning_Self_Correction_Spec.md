@@ -1,6 +1,6 @@
 # Planning with self-correction — implementation specification
 
-Status: proposed implementation; no feature, experiment result, or milestone acceptance is established by this document.
+Status: implementation under verification; milestone acceptance and complete evaluation gates remain pending. This specification defines behavior, not evidence that a run succeeds.
 Research and source inspection date: 2026-11-27 (Los Angeles).
 
 ## 1. Authority and acceptance target
@@ -10,7 +10,7 @@ Research and source inspection date: 2026-11-27 (Los Angeles).
 - Strengthen the existing coordinator. The three existing core features remain actual A2A collaboration, persistent state, and consequential human approval. This fourth feature needs its own execution evidence.
 - Required evidence links a persisted, model-generated multi-step strategy to actions actually executed, an unmet expectation established by real representative feedback, and an executed replacement strategy that changes how the coordinator pursues agreement.
 - Different proposal terms, JSON repair, a provider retry, a new prompt, or generated explanation text alone do not satisfy that predicate.
-- This is planning only. Implementation, measurements, owner browser acceptance of M5, Cloud deployment, and M6/M7 deliverables remain separate work.
+- Runtime measurements and verification results belong in `docs/EVALUATION.md`. Owner browser acceptance of M5/M5a, Cloud deployment and M6/M7 deliverables remain separate gates.
 
 ## 2. Research synthesis and limits
 
@@ -29,9 +29,9 @@ The literature check includes explicit 2025 and 2026 searches through 2026-11-27
 
 Synthesis: use a small generated strategy with externally checked expectations and bounded replacement. The research supports mechanisms and failure cases; whether this improves this product over its existing planner remains unverified. No training, global optimizer, debate system, benchmark integration, or new dependency is justified here.
 
-## 3. Inspected current behavior and exact gap
+## 3. Single-step baseline and strategy-mode extension
 
-These are source-inspection findings, not claims from a new live run. Background technology facts are checked against `docs/research/` files for providers, A2A, LangGraph, Firestore, probing, injection, calendars, live updates, and evaluation.
+The source-inspection baseline below identifies the strategy extension's responsibilities; it is not runtime evidence. Background technology facts are checked against `docs/research/` files for providers, A2A, LangGraph, Firestore, probing, injection, calendars, live updates, and evaluation.
 
 | Inspected source | Present behavior | Required extension |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ These are source-inspection findings, not claims from a new live run. Background
 | `coordinator/tests/test_planner.py`, `test_changes.py`, `test_lifecycle_store.py` | Cover validators, mandated asks, supplied alternatives, stale decisions and durable transitions; emulator tests use scripted models/participants. | Keep these checks; add focused execution/fencing checks and separate real-agent evidence. Existing tests do not establish a generated strategy or measured gains. |
 | `coordinator/app/main.py`, `web/src/conversation.js`, `web/src/screens/GroupView.jsx` | Existing group projection and shared conversation show proposals, asks, responses and decisions. | Add concise strategy action/result entries derived from durable records, through the same authenticated view. |
 
-Explicit mismatches/limitations to carry into implementation review:
+The implementation and its review must address these baseline limitations. Their corresponding execution evidence remains subject to the evaluation gates:
 
 - Technical specification §11 requires model-call/time/token budgets; current code has round/ask/delivery bounds and a per-draft timeout, but no durable cumulative planner-call/token/active-time budget.
 - Technical specification §9 says the corrective turn uses errors only; `_draft` sends the original messages, rejected answer, and errors. This plan preserves a shared-data projection for repair and does not describe an errors-only payload as current behavior.

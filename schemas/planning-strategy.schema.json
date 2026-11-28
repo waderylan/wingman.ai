@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "planning-strategy.schema.json",
+  "title": "Internal coordinator strategy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "steps", "targets", "reason"],
+  "properties": {
+    "action": {"enum": ["strategy", "stop"]},
+    "steps": {"anyOf": [{"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "#/$defs/step"}}, {"type": "null"}]},
+    "targets": {"type": "array", "maxItems": 30, "uniqueItems": true, "items": {"$ref": "#/$defs/target"}},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 300}
+  },
+  "$defs": {
+    "field": {"type": "string", "minLength": 1, "maxLength": 64},
+    "reference": {
+      "type": "object", "additionalProperties": false, "required": ["source", "id"],
+      "properties": {"source": {"enum": ["context", "step"]}, "id": {"type": "string", "minLength": 1, "maxLength": 128}}
+    },
+    "target": {
+      "type": "object", "additionalProperties": false, "required": ["version", "member", "category", "field"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1}, "member": {"type": "string", "minLength": 1, "maxLength": 128},
+        "category": {"enum": ["schedule_conflict", "tentative_conflict", "hard_requirement", "soft_preference", "missing_information", "owner_rejection"]},
+        "field": {"anyOf": [{"$ref": "#/$defs/field"}, {"type": "null"}]}
+      }
+    },
+    "ask": {
+      "type": "object", "additionalProperties": false, "required": ["member", "item", "field"],
+      "properties": {"member": {"type": "string", "minLength": 1, "maxLength": 128}, "item": {"enum": ["availability", "limit"]},
+        "field": {"anyOf": [{"$ref": "#/$defs/field"}, {"type": "null"}]}}
+    },
+    "proposal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["base_version", "preserve", "change", "choice_priority", "time_source", "limit_sources"],
+      "properties": {
+        "base_version": {"type": ["integer", "null"], "minimum": 1},
+        "preserve": {"type": "array", "maxItems": 30, "uniqueItems": true, "items": {"$ref": "#/$defs/field"}},
+        "change": {"type": "array", "maxItems": 30, "uniqueItems": true, "items": {"$ref": "#/$defs/field"}},
+        "choice_priority": {"type": "array", "maxItems": 30, "items": {
+          "type": "object", "additionalProperties": false, "required": ["field", "values"],
+          "properties": {"field": {"$ref": "#/$defs/field"}, "values": {"type": "array", "maxItems": 20, "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1, "maxLength": 200}}}
+        }},
+        "time_source": {"type": "object", "additionalProperties": false, "required": ["kind", "references"],
+          "properties": {"kind": {"enum": ["request_window", "retain", "answered_busy"]},
+            "references": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"$ref": "#/$defs/reference"}}}},
+        "limit_sources": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {
+          "type": "object", "additionalProperties": false, "required": ["field", "reference"],
+          "properties": {"field": {"$ref": "#/$defs/field"}, "reference": {"$ref": "#/$defs/reference"}}
+        }}
+      }
+    },
+    "step": {
+      "type": "object", "additionalProperties": false, "required": ["action", "depends_on", "ask", "proposal", "success"],
+      "properties": {
+        "action": {"enum": ["ask", "propose", "verify"]},
+        "depends_on": {"type": "array", "maxItems": 3, "uniqueItems": true, "items": {"type": "integer", "minimum": 0, "maximum": 2}},
+        "ask": {"anyOf": [{"$ref": "#/$defs/ask"}, {"type": "null"}]},
+        "proposal": {"anyOf": [{"$ref": "#/$defs/proposal"}, {"type": "null"}]},
+        "success": {"enum": ["answered", "installed", "checked"]}
+      }
+    }
+  }
+}

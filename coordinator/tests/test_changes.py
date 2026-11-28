@@ -187,7 +187,8 @@ async def planner_step_scenario():
     assert len(model.calls) == 2 and "rejected" in model.calls[1][-1]["content"]  # one corrective turn
     v1 = await proposal(lifecycle, g, 1)
     assert (v1["terms"], v1["note"]) == (terms(4), "Thursday")
-    assert sorted(op for op, _ in scheduled) == [f"{g}-v1.evaluate.rep-a", f"{g}-v1.evaluate.rep-b"]
+    clock = (await group(lifecycle, g))["planning_deadline_id"]
+    assert sorted(op for op, _ in scheduled if op != clock) == [f"{g}-v1.evaluate.rep-a", f"{g}-v1.evaluate.rep-b"]
 
     # Two invalid answers in a row: the group is Blocked and nothing is sent to the agents.
     lifecycle, db = await new_store()
@@ -195,7 +196,13 @@ async def planner_step_scenario():
     d, scheduled = await dispatcher(db, lifecycle, model=ScriptedModel(outside, {**outside, "terms": terms(60)}))
     await d.run(draft)
     state = await group(lifecycle, g)
-    assert (state["state"], state["blocker"], scheduled) == ("Blocked", "Could not draft a valid plan", [])
+    assert (state["state"], state["blocker_kind"], state["blocker"], scheduled) == (
+        "Blocked", "planner", "Planning stopped because the model response was invalid.", [])
+    [retry] = await lifecycle.resume(g, "a")
+    d.model = ScriptedModel(good)
+    await d.run(retry)
+    state = await group(lifecycle, g)
+    assert state["state"] == "Evaluating" and state["request_revision"] == 1 and state["round"] == 0
 
 
 def test_the_dispatcher_validates_planner_output_with_one_corrective_turn():
@@ -214,6 +221,8 @@ def test_busy_members_are_asked_in_code_without_a_model_turn():
         model = ScriptedModel()
         d, scheduled = await dispatcher(db, lifecycle, model=model)
         await d.run(f"{group_id}.{current['draft_key']}.draft")
+        clock = (await group(lifecycle, group_id))["planning_deadline_id"]
+        scheduled = [(op, delay) for op, delay in scheduled if op != clock]
         assert model.calls == [] and len(scheduled) == 1
         ask = (await db.collection("outbox").document(scheduled[0][0]).get()).to_dict()
         assert ask["purpose"] == "ask" and ask["ask"] == {"member": "a", "item": "availability"}
@@ -254,7 +263,8 @@ async def retry_scenario():
     # The coordinator restarts: a new dispatcher finds the pending records and finishes them.
     restarted, scheduled = await dispatcher(db, lifecycle)
     await restarted.sweep()
-    assert sorted(op for op, _ in scheduled) == sorted(ops + [f"{g}.r1.join.deadline"])
+    clock = (await group(lifecycle, g))["planning_deadline_id"]
+    assert sorted(op for op, _ in scheduled) == sorted(ops + [f"{g}.r1.join.deadline", clock])
     for op in ops:
         await restarted.run(op)
         await restarted.run(op)  # a duplicate delivery of the same step does nothing more

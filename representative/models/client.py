@@ -9,7 +9,10 @@ import json
 import logging
 import os
 import time
+import uuid
 from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -21,14 +24,28 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = httpx.Timeout(65.0, connect=10.0)
 MAX_RETRY_AFTER_SECONDS = 10.0
+_USAGE_SCOPE: ContextVar[dict] = ContextVar("model_usage_scope", default={})
+
+
+@contextmanager
+def usage_scope(*, group_id: str | None = None, message_id: str | None = None,
+                operation: str | None = None, purpose: str | None = None, run_id: str | None = None):
+    """Attach metadata to physical model attempts without carrying owner records."""
+    metadata = {k: v for k, v in locals().items() if v is not None}
+    token = _USAGE_SCOPE.set({**_USAGE_SCOPE.get(), **metadata})
+    try:
+        yield
+    finally:
+        _USAGE_SCOPE.reset(token)
 
 
 class ModelError(Exception):
-    def __init__(self, cause: str, retryable: bool, retry_after: float = 0.0):
+    def __init__(self, cause: str, retryable: bool, retry_after: float = 0.0, usage: dict | None = None):
         super().__init__(cause)
         self.cause = cause
         self.retryable = retryable
         self.retry_after = retry_after
+        self.usage = usage
 
 
 @dataclass
@@ -135,18 +152,29 @@ class ModelClient:
                     causes.append(f"{provider}:paced")
                     break
                 started = time.monotonic()
+                attempt_id = str(uuid.uuid4())
+                self._record(model, None, 0, None, attempt_id=attempt_id, event="intent",
+                             attempt=attempt + 1, route=self.routes.index(model))
                 try:
                     completion = await self._call(model, messages, tools)
                 except ModelError as exc:
                     causes.append(f"{provider}:{exc.cause}")
-                    self._record(model, None, time.monotonic() - started, exc.cause)
+                    self._record(model, exc.usage, time.monotonic() - started, exc.cause,
+                                 attempt_id=attempt_id, event="outcome", outcome="failed",
+                                 dispatched=exc.cause != "not_configured")
                     if not exc.retryable:
                         break
                     if attempt == 0 and exc.retry_after:
                         await asyncio.sleep(exc.retry_after)
                     continue
+                except BaseException as exc:
+                    self._record(model, None, time.monotonic() - started,
+                                 "cancelled" if isinstance(exc, asyncio.CancelledError) else "client_error",
+                                 attempt_id=attempt_id, event="outcome", outcome="unknown", dispatched=None)
+                    raise
                 completion.causes = causes
-                self._record(model, completion.usage, completion.seconds, ";".join(causes) or None)
+                self._record(model, completion.usage, completion.seconds, ";".join(causes) or None,
+                             attempt_id=attempt_id, event="outcome", outcome="completed", dispatched=True)
                 return completion
         raise ModelError("all_routes_failed:" + ",".join(causes), retryable=True)
 
@@ -172,17 +200,20 @@ class ModelClient:
             raise ModelError("transport", retryable=True)
         seconds = time.monotonic() - started
         status = response.status_code
-        if status in (401, 403):
-            raise ModelError(f"http_{status}", retryable=False)
-        if status == 429 or status >= 500:
-            retry_after = response.headers.get("retry-after", "")
-            wait = min(float(retry_after), MAX_RETRY_AFTER_SECONDS) if retry_after.isdigit() else 1.0
-            raise ModelError(f"http_{status}", retryable=True, retry_after=wait)
-        if status != 200:
-            raise ModelError(f"http_{status}", retryable=False)
         try:
             data = response.json()
         except ValueError:
+            data = None
+        usage = data.get("usage") if isinstance(data, dict) and isinstance(data.get("usage"), dict) else None
+        if status in (401, 403):
+            raise ModelError(f"http_{status}", retryable=False, usage=usage)
+        if status == 429 or status >= 500:
+            retry_after = response.headers.get("retry-after", "")
+            wait = min(float(retry_after), MAX_RETRY_AFTER_SECONDS) if retry_after.isdigit() else 1.0
+            raise ModelError(f"http_{status}", retryable=True, retry_after=wait, usage=usage)
+        if status != 200:
+            raise ModelError(f"http_{status}", retryable=False, usage=usage)
+        if not isinstance(data, dict):
             raise ModelError("bad_json", retryable=True)
         choice = (data.get("choices") or [None])[0] or {}
         message = choice.get("message") or {}
@@ -190,16 +221,26 @@ class ModelClient:
         tool_calls = normalize_tool_calls(message.get("tool_calls"))
         content = message.get("content") or ""
         if finish not in ("stop", "tool_calls"):
-            raise ModelError(f"finish_{finish or 'missing'}", retryable=True)
+            raise ModelError(f"finish_{finish or 'missing'}", retryable=True, usage=usage)
         if not content.strip() and not tool_calls:
-            raise ModelError("empty_content", retryable=True)
+            raise ModelError("empty_content", retryable=True, usage=usage)
         return Completion(content=content, tool_calls=tool_calls, finish_reason=finish, provider=spec["provider"],
-                          model=model, usage=data.get("usage") or {}, seconds=seconds)
+                          model=model, usage=usage or {}, seconds=seconds)
 
-    def _record(self, model: str, usage: dict | None, seconds: float, cause: str | None):
+    def _record(self, model: str, usage: dict | None, seconds: float, cause: str | None, **metadata):
+        usage = usage if isinstance(usage, dict) else {}
+
+        def count(name, details=None):
+            values = usage.get(details) if details else usage
+            value = values.get(name) if isinstance(values, dict) else None
+            return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
         entry = {"at": time.time(), "provider": MODELS[model]["provider"], "model": model,
-                 "seconds": round(seconds, 3), "prompt_tokens": (usage or {}).get("prompt_tokens"),
-                 "completion_tokens": (usage or {}).get("completion_tokens"), "cause": cause}
+                 "seconds": round(seconds, 3), "prompt_tokens": count("prompt_tokens"),
+                 "completion_tokens": count("completion_tokens"), "total_tokens": count("total_tokens"),
+                 "cached_tokens": count("cached_tokens", "prompt_tokens_details"),
+                 "reasoning_tokens": count("reasoning_tokens", "completion_tokens_details"),
+                 "cause": cause, "purpose": "owner", **_USAGE_SCOPE.get(), **metadata}
         log.info("model call %s", entry)
         if self.ledger:
             with self.ledger.open("a", encoding="utf-8") as f:

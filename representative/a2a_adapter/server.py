@@ -23,7 +23,8 @@ from fastapi.responses import JSONResponse
 
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.disclosure.gate import Refused, load_grants, release, release_context
-from representative.disclosure.probing import RequestLedger
+from representative.disclosure.probing import RequestLedger, payload_digest
+from representative.models.client import usage_scope
 from representative.schemas import validation_errors
 from schemas.proposals import proposal_errors
 
@@ -47,6 +48,7 @@ class CoordinationExecutor(AgentExecutor):
         self.grants_path = grants_path
         self.ledger = ledger
         self._group_locks: dict[str, asyncio.Lock] = {}
+        self._message_locks: dict[str, asyncio.Lock] = {}
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         task = context.current_task or new_task_from_user_message(context.message)
@@ -61,15 +63,29 @@ class CoordinationExecutor(AgentExecutor):
             await updater.reject(new_text_message(f"invalid request: {errors[:3]}"))
             return
         lock = self._group_locks.setdefault(request["group_id"], asyncio.Lock())
-        async with lock:
+        message_lock = self._message_locks.setdefault(request["message_id"], asyncio.Lock())
+        async with message_lock, lock:
             await self._answer(request, updater)
 
     async def _answer(self, request: dict, updater: TaskUpdater):
+        with usage_scope(group_id=request["group_id"], message_id=request["message_id"],
+                         operation=request["type"], purpose="coordination"):
+            await self._answer_scoped(request, updater)
+
+    async def _answer_scoped(self, request: dict, updater: TaskUpdater):
         grant = load_grants(self.grants_path).get(request["group_id"])
         if grant and "pending_operations" in grant:
             await updater.failed(new_text_message("sharing update pending; retry later"))
             return
-        refusal = self.ledger.refusal(request, grant)
+        # This server authenticates exactly one principal: the configured coordinator.
+        sender = "coordinator"
+        refused = self.ledger.refused_request(sender, request["message_id"])
+        if refused:
+            reason = (refused["reason"] if refused["digest"] == payload_digest(request)
+                      else "message_id is already used for a different request")
+            await updater.reject(new_text_message(reason))
+            return
+        refusal = self.ledger.refusal(request, grant, replay=True)
         if refusal:
             await self._refuse(updater, request, refusal)
             return
@@ -81,11 +97,61 @@ class CoordinationExecutor(AgentExecutor):
             if proposal_errors(grant["domain"], request["fields"], request["terms"]):
                 await self._refuse(updater, request, "proposal does not match the group's declared fields")
                 return
+        saved = self.ledger.released_answer(sender, request["message_id"])
+        if saved:
+            if saved["digest"] != payload_digest(request):
+                await self._refuse(updater, request, "message_id is already used for a different request")
+                return
+            try:
+                revision = self.worker.source.context_revision()
+                fresh = saved["context_revision"] == revision and saved["grant_digest"] == payload_digest(grant)
+                if request["type"] == "EvaluateProposal":
+                    fresh = fresh and saved["fingerprint"] == self.worker.inputs_fingerprint(request)
+                    if fresh:
+                        projected = release(request, saved["answer"], grant, revision)
+                elif fresh:
+                    # Reapply the same disclosure projection without recording another release.
+                    projected = release_context(request, grant, self.worker.source)
+                if fresh:
+                    fresh = ({k: v for k, v in projected.items() if k != "message_id"} ==
+                             {k: v for k, v in saved["answer"].items() if k != "message_id"})
+                fresh = fresh and revision == self.worker.source.context_revision()
+                latest_grant = load_grants(self.grants_path).get(request["group_id"])
+                fresh = fresh and payload_digest(latest_grant or {}) == saved["grant_digest"]
+            except Refused as exc:
+                await self._refuse(updater, request, str(exc))
+                return
+            except Exception:
+                log.exception("could not validate replay for %s", request["message_id"])
+                fresh = False
+            if not fresh:
+                await updater.failed(new_text_message("sharing or personal context changed; retry with a new request"))
+                return
+            await updater.add_artifact([new_data_part(saved["answer"])], name=saved["answer"]["type"])
+            await updater.complete()
+            return
+        refusal = self.ledger.refusal(request, grant)
+        if refusal:
+            await self._refuse(updater, request, refusal)
+            return
         await updater.start_work()
         fingerprint = None
         try:
             if request["type"] == "RequestContext":
+                grant = load_grants(self.grants_path).get(request["group_id"])
+                if grant and "pending_operations" in grant:
+                    await updater.failed(new_text_message("sharing update pending; retry later"))
+                    return
+                refusal = self.ledger.refusal(request, grant, replay=True)
+                if refusal:
+                    await self._refuse(updater, request, refusal)
+                    return
+                revision = self.worker.source.context_revision()
                 answer = release_context(request, grant, self.worker.source)
+                if (revision != self.worker.source.context_revision() or
+                        load_grants(self.grants_path).get(request["group_id"]) != grant):
+                    await updater.failed(new_text_message("personal context changed; retry later"))
+                    return
             else:
                 draft = await self.worker.evaluate(request)
                 fingerprint = draft.get("_inputs_fingerprint") or self.worker.inputs_fingerprint(request)
@@ -107,7 +173,7 @@ class CoordinationExecutor(AgentExecutor):
             log.exception("%s failed for %s", request["type"], request["message_id"])
             await updater.failed(new_text_message("request failed; retry later"))
             return
-        self.ledger.record(request, "released", fingerprint=fingerprint)
+        self.ledger.record_release(sender, request, answer, grant, fingerprint)
         if request["type"] == "EvaluateProposal":
             self.worker.evaluation_finished(request, "released")
         log.info("%s for group %s answered: %s", request["type"], request["group_id"],
@@ -116,7 +182,7 @@ class CoordinationExecutor(AgentExecutor):
         await updater.complete()
 
     async def _refuse(self, updater: TaskUpdater, request: dict, reason: str):
-        self.ledger.record(request, "refused", reason)
+        self.ledger.record_refusal("coordinator", request, reason)
         log.warning("refused %s from group %s: %s", request["type"], request["group_id"], reason)
         await updater.reject(new_text_message(reason))
 

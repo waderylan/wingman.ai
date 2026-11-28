@@ -4,12 +4,16 @@ import httpx
 from a2a.client import A2ACardResolver, A2AClientError, ClientConfig, create_client
 from a2a.helpers import get_data_parts, new_data_part
 from a2a.types import GetTaskRequest, Message, Role, SendMessageConfiguration, SendMessageRequest, Task
-from a2a.utils.errors import A2AError
+from a2a.utils.errors import A2AError, TaskNotFoundError
 
 TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
 
 class AgentUnavailable(Exception):
+    pass
+
+
+class TaskNotFound(AgentUnavailable):
     pass
 
 
@@ -23,6 +27,8 @@ class A2AParticipantClient:
                     raise AgentUnavailable("agent card points outside the enrolled endpoint")
                 async with await create_client(card, client_config=ClientConfig(streaming=False, httpx_client=http)) as client:
                     return await action(client)
+            except TaskNotFoundError as exc:
+                raise TaskNotFound(str(exc)[:300]) from exc
             except (A2AClientError, A2AError, httpx.HTTPError) as exc:
                 raise AgentUnavailable(f"{type(exc).__name__}: {exc}"[:300]) from exc
 

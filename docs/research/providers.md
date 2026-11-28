@@ -11,6 +11,8 @@ Facts with evidence for the provider client. The tech spec (§4) governs which p
 
 ## Nebius Token Factory (paid from credits)
 
+Access check on 2026-11-27: the configured account's authenticated model catalog omits `Qwen/Qwen3-235B-A22B-Instruct-2507`, and its completion endpoint returns HTTP 403 with model-access denial for that ID. The catalog and other listed models remain accessible. This is an account-specific observation, not a global retirement claim; configured routes still include the existing NIM fallback. Sources: authenticated `GET /v1/models` and a minimal `POST /v1/chat/completions` against the configured Nebius endpoint; no credentials are retained in the evidence.
+
 Chat models with tool support, sorted by output price. Prices are USD per million tokens. RPM and TPM are per-model request and token limits.
 
 | Model | Input | Output | Cached input | Context | Structured outputs | Reasoning | RPM | TPM |
