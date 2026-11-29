@@ -2,12 +2,11 @@
 
     python infra/local/seed.py
 
-Runs only against the Firestore emulator (FIRESTORE_EMULATOR_HOST) and the local Nextcloud. It clears
-the emulator and each persona's agent state directory, then writes each owner and agent record, and each
-agent's credentials, profile, preferences store, empty grants, and default sharing. A persona with a
+Runs only against the Firestore emulator (FIRESTORE_EMULATOR_HOST) and the local Nextcloud. It creates
+missing accounts and preserves existing groups, credentials and personal records. A persona with a
 plug-in config (plugins/<name>/config/<persona>.json) gets no Nextcloud account; its state directory
-receives the shifted calendar file instead. Every other persona's Nextcloud account is deleted and
-created again, with its calendar and notes from data/personas/<id>/. Calendars are shifted by whole
+receives the shifted calendar file instead. Each new default representative account receives
+its calendar and notes from data/personas/<id>/. Calendars are shifted by whole
 weeks so the anchor week (Monday 2030-01-07) is the coming week. The local demo password of each app
 is the persona id.
 """
@@ -16,7 +15,6 @@ import hashlib
 import json
 import os
 import secrets
-import shutil
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
@@ -72,13 +70,14 @@ def prepare_nextcloud():
     occ("config:app:set", "dav", "create_example_event", "--value=no")
 
 
-def reset_nextcloud_account(user: str, display_name: str) -> tuple[NextcloudAccount, str]:
-    """Deletes and recreates the user; returns its app-password account and its web login password."""
+def create_nextcloud_account(user: str, display_name: str) -> tuple[NextcloudAccount, str]:
     admin = (NEXTCLOUD["NEXTCLOUD_ADMIN_USER"], NEXTCLOUD["NEXTCLOUD_ADMIN_PASSWORD"])
     users = f"{NEXTCLOUD_URL}/ocs/v2.php/cloud/users"
-    deleted = httpx.delete(f"{users}/{user}", auth=admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
-    if deleted.status_code not in (200, 404):
-        deleted.raise_for_status()
+    existing = httpx.get(f"{users}/{user}", auth=admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
+    if existing.status_code == 200:
+        raise SystemExit(f"Nextcloud account {user} exists without local credentials; restore its credentials before seeding")
+    if existing.status_code != 404:
+        existing.raise_for_status()
     login_password = secrets.token_urlsafe(12)
     httpx.post(users, auth=admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT,
                data={"userid": user, "password": login_password, "displayName": display_name}).raise_for_status()
@@ -114,15 +113,7 @@ def seed():
         raise SystemExit("FIRESTORE_EMULATOR_HOST is not set; seed only runs against the emulator")
     personas = sorted(p.name for p in (ROOT / "data" / "personas").iterdir() if (p / "profile.json").exists())
     weeks = anchor_shift_weeks(datetime.now(LOS_ANGELES).date())
-    for persona_id in personas:
-        state_dir = ROOT / agent_config(persona_id)[0]["data_dir"]
-        try:
-            if state_dir.exists():
-                shutil.rmtree(state_dir)
-        except PermissionError:
-            raise SystemExit(f"{state_dir} is in use; stop the agents before seeding")
     prepare_nextcloud()
-    httpx.delete(f"http://{emulator}/emulator/v1/projects/{PROJECT}/databases/(default)/documents").raise_for_status()
     db = firestore.Client(project=PROJECT)
     logins = []
     for persona_id in personas:
@@ -132,6 +123,20 @@ def seed():
         preferences = load(persona_dir / "preferences.json")
         require_valid("persona-preferences.schema.json", preferences, f"{persona_id} preferences")
         config, plugin = agent_config(persona_id)
+        state_dir = ROOT / config["data_dir"]
+        if (state_dir / "credentials.json").exists():
+            credentials = load(state_dir / "credentials.json")
+            expected = hashlib.sha256(credentials["owner_token"].encode()).hexdigest()
+            owner = db.collection("owners").document(persona_id)
+            current = owner.get().to_dict()
+            if current and current["token_hash"] != expected:
+                raise SystemExit(f"{persona_id}: local and coordinator credentials differ; restore matching state")
+            owner.set({"name": profile["name"], "token_hash": expected, "simulated": True}, merge=True)
+            db.collection("agents").document(f"{plugin or 'rep'}-{persona_id}").set({
+                "owner_id": persona_id, "a2a_url": config["a2a"]["public_url"],
+                "coordinator_token": credentials["coordinator_token"]}, merge=True)
+            logins.append((profile["name"], config["owner_page_url"], persona_id))
+            continue
         # Local demo only (seed refuses non-emulator Firestore): the sign-in password is the persona id.
         credentials = {"owner_token": secrets.token_urlsafe(32), "owner_password": persona_id,
                        "coordinator_token": secrets.token_urlsafe(32), "session_secret": secrets.token_urlsafe(32)}
@@ -141,7 +146,7 @@ def seed():
         if plugin:
             (state_dir / "calendar.ics").write_bytes(shifted_calendar(persona_dir / "calendar.ics", weeks).to_ical())
         else:
-            account, nextcloud_password = reset_nextcloud_account(persona_id, f"{profile['name']} (simulated)")
+            account, nextcloud_password = create_nextcloud_account(persona_id, f"{profile['name']} (simulated)")
             writer = CalendarWriter(account)
             for event in shifted_calendar(persona_dir / "calendar.ics", weeks).events:
                 writer.create(wrap(event))
@@ -159,12 +164,11 @@ def seed():
         (state_dir / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": preferences}, indent=2),
                                                     encoding="utf-8")
         (state_dir / "grants.json").write_text("{}", encoding="utf-8")
-        logins.append((profile["name"], config["owner_page_url"], persona_id, nextcloud_password))
+        logins.append((profile["name"], config["owner_page_url"], persona_id))
 
     print(f"Seeded {len(logins)} simulated accounts and no groups; anchor week shifted by {weeks} weeks.")
-    for name, url, user, nextcloud_password in logins:
-        print(f"{name}: {url}  password: {user}" +
-              (f"  (Nextcloud {NEXTCLOUD_URL} user {user}, password {nextcloud_password})" if nextcloud_password else ""))
+    for name, url, user in logins:
+        print(f"{name}: {url}  demo password: {user}")
 
 
 if __name__ == "__main__":

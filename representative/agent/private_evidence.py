@@ -50,6 +50,78 @@ class PrivateEvidence:
         with sqlite3.connect(path) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS private_evaluations (
                 id INTEGER PRIMARY KEY, group_id TEXT NOT NULL, proposal_id TEXT NOT NULL, saved TEXT NOT NULL)""")
+            db.execute("CREATE TABLE IF NOT EXISTS owner_questions (id TEXT PRIMARY KEY, saved TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS note_checks (id TEXT PRIMARY KEY, saved TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS model_traces (id INTEGER PRIMARY KEY, group_id TEXT, proposal_id TEXT, kind TEXT, saved TEXT)")
+
+    def trace(self, request, kind, messages):
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO model_traces (group_id, proposal_id, kind, saved) VALUES (?, ?, ?, ?)",
+                       (request["group_id"], request["proposal_id"], kind, json.dumps(messages)))
+
+    @staticmethod
+    def terms_key(request: dict) -> str:
+        return hashlib.sha256(json.dumps(request["terms"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def ask(self, request: dict, question: str, field: str | None, fingerprint: str) -> dict:
+        digest = self.terms_key(request)
+        normalized = " ".join(question.casefold().split()).rstrip("?.!")
+        key = hashlib.sha256(f"{request['group_id']}|{digest}|{field or ''}|{fingerprint}|{normalized}".encode()).hexdigest()[:24]
+        with sqlite3.connect(self.path) as db:
+            for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
+                old = json.loads(raw)
+                if (old_key != key and old["status"] == "pending" and old["group_id"] == request["group_id"]
+                        and old["terms_digest"] == digest and old["field"] == field):
+                    old["status"] = "superseded"
+                    db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(old), old_key))
+            row = db.execute("SELECT saved FROM owner_questions WHERE id = ?", (key,)).fetchone()
+            if row:
+                saved = json.loads(row[0])
+                if saved["status"] == "pending":
+                    saved.update(proposal_id=request["proposal_id"], request=request, fingerprint=fingerprint, question=question)
+                    db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(saved), key))
+                return saved
+            saved = {"id": key, "group_id": request["group_id"], "proposal_id": request["proposal_id"],
+                     "terms_digest": digest, "field": field, "question": question, "status": "pending",
+                     "fingerprint": fingerprint, "request": request, "answer": None}
+            db.execute("INSERT INTO owner_questions VALUES (?, ?)", (key, json.dumps(saved)))
+        return saved
+
+    def questions(self, group_id: str | None = None, pending_only: bool = True) -> list[dict]:
+        with sqlite3.connect(self.path) as db:
+            rows = [json.loads(row[0]) for row in db.execute("SELECT saved FROM owner_questions")]
+        return [q for q in rows if (group_id is None or q["group_id"] == group_id)
+                and (not pending_only or q["status"] == "pending")]
+
+    def answer(self, question_id: str, text: str):
+        with sqlite3.connect(self.path) as db:
+            row = db.execute("SELECT saved FROM owner_questions WHERE id = ?", (question_id,)).fetchone()
+            if row is None:
+                raise ValueError("This question is unavailable")
+            saved = json.loads(row[0])
+            if saved["status"] == "answered" and saved["answer"] != text:
+                raise ValueError("This question already has an answer")
+            saved.update(status="answered", answer=text)
+            db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(saved), question_id))
+        return saved
+
+    def answers(self, request: dict, fingerprint: str) -> list[dict]:
+        digest = self.terms_key(request)
+        return [{k: q[k] for k in ("field", "question", "answer")} for q in self.questions(request["group_id"], False)
+                if q["status"] == "answered" and q["terms_digest"] == digest and q["fingerprint"] == fingerprint]
+
+    def answers_revision(self) -> str:
+        answers = sorted((q["id"], q["answer"]) for q in self.questions(pending_only=False)
+                         if q["status"] == "answered")
+        return hashlib.sha256(json.dumps(answers).encode()).hexdigest()[:16]
+
+    def note_check(self, key: str, result: dict | None = None) -> dict | None:
+        with sqlite3.connect(self.path) as db:
+            if result is not None:
+                db.execute("INSERT OR REPLACE INTO note_checks VALUES (?, ?)", (key, json.dumps(result)))
+                return result
+            row = db.execute("SELECT saved FROM note_checks WHERE id = ?", (key,)).fetchone()
+        return json.loads(row[0]) if row else None
 
     def get(self, group_id: str, proposal_id: str | None = None) -> dict | None:
         where, args = "group_id = ?", [group_id]

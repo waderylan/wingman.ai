@@ -149,7 +149,7 @@ def test_code_stops_on_an_objection_to_a_value_the_request_fixes():
     busy = {**fee, "evaluations": [{"member": "carol", "verdict": "objection",
                                     "reasons": [{"category": "schedule_conflict"}]}]}
     assert planner.deterministic_stop(g, [busy]) is None
-    assert planner.deterministic_stop(g, [busy, busy, busy]) == "Carol is unavailable at this time"
+    assert planner.deterministic_stop(g, [busy, busy, busy]) is None
 
 
 @pytest.mark.parametrize("domain_id", ["weekend-trip", "study-session", "dinner"])

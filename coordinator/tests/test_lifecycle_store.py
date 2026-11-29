@@ -5,6 +5,7 @@ import asyncio
 import os
 
 import pytest
+from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.app.lifecycle import Conflict
 from coordinator.tests.groups import (SHARES, all_evaluate, created, decide, evaluation, evaluating, group, joined,
@@ -66,6 +67,55 @@ async def draft_to_agreement():
 
 def test_a_drafted_plan_reaches_agreement():
     asyncio.run(draft_to_agreement())
+
+
+def test_withdrawal_cancels_unfinished_work_and_prevents_rejoining():
+    async def scenario():
+        lifecycle, db = await new_store()
+        group_id, _ = await evaluating(lifecycle)
+        await lifecycle.withdraw(group_id, "b")
+        saved = await group(lifecycle, group_id)
+        assert saved["state"] == "Blocked" and saved["blocker_kind"] == "withdrawal"
+        assert next(m for m in saved["members"] if m["owner_id"] == "b")["withdrawn"]
+        pending = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
+        assert all(s.to_dict()["status"] in ("done", "failed", "superseded") for s in pending)
+        with pytest.raises(Conflict):
+            await lifecycle.join(group_id, "b", SHARES)
+        with pytest.raises(Conflict):
+            await lifecycle.resume(group_id, "a")
+        await lifecycle.withdraw(group_id, "b")
+        assert (await group(lifecycle, group_id))["state"] == "Blocked"
+    asyncio.run(scenario())
+
+
+def test_withdrawal_preserves_an_agreed_proposal_and_decisions():
+    async def scenario():
+        lifecycle, _ = await new_store()
+        group_id, _ = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, group_id, 1)
+        await decide(lifecycle, group_id, "a", 1)
+        rechecks = await decide(lifecycle, group_id, "b", 1)
+        for op in rechecks:
+            await lifecycle.record_evaluation(op, evaluation(op), "task", "ctx")
+        before = await proposal(lifecycle, group_id, 1)
+        await lifecycle.withdraw(group_id, "b")
+        assert (await group(lifecycle, group_id))["state"] == "Agreed"
+        assert await proposal(lifecycle, group_id, 1) == before
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("leaving", ["a", "b"])
+def test_inflight_context_answer_is_withheld_after_either_party_leaves(leaving):
+    async def scenario():
+        lifecycle, db = await new_store()
+        group_id, _ = await evaluating(lifecycle)
+        record = await lifecycle.admit_context_request(group_id, "a", {"member": "b", "item": "availability"})
+        await lifecycle.withdraw(group_id, leaving)
+        released = await lifecycle.record_context_outcome(group_id, record, "answered", {"busy": []}, None)
+        assert released["status"] == "refused" and released["answer"] is None
+        saved = (await lifecycle.group_ref(group_id).collection("context_requests").document(record["id"]).get()).to_dict()
+        assert saved["answer"] is None and saved["status"] == "refused"
+    asyncio.run(scenario())
 
 
 async def revise_with_asks_then_stop():

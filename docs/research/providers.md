@@ -11,6 +11,8 @@ Facts with evidence for the provider client. The tech spec (§4) governs which p
 
 ## Nebius Token Factory (paid from credits)
 
+Access check on 2026-11-27: the configured account's authenticated model catalog omits `Qwen/Qwen3-235B-A22B-Instruct-2507`, and its completion endpoint returns HTTP 403 with model-access denial for that ID. The catalog and other listed models remain accessible. This is an account-specific observation, not a global retirement claim; configured routes still include the existing NIM fallback. Sources: authenticated `GET /v1/models` and a minimal `POST /v1/chat/completions` against the configured Nebius endpoint; no credentials are retained in the evidence.
+
 Chat models with tool support, sorted by output price. Prices are USD per million tokens. RPM and TPM are per-model request and token limits.
 
 | Model | Input | Output | Cached input | Context | Structured outputs | Reasoning | RPM | TPM |
@@ -90,13 +92,9 @@ The same model on both providers makes fallback behave consistently.
 | Kimi K3.1 Pro | `moonshotai/Kimi-K3.1-Pro` | `moonshotai/kimi-k3.1-pro` | valid tool call, 12.3 s |
 | GLM 5.3 Flash | `zai-org/GLM-5.3-Flash` | `z-ai/glm-5.3-flash` | timed out |
 
-## Candidates for E1
+## Conversation probe
 
-Inference from the tables above. Repeated multi-turn runs of the representative candidate are recorded in the tech spec, section 16:
-
-- Representative: Nemotron 3.5 Lightning. It is the cheapest tool-capable model on Nebius ($0.06/$0.24), the fastest NIM tool caller in the probe, available on both providers, and its reasoning can be turned off.
-- Coordinator (structured proposals and revisions): `Qwen/Qwen3-235B-A22B-Instruct-2507` or `openai/gpt-oss-120b`, both with Nebius structured outputs; Nemotron 3.5 Super VL as the shared-provider alternative.
-- Non-reasoning fallback for fast deterministic steps: `Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius) or `nvidia/nemotron-3.5-bolt-e4b` (NIM).
+A controlled four-turn study setup produces the expected final fields with both Nebius `nvidia/Nemotron-3.5-Super-VL` and `zai-org/GLM-5.3-Flash`. Observed wall time is approximately 7.0 and 74.3 seconds respectively. Each model has one trajectory; this does not establish a general ranking or reliability rate. Raw results and usage are local under `scratch/reliability/model-comparison/`. Configured application routes live in the technical specification.
 
 ## Provider client rules
 

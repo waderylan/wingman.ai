@@ -20,7 +20,9 @@ def correction_errors(group: dict, candidate: dict, text: str) -> list[str]:
 
     def mentioned(value) -> bool:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            numeric = bool(re.search(r"(?<![\d.])" + re.escape(f"{value:g}") + r"(?![\d.])", text.replace(",", "")))
+            if value == 0 and re.search(r"\b(free|no (?:fee|cost)|zero)\b", text, re.I):
+                return True
+            numeric = bool(re.search(r"(?<![\d.])" + re.escape(f"{value:g}") + r"(?!\d|\.\d)", text.replace(",", "")))
             thousands = bool(value and re.search(r"(?<![\d.])" + re.escape(f"{value / 1000:g}") + r"\s*k\b", text, re.I))
             return numeric or thousands
         return str(value).replace("_", " ").casefold() in text.casefold()
@@ -47,7 +49,7 @@ def correction_errors(group: dict, candidate: dict, text: str) -> list[str]:
                     grounded = preserving or any(name.casefold() in clause.casefold() and
                                    (re.search(r"\b(cost|costs|price|priced|estimate|estimated|at)\b", clause, re.I)
                                     or re.search(re.escape(name) + r"\s*\$", clause, re.I)) and
-                                   re.search(r"(?<![\d.])" + re.escape(f"{price:g}") + r"(?![\d.])", clause.replace(",", ""))
+                                   re.search(r"(?<![\d.])" + re.escape(f"{price:g}") + r"(?!\d|\.\d)", clause.replace(",", ""))
                                    for clause in clauses)
                     if not grounded:
                         errors.append(f"supply the price for {name}; a budget cap is not a price")
@@ -70,8 +72,9 @@ def editable(group: dict, owner_id: str) -> bool:
 
 
 def full_request(group: dict, owner_id: str) -> dict:
+    organizer = next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")
     return {**copy.deepcopy(group["request"]), "domain": group["domain"],
-            "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id]}
+            "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != organizer]}
 
 
 def draft_request(view: dict, owner_id: str) -> dict:
@@ -87,6 +90,7 @@ def draft_request(view: dict, owner_id: str) -> dict:
 def model_context(view: dict, owner_id: str, text: str) -> dict:
     # Never forward the whole owner API response: private additions belong to the representative only.
     return {"speaker": owner_id, "may_revise": editable(view["group"], owner_id),
+            "may_suggest": view["group"]["state"] not in ("Agreed", "Closed"),
             "now": now().isoformat(), "request_preview": draft_request(view, owner_id),
             "group": {k: view["group"].get(k) for k in (
                 "id", "title", "domain", "state", "blocker", "request", "request_fields", "proposal_fields",
@@ -147,7 +151,7 @@ def correction_schema(group: dict) -> dict:
     return {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
 
 
-def compile_correction(view: dict, owner_id: str, text: str, output: dict) -> tuple[dict, list[str]]:
+def compile_correction(view: dict, owner_id: str, text: str, output: dict, evidence_text: str | None = None) -> tuple[dict, list[str]]:
     group = view["group"]
     previous = draft_request(view, owner_id)
     candidate = copy.deepcopy(previous)
@@ -187,7 +191,7 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict) -> tu
             candidate[key] = output[key]
     errors = validation_errors("group-request.schema.json", candidate)
     errors = errors or request_errors(domains()[group["domain"]], candidate)
-    errors = errors or correction_errors({**group, "request": previous}, candidate, text)
+    errors = errors or correction_errors({**group, "request": previous}, candidate, evidence_text or text)
     return candidate, errors
 
 
@@ -205,11 +209,8 @@ async def answer(model, view: dict, owner_id: str, text: str) -> tuple[str, dict
             {"role": "user", "content": json.dumps(context, default=str)}], INTENT_SCHEMA,
             {"group_id": group["id"], "purpose": "group_conversation_intent"})
         changing = json.loads(intent.text).get("intent") == "change_request"
-        if changing and not editable(group, owner_id):
-            if group["state"] in ("Agreed", "Closed"):
-                return "The agreed request cannot change until the group is reopened.", None
-            organizer = next(m["name"] for m in group["members"] if m["role"] == "organizer")
-            return f"{organizer} can review a revised request for this group.", None
+        if changing and group["state"] in ("Agreed", "Closed"):
+            return "The agreed request cannot change until the group is reopened.", None
         if not changing:
             schema = {"type": "object", "additionalProperties": False, "required": ["reply"],
                       "properties": {"reply": {"type": "string"}}}
@@ -226,7 +227,9 @@ async def answer(model, view: dict, owner_id: str, text: str) -> tuple[str, dict
             result = await model.complete_json(messages, correction_schema(group),
                                               {"group_id": group["id"], "purpose": "group_request_correction"})
             output = json.loads(result.text)
-            candidate, errors = compile_correction(view, owner_id, text, output)
+            supplied = "\n".join(e["text"] for e in view.get("conversation", [])[-16:]
+                                 if e.get("role") == "owner")
+            candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text)
             unchanged = candidate == full_request(group, owner_id)
             if output.get("question") and unchanged:
                 return str(output["question"])[:400], None

@@ -42,7 +42,7 @@ function route(path) {
 function needsYou(home) {
   if (!home) return 0;
   return (home.approvals?.length ?? 0) + (home.reopen?.length ?? 0) + (home.confirmations?.length ?? 0)
-    + (home.lockouts?.length ?? 0);
+    + (home.lockouts?.length ?? 0) + (home.questions?.length ?? 0);
 }
 
 function Shell({ me, signOut }) {

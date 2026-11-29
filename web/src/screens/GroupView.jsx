@@ -4,7 +4,7 @@ import { formatMoney, formatValue, formatWhen, groupStatus, reasonText, windowOf
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { choiceText } from "../intake.js";
-import { Menu, Plan, Status, Switch, TypeIcon, navigate } from "../ui.jsx";
+import { Menu, OwnerQuestion, Plan, Status, Switch, TypeIcon, navigate } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -134,6 +134,7 @@ function Conversation({ data, me, colors, onReload, messagingAvailable, isOrgani
 
 function GroupComposer({ group, me, onReload }) {
   const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
+  const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -143,8 +144,13 @@ function GroupComposer({ group, me, onReload }) {
     const message = text.trim();
     if (!message || sending.current) return;
     sending.current = true; setBusy(true); setError("");
+    let operation;
+    try { operation = JSON.parse(sessionStorage.getItem(pendingKey)); } catch { operation = null; }
+    if (!operation || operation.message !== message) operation = { message, operation_id: crypto.randomUUID() };
+    sessionStorage.setItem(pendingKey, JSON.stringify(operation));
     try {
-      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: { message } });
+      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: operation });
+      sessionStorage.removeItem(pendingKey);
       setText(""); await onReload();
     } catch (err) { setError(err.message); }
     finally { sending.current = false; setBusy(false); }
@@ -226,8 +232,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const calendarDate = startField && current?.terms[startField.name];
   const previous = current && proposals.find((p) => p.id === current.predecessor_id);
   const isOrganizer = group.members.find((m) => m.role === "organizer")?.owner_id === me.id;
+  const left = group.members.find((m) => m.owner_id === me.id)?.withdrawn;
   const mine = data.my_decision;
-  const myTurn = mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking;
+  const myTurn = !left && mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking && !data.owner_questions?.length;
   useEffect(() => { if (myTurn) setPlanOpen(true); }, [myTurn, current?.id]);
   const reopen = home?.reopen?.find((r) => r.group_id === group.id);
   const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate").map((e) => e.name)).size : 0;
@@ -238,9 +245,10 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const colors = speakerColors(group.members);
   const waiting = waitingText(group, current);
   const menu = [
-    ...(isOrganizer && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
-    ...(sharingAvailable ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
-    ...(isOrganizer && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
+    ...(isOrganizer && !left && group.blocker_kind !== "withdrawal" && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
+    ...(sharingAvailable && !left ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
+    ...(!left ? [{ label: "Leave group", danger: true, onSelect: () => onAction("withdraw") }] : []),
+    ...(isOrganizer && !left && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
   ];
   return <div className="group-page stack" style={{ gap: 20 }}>
     <div className="page-head" style={{ marginBottom: 0 }}>
@@ -248,6 +256,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <TypeIcon icon={group.icon} /><h1>{groupTitle(group, me.id)}</h1><Status status={status} /><Menu items={menu} />
     </div>
     {error && <div role="alert" className="banner bad">{error}</div>}
+    {left && <div className="banner">You left this group{data.withdrawal_pending && <Status status={{ text: "Not sent", tone: "" }} />}</div>}
     {working && <div className="progress" aria-label={status.text} />}
     {sharing && <SharingPanel group={group} me={me} onDone={() => { setSharing(false); onReload(); }} />}
     {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? ` \u00b7 ${reopen.reason}` : ""}</span>
@@ -255,15 +264,16 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
     {group.state === "Blocked" && <div className="banner bad">
-      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : ["offline", "join"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
+      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : group.blocker_kind === "check" ? "Check incomplete" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
         <div className="small muted">{group.blocker}</div></div>
-      {["no_plan", "information"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
+      {!left && group.blocker_kind !== "withdrawal" && (["no_plan", "information", "planning_limit"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
         <button className="btn primary" onClick={() => navigate(`/new?edit=${group.id}`)}>Edit request</button>
-        : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>}
+        : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
     </div>}
     <div className="group-layout">
-      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable} isOrganizer={isOrganizer} />
+      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} />
       <aside className="group-plan-column">
+        {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
         {current && <details className={`card current-plan ${group.state === "Agreed" ? "agreed-plan-card" : ""}`} open={planOpen}
           onToggle={(e) => setPlanOpen(e.currentTarget.open)}>
           <summary><h2>{group.state === "Agreed" ? "Agreed plan" : group.state === "Blocked" ? "Last plan" : "Current plan"}</h2>

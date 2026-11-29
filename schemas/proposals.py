@@ -26,6 +26,14 @@ def aware_time(value) -> datetime | None:
     return parsed if parsed and parsed.tzinfo else None
 
 
+def same_value(field: dict, left, right) -> bool:
+    """Compare actual instants for datetime fields and exact values otherwise."""
+    if field.get("type") == "datetime":
+        parsed = aware_time(left)
+        return parsed is not None and parsed == aware_time(right)
+    return left == right
+
+
 def unknown_money_fields(fields: list[dict], terms: dict) -> list[str]:
     """Explicit unknown amounts remain distinct from zero and from omitted terms."""
     return [f["name"] for f in fields if f["type"] == "number" and f.get("unit") == "usd"

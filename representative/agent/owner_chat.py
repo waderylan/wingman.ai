@@ -21,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
+from representative.agent.conversation_state import ConversationState, history_message
 from representative.agent.group_conversation import group_reply, group_title, route_owner_message
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.rule_compiler import compile_rule
@@ -35,7 +36,7 @@ HISTORY_ENTRIES = 12
 MAX_CALENDAR_WINDOW = timedelta(days=31)
 TENTATIVE_WORDS = re.compile(r"\b(tentative(ly)?|pencil(led)? (it )?in)\b",
                              re.IGNORECASE)
-CLAIMS_WRITE = re.compile(r"\b(saved|added|created|updated|changed|moved|deleted|removed|scheduled|recorded)\b|\A\s*done[.!]?\s*\Z",
+CLAIMS_WRITE = re.compile(r"\b(saved|stored|added|created|updated|changed|moved|deleted|removed|scheduled|recorded)\b|\A\s*done[.!]?\s*\Z",
                           re.IGNORECASE)
 NO_TOOL = "No tool was called, so nothing was saved. Call the tool now, or ask one short question."
 MARKDOWN = re.compile(r"\*\*|__|`|^#+\s*", re.MULTILINE)
@@ -108,7 +109,8 @@ def plain(text: str) -> str:
 
 
 class OwnerChat:
-    def __init__(self, context: NextcloudContext, writes: OwnerWrites, model: ModelClient, transcript_path: Path):
+    def __init__(self, context: NextcloudContext, writes: OwnerWrites, model: ModelClient, transcript_path: Path,
+                 checkpointer=None):
         self.context = context
         self.writes = writes
         self.domains = writes.domains
@@ -119,35 +121,32 @@ class OwnerChat:
         self.coordinator = None
         self.private_evaluation = None
         self._group_views = {}
+        self.checkpointer = checkpointer
+        self.state = ConversationState(writes.preferences_path.with_name("conversations.sqlite"))
+        self.task = self.state.get("private")
+        self._records = self.state.get("records").get("records", self.task.get("records", {}))
+        self.owner_questions = lambda: []
+        self.answer_question = None
 
     async def group_tools(self, links: list[dict], read_views: list[dict] | None = None) -> list[Tool]:
-        """Fetch authenticated member views before the synchronous tool loop; nothing private is published."""
+        """List group identities; read a selected group's sources only when requested."""
         self._group_views = {}
         if self.coordinator is None:
             return []
         try:
             home = await self.coordinator.home()
             groups = home["groups"]
-            results = await asyncio.gather(*(self.coordinator.group(g["id"]) for g in groups),
-                                           return_exceptions=True)
-            views = {g["id"]: view for g, view in zip(groups, results) if isinstance(view, dict)}
-            if self.private_evaluation:
-                for group_id, view in views.items():
-                    result = await asyncio.to_thread(self.private_evaluation, group_id,
-                                                     view["group"].get("current_proposal_id"))
-                    view["private_evidence"] = await result if inspect.isawaitable(result) else result
+            views = {g["id"]: {"group": g, "proposals": [{"id": g.get("current_proposal_id"),
+                      "terms": g.get("terms")}]} for g in groups}
         except Exception:
             groups, views = [], {}
         self._group_views = views
         selected = set()
 
         def list_groups(_: dict) -> dict:
-            if read_views is not None and not selected:
-                read_views[:] = list(views.values())
-                links[:] = [{"group_id": gid, "title": view["group"]["title"]} for gid, view in views.items()]
             return {"groups": groups}
 
-        def read_group(args: dict) -> dict:
+        async def read_group(args: dict) -> dict:
             group_id = args.get("group_id")
             if group_id not in views:
                 raise ToolInputError("Choose an available group id from list_groups")
@@ -156,11 +155,20 @@ class OwnerChat:
                 if read_views is not None:
                     read_views.clear()
             selected.add(group_id)
+            view = await self.coordinator.group(group_id)
+            if self.private_evaluation:
+                result = await asyncio.to_thread(self.private_evaluation, group_id,
+                                                 view["group"].get("current_proposal_id"))
+                view["private_evidence"] = await result if inspect.isawaitable(result) else result
+            if view["group"].get("members"):
+                view["recorded_status"] = group_reply(view, self.context.profile()["id"], self.zone)
+            views[group_id] = view
             link = {"group_id": group_id, "title": views[group_id]["group"]["title"]}
             if link not in links:
                 links.append(link)
             if read_views is not None and views[group_id] not in read_views:
                 read_views.append(views[group_id])
+            self.task["group_ids"] = sorted(selected)
             return views[group_id]
 
         return [Tool("list_groups", "List the owner's groups and current shared progress; read-only.",
@@ -182,8 +190,24 @@ class OwnerChat:
         """`said` is the owner's current message; `changes` collects every write."""
         zone, writes = self.zone, self.writes
 
+        def operation(name, args):
+            return f"{turn_id}:{name}:" + hashlib.sha256(json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
         def record(result: dict) -> dict:
+            if result.get("pending"):
+                target = result["confirm"].get("preference") or result["confirm"].get("before")
+                changes[:] = [c for c in changes if not (c.get("pending") and
+                    (c["confirm"].get("preference") or c["confirm"].get("before"))["id"] == target["id"])]
             changes.append(result)
+            self.state.put(f"turn:{turn_id}", {"changes": changes})
+            saved_record = result.get("record")
+            if result.get("saved") and isinstance(saved_record, dict):
+                identity = saved_record.get("uid", saved_record.get("id"))
+                if identity is not None:
+                    key = f"{result['kind']}:{identity}"
+                    self._records[key] = {**self._records.get(key, {}), **saved_record}
+                    self.task["focus"] = {"kind": result["kind"], "id": identity}
+                    self.state.put("records", {"records": self._records})
             if result.get("pending"):
                 return {"saved": False, "waiting_for_owner_confirmation": True}
             return {"saved": result["saved"], **({"error": result["error"]} if "error" in result else {}),
@@ -191,6 +215,8 @@ class OwnerChat:
                        if result["saved"] and isinstance(result.get("record"), dict) else {})}
 
         def tentative_flag(args: dict) -> bool | None:
+            if owner_says_tentative(said):
+                return True
             if "tentative" not in args:
                 return None
             if args["tentative"] and not owner_says_tentative(said):
@@ -201,7 +227,13 @@ class OwnerChat:
             start, end = owner_time(args.get("start"), zone), owner_time(args.get("end"), zone)
             if not start < end <= start + MAX_CALENDAR_WINDOW:
                 raise ToolInputError("start must be before end, at most 31 days apart")
-            return {"events": self.context.events_between(start, end)}
+            events = (writes.calendar.events(start, end, zone) if hasattr(writes.calendar, "events")
+                      else self.context.events_between(start, end))
+            for event in events:
+                if event.get("uid"):
+                    self._records[f"event:{event['uid']}"] = event
+            self.state.put("records", {"records": self._records})
+            return {"events": events}
 
         def create_event(args: dict) -> dict:
             start, end = owner_time(args.get("start"), zone), owner_time(args.get("end"), zone)
@@ -225,12 +257,20 @@ class OwnerChat:
                 changed["tentative"] = flag
             if not args.get("uid") or not changed:
                 raise ToolInputError("uid and at least one change are required")
-            return record(writes.update_event(str(args["uid"]), changed))
+            uid = str(args["uid"])
+            etag = args.get("etag") or self._records.get(f"event:{uid}", {}).get("etag")
+            if not etag:
+                raise ToolInputError("Read this event before changing it; its current revision is required")
+            return record(writes.update_event(uid, changed, etag, operation("update_event", args)))
 
         def delete_event(args: dict) -> dict:
             if not args.get("uid"):
                 raise ToolInputError("uid is required")
-            return record(writes.delete_event(str(args["uid"])))
+            uid = str(args["uid"])
+            etag = args.get("etag") or self._records.get(f"event:{uid}", {}).get("etag")
+            if not etag:
+                raise ToolInputError("Read this event before deleting it; its current revision is required")
+            return record(writes.delete_event(uid, etag, operation("delete_event", args)))
 
         def list_notes(_: dict) -> dict:
             return {"notes": writes.notes.list()}
@@ -242,7 +282,10 @@ class OwnerChat:
                 raise ToolInputError("note_id must be a number from list_notes")
             except WriteError as exc:
                 return {"error": str(exc)}
-            return {k: note[k] for k in ("id", "title", "content")}
+            self._records[f"note:{note['id']}"] = note
+            self.state.put("records", {"records": self._records})
+            self.task["focus"] = {"kind": "note", "id": note["id"]}
+            return {k: note[k] for k in ("id", "title", "content", "etag") if k in note}
 
         def create_note(args: dict) -> dict:
             title, content = str(args.get("title", "")).strip(), str(args.get("content", ""))
@@ -253,17 +296,31 @@ class OwnerChat:
                     content = named[1]
             if not title:
                 raise ToolInputError("title is required")
-            return record(writes.create_note(title, content))
+            key = hashlib.sha256(f"{title}|{content}".encode()).hexdigest()[:16]
+            return record(writes.create_note(title, content, operation_id=f"{turn_id}:note:{key}"))
 
         def update_note(args: dict) -> dict:
             try:
                 note_id = int(args.get("note_id"))
             except (TypeError, ValueError):
                 raise ToolInputError("note_id must be a number from list_notes")
-            return record(writes.update_note(note_id, str(args.get("content", ""))))
+            etag = args.get("etag") or self._records.get(f"note:{note_id}", {}).get("etag")
+            if not etag:
+                raise ToolInputError("Read this note before changing it; its current revision is required")
+            return record(writes.update_note(note_id, str(args.get("content", "")), etag, operation("update_note", args)))
+
+        def delete_note(args: dict) -> dict:
+            note_id = int(args["note_id"])
+            etag = args.get("etag") or self._records.get(f"note:{note_id}", {}).get("etag")
+            if not etag:
+                raise ToolInputError("Read this note before deleting it; its current revision is required")
+            return record(writes.delete_note(note_id, etag, operation("delete_note", args)))
 
         def get_rules(_: dict) -> dict:
             return preferences.load(writes.preferences_path)
+
+        def remove_rule(args: dict) -> dict:
+            return record(writes.remove_rule(args["rule_id"], args["revision"]))
 
         def set_rule(args: dict) -> dict:
             if not isinstance(args.get("revision"), int):
@@ -273,10 +330,16 @@ class OwnerChat:
             if "field" in rule and domain is None:
                 raise ToolInputError(f"a rule on a field needs domain, one of {sorted(self.domains)}")
             matched = [d["id"] for d in self.domains.values() if names_type(rule_scope or said, d)]
+            if not matched and re.search(r"\$\s*\d|\b(?:USD|dollars?|per person)\b", rule_scope or said, re.I):
+                raise ToolInputError("Ask which group type this spending rule applies to before preparing it.")
             if domain and matched != [domain["id"]]:
                 raise ToolInputError(f"the owner did not say this rule is for {domain['title'].lower()} groups; "
                                      "ask which group type it is for")
-            return record(writes.set_rule(compile_rule(rule, said, self.domains), args["revision"]))
+            pending = self.task.get("pending_rule")
+            if (pending and rule_scope and rule_scope != said and rule.get("domain") == pending.get("domain")
+                    and (not rule.get("field") or rule.get("field") == pending.get("field"))):
+                rule["id"] = pending["id"]
+            return record(writes.set_rule(compile_rule(rule, rule_scope or said, self.domains), args["revision"]))
 
         times = {"type": "string", "description": "ISO 8601 wall-clock date-time in the owner's timezone; omit the offset"}
         tentative = {"type": "boolean", "description": "true only when the owner says the event is tentative"}
@@ -293,9 +356,9 @@ class OwnerChat:
             Tool("update_event", "Change the title, times, or tentative flag of one non-repeating event by uid.",
                  {"type": "object", "required": ["uid"],
                   "properties": {"uid": {"type": "string"}, "summary": {"type": "string"}, "start": times,
-                                 "end": times, "tentative": tentative}}, update_event),
+                                 "end": times, "tentative": tentative, "etag": {"type": "string"}}}, update_event),
             Tool("delete_event", "Delete one non-repeating event by uid.",
-                 {"type": "object", "required": ["uid"], "properties": {"uid": {"type": "string"}}}, delete_event),
+                 {"type": "object", "required": ["uid"], "properties": {"uid": {"type": "string"}, "etag": {"type": "string"}}}, delete_event),
             Tool("list_notes", "List the owner's notes (id and title).", {"type": "object", "properties": {}},
                  list_notes),
             Tool("read_note", "Read one note by id.",
@@ -306,9 +369,15 @@ class OwnerChat:
                   "properties": {"title": {"type": "string"}, "content": {"type": "string"}}}, create_note),
             Tool("update_note", "Replace the full content of one note by id. Read it first.",
                  {"type": "object", "required": ["note_id", "content"],
-                  "properties": {"note_id": {"type": "integer"}, "content": {"type": "string"}}}, update_note),
+                  "properties": {"note_id": {"type": "integer"}, "content": {"type": "string"}, "etag": {"type": "string"}}}, update_note),
+            Tool("delete_note", "Delete the identified note at the revision you read.",
+                 {"type": "object", "required": ["note_id"], "properties": {
+                     "note_id": {"type": "integer"}, "etag": {"type": "string"}}}, delete_note),
             Tool("get_rules", "The owner's stored rules and the store revision.",
                  {"type": "object", "properties": {}}, get_rules),
+            Tool("remove_rule", "Remove the identified stored rule at its read revision; must-have removal requires confirmation.",
+                 {"type": "object", "required": ["rule_id", "revision"], "properties": {
+                     "rule_id": {"type": "string"}, "revision": {"type": "integer"}}}, remove_rule),
             Tool("set_rule",
                  "Add a rule, or replace the one with the same id. A checkable rule gives domain (group type), field, "
                  "op, and value only when its field type and units are supported. For datetime or other unsupported conditions, store the exact owner text without field/op/value/unit.",
@@ -326,96 +395,191 @@ class OwnerChat:
                                  "revision": {"type": "integer"}}}, set_rule),
         ]
 
-    async def reply(self, text: str) -> dict:
+    async def reply(self, text: str, operation_id: str | None = None) -> dict:
         """Runs one owner turn: returns the transcript entry with the reply and every write attempted."""
         text = text.strip()[:MAX_MESSAGE_CHARS]
         async with self._lock:
+            turn_id = operation_id or uuid.uuid4().hex
+            fresh, completed = self.state.begin(turn_id, text)
+            if completed:
+                return completed
             earlier = self.transcript()
-            history = [{"role": "user" if e["role"] == "owner" else "assistant", "content": e["text"] or "Done."}
-                       for e in earlier[-HISTORY_ENTRIES:]]
-            self._append({"role": "owner", "text": text, "at": time.time()})
+            recorded = next((e for e in reversed(earlier) if e.get("operation_id") == turn_id
+                             and e["role"] == "representative"), None)
+            if recorded:
+                self.state.finish(turn_id, recorded)
+                return recorded
+            history = [history_message(e) for e in earlier[-HISTORY_ENTRIES:]
+                       if e.get("operation_id") != turn_id]
+            if not any(e.get("operation_id") == turn_id and e["role"] == "owner" for e in earlier):
+                self.state.put(f"input:{turn_id}", {"text": text})
+                self._append({"role": "owner", "text": text, "at": time.time(), "operation_id": turn_id})
             name = self.context.profile()["name"]
-            changes: list[dict] = []
+            changes: list[dict] = self.state.get(f"turn:{turn_id}").get("changes", [])
             links: list[dict] = []
             read_views: list[dict] = []
-            turn_id = uuid.uuid4().hex[:12]
             named = named_note(text)
             complete_note = named is not None and named[1] is not None
             group_tools = [] if complete_note else await self.group_tools(links, read_views)
+            questions = [q for q in self.owner_questions() if self._group_views.get(q["group_id"], {}).get("group", {}).get(
+                "current_proposal_id") == q["proposal_id"]]
             route = {"intent": "personal", "group_ids": []}
+            routing_failed = False
             if self.coordinator is not None and not complete_note:
                 try:
-                    route = await route_owner_message(self.model, text, self._group_views, self.context.profile()["id"])
+                    route = await route_owner_message(self.model, text, self._group_views,
+                        self.context.profile()["id"], {**self.task, "owner_questions": questions}, history)
                 except Exception:
                     route = None
-                if route is None or route["intent"] == "group_question":
-                    selected = [self._group_views[gid] for gid in (route or {}).get("group_ids", [])]
-                    answer = " ".join(group_reply(v, self.context.profile()["id"], explicit_zone(text) or self.zone) for v in selected)
-                    entry = {"role": "representative", "text": answer or "I could not identify the group. Which group do you mean?",
-                             "changes": [], "notices": [], "at": time.time(),
-                             "links": [{"group_id": v["group"]["id"], "title": group_title(v["group"], self.context.profile()["id"])} for v in selected]}
-                    self._append(entry)
-                    return entry
+                if route is None:
+                    route = {"intent": "personal", "group_ids": [], "access": "read"}
+                    routing_failed = True
             rule_scope = text
-            if route["intent"] == "rule_change" and not any(names_type(text, d) for d in self.domains.values()):
-                previous = next((e["text"] for e in reversed(earlier) if e["role"] == "owner"
-                                 and requests_rule(e["text"], self.domains)), "")
-                rule_scope += "\n" + previous
+            continuing = (self.task.get("pending_question") or self.task.get("pending_rule")) and not requests_rule(text, self.domains)
+            if not complete_note and continuing:
+                previous = self.task.get("rule_statement") or self.task.get("statement", "")
+                rule_scope = "\n".join(part for part in (previous, text) if part)
+            access = route.get("access", "owner_write")
+            if not complete_note and access != "read" and (route["intent"] == "rule_change" or requests_rule(text, self.domains)):
+                route = {"intent": "rule_change", "group_ids": []}
+                self.task["rule_statement"] = rule_scope
             tools = self.tools(turn_id, text, changes, rule_scope)
             if route["intent"] == "rule_change":
-                tools = [t for t in tools if t.name in ("get_rules", "set_rule")]
-                history = []
-            else:
+                tools = [t for t in tools if t.name in ("get_rules", "set_rule", "remove_rule")]
+            elif route["intent"] == "group_question":
+                tools = group_tools
+                read = next((t.run for t in tools if t.name == "read_group"), None)
+                for gid in route.get("group_ids", []):
+                    if read:
+                        await read({"group_id": gid})
+            elif routing_failed:
+                tools = [t for t in tools if t.name in ("get_calendar", "list_notes", "read_note", "get_rules")]
                 tools += group_tools
-            loop = build_tool_loop(self.model, tools, finish_tool=None)
+            if not complete_note and route["intent"] != "group_question" and not routing_failed:
+                write_tools = {"calendar_write": {"get_calendar", "create_event", "update_event", "delete_event"},
+                               "note_write": {"list_notes", "read_note", "create_note", "update_note", "delete_note"},
+                               "rule_write": {"get_rules", "set_rule", "remove_rule"},
+                               "owner_answer": set(),
+                               "read": {"get_calendar", "list_notes", "read_note", "get_rules"}}
+                if access in write_tools:
+                    tools = [t for t in tools if t.name in write_tools[access]]
+            if questions and self.answer_question and access == "owner_answer":
+                async def answer_owner_question(args):
+                    qid = args.get("question_id")
+                    if qid not in {q["id"] for q in questions}:
+                        raise ToolInputError("Select the specific pending private question")
+                    result = await self.answer_question(qid, text)
+                    changes.append(result)
+                    self.state.put(f"turn:{turn_id}", {"changes": changes})
+                    return {"saved": True, "question_id": qid}
+                tools.append(Tool("answer_owner_question", "Answer one pending private question; this never approves a plan or changes rules.",
+                    {"type": "object", "required": ["question_id", "answer"], "properties": {
+                        "question_id": {"type": "string", "enum": [q["id"] for q in questions]},
+                        "answer": {"type": "string", "minLength": 1, "maxLength": 2000}}}, answer_owner_question))
+            loop = build_tool_loop(self.model, tools, finish_tool=None, checkpointer=self.checkpointer)
             types = ", ".join(f"{d['id']} ({d['title']})" for d in self.domains.values())
             now = datetime.now(self.zone)
             fields = {d["id"]: [{**f, "operators": preferences.OPS_BY_TYPE.get(f["type"], [])}
                                 for f in d["proposal_fields"]] for d in self.domains.values()}
             system = SYSTEM_PROMPT.format(name=name, now=now, days=next_days(now), zone=self.zone.key, types=types,
                                           fields=json.dumps(fields))
+            system += "\nActive owner-local task and selected records: " + json.dumps({**self.task, "records": self._records})
+            system += "\nPending PRIVATE questions: " + json.dumps(questions)
+            system += "\nAn answer to a displayed pending question calls answer_owner_question. It never records human approval. Ask the pending question if the owner asks what needs their input."
             if rule_scope != text:
-                system += "\nThe current rule correction refers to this owner's earlier statement: " + previous
+                system += "\nThe owner is continuing this rule request: " + rule_scope
+            if read_views:
+                system += "\nCurrent authenticated group records and PRIVATE owner evidence: " + json.dumps(read_views, default=str)
+                system += "\nAnswer the actual question using these records. Earlier assistant claims are not evidence. This path is read-only."
+
+            async def invoke(messages, suffix=""):
+                config = {"configurable": {"thread_id": f"{turn_id}{suffix}"}}
+                if self.checkpointer:
+                    saved = await loop.aget_state(config)
+                    if saved.values:
+                        return await loop.ainvoke(None, config) if saved.next else saved.values
+                return await loop.ainvoke({"messages": messages}, config)
             try:
                 messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": text}]
                 if complete_note:
                     next(t for t in tools if t.name == "create_note").run({"title": named[0], "content": named[1]})
                     state = {"messages": [{"role": "assistant", "content": ""}]}
                 else:
-                    state = await loop.ainvoke({"messages": messages})
+                    state = await invoke(messages)
                 answer = reply_text(state)
-                needs_rule = not complete_note and (route["intent"] == "rule_change" or requests_rule(text, self.domains))
-                if needs_rule and not any(c["kind"] == "rule" and (c["saved"] or c.get("pending")) for c in changes):
-                    state = await loop.ainvoke({"messages": state["messages"] + [{"role": "user", "content":
-                        "The owner stated a rule to store. No rule was saved or prepared for confirmation. Call get_rules then set_rule now, or ask one short question if necessary information is missing. Acknowledgment is not a saved rule."}]})
+                needs_rule = not complete_note and access != "read" and (route["intent"] == "rule_change" or requests_rule(text, self.domains))
+                if needs_rule and not answer.rstrip().endswith("?") and not any(c["kind"] == "rule" and (c["saved"] or c.get("pending")) for c in changes):
+                    state = await invoke(state["messages"] + [{"role": "user", "content":
+                        "The owner stated a rule to store. No rule was saved or prepared for confirmation. Call get_rules then set_rule now, or ask one short question if necessary information is missing. Acknowledgment is not a saved rule."}], ":rule")
                     answer = reply_text(state)
                     if not any(c["kind"] == "rule" and (c["saved"] or c.get("pending")) for c in changes) and not answer.rstrip().endswith("?"):
                         answer = "No rule was saved."
-                if not needs_rule and not any(c["saved"] or c.get("pending") for c in changes) and CLAIMS_WRITE.search(answer):
-                    state = await loop.ainvoke({"messages": state["messages"] + [{"role": "user", "content": NO_TOOL}]})
+                read_only_question = access == "read"
+                if not needs_rule and not read_only_question and not any(c["saved"] or c.get("pending") for c in changes) and CLAIMS_WRITE.search(answer):
+                    state = await invoke(state["messages"] + [{"role": "user", "content": NO_TOOL}], ":verify")
                     answer = reply_text(state)
-                if not any(c["saved"] or c.get("pending") for c in changes) and CLAIMS_WRITE.search(answer):
+                if not read_only_question and not any(c["saved"] or c.get("pending") for c in changes) and CLAIMS_WRITE.search(answer):
                     answer = "Nothing was saved. Try again."
                 answer = answer or ("" if changes else "Could not finish that. Try again.")
-                if read_views and not changes:
+                if read_views and state.get("stop") == "turn_limit":
                     answer = " ".join(group_reply(view, self.context.profile()["id"], explicit_zone(text) or self.zone) for view in read_views)
             except Exception as exc:  # model or Nextcloud unreachable: the owner sees it, nothing is hidden
                 answer = f"Could not finish that ({type(exc).__name__}). Try again."
             for c in changes:
                 if c.get("pending"):
+                    if c.get("thread_id"):
+                        target = c["confirm"].get("preference") or c["confirm"].get("before")
+                        self.task["pending_rule"] = {**target, "thread_id": c["thread_id"]}
+                        continue
+                    old = self.task.get("pending_rule")
+                    target = c["confirm"].get("preference") or c["confirm"].get("before")
+                    if old and old.get("id") == target["id"]:
+                        await self.writes.resolve(old["thread_id"], "cancel")
                     c["thread_id"] = await self.writes.ask(c)
+                    self.task["pending_rule"] = {**target, "thread_id": c["thread_id"]}
+                    self.state.put(f"turn:{turn_id}", {"changes": changes})
             shown = any(c["saved"] or c.get("pending") for c in changes)
             visible = [c for i, c in enumerate(changes) if c["saved"] or c.get("pending")
                        or not any(later["kind"] == c["kind"] and (later["saved"] or later.get("pending"))
                                   for later in changes[i + 1:])]
-            entry = {"role": "representative", "text": "" if shown else plain(answer),
+            if shown:
+                answer = " ".join(sentence for sentence in re.split(r"(?<=[.!?])\s+", answer)
+                                  if sentence and not CLAIMS_WRITE.search(sentence))
+            entry = {"role": "representative", "text": plain(answer), "operation_id": turn_id,
                      "changes": [{**{k: v for k, v in c.items() if k not in ("confirm", "error")},
                                   **({"error": "Could not save this change"} if c.get("error") else {})}
                                  for c in visible], "at": time.time()}
             entry["notices"] = await self.writes.after(changes)
             entry["links"] = links
+            if any(c["kind"] == "rule" for c in changes):
+                route["intent"] = "rule_change"
+                self.task["rule_statement"] = rule_scope
+            self.task.update(intent=route["intent"], pending_question=answer if answer.rstrip().endswith("?")
+                             else "Review the exact rule" if any(c.get("pending") for c in changes) else "",
+                             records=dict(list(self._records.items())[-20:]))
+            self.task["statement"] = rule_scope if route["intent"] == "rule_change" else text
+            self.state.put("private", self.task)
             self._append(entry)
+            self.state.finish(turn_id, entry)
             return entry
+
+    async def recover_pending(self):
+        for turn_id in self.state.pending_turns():
+            text = self.state.turn_text(turn_id) or self.state.get(f"input:{turn_id}").get("text")
+            if text:
+                await self.reply(text, turn_id)
+        for operation_id, value in self.writes.operations.pending_operations():
+            if value.get("kind") != "note" or value.get("action"):
+                continue
+            result = await asyncio.to_thread(self.writes._recover_note, operation_id, value)
+            if not result["saved"]:
+                continue
+            turn_id = operation_id.split(":note:")[0]
+            if self.state.get(f"input:{turn_id}"):
+                async with self._lock:
+                    entry = {"role": "representative", "text": "", "changes": [result], "at": time.time(),
+                             "operation_id": f"recovered:{operation_id}", "notices": await self.writes.after([result])}
+                    self._append(entry)
 
     async def resolve(self, thread_id: str, choice: str) -> dict | None:
         """The owner's Confirm or Cancel on a must-have change; the outcome is added to the transcript."""
@@ -426,4 +590,8 @@ class OwnerChat:
             entry = {"role": "representative", "text": "", "changes": [outcome], "at": time.time(),
                      "notices": await self.writes.after([outcome])}
             self._append(entry)
+            if self.task.get("pending_rule", {}).get("thread_id") == thread_id:
+                self.task.pop("pending_rule", None)
+                self.task["pending_question"] = ""
+                self.state.put("private", self.task)
             return entry

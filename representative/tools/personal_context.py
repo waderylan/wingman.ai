@@ -22,6 +22,8 @@ class NextcloudContext:
         self._preferences_path = preferences_path
         self._notes = notes_reader
         self._commitments = commitments
+        self.judgment_revision = None
+        self._note_cache = {}
 
     def set_commitments(self, reader):
         self._commitments = reader
@@ -37,13 +39,21 @@ class NextcloudContext:
         revision = preferences.load(self._preferences_path)["revision"]
         notes = json.dumps(self.notes(), sort_keys=True)
         commitments = self._commitments.revision() if self._commitments else ""
-        return hashlib.sha256(f"{self._calendar.ctag()}|{revision}|{notes}|{commitments}".encode()).hexdigest()[:16]
+        judgments = self.judgment_revision() if self.judgment_revision else ""
+        return hashlib.sha256(f"{self._calendar.ctag()}|{revision}|{notes}|{commitments}|{judgments}".encode()).hexdigest()[:16]
 
     def notes(self) -> list[dict]:
         if self._notes is None:
             return []
-        return [{"id": str(n["id"]), "title": n["title"], "content": self._notes.get(n["id"])["content"]}
-                for n in sorted(self._notes.list(), key=lambda n: str(n["id"]))]
+        notes = []
+        for n in sorted(self._notes.list(), key=lambda n: str(n["id"])):
+            key = (str(n["id"]), n.get("etag"), n["title"])
+            note = self._note_cache.get(key) if n.get("etag") else None
+            if note is None:
+                note = {"id": str(n["id"]), "title": n["title"], "content": self._notes.get(n["id"])["content"]}
+            notes.append((key, note))
+        self._note_cache = dict(notes)
+        return [note for _, note in notes]
 
     def events_between(self, start: datetime, end: datetime) -> list[dict]:
         events = calendar.events_between(self._calendar.calendar(), start, end, ZoneInfo(self._profile["timezone"]))

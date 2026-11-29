@@ -124,6 +124,33 @@ def test_members_share_the_conversation_and_only_permitted_transport_fields(clie
     assert client.get(f"/api/groups/{group_id}", headers=as_("eve")).status_code == 403
 
 
+def test_planning_projection_shares_execution_facts_without_model_or_private_fields(client):
+    async def prepare():
+        group_id, _ = await evaluating(client.app.state.lifecycle)
+        ref = client.app.state.lifecycle.group_ref(group_id)
+        await ref.update({"planning_mode": "strategy", "active_strategy_id": "strategy-1",
+                          "strategy_revision": 1, "active_step": 1})
+        await ref.collection("strategies").document("strategy-1").set({
+            "reason": "PRIVATE-MODEL-TEXT", "steps": [{"private": "PRIVATE-STRATEGY"}]})
+        await ref.collection("planning_steps").document("step-1").set({
+            "id": "step-1", "strategy_id": "strategy-1", "step_index": 0,
+            "action": "propose", "status": "done", "proposal_id": f"{group_id}-v1",
+            "parameters": {"private": "PRIVATE-PARAMETERS"}, "result": {"private": "PRIVATE-RESULT"}})
+        await ref.collection("events").document("999999").set({"seq": 999999, "at": datetime.now(timezone.utc),
+            "kind": "planning", "text": "Checking another supplied option", "strategy_id": "strategy-1",
+            "outcome": "generated", "messages": "PRIVATE-PROMPT"})
+        return group_id
+
+    group_id = client.portal.call(prepare)
+    first = client.get(f"/api/groups/{group_id}", headers=as_("a")).json()
+    other = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()
+    assert first["planning"] == other["planning"]
+    assert first["planning"]["steps"] == [{"id": "step-1", "strategy_id": "strategy-1",
+        "step_index": 0, "action": "propose", "status": "done", "proposal_id": f"{group_id}-v1"}]
+    assert first["events"][-1]["strategy_id"] == "strategy-1"
+    assert "PRIVATE-" not in json.dumps(first)
+
+
 def test_planner_asks_include_pending_requests_and_the_authorized_response(client):
     async def prepare():
         lifecycle = client.app.state.lifecycle

@@ -10,6 +10,8 @@ import hashlib
 import json
 import operator
 import os
+import time
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -159,6 +161,7 @@ class Evaluator:
     def __init__(self, records: OwnerRecords, model_config: dict):
         self.records = records
         self.evidence = PrivateEvidence(records.dir)
+        self.model_name = model_config["name"]
         self.model = LiteLlm(model=model_config["name"], api_base=os.environ[model_config["base_url_env"]],
                              api_key=os.environ[model_config["key_env"]], temperature=0.2, max_tokens=2048,
                              extra_body=model_config.get("extra_body", {}))
@@ -205,22 +208,48 @@ class Evaluator:
                         tools=[get_preferences, check_owner_requirements, get_calendar, submit_evaluation])
 
     async def evaluate(self, request: dict) -> dict:
-        """Returns the verdict and reasons, plus how many model calls the ADK agent made."""
+        """Returns the verdict, reasons and observed ADK usage; underlying retries remain unmeasured."""
         submitted: dict = {}
         runner = InMemoryRunner(agent=self.agent(request, submitted), app_name="adk-agent")
         session = await runner.session_service.create_session(app_name="adk-agent", user_id="coordinator")
         message = types.Content(role="user", parts=[types.Part(text=json.dumps(
             {"proposal_version": request["proposal_version"], "fields": request["fields"], "terms": request["terms"]}))])
-        model_calls, tokens = 0, 0
-        async for event in runner.run_async(user_id="coordinator", session_id=session.id, new_message=message,
-                                            run_config=RunConfig(max_llm_calls=MAX_MODEL_CALLS)):
-            if event.author == "study_agent" and event.usage_metadata:
-                model_calls += 1
-                tokens += event.usage_metadata.total_token_count or 0
-        await runner.close()
+        model_calls, tokens = 0, None
+        evaluation_id, started = str(uuid.uuid4()), time.monotonic()
+        self._usage(request, evaluation_id, "adk_intent")
+        outcome = "unknown"
+        try:
+            async for event in runner.run_async(user_id="coordinator", session_id=session.id, new_message=message,
+                                                run_config=RunConfig(max_llm_calls=MAX_MODEL_CALLS)):
+                if event.author == "study_agent" and event.usage_metadata:
+                    model_calls += 1
+                    usage = event.usage_metadata
+                    counts = {key: getattr(usage, name, None) for key, name in (
+                        ("prompt_tokens", "prompt_token_count"), ("completion_tokens", "candidates_token_count"),
+                        ("total_tokens", "total_token_count"), ("cached_tokens", "cached_content_token_count"),
+                        ("reasoning_tokens", "thoughts_token_count"))}
+                    total = counts["total_tokens"]
+                    if total is None or (model_calls > 1 and tokens is None):
+                        tokens = None
+                    else:
+                        tokens = (tokens or 0) + total
+                    self._usage(request, evaluation_id, "adk_usage", event_id=event.id, **counts)
+            outcome = "completed"
+        finally:
+            self._usage(request, evaluation_id, "adk_outcome", outcome=outcome,
+                        seconds=round(time.monotonic() - started, 3), observed_usage_events=model_calls)
+            await runner.close()
         result = {**reconcile(self.records, request, submitted or None), "model_calls": model_calls, "tokens": tokens}
         self.evidence.save(self.records, request, result)
         return result
+
+    def _usage(self, request: dict, evaluation_id: str, event: str, **metadata):
+        entry = {"at": time.time(), "event": event, "evaluation_id": evaluation_id,
+                 "group_id": request["group_id"], "message_id": request["message_id"],
+                 "operation": request["type"], "purpose": "coordination", "model": self.model_name,
+                 "provider": None, "measurement": "adk_events", "underlying_attempts": "unmeasured", **metadata}
+        with (self.records.dir / "model_calls.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry) + "\n")
 
     def private_evaluation(self, group_id, proposal_id=None):
         saved = self.evidence.get(group_id, proposal_id)

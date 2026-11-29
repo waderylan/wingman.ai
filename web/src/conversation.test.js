@@ -42,11 +42,61 @@ test("delivery failures show a factual reason while preserving protocol errors i
   assert.equal(entry.details.text, text);
   assert.ok(!entry.text.includes("retry"));
 });
+
+test("planning entries use recorded actions and link only their strategy execution details", () => {
+  const steps = [{ id: "step-a", strategy_id: "s1", action: "propose", status: "done" },
+    { id: "step-b", strategy_id: "s2", action: "verify", status: "pending" }];
+  const [entry] = groupConversation({ group, planning: { steps }, events: [{ seq: 1,
+    at: "2026-11-27T18:00:00Z", kind: "planning", text: "Keeping the time; checking another supplied option",
+    strategy_id: "s1", outcome: "generated" }] });
+  assert.equal(entry.text, "Keeping the time; checking another supplied option");
+  assert.equal(entry.actor.role, "coordinator");
+  assert.deepEqual(entry.details.steps, [steps[0]]);
+});
 const p = { id: "dinner-v1", version: 1, terms, created_at: "2026-11-25T03:09:48Z", note: "First plan.",
   deliveries: [{ owner_id: "bob", name: "Bob", purpose: "evaluate", created_at: "2026-11-25T03:09:49Z", task_id: "actual-task" }],
   evaluations: [{ owner_id: "bob", name: "Bob", purpose: "evaluate", verdict: "acceptable", reasons: [],
     received_at: "2026-11-25T03:09:56Z", a2a_task_id: "actual-task" }],
   decisions: [{ owner_id: "alice", name: "Alice", decision: "approve", at: "2026-11-25T03:10:00Z" }] };
+
+test("redundant planning entries remain inspectable only with their matching proposal", () => {
+  const events = [{ seq: 1, at: p.created_at, kind: "planning", strategy_id: "s1", outcome: "generated",
+    text: "Planning the proposal.", conversation_hidden: true },
+  { seq: 2, at: p.created_at, kind: "planning", strategy_id: "s2", outcome: "generated",
+    text: "Revise the time.", conversation_hidden: true }];
+  const steps = [{ id: "s1.s0", strategy_id: "s1", action: "propose", status: "done", proposal_id: p.id },
+    { id: "s2.s0", strategy_id: "s2", action: "propose", status: "done", proposal_id: "other-plan" }];
+  const entries = groupConversation({ group, proposals: [p], events, planning: { steps } });
+  assert.ok(entries.every((entry) => !entry.id.startsWith("event:")));
+  const proposal = entries.find((entry) => entry.id === `plan:${p.id}`);
+  assert.deepEqual(proposal.details.planning.events, [events[0]]);
+  assert.deepEqual(proposal.details.planning.steps, [steps[0]]);
+});
+
+test("unresolved checks stay distinct from acceptable checks and human approval", () => {
+  const entries = groupConversation({ group, proposals: [{ ...p, decisions: [], evaluations: [
+    { ...p.evaluations[0], verdict: "unknown" },
+    { ...p.evaluations[0], owner_id: "alice", name: "Alice", verdict: "owner_input_required" }] }] });
+  const responses = entries.filter((entry) => entry.id.startsWith("evaluation:"));
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "I could not determine whether plan 1 works.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review plan 1.");
+  assert.ok(responses.every((entry) => !/No objections|Approved/.test(entry.text)));
+});
+
+test("reused strategies keep verification details with the checked proposal", () => {
+  const newer = { ...p, id: "dinner-v2", version: 2 };
+  const steps = [{ id: "s1.s0", strategy_id: "s1", action: "propose", proposal_id: p.id },
+    { id: "s1.s1.v1", strategy_id: "s1", action: "verify", proposal_id: p.id },
+    { id: "s1.s1.v2", strategy_id: "s1", action: "verify", proposal_id: newer.id }];
+  const events = [p, newer].map((plan, i) => ({ seq: i + 1, kind: "planning", strategy_id: "s1",
+    proposal_id: plan.id, step_id: steps[i + 1].id, outcome: "passed", conversation_hidden: true }));
+  const entries = groupConversation({ group, proposals: [p, newer], events, planning: { steps } });
+  for (const plan of [p, newer]) {
+    const audit = entries.find((entry) => entry.id === `plan:${plan.id}`).details.planning;
+    assert.deepEqual(audit.events, events.filter((event) => event.proposal_id === plan.id));
+    assert.deepEqual(audit.steps, steps.filter((step) => step.proposal_id === plan.id));
+  }
+});
 
 test("conventional titles reflect the viewer, while custom titles stay intact", () => {
   assert.equal(groupTitle(group, "alice"), "Dinner with Bob");

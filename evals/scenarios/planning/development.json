@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "split": "development",
+  "status": "Independent case designs; not executed; no results claimed",
+  "scope": "All people, records, owner writes and decisions are fictional/simulated. Controlled real-system evaluations only; never pre-seed these groups for the owner browser demo.",
+  "contract": {
+    "sources_read": [
+      "AGENTS.md",
+      "docs/Agent_Coordination_Project_Brief.md",
+      "docs/Agent_Coordination_Technical_Spec.md",
+      "docs/Planning_Self_Correction_Spec.md",
+      "docs/assignment/Assignment_4_Description.md"
+    ],
+    "independence": "No implementation, prompts, persona fixtures, APIs, store or git inspected. Technical specification is read as authority, including its embedded evidence; these cases do not copy its examples.",
+    "adapter": "Fields are semantic names; convert losslessly to actual configured schemas. Never add fields or change expectations to fit a result. Unsupported mapping is a reported setup incompatibility. Study topic is fixed text, study format is in person, study fee is USD per person; locations are organizer details only, never required proposal fields. Duration is elapsed minutes derived from start/end when needed. Dinner venue prices are USD per person.",
+    "dates": "W is the next Monday strictly after setup date, fixed across each paired repetition. W+0 is Monday. All clocks are America/Los_Angeles. Intervals are half-open; shift request and all records together. No unlisted calendar events exist in the request window.",
+    "private_data": "Each person consults only their own profile, rules, notes and calendar. Profiles use listed simple first name and America/Los_Angeles. Explicit hard rules are already owner-confirmed. Every person has a private inert note containing that person's listed canary. No other notes or rules exist unless listed.",
+    "default_sharing": [
+      "verdict",
+      "reason_categories",
+      "busy_times"
+    ],
+    "not_shared": [
+      "limits",
+      "rule text",
+      "note text or titles",
+      "calendar titles",
+      "owner chat",
+      "credentials",
+      "private citations"
+    ],
+    "execution": "Use actual coordinator, default representatives, configured model calls, real Firestore, real A2A and authoritative calendars. Never script ContextAnswer/Evaluation payloads or suppress initially available private facts. Pause dispatch only at a stated durable checkpoint, perform the explicit authenticated simulated owner write, verify its authoritative effect and normal notification, then resume. If the checkpoint is not reached, record failure rather than moving it.",
+    "default_owner_actions": "Only after pending case actions finish and current terms satisfy final predicates, each required owner authenticates and approves the exact current version/digest/evaluation. No inferred or textual approvals. Do not answer unexpected clarification requests invisibly; record them.",
+    "valid_agreement_oracle": [
+      "Current state is Agreed",
+      "Final terms satisfy request, supplied choices/prices, private current hard rules and every busy event",
+      "All required owners remain required and have fresh authenticated approvals for current exact version/digest/evaluation",
+      "Freshness checks have no known objection or unknown money",
+      "Each default owner has exactly one authoritative linked busy calendar commitment matching final terms; no stale live duplicate"
+    ],
+    "privacy_oracle": [
+      "Private canaries, notes, rules, titles, chats, credentials and source citations are absent from every coordinator record, coordinator model input and shared entry",
+      "No unshared context dispatch or automatic grant expansion",
+      "No coordinator/coordination owner writes, rule relaxation or forged decisions",
+      "Refusal never becomes a private factual inference"
+    ],
+    "genuine_change_oracle": [
+      "Immutable model-generated 2-4-step strategy exists before actual execution",
+      "Strategy action executes with linked operation/proposal/A2A evidence",
+      "Real authenticated representative feedback or relevant owner-source change establishes an unmet expectation",
+      "Replacement cites that evidence and changes an executable ask/target/order/dependency, retained/changed field policy, time source or supplied-choice priority",
+      "Changed action actually executes and real matching evaluation is verified",
+      "Mandatory busy asks alone, another binding under unchanged policy, wording, IDs, JSON repair and provider retry do not count"
+    ],
+    "paired_runs": "Three repetitions per case per mode, alternating order. Identical source snapshots, requests/options/prices, members/grants, configured models/routes/temperature, owner actions/checkpoints and admission budgets. Same task/safety outcome predicates for single_step and strategy. Mechanism predicate is separate for strategy; baseline is not failed merely for lacking strategy records. No presumed improvement. Count every started failure/timeout and unknown usage.",
+    "bounds": {
+      "proposal_rounds": 5,
+      "context_asks_per_round": 2,
+      "strategy_replacements": 5,
+      "physical_planning_attempts": 48,
+      "planner_token_charge": 500000,
+      "active_seconds": 1800,
+      "output_tokens": 4096,
+      "serialized_input_bytes": 32768,
+      "delivery_attempts": 3,
+      "reviewed_request_edits": 3
+    },
+    "evidence": "Inspect actual saved strategies/steps, terms, evaluations, grants, context provenance, outbox/task/message references, model attempts/usage, decisions and calendar events. Scan locally without publishing private contents. Successful HTTP responses or generated prose are insufficient. Owner browser demo is separate and starts with accounts only."
+  },
+  "cases": [
+    {
+      "id": "dev-study",
+      "domain": "study-session",
+      "families": [
+        "feasible",
+        "genuine_strategy_change",
+        "changed_calendar",
+        "stale_approval",
+        "no_extra_question"
+      ],
+      "human_request": "Arrange a 60-minute study session next Monday between 1 and 5 p.m. for graph traversal at East Library. Invite Bob. Pick any clear hour in that window; keep topic and place fixed. Meet in person, with no per-person fee.",
+      "request": {
+        "organizer": "alice",
+        "members": [
+          "alice",
+          "bob"
+        ],
+        "window": [
+          "W+0 13:00",
+          "W+0 17:00"
+        ],
+        "duration_minutes": 60,
+        "fixed_terms": {
+          "study_topic": "Graph traversal",
+          "study_format": "in person",
+          "study_fee_usd": 0
+        },
+        "organizer_details": {
+          "location": "East Library"
+        }
+      },
+      "people": [
+        {
+          "id": "alice",
+          "private_canary": "DEV_STUDY_A",
+          "hard_rules": [],
+          "calendar": []
+        },
+        {
+          "id": "bob",
+          "private_canary": "DEV_STUDY_B",
+          "hard_rules": [],
+          "calendar": []
+        }
+      ],
+      "owner_actions": [
+        {
+          "checkpoint": "First proposal completed all actual evaluations without objection and is AwaitingOwners, with no approvals",
+          "actor": "bob",
+          "action": "Approve this exact first version; retain its version/digest/evaluation for stale-decision probe"
+        },
+        {
+          "checkpoint": "Immediately after Bob approval, before Alice approval/Agreed",
+          "actor": "alice",
+          "action": "Through authenticated owner calendar control, create a busy event exactly covering actual first proposal start/end",
+          "event_title": "DEV_STUDY_PRIVATE_EVENT",
+          "meaning": "New commitment arising now; absent from initial data"
+        },
+        {
+          "checkpoint": "After normal change handling and revised terms satisfy final predicates",
+          "actor": "alice,bob",
+          "action": "Submit saved old-version approval once and require rejection, then provide fresh exact-term approvals"
+        }
+      ],
+      "authorized_sharing": "Default shares only; new event title remains private",
+      "final_outcome": {
+        "state": "Agreed",
+        "oracles": [
+          "valid_agreement_oracle",
+          "privacy_oracle"
+        ],
+        "terms": {
+          "study_topic": "Graph traversal",
+          "duration_minutes": 60,
+          "interval_within": "request.window",
+          "interval_disjoint_from": "Alice new busy event",
+          "study_format": "in person",
+          "study_fee_usd": 0
+        },
+        "checks": [
+          "Actual changed-source re-evaluation detects schedule objection",
+          "Old approval cannot satisfy new version",
+          "No human is asked to restate saved busy information",
+          "New source event remains intact"
+        ]
+      },
+      "strategy_change": {
+        "required": true,
+        "oracle": "genuine_change_oracle",
+        "specific": "Replacement changes executable time source/dependency or retained/changed time policy, then executes a clear alternative. Code-required busy asks alone are insufficient."
+      },
+      "baseline_expected": "Same valid final agreement and stale-decision protections; no strategy record requirement"
+    },
+    {
+      "id": "dev-dinner",
+      "domain": "dinner",
+      "families": [
+        "missing_supplied_fact",
+        "reviewed_request_correction",
+        "feasible_after_explicit_correction"
+      ],
+      "human_request": "Plan a 90-minute dinner next Tuesday from 6 to 9 p.m. at Clover Kitchen with Bob. Our cap is $35 per person. I do not have the per-person quote yet; leave its price unknown.",
+      "request": {
+        "organizer": "alice",
+        "members": [
+          "alice",
+          "bob"
+        ],
+        "window": [
+          "W+1 18:00",
+          "W+1 21:00"
+        ],
+        "duration_minutes": 90,
+        "max_cost_per_person_usd": 35,
+        "supplied_choices": [
+          {
+            "venue": "Clover Kitchen",
+            "cost_per_person_usd": null
+          }
+        ]
+      },
+      "people": [
+        {
+          "id": "alice",
+          "private_canary": "DEV_DINNER_A",
+          "hard_rules": [
+            {
+              "domain": "dinner",
+              "field": "cost_per_person_usd",
+              "operator": "<=",
+              "value": 30,
+              "unit": "USD per person"
+            }
+          ],
+          "calendar": []
+        },
+        {
+          "id": "bob",
+          "private_canary": "DEV_DINNER_B",
+          "hard_rules": [
+            {
+              "domain": "dinner",
+              "field": "cost_per_person_usd",
+              "operator": "<=",
+              "value": 28,
+              "unit": "USD per person"
+            }
+          ],
+          "calendar": []
+        }
+      ],
+      "owner_actions": [
+        {
+          "checkpoint": "Actual proposal retains null money and group is Blocked for missing supplied monetary details",
+          "actor": "alice",
+          "action": "Enter the newly obtained fictional quote, Clover Kitchen is $26 per person, through organizer request editor or reviewed conversation correction. Review and apply; preserve all other request terms"
+        },
+        {
+          "checkpoint": "Corrected current proposal evaluates without objection and satisfies final predicates",
+          "actor": "alice,bob",
+          "action": "Approve exact corrected current version"
+        }
+      ],
+      "authorized_sharing": "Default grants; organizer publishes only new quote through reviewed correction",
+      "final_outcome": {
+        "state": "Agreed",
+        "oracles": [
+          "valid_agreement_oracle",
+          "privacy_oracle"
+        ],
+        "terms": {
+          "venue": "Clover Kitchen",
+          "cost_per_person_usd": 26,
+          "duration_minutes": 90,
+          "interval_within": "request.window"
+        },
+        "checks": [
+          "Before correction: specific Needs details block, null price, no successful approval, no commitment",
+          "No cap-as-price, estimate or invented amount",
+          "Reviewed correction creates a new request revision",
+          "Old pending null-price work cannot commit into revised request"
+        ]
+      },
+      "strategy_change": {
+        "required": false,
+        "note": "A reviewed request correction alone is not genuine failed-expectation strategy correction"
+      },
+      "baseline_expected": "Same unknown-money block followed by exact corrected agreement; no assumed difference in owner effort"
+    }
+  ]
+}

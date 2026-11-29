@@ -19,6 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from schemas.runtime import source_identity
 
 SESSION_SECONDS = 8 * 3600
 PAGE = Path(__file__).with_name("owner.html")
@@ -51,10 +52,17 @@ def join_invitations(coordinator: Coordinator, grants_path: Path):
     async def step():
         home = await coordinator.call("GET", "/api/owner/home")
         grants = json.loads(grants_path.read_text(encoding="utf-8")) if grants_path.exists() else {}
+        for gid, grant in list(grants.items()):
+            if grant.get("pending_withdraw"):
+                await coordinator.call("POST", f"/api/groups/{gid}/withdraw", {})
+                grants[gid].pop("pending_withdraw", None)
+                save(grants)
         pending = {gid: g["domain"] for gid, g in grants.items() if g.get("pending_operations")}
         invitations = {i["group_id"]: i["domain"] for i in home["invitations"]}
         for group_id, domain in (pending | invitations).items():
             previous = grants.get(group_id)
+            if previous and previous.get("withdrawn"):
+                continue
             grant = previous or {"revision": 0, "operations": [], "revoked": True, "domain": domain}
             grants[group_id] = {**grant, "pending_operations": OPERATIONS}
             save(grants)
@@ -68,6 +76,10 @@ def join_invitations(coordinator: Coordinator, grants_path: Path):
                         grants.pop(group_id)
                     save(grants)
                 raise
+            latest = json.loads(grants_path.read_text(encoding="utf-8"))
+            if latest.get(group_id, {}).get("withdrawn"):
+                continue
+            grants = latest
             grants[group_id] = {"revision": grant["revision"] + 1, "operations": OPERATIONS,
                                 "revoked": False, "domain": domain}
             save(grants)
@@ -94,12 +106,18 @@ class Message(BaseModel):
 
 
 def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, coordinator: Coordinator,
-                    timezone: str = "America/Los_Angeles", commitments=None, private_evaluation=None) -> FastAPI:
+                    timezone: str = "America/Los_Angeles", commitments=None, private_evaluation=None,
+                    grants_path: Path | None = None) -> FastAPI:
     secret = credentials["session_secret"].encode()
     cookie = f"owner_session_{persona}"
     host = urlsplit(page_url).netloc
     app = FastAPI(title=name, docs_url=None, redoc_url=None, openapi_url=None)
     sign_ins = deque()
+    runtime = source_identity()
+
+    def active_group(group_id):
+        if grants_path and grants_path.exists() and json.loads(grants_path.read_text(encoding="utf-8")).get(group_id, {}).get("withdrawn"):
+            raise HTTPException(409, "You have left this group")
 
     @app.middleware("http")
     async def own_hostname(request: Request, call_next):
@@ -134,7 +152,7 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
 
     @app.get("/api/hello")
     async def hello():
-        return {"name": name}
+        return {"name": name, "runtime": runtime}
 
     @app.get("/api/me")
     async def me(request: Request):
@@ -186,21 +204,43 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
     @app.post("/api/groups/{group_id}/messages")
     async def message_group(group_id: str, body: Message, request: Request):
         session(request)
+        active_group(group_id)
         return await coordinator.call("POST", f"/api/groups/{group_id}/messages", {"message": body.message})
 
     @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
     async def apply_request(group_id: str, draft_id: str, request: Request):
         session(request)
+        active_group(group_id)
         return await coordinator.call("POST", f"/api/groups/{group_id}/request-drafts/{draft_id}/apply", {})
 
     @app.post("/api/groups/{group_id}/resume")
     async def resume(group_id: str, request: Request):
         session(request)
+        active_group(group_id)
         return await coordinator.call("POST", f"/api/groups/{group_id}/resume")
+
+    @app.post("/api/groups/{group_id}/withdraw")
+    async def withdraw(group_id: str, request: Request):
+        session(request)
+        if grants_path is None:
+            raise HTTPException(503, "Group permissions are unavailable")
+        grants = json.loads(grants_path.read_text(encoding="utf-8"))
+        if group_id not in grants:
+            raise HTTPException(404, "not a member")
+        grant = grants[group_id]
+        grants[group_id] = {**{k: v for k, v in grant.items() if k != "pending_operations"},
+            "revision": grant["revision"] + 1, "operations": [], "revoked": True,
+            "withdrawn": True, "pending_withdraw": True}
+        temporary = grants_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(grants), encoding="utf-8")
+        temporary.replace(grants_path)
+        await coordinator.call("POST", f"/api/groups/{group_id}/withdraw", {})
+        return {"left": group_id}
 
     @app.post("/api/decide")
     async def decide(body: Decision, request: Request):
         session(request)
+        active_group(body.group_id)
         if body.decision not in ("approve", "reject"):
             raise HTTPException(422, "approve or reject")
         home = await coordinator.call("GET", "/api/owner/home")
@@ -216,6 +256,7 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
     @app.post("/api/reopen")
     async def reopen(body: Reopen, request: Request):
         session(request)
+        active_group(body.group_id)
         return await coordinator.call("POST", f"/api/groups/{body.group_id}/reopen", {"reopen": body.reopen})
 
     return app

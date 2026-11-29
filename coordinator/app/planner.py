@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors, numeric_variant_errors
+from schemas.requests import fixed_fields
 
 MAX_ASKS = 2
 MAX_TEXT = 120
@@ -239,21 +240,22 @@ def clean(output: dict) -> dict:
     return {"action": "stop", "reason": _text(output.get("reason"))}
 
 
-def deterministic_stop(group: dict, versions: list[dict]) -> str | None:
-    """A reason to stop that code can see without the model: an objection to a value the request fixes, or the
-    same objection on every version of this request."""
-    fixed = {rf["sets"] for rf in group["request_fields"] if rf.get("sets")}
+def deterministic_stop(group: dict, versions: list[dict], context: list[dict] = ()) -> str | None:
+    """A fixed-term blocker after useful supplied alternatives and permitted time checks are exhausted."""
+    if untried_choices(group, versions) or unasked_busy(group, versions, context) or open_times(group, versions, context):
+        return None
     names = {m["owner_id"]: m["name"] for m in group["members"]}
     last = versions[-1] if versions else None
     if last:
+        fixed = fixed_fields(group, group["request"], last["terms"])
         for e in last["evaluations"]:
             for r in e["reasons"]:
                 if e["verdict"] == "objection" and r["category"] == "hard_requirement" and r.get("field") in fixed:
                     return reason_line(names.get(e["member"], e["member"]), r, group["proposal_fields"])
-    if len(versions) >= 3 and not untried_choices(group, versions):
+    if len(versions) >= 3:
         def objections(v):
             return {(e["member"], r["category"], r.get("field")) for e in v["evaluations"] if e["verdict"] == "objection"
-                    for r in e["reasons"] if r["category"] in ("hard_requirement", "schedule_conflict")}
+                    for r in e["reasons"] if r["category"] == "hard_requirement"}
         common = set.intersection(*(objections(v) for v in versions))
         if common:
             member, category, field = sorted(common, key=str)[0]

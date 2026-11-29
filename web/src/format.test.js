@@ -12,6 +12,13 @@ const terms = {
   format: "video_call", fee_per_person_usd: 0,
 };
 
+test("planning budget exhaustion is stopped rather than a claim of no feasible plan", () => {
+  assert.deepEqual(groupStatus({ state: "Blocked", blocker_kind: "planning_limit" }),
+    { tone: "warn", text: "Stopped" });
+  assert.deepEqual(groupStatus({ state: "Blocked", blocker_kind: "planner" }),
+    { tone: "warn", text: "Stopped" });
+});
+
 test("reasons read as short plain words with the type's field labels", () => {
   assert.equal(reasonText({ category: "schedule_conflict" }, study), "Busy then");
   assert.equal(reasonText({ category: "tentative_conflict" }, study), "Tentative then");

@@ -77,6 +77,7 @@ async def run(config: dict):
     commitments = AgreedCommitments(data_dir / "commitments.sqlite", calendar_writer, owner_id=profile["id"])
     source = NextcloudContext(profile, reader, preferences_path, NotesReader(account), commitments.readonly())
     worker = CoordinationWorker(source, model, evidence_path=data_dir / "private_evidence.sqlite")
+    source.judgment_revision = worker.evidence.answers_revision
     ledger = RequestLedger(data_dir / "requests.sqlite")
     a2a_app = build_a2a_app(name, config["a2a"]["public_url"], worker, grants_path, ledger,
                             credentials["coordinator_token"])
@@ -84,24 +85,25 @@ async def run(config: dict):
     notifier = ContextChanges(worker, ledger, grants_path, coordinator, data_dir / "pending_notices.json")
     commitments.after = notifier.context_changed
     membership = Membership(coordinator, grants_path, data_dir / "sharing.json")
-    seen = {"ctag": None}
+    seen = {"revision": None}
 
-    async def calendar_changed_elsewhere():
-        ctag = await asyncio.to_thread(reader.ctag)
-        if seen["ctag"] != ctag:
+    async def sources_changed_elsewhere():
+        revision = await asyncio.to_thread(source.context_revision)
+        if seen["revision"] != revision:
             await notifier.context_changed()
-        seen["ctag"] = ctag
+        seen["revision"] = revision
 
     async def resend_and_poll():
         await notifier.send_pending()
-        await calendar_changed_elsewhere()
+        await sources_changed_elsewhere()
 
     async def join_invitations():
+        await chat.recover_pending()
         home = await coordinator.home()
         await membership.sync(home)
         views = []
         for group in home["groups"]:
-            if group["state"] != "Agreed":
+            if group["state"] != "Agreed" or group.get("left"):
                 continue
             saved = commitments.status(group["id"])
             if (saved and saved["event"]["proposal_id"] == group["current_proposal_id"]
@@ -114,16 +116,17 @@ async def run(config: dict):
         await commitments.reconcile(views)
 
     async with (AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")) as checkpointer,
-                AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")) as confirmations):
+                AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")) as confirmations,
+                AsyncSqliteSaver.from_conn_string(str(data_dir / "chat_work.sqlite")) as chat_checkpointer):
         writes = OwnerWrites(calendar_writer, Notes(account), preferences_path, domains, notifier,
                              confirmations)
         chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path,
                                          NotesReader(account), commitments.readonly()), writes, model,
-                         data_dir / "chat_transcript.jsonl")
+                         data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
         intake = Intake(profile, domains, model, data_dir / "intake")
         owner_app = build_owner_app(profile, config["owner_page_url"], credentials, coordinator, checkpointer,
                                     writes, chat, intake, membership, ledger, commitments=commitments,
-                                    private_evaluation=worker.private_evaluation)
+                                    private_evaluation=worker.private_evaluation, worker=worker)
         servers = [
             uvicorn.Server(uvicorn.Config(a2a_app, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),

@@ -6,18 +6,6 @@ Build a configurable system where people’s personal AI agents work together to
 
 The project is a CSCI 599 final capstone and a consumer-product prototype. The priorities are a strong, demonstrably working submission, a useful outcome, and an interesting engineering problem. This brief captures product direction and scope for later planning; it is not an implementation specification. The user stories are proposed requirements, not completed capabilities.
 
-## How the idea developed
-
-The starting problem was coordinating people with different preferences and constraints. Examples included roommates, trips, groceries, and dining. The original idea was a reusable system connecting personal agents rather than another application that generates recommendations.
-
-Narrowing the entire product to a trip planner or roommate application was rejected. Letting users configure a coordinator for their own topic is central to the idea. Individual domains should serve as demonstrations of the same system.
-
-A key objection changed the design: if everyone enters static preferences into one application, one AI can read them and propose a solution. Multiple agents exchanging those same preferences would add complexity without establishing value.
-
-The stronger direction gives each representative access to its person’s selected context. It answers new questions, checks current information, evaluates proposals, and consults its owner when necessary. The coordinator receives authorized answers rather than unrestricted access to everyone’s underlying records.
-
-The product’s value remains a hypothesis to test. Separate agents are not inherently smarter than one model, and a central assistant with equivalent access could perform many of the same tasks.
-
 ## Product goal and division of responsibility
 
 The coordinator manages the group’s process. Each personal agent represents one person’s interests.

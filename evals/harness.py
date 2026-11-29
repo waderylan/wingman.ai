@@ -93,6 +93,9 @@ class OwnerApp:
         return response.json()
 
     def send(self, method: str, path: str, body: dict | None = None) -> httpx.Response:
+        if method == "POST" and path in ("/api/chat", "/api/notes") and body is not None and "operation_id" not in body:
+            import uuid
+            body = {**body, "operation_id": uuid.uuid4().hex}
         return self.http.request(method, path, json=body)
 
 

@@ -194,7 +194,8 @@ function Preview({ request, domains, users, timeZone, dateOnly = [], ready }) {
 }
 
 function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
-  const [text, setText] = useState("");
+  const text = draft.composer ?? "";
+  const setText = (value) => setDraft((current) => ({ ...current, composer: value }));
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const end = useRef(null);
@@ -207,11 +208,14 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
     if (!message || working) return;
     setText("");
     setError("");
-    setDraft({ ...draft, turns: [...draft.turns, { role: "owner", text: message }] });
+    const draftId = draft.id ?? crypto.randomUUID().replaceAll("-", "");
+    const pending = draft.pending?.message === message ? draft.pending : { message, operation_id: crypto.randomUUID() };
+    setDraft({ ...draft, id: draftId, pending, composer: "", turns: [...draft.turns, { role: "owner", text: message }] });
     setWorking(true);
     try {
-      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", body: { message, draft_id: draft.id } });
-      setDraft((d) => ({ id: reply.draft_id, request: reply.request ?? d.request, ready: reply.ready,
+      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", body: {
+        ...pending, draft_id: draftId, request: draft.request, date_only: draft.date_only ?? [] } });
+      setDraft((d) => ({ id: reply.draft_id, composer: d.composer, request: reply.request ?? d.request, ready: reply.ready,
         missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, proposal_version: reply.proposal_version,
         turns: [...d.turns, { role: "reply", text: reply.reply }] }));
     } catch (e) {
@@ -240,7 +244,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
       </div>
       {hasFacts && <div className="stack" style={{ gap: 12 }}>
         <Preview request={draft.request} domains={domains} users={users} timeZone={me.timezone} dateOnly={draft.date_only} ready={draft.ready} />
-        <button className="btn primary" disabled={!draft.ready || working} onClick={onReview}>Review request</button>
+        <button className="btn primary" disabled={working} onClick={onReview}>Review request</button>
       </div>}
     </div>
   );
@@ -250,7 +254,6 @@ export function NewGroup() {
   const { me, domains, reloadHome } = useApp();
   const editId = useMemo(() => new URLSearchParams(window.location.search).get("edit"), []);
   const [mode, setMode] = useState("chat");
-  const [form, setForm] = useState(empty);
   const [users, setUsers] = useState([]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -259,14 +262,13 @@ export function NewGroup() {
     try { if (editId) return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; return JSON.parse(sessionStorage.getItem(draftKey)) ?? { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
     catch { return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
   });
+  const form = { ...empty, ...draft.request, date_only: draft.date_only ?? [] };
+  const setForm = (next) => setDraft((current) => ({ ...current, request: next,
+    date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
   useEffect(() => { if (!editId) sessionStorage.setItem(draftKey, JSON.stringify(draft)); }, [draft, draftKey, editId]);
   useEffect(() => {
     api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
     if (editId) {
-      api(`/api/groups/${editId}`).then(({ group }) => setForm({
-        domain: group.domain, title: group.request.title, values: group.request.values, details: group.request.details,
-        invitees: group.members.filter((m) => m.owner_id !== me.id).map((m) => m.owner_id),
-      }));
       api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, proposal_version: reply.proposal_version })).catch((e) => setErrors({ title: e.message }));
     }
   }, [editId, me.id]);
@@ -293,7 +295,6 @@ export function NewGroup() {
     }
   };
   const review = () => {
-    setForm({ ...empty, ...draft.request, date_only: draft.date_only });
     setMode("form");
   };
   const errorList = Object.entries(errors).filter(([k]) => !domain?.request_fields.some((f) => f.name === k) && !["title", "invitees"].includes(k));

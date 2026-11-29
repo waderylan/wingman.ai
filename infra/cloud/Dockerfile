@@ -1,6 +1,8 @@
 # Coordinator image for Cloud Run (JSON API and planner; no UI). Build from the repository root:
 #   docker build -f infra/cloud/Dockerfile -t coordinator .
 FROM python:3.12.10-slim
+ARG SOURCE_REVISION=unknown
+ENV SOURCE_REVISION=${SOURCE_REVISION}
 WORKDIR /app
 COPY coordinator/requirements.txt coordinator/requirements.txt
 RUN pip install --no-cache-dir -r coordinator/requirements.txt

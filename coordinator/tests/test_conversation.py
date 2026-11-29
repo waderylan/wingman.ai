@@ -63,11 +63,12 @@ def test_organizer_receives_validated_preview_without_changing_request_or_approv
     assert "PRIVATE-" not in json.dumps(model.messages)
 
 
-def test_member_and_agreed_group_never_receive_a_mutable_request():
+def test_members_can_suggest_a_reviewable_request_and_agreed_groups_keep_their_terms():
     shared = view()
     changed = full_request(shared["group"], "a")
     changed["values"]["duration_minutes"] = 30
-    assert asyncio.run(answer(Model(changed), shared, "b", "Make it 30 minutes"))[1] is None
+    assert asyncio.run(answer(Model(changed), shared, "b", "Make it 30 minutes"))[1] == changed
+    assert shared["group"]["request"]["values"]["duration_minutes"] != 30
     shared["group"]["state"] = "Agreed"
     assert asyncio.run(answer(Model(changed), shared, "a", "Make it 30 minutes"))[1] is None
 

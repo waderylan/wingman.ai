@@ -1,16 +1,15 @@
 # Planning with self-correction — implementation specification
 
-Status: proposed implementation; no feature, experiment result, or milestone acceptance is established by this document.
-Research and source inspection date: 2026-11-27 (Los Angeles).
+Status: implementation under verification; milestone acceptance and complete evaluation gates remain pending. This specification defines behavior, not evidence that a run succeeds.
 
 ## 1. Authority and acceptance target
 
 - [Assignment 4 §2](assignment/Assignment_4_Description.md) governs the advanced-feature requirement: generate a plan, execute it, verify against the world, and revise at a decision point beyond a fixed prompt chain.
-- Preserve the [project brief](Agent_Coordination_Project_Brief.md) and the technical specification's [product, privacy, approval, and participant contracts](Agent_Coordination_Technical_Spec.md). This document owns only the detailed proposed planning change; its delivery position is M5a in technical specification §17.
-- Strengthen the existing coordinator. The three existing core features remain actual A2A collaboration, persistent state, and consequential human approval. This fourth feature needs its own execution evidence.
+- Preserve the [project brief](Agent_Coordination_Project_Brief.md) and the technical specification's [product, privacy, approval, and participant contracts](Agent_Coordination_Technical_Spec.md). This document owns only the planning contract; its delivery position is M5a in technical specification §17.
+- Strengthen the coordinator. The three core features remain actual A2A collaboration, persistent state, and consequential human approval. This fourth feature needs its own execution evidence.
 - Required evidence links a persisted, model-generated multi-step strategy to actions actually executed, an unmet expectation established by real representative feedback, and an executed replacement strategy that changes how the coordinator pursues agreement.
 - Different proposal terms, JSON repair, a provider retry, a new prompt, or generated explanation text alone do not satisfy that predicate.
-- This is planning only. Implementation, measurements, owner browser acceptance of M5, Cloud deployment, and M6/M7 deliverables remain separate work.
+- Runtime measurements and verification results belong in `docs/EVALUATION.md`. Owner browser acceptance of M5/M5a, Cloud deployment and M6/M7 deliverables remain separate gates.
 
 ## 2. Research synthesis and limits
 
@@ -29,28 +28,21 @@ The literature check includes explicit 2025 and 2026 searches through 2026-11-27
 
 Synthesis: use a small generated strategy with externally checked expectations and bounded replacement. The research supports mechanisms and failure cases; whether this improves this product over its existing planner remains unverified. No training, global optimizer, debate system, benchmark integration, or new dependency is justified here.
 
-## 3. Inspected current behavior and exact gap
+## 3. Single-step baseline and strategy-mode extension
 
-These are source-inspection findings, not claims from a new live run. Background technology facts are checked against `docs/research/` files for providers, A2A, LangGraph, Firestore, probing, injection, calendars, live updates, and evaluation.
+The two modes share the group, request, disclosure and approval contracts. The table defines their component responsibilities; execution evidence and source identities live in [Evaluation](EVALUATION.md). Background technology facts live in `docs/research/`.
 
-| Inspected source | Present behavior | Required extension |
+| Component | Shared or single-step responsibility | Strategy-mode contract |
 | --- | --- | --- |
 | `coordinator/app/planner.py` | Builds an explicit shared-data projection; emits one `propose`, `ask`, or `stop`; computes up to 12 suggested open windows; validates bounds, repeats, shares, and numeric probing. | Generate and validate an executable multi-step strategy with typed expectations, then bind concrete terms from current evidence. |
 | `coordinator/app/outbox.py` | Runs bounded durable work, makes mandatory busy-time asks in code before the next model call, permits one corrective turn, and stores context outcomes. | Execute active strategy steps; record verification; invoke strategy replacement only for a recorded mismatch/change. |
 | `coordinator/app/lifecycle.py` | Transactions install immutable proposals, pending work, transitions and decisions; draft keys and proposal references reject many stale results. Request revisions retain history; freshness checks precede Agreed. | Atomically fence strategy revisions, bound cumulative planning work, and link action/evidence/verification records. |
-| `coordinator/app/model_client.py` | Configured routes, provider retries/fallback, model-call messages/output/usage ledger; ledger entry follows the call. | Reserve each physical attempt before dispatch and attach purpose/strategy/step/input references; retain uncertain attempts after crashes. |
+| `coordinator/app/model_client.py` | Configured routes, provider retries/fallback, physical-attempt intent and captured output/usage. | Reserve each planning attempt before dispatch and attach operation/strategy/step/input references; retain uncertain attempts and recover matching durable completed responses. |
 | `representative/disclosure/`, `representative/a2a_adapter/`, `schemas/messages/` | Grants, category-only evaluations, deterministic context projections, local probing history, and actual A2A tasks. | Preserve these boundaries; make duplicate handling explicit for the default representative. No new remote capability. |
 | `coordinator/tests/test_planner.py`, `test_changes.py`, `test_lifecycle_store.py` | Cover validators, mandated asks, supplied alternatives, stale decisions and durable transitions; emulator tests use scripted models/participants. | Keep these checks; add focused execution/fencing checks and separate real-agent evidence. Existing tests do not establish a generated strategy or measured gains. |
 | `coordinator/app/main.py`, `web/src/conversation.js`, `web/src/screens/GroupView.jsx` | Existing group projection and shared conversation show proposals, asks, responses and decisions. | Add concise strategy action/result entries derived from durable records, through the same authenticated view. |
 
-Explicit mismatches/limitations to carry into implementation review:
-
-- Technical specification §11 requires model-call/time/token budgets; current code has round/ask/delivery bounds and a per-draft timeout, but no durable cumulative planner-call/token/active-time budget.
-- Technical specification §9 says the corrective turn uses errors only; `_draft` sends the original messages, rejected answer, and errors. This plan preserves a shared-data projection for repair and does not describe an errors-only payload as current behavior.
-- `ContextAnswer` already contains grant/context revisions, but `_ask`/`record_ask` retain only status and busy/limit content, losing that provenance. They also do not fully match returned group/item/field against the request.
-- `_message` and `_ask` generate application message IDs immediately before sending; a crash before recording the remote task can resend with a different ID. Existing leases do not fence a late worker with a claim generation.
-- `plan_next` treats a completed non-objection evaluation, including `unknown` or `owner_input_required`, as eligible for owner review; unknown monetary amounts separately block approval. Preserve the existing human judgment path, while never reporting such evaluations as verified acceptance.
-- `record_context_change` does not act while Revising. A strategy using prior shared context needs invalidation when a relevant authenticated change arrives during that state.
+The detailed execution, recovery and permission requirements below govern both implementation and review. The README Capability-to-Code Map identifies current sources; test counts and observed outcomes remain in the evaluation report.
 
 ## 4. Product boundary and visible behavior
 
@@ -67,13 +59,15 @@ Explicit mismatches/limitations to carry into implementation review:
 
 ### Strategy shape
 
-- Add the internal format once in `schemas/planning-strategy.schema.json`, with validation helpers in `schemas/planning.py`. It is not an A2A message or a public participant obligation.
+- The internal format is defined once in `schemas/planning-strategy.schema.json`, with validation helpers in `schemas/planning.py`. It is not an A2A message or a public participant obligation.
 - Synthesis returns either a strategy or the existing `stop` decision. Code applies the existing premature-stop checks and derives a factual visible reason; a stop has no invented execution steps.
 - Each immutable strategy revision records the request revision, predecessor strategy, triggering verification/change, an ordered list of 2–4 steps, targeted existing objection references, and a short bounded reason. Code assigns record IDs and revisions, not the model.
 - Each step declares an action from `ask`, `propose`, or `verify`, prior-step dependencies, typed parameters, and a success predicate from the table below. Dependencies point only backward; execution is sequential except existing per-proposal evaluation fan-out.
 - A strategy contains one `propose` immediately followed by its `verify`; optional `ask` steps precede it. This is a small coordination-specific format, not a generic workflow engine. The initial strategy begins with `propose`, preserving the initial no-ask behavior. The model can select zero, one, or two optional asks only after an objection, within remaining allowance.
 - A `propose` step declares configured fields to preserve/change relative to a cited proposal, an ordered subset of supplied choices or configured enum values for affected choice fields, and a time source: current time retained, request window, or windows clear of specified answered busy-time requests. Empty optional lists mean no additional restriction; the full request still applies.
-- Require at least one requested change addressing each targeted objection unless an authorized ask is the next action needed to determine it. A strategy cannot require changing fixed fields; that produces the existing request blocker instead.
+- Supplied choice/price pairs remain coupled. Effective finite choices use a nonempty supplied list, otherwise the configured enum. Before binding, a finite check can prove that every eligible choice conflicts with the saved preserve/change policy, including unpriced choices and request-fixed values. That records a mismatch and bounded replacement without changing the model's strategy or calling a binding provider. A surviving choice or unknown compatible price is not proof of complete feasibility or infeasibility; unpriced proofs contain no monetary fields.
+- Require at least one requested change addressing each targeted objection unless an authorized ask is the next action needed to determine it. Present request setters and singleton effective choices fix values, preserving explicit null and zero. A strategy cannot require changing a fixed value already equal to its cited base. A reviewed request change that differs from that base remains changeable; datetime equality compares instants. An actual hard-requirement objection to a currently fixed value uses the existing request blocker.
+- Adding or removing the sole permitted choice from its priority list is not an executable strategy change. Multi-choice ordering/subsets and changes to actions, dependencies, preserve/change fields or evidence restrictions remain subject to the generated-strategy comparison.
 - Binding references name a prior step result or an existing current evidence record, never a hypothetical future answer, private field, executable expression, tool name, or URL. Bounds, enum values, predicate names, field sets, and reference types are checked in code.
 
 | Action | Executor and observable success predicate | Unmet result |
@@ -85,7 +79,7 @@ Explicit mismatches/limitations to carry into implementation review:
 - `verify` is an observation barrier over the existing lifecycle-triggered A2A evaluation work, not another EvaluateProposal dispatch. The lifecycle records responses but defers its post-evaluation transition to the one fenced verification transaction for strategy-mode proposals. That transaction either enters the existing owner-review path or creates normal revision work, never both. Existing approval-triggered freshness checks remain separate and run once through the existing lifecycle.
 - Every proposed version is evaluated by all required representatives through real A2A, even when the strategy targets one member. “Cleared” requires that member's `acceptable` verdict with the prior objection absent; no shared reason does not establish why a verdict changed.
 - The fixed minimum verification check includes all responses, no current known objection, known monetary amounts, proposal/request validity, and current evidence references. The model may choose additional targets; it may not remove this check.
-- `unknown` and `owner_input_required` are unresolved verification results, never `acceptable`. Preserve their route to existing exact-term owner review when no known objection or unknown money blocks it. The authenticated `approve` decision bound to proposal/version/terms digest/evaluation ID satisfies only that owner's judgment objective; fresh known objections still prevent Agreed. Do not claim the missing fact becomes known or mathematically proven.
+- `unknown` and `owner_input_required` are unresolved verification results, never `acceptable`. Technical uncertainty blocks with a retryable check reason. A specific private judgment asks its owner through the representative; the answer triggers reevaluation and never records approval. Exact-term approval is available only after an acceptable check, and final freshness checks must also be acceptable.
 - A rejection creates a mismatch and a normal revision round. No new answer-message schema, autonomous interpretation of “looks fine”, or permission to override a hard requirement is introduced.
 
 ### Mandatory checks and actual model control
@@ -95,8 +89,8 @@ Explicit mismatches/limitations to carry into implementation review:
 - After prerequisites, the model selects remaining optional asks, target objections, supplied-choice priority, fields to retain/change, time dependencies and their sequence. The executor must follow those choices; it cannot silently substitute its preferred candidate.
 - Binding chooses the highest-priority still-valid supplied choice and a valid time under the strategy's restrictions. If a required first choice is excluded by newly available authorized evidence, record why it is skipped; if no allowed binding remains, create a mismatch for replacement, not an unconstrained next-step call.
 - Strategy generation and term binding are separate purposes in the existing model client. Both use `COORDINATOR_MODELS` and the existing provider capability configuration. No fixed text strategy is inserted when the model fails.
-- Replacement must cite new external evidence or an authenticated change and change an executable parameter: asks/targets/order/dependencies, retained/changed fields, time source, or supplied-choice priority. Different wording, new IDs, schema repair, or only binding another time under identical rules is not a genuine strategy change.
-- If no safe executable change exists, code uses the existing bounded Blocked outcome. Do not fabricate a replacement to satisfy the feature claim.
+- Each subsequent strategy cites recorded external feedback or an authenticated change. A still-valid policy may continue with fresh untried terms. Saved execution records classify it as continuation when executable restrictions remain equal; continuation earns no genuine-change credit.
+- A genuine strategy change alters an executable parameter: asks/targets/order/dependencies, retained/changed fields, time source, or supplied-choice priority. Different wording, new IDs, schema repair, or binding another time under identical rules does not establish self-correction. Code Blocks when no permitted action remains or a work limit is exhausted.
 
 ### Concrete strategy-change evidence to demonstrate
 
@@ -163,7 +157,7 @@ Proposed defaults are persisted on each new strategy-mode group/request and enfo
 | Input/output size | At most 32 KiB UTF-8 for the fully serialized provider request with a 4,096-token output cap. Reserve serialized byte count plus 8,192 input tokens for envelope/special-token headroom. A route without an established conservative bound is disabled for strategy mode until checked; no silent truncation of requirements. |
 | Active planning time | At most 1,800 seconds of cumulative admitted work/queue/retry intervals per request. Stop the clock only while waiting for owner decisions or an existing explicit Blocked/resume action; resume retains elapsed time. Each active interval is persisted, so restart/downtime does not reset it. |
 | Call/delivery timing | Existing provider timeout, 540-second draft timeout, longer lease, poll cap, 3 delivery attempts and backoff. Every timeout/fallback still consumes the relevant request budgets; a deadline dispatch checks active-time expiry. |
-| Repeated failure | Existing deterministic fixed-value/repeated-objection stops remain. Reject a replacement with no executable change; a second invalid structured answer Blocks. No repeated unsuccessful strategy cycle after its applicable bound. |
+| Repeated failure | Stops account for untried supplied choices, shared open windows and required permitted context requests. A valid policy can continue; a second invalid structured answer Blocks. Continuations retain the same bounded strategy, proposal, model and probing allowances. |
 
 - The token reservation is a conservative engineering control to validate for configured routes, not an exact tokenizer or a dollar-spend guarantee. Actual provider usage, reservations and unmeasured usage are reported separately; never turn a missing usage field into zero.
 - Budget denial commits one Blocked outcome with the observed remaining objection or exhausted limit. It cannot be repaired by asking the model to continue, silently switching models or widening the request. Already committed approvals/agreed calendar data are preserved as history/standing agreement according to existing rules.
@@ -253,17 +247,15 @@ The [rubric in assignment §8](assignment/Assignment_4_Description.md#8-rubric) 
 - Capture configured model IDs, mode, routes, measured date, environment/store, case count and repetitions. Present each case's 0/3–3/3 outcome and failure causes; the small sample does not justify broad statistical superiority claims.
 - Missing provider usage prevents an exact total cost claim. Use access-date prices/configured rates with free/credit assumptions disclosed; a conservative reservation is not an observed bill. Weekly deployment cost remains M6 reporting scope.
 
-## 11. Implementation order, rollout and definition of done
+## 11. Runtime configuration and acceptance
 
-1. Add internal strategy/step formats and pure validation/verification with focused checks of executable restrictions. Preserve existing proposal/disclosure validators and baseline mode.
-2. Add transactional records, claim generations, semantic invalidation, durable budget admission and attempt intent. Verify crashes/stale work against the real store before allowing strategy execution to install proposals.
-3. Add synthesis, late binding, mandatory-prerequisite accounting and external-result verification through the existing outbox/A2A path. Add default-representative duplicate handling without changing the participant contract.
-4. Extend existing group projection/conversation with factual durable action/result entries; retain approval and request-edit controls. Run independent cases, baseline comparison and actual attack/restart checks; inspect underlying records.
-5. Set up the owner browser demo with services running and accounts seeded only. The owner creates groups, sees a verified strategy change, approves terms, observes stale approval after a change, and checks final Calendar commitments. Provide URLs/steps/expected results at implementation time; groups are never pre-seeded for this demo.
+Strategy/step validation, transactional claim generations, durable attempt admission, late binding and external-result verification execute through the existing outbox and A2A paths. The authenticated group view exposes factual action/result entries and exact-term approval controls. Real execution checks inspect the store and resulting calendar records.
+
+The owner demo contains seeded accounts only. The owner creates groups, observes a verified strategy change, approves terms, changes a requirement and inspects final Calendar commitments. Owner browser acceptance remains required.
 
 - Configure `COORDINATOR_PLANNING_MODE` for new groups, snapshotting `single_step` or `strategy` on creation; default remains `single_step` until M5a checks and owner acceptance pass. No public toggle. Existing groups continue in their stored mode; missing mode means `single_step`.
 - Evaluation and the owner demo use an isolated strategy-enabled configuration before the main new-group default changes. They seed accounts only for the owner demo and preserve existing main-group modes and records.
-- Deploy additive readers/records before enabling strategy mode. Rollback changes the new-group default; existing strategy groups stay pinned and either finish on compatible code or remain visibly Blocked until compatible execution returns. Never silently run an unfinished strategy through the old planner.
+- Groups retain their stored planning mode across restarts. Incompatible execution remains visibly Blocked; an unfinished strategy never silently executes through single-step mode.
 - Update the README Capability-to-Code Map and current evaluation evidence with implementation changes. Preserve all milestone IDs and M5's pending owner acceptance; Cloud deployment follows this single M5a milestone, then M6/M7.
 - Done means implemented strategy-controlled execution, evidence-driven executable revision, preserved privacy/approval/participant boundaries, durable bounded recovery, passing required acceptance predicates, inspected real-agent/store/A2A/model/calendar evidence, and owner browser acceptance. A spec, code review or scripted run alone does not complete the milestone.
-- No unavoidable new product decision is left open. Proposed bounds and route token accounting require implementation verification; measured utility and model reliability remain empirical questions. If implementation requires changing Decided behavior, disclosure, authority or an Experiment, stop for the owner's decision instead of treating this plan as authorization.
+- Measured utility and model reliability remain empirical questions. Changes to Decided behavior, disclosure, authority or an Experiment require the owner's decision.

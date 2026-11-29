@@ -125,6 +125,8 @@ export function groupStatus(group, me) {
     case "Agreed":
       return { tone: "ok", text: "Agreed" };
     case "Blocked":
+      if (group.blocker_kind === "planner") return { tone: "warn", text: "Stopped" };
+      if (group.blocker_kind === "planning_limit") return { tone: "warn", text: "Stopped" };
       if (group.blocker_kind === "information") return { tone: "warn", text: "Needs details" };
       if (group.blocker_kind === "offline") return { tone: "warn", text: "Offline" };
       if (group.blocker_kind === "join") return { tone: "warn", text: "Not joined" };

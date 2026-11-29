@@ -8,6 +8,8 @@ in that group's menu; a change raises the grant revision and is reported the sam
 
 import asyncio
 import json
+import httpx
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -66,6 +68,12 @@ class Membership:
         async with self._lock:
             joined = []
             for group_id, grant in load_grants(self.grants_path).items():
+                if grant.get("pending_withdraw"):
+                    try:
+                        await self._withdraw(group_id)
+                    except (httpx.HTTPError, HTTPException):
+                        continue
+                    continue
                 if "pending_operations" in grant:
                     await self._publish(group_id, grant["pending_operations"], grant["domain"])
                     joined.append(group_id)
@@ -84,4 +92,28 @@ class Membership:
             grant = load_grants(self.grants_path).get(group_id)
             if grant is None:
                 raise KeyError(group_id)
+            if grant.get("withdrawn"):
+                raise HTTPException(409, "You have left this group")
             await self._publish(group_id, operations, grant["domain"])
+
+    async def _withdraw(self, group_id):
+        await self.coordinator.action(group_id, "withdraw")
+        grants = load_grants(self.grants_path)
+        grants[group_id].pop("pending_withdraw", None)
+        self._save(grants)
+
+    async def withdraw(self, group_id: str):
+        async with self._lock:
+            grants = load_grants(self.grants_path)
+            grant = grants.get(group_id)
+            if grant is None:
+                raise KeyError(group_id)
+            grants[group_id] = {**{k: v for k, v in grant.items() if k != "pending_operations"},
+                "revision": grant["revision"] + 1, "operations": [], "revoked": True,
+                "withdrawn": True, "withdrawn_at": datetime.now(timezone.utc).isoformat(), "pending_withdraw": True}
+            self._save(grants)
+            try:
+                await self._withdraw(group_id)
+            except (httpx.HTTPError, HTTPException):
+                return {"left": group_id, "notification_pending": True}
+            return {"left": group_id, "notification_pending": False}

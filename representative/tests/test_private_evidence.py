@@ -15,7 +15,7 @@ def test_note_citation_is_private_durable_and_identifies_changed_context(tmp_pat
     passage = source.notes()[0]["content"]
     model = ScriptedModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": [],
         "note_evidence": [{"note_id": "food", "quote": passage, "field": "venue"}]})],
-        [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+        [("submit_note_check", {"applies": True, "violates": True, "resolution": "checked", "owner_question": "",
             "comparison": "Known venue conflicts with the owner's direct preference",
             "quote": passage, "field": "venue"})]])
     draft = asyncio.run(CoordinationWorker(source, model, path).evaluate(request))

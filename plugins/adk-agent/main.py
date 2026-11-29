@@ -186,7 +186,8 @@ async def serve(config: dict):
         return saved
 
     owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator,
-                                profile["timezone"], commitments=commitments, private_evaluation=private_evaluation)
+                                profile["timezone"], commitments=commitments, private_evaluation=private_evaluation,
+                                grants_path=data_dir / "grants.json")
     join = join_invitations(coordinator, data_dir / "grants.json")
 
     async def keep_joining():
@@ -195,7 +196,7 @@ async def serve(config: dict):
             try:
                 await join()
                 home = await coordinator.call("GET", "/api/owner/home")
-                views = [await coordinator.call("GET", f"/api/groups/{g['id']}") for g in home["groups"]]
+                views = [await coordinator.call("GET", f"/api/groups/{g['id']}") for g in home["groups"] if not g.get("left")]
                 await commitments.reconcile(views)
             except Exception:
                 await commitments.reconcile([])

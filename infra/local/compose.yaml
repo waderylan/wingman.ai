@@ -2,11 +2,18 @@
 # Run from the repository root: docker compose --env-file .env -f infra/local/compose.yaml up -d
 services:
   firestore:
-    # In-memory: coordinator data is lost when the container stops.
     image: gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.0-emulators
-    command: gcloud emulators firestore start --host-port=0.0.0.0:8085
+    init: true
+    command: /bin/sh /runtime/firestore.sh
+    stop_grace_period: 60s
+    environment:
+      FIRESTORE_PROJECT_ID: ${GCP_PROJECT_ID:-demo-capstone}
     ports:
       - "127.0.0.1:8085:8085"
+    volumes:
+      - firestore:/state
+      - ./firestore.sh:/runtime/firestore.sh:ro
+      - ./firestore.py:/runtime/firestore.py:ro
   nextcloud:
     # SQLite install, automated by the admin variables on first start; data persists in the named volume.
     image: nextcloud:35.0.3-apache
@@ -21,4 +28,5 @@ services:
       - nextcloud:/var/www/html
 
 volumes:
+  firestore:
   nextcloud:

@@ -268,10 +268,16 @@ export function NotesPage({ noteId }) {
     setCreateError("");
     const intent = {};
     createIntent.current = intent;
-    const request = api("/api/notes", { method: "POST", body: { title: title.trim(), content: "" } });
+    const operationKey = `note-create-operation:${me.id}`;
+    let operation;
+    try { operation = JSON.parse(sessionStorage.getItem(operationKey)); } catch { operation = null; }
+    if (!operation || operation.title !== title.trim()) operation = { title: title.trim(), content: "", operation_id: crypto.randomUUID() };
+    sessionStorage.setItem(operationKey, JSON.stringify(operation));
+    const request = api("/api/notes", { method: "POST", body: operation });
     noteCreates.set(me.id, request);
     try {
       const result = await request;
+      sessionStorage.removeItem(operationKey);
       sessionStorage.removeItem(titleKey);
       if (mounted.current) setTitle("");
       if (!mounted.current || createIntent.current !== intent) return;

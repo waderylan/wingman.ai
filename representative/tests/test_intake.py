@@ -8,6 +8,7 @@ import pytest
 
 from representative.agent import intake as intake_module
 from representative.agent.intake import Intake, relative_day, request_problems
+from representative.agent.intake import _spending_cap
 from representative.agent.owner_chat import plain
 from representative.models.client import Completion, ToolCall
 from schemas.requests import request_values_schema
@@ -19,6 +20,15 @@ USERS = [{"id": p, "name": p.title()} for p in ("alice", "bob", "carol", "dave")
 NOW = datetime(2026, 11, 24, 18, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("My budget is $1000. Cedar Lake costs $200 per person.", 1000),
+    ("Luna costs $35 per person.", None), ("No budget cap; Cedar Lake costs $200 per person.", None),
+    ("No budget cap, Cedar Lake costs $200 per person.", None),
+    ("Keep it under $400 per person. Cedar Lake costs $200 each.", 400)])
+def test_candidate_prices_cannot_become_spending_caps(text, expected):
+    assert _spending_cap(text) == expected
+
+
 class Model:
     def __init__(self, *patches):
         self.patches = list(patches)
@@ -26,7 +36,20 @@ class Model:
 
     async def complete(self, messages, tools):
         self.calls.append((messages, tools))
+        if tools[0]["function"]["name"] == "select_group_type":
+            return Completion(content="", tool_calls=[ToolCall("type", "select_group_type", {"domain": self.patches[0]["domain"]})],
+                              finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0)
         patch = self.patches.pop(0)
+        patch = {k: v for k, v in patch.items() if k != "reply"}
+        patch.setdefault("invitees", [])
+        source = messages[-1]["content"]
+        if messages[-1]["role"] != "user":
+            source = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+        source = next((m["content"] for m in reversed(messages) if m["role"] == "user" and not m["content"].startswith("Call ")), source)
+        fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
+        values = patch.get("values") or {}
+        patch["values"] = {name: {"quote": source if value is not None else "", "value": value}
+                           for name, value in {**dict.fromkeys(fields), **values}.items()}
         return Completion(content="", tool_calls=[ToolCall("draft", "update_draft", patch)],
                           finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0)
 
@@ -211,7 +234,7 @@ def test_corrections_preserve_unmentioned_facts_and_do_not_extend_an_exclusive_d
     old = first["request"]["values"]
     second = turn(chat(tmp_path, Model({"values": {"budget_cap_usd": None, "earliest": old["earliest"], "latest": old["latest"]},
         "date_only": [], "reply": "Each trip costs $3,000."})),
-        "actually 3k each", first["draft_id"])
+        "actually cap 3k each", first["draft_id"])
     assert second["ready"]
     assert second["request"]["values"] == {**old, "budget_cap_usd": 3000}
     assert second["request"]["invitees"] == ["bob"]
@@ -227,7 +250,7 @@ def test_wrong_domain_fields_are_refused_and_do_not_pollute_the_saved_draft(tmp_
     assert result["request"]["values"]["night_count"] == 1
     assert len(model.calls) == 2
     error_messages = model.calls[1][0]
-    assert any(m["role"] == "tool" and "Use only fields" in m["content"] for m in error_messages)
+    assert any(m["role"] == "tool" and "Additional properties" in m["content"] for m in error_messages)
 
 
 def test_actual_price_needs_an_owner_quote_and_an_omitted_optional_cap_stays_absent(tmp_path):

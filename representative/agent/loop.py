@@ -7,10 +7,13 @@ finish tool, the loop ends when that tool succeeds; without one, it ends at a pl
 
 import json
 import operator
+import asyncio
+import inspect
 from dataclasses import dataclass
 from typing import Annotated, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from jsonschema import Draft202012Validator
 
 from representative.models.client import ModelClient
 
@@ -43,7 +46,7 @@ class LoopState(TypedDict, total=False):
     stop: str | None
 
 
-def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8):
+def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8, checkpointer=None):
     by_name = {tool.name: tool for tool in tools}
     specs = [tool.spec() for tool in tools]
 
@@ -60,7 +63,7 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
         return {"messages": [completion.history_message()], "trace": [entry], "pending": pending,
                 "turns": state.get("turns", 0) + 1}
 
-    def run_tools(state: LoopState) -> dict:
+    async def run_tools(state: LoopState) -> dict:
         replies, result, refused = [], None, []
         for call in state["pending"]:
             tool = by_name.get(call["name"])
@@ -71,7 +74,13 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
                 refused.append(call["name"])
             else:
                 try:
-                    content = tool.run(call["arguments"])
+                    errors = list(Draft202012Validator(tool.parameters).iter_errors(call["arguments"]))
+                    if errors:
+                        raise ToolInputError("; ".join(f"{'/'.join(map(str, e.path))}: {e.message}" for e in errors[:3]))
+                    if inspect.iscoroutinefunction(tool.run):
+                        content = await tool.run(call["arguments"])
+                    else:
+                        content = await asyncio.to_thread(tool.run, call["arguments"])
                 except ToolInputError as exc:
                     content = {"error": str(exc)}
                 else:
@@ -107,4 +116,4 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
     graph.add_conditional_edges("model", after_model, ["tools", "nudge", END])
     graph.add_conditional_edges("tools", after_tools, ["model", END])
     graph.add_edge("nudge", "model")
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)

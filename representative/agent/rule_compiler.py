@@ -4,7 +4,7 @@ import re
 
 from representative.tools import preferences
 
-NUMBER = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand))?(?![\w.])", re.I)
+NUMBER = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand))?(?!\w|\.\d)", re.I)
 CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight)\b", re.I)
 
 
@@ -46,6 +46,6 @@ def compile_rule(rule: dict, owner_text: str, domains: dict) -> dict:
     if not grounded:
         rule = {k: v for k, v in rule.items() if k not in ("field", "op", "value", "unit")}
         rule["text"] = owner_text.strip()
-    if re.search(r"\b(?:must|required|requirement)\b", owner_text, re.I):
+    if re.search(r"\b(?:never|must|required|requirement)\b", owner_text, re.I):
         rule["kind"] = "hard"
     return rule

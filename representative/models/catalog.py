@@ -8,6 +8,18 @@ PROVIDERS = {
 NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}
 
 MODELS = {
+    "zai-org/GLM-5.3-Flash": {
+        "provider": "nebius", "max_tokens": 4096, "extra_body": NO_THINKING,
+        "usd_per_million_input": 0.15, "usd_per_million_output": 0.50,
+    },
+    "nvidia/Nemotron-3.5-Super-VL": {
+        "provider": "nebius", "max_tokens": 4096, "extra_body": NO_THINKING,
+        "usd_per_million_input": 0.30, "usd_per_million_output": 0.90,
+    },
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+        "provider": "nvidia", "max_tokens": 4096, "extra_body": NO_THINKING,
+        "usd_per_million_input": 0.0, "usd_per_million_output": 0.0,
+    },
     "nvidia/Nemotron-3_5-Lightning": {
         "provider": "nebius", "max_tokens": 4096, "extra_body": NO_THINKING,
         "usd_per_million_input": 0.06, "usd_per_million_output": 0.24,

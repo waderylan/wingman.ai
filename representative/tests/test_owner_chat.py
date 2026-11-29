@@ -128,6 +128,9 @@ def test_calendar_tool_ignores_an_incorrect_model_offset(prefs):
 ])
 def test_note_creation_preserves_explicit_owner_title_and_full_body(prefs, owner_message, title, body):
     class Notes:
+        def list(self):
+            return [self.record] if hasattr(self, "record") else []
+
         def create(self, title, content):
             self.record = {"id": 42, "title": title, "content": content}
             return self.record
@@ -149,11 +152,18 @@ def test_complete_named_note_writes_once_despite_earlier_done_reply(prefs, tmp_p
     class Notes:
         calls = 0
 
+        def list(self):
+            return [self.record] if hasattr(self, "record") else []
+
+        def get(self, note_id):
+            return self.record
+
         def create(self, title, content):
             self.calls += 1
             if fails:
                 raise WriteError("Nextcloud does not hold the note as written")
-            return {"id": 42, "title": title, "content": content}
+            self.record = {"id": 42, "title": title, "content": content}
+            return self.record
 
     class UnusedModel:
         async def complete(self, messages, tools):
@@ -305,10 +315,10 @@ def test_private_group_tools_are_member_scoped_read_only_and_return_links(prefs)
     tools = {t.name: t.run for t in asyncio.run(chat.group_tools(links))}
     assert set(tools) == {"list_groups", "read_group"}
     assert tools["list_groups"]({})["groups"][0]["id"] == "mine"
-    assert tools["read_group"]({"group_id": "mine"})["private_evidence"]["sources"][0]["title"] == "Private note"
+    assert asyncio.run(tools["read_group"]({"group_id": "mine"}))["private_evidence"]["sources"][0]["title"] == "Private note"
     assert links == [{"group_id": "mine", "title": "Dinner"}]
     with pytest.raises(ToolInputError):
-        tools["read_group"]({"group_id": "someone-elses"})
+        asyncio.run(tools["read_group"]({"group_id": "someone-elses"}))
 
 
 def test_plural_group_type_rule_declaration_is_an_actionable_request():
@@ -341,7 +351,7 @@ def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_
         async def complete(self, messages, tools):
             self.calls += 1
             return Completion(content="Both approved it for Thursday. I'll update the proposal.",
-                tool_calls=[ToolCall("route", "route_owner_message", {"intent": "group_question", "group_ids": ["mine"]})],
+                tool_calls=[ToolCall("route", "route_owner_message", {"intent": "group_question", "group_ids": ["mine"], "access": "read"})],
                 finish_reason="stop", provider="test", model="test", usage={}, seconds=0)
 
     chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "private.jsonl")

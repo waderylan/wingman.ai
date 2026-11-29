@@ -3,6 +3,29 @@ import { api } from "./api.js";
 import { avatarHue, changedRows, ruleText } from "./format.js";
 import { Icon } from "./icons.jsx";
 
+export function OwnerQuestion({ question, onDone }) {
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const send = async (event) => {
+    event.preventDefault();
+    if (!answer.trim() || busy) return;
+    setBusy(true); setError("");
+    try {
+      await api(`/api/questions/${question.id}/answer`, { method: "POST", body: { message: answer.trim() } });
+      await onDone();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+  return <form className="card card-pad stack" onSubmit={send}>
+    <h2>{question.question}</h2>
+    <textarea className="textarea" aria-label="Answer" value={answer} maxLength={2000}
+      onChange={(e) => setAnswer(e.target.value)} disabled={busy} />
+    {error && <p className="small text-bad" role="alert">{error}</p>}
+    <button className="btn primary" disabled={!answer.trim() || busy}>Send</button>
+  </form>;
+}
+
 // Routing: the path is the state; links push history entries.
 export function navigate(path) {
   if (path === window.location.pathname) return;

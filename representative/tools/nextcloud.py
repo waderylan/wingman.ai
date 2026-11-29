@@ -122,6 +122,13 @@ def describe(event: icalendar.Event) -> dict:
 class CalendarWriter(CalendarReader):
     """Owner-write access. Used only by the owner write path (agent/owner_writes.py) and by seeding."""
 
+    def get(self, uid: str) -> dict | None:
+        for obj in self.objects():
+            for event in obj["ical"].events:
+                if str(event["UID"]) == uid:
+                    return {**describe(event), "etag": obj["etag"]}
+        return None
+
     def events(self, start: datetime, end: datetime, zone) -> list[dict]:
         """Occurrences overlapping [start, end) for the owner's calendar view, each with its object's ETag;
         a repeating event's occurrences are marked so the view keeps them read-only."""
@@ -264,22 +271,54 @@ class NotesReader:
 
     def __init__(self, account: NextcloudAccount):
         self.http = account.client()
+        self.files_path = f"/remote.php/dav/files/{quote(account.user)}/"
 
     def list(self) -> list[dict]:
         response = self.http.get(NOTES, params={"exclude": "content"})
         response.raise_for_status()
-        return [{k: n[k] for k in ("id", "title", "category", "modified")} for n in response.json()]
+        return [{k: n[k] for k in ("id", "title", "category", "modified", "etag") if k in n} for n in response.json()]
 
     def get(self, note_id: int) -> dict:
+        note = self.find(note_id)
+        if note is None:
+            raise WriteError(f"no note with id {note_id}")
+        return note
+
+    def find(self, note_id: int) -> dict | None:
         response = self.http.get(f"{NOTES}/{note_id}")
         if response.status_code == 404:
-            raise WriteError(f"no note with id {note_id}")
+            return None
         response.raise_for_status()
         return {k: response.json()[k] for k in ("id", "title", "category", "content", "etag")}
 
 
 class Notes(NotesReader):
     """Owner-authorized note writes, verified against Nextcloud."""
+
+    def __init__(self, account: NextcloudAccount):
+        super().__init__(account)
+        self.dav = account.client()
+
+    def _file(self, note_id):
+        note = self.get(note_id)
+        settings = self.http.get("/index.php/apps/notes/api/v1/settings")
+        settings.raise_for_status()
+        folders = [settings.json()["notesPath"], note["category"]]
+        parts = [part for folder in folders for part in folder.split("/") if part]
+        if any(part in (".", "..") for part in parts):
+            raise WriteError("The note folder is invalid")
+        folder = self.files_path + "/".join(quote(part, safe="") for part in parts) + "/"
+        body = '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><d:getetag/><oc:fileid/></d:prop></d:propfind>'
+        response = self.dav.request("PROPFIND", folder, content=body,
+                                     headers={"Content-Type": "application/xml", "Depth": "1"})
+        response.raise_for_status()
+        for item in ET.fromstring(response.content).iter(f"{DAV}response"):
+            href = item.findtext(f"{DAV}href") or ""
+            etag = item.findtext(f".//{DAV}getetag")
+            if (item.findtext(".//{http://owncloud.org/ns}fileid") == str(note_id)
+                    and href.startswith(self.files_path) and etag):
+                return href, etag if etag.startswith('"') else f'"{etag}"'
+        raise Stale("The note file is unavailable; read it before deleting it")
 
     def _verified(self, note_id: int, content: str) -> dict:
         stored = self.get(note_id)
@@ -315,14 +354,17 @@ class Notes(NotesReader):
         return self._verified(note_id, content)
 
     def delete(self, note_id: int, etag: str | None = None) -> dict:
+        href, file_etag = self._file(note_id)
         current = self.get(note_id)
         if etag and etag != current["etag"]:
             raise Stale("the note changed since it was read")
         try:
-            response = self.http.delete(f"{NOTES}/{note_id}")
+            response = self.dav.delete(href, headers={"If-Match": file_etag})
         except httpx.TimeoutException:
             response = None
-        if response is not None and response.status_code not in (200, 404):
+        if response is not None and response.status_code == 412:
+            raise Stale("the note changed since it was read; read it again")
+        if response is not None and response.status_code not in (200, 204, 404):
             raise WriteError(f"Nextcloud refused the note delete (HTTP {response.status_code})")
         if self.http.get(f"{NOTES}/{note_id}").status_code != 404:
             raise WriteError("Nextcloud still holds the note")
