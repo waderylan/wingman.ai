@@ -2,13 +2,14 @@
 validation, invitations and joining, and member-only group views (Firestore emulator; skipped without
 FIRESTORE_EMULATOR_HOST)."""
 
+import asyncio
 import hashlib
 import json
 import os
 import uuid
 from types import SimpleNamespace
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -46,6 +47,34 @@ def client(monkeypatch):
 
 def as_(owner: str) -> dict:
     return {"Authorization": f"Bearer {owner}-token"}
+
+
+def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_retry(client, monkeypatch):
+    import coordinator.app.main as main_module
+    from coordinator.app import conversation
+    calls = []
+
+    async def answer(*args, **kwargs):
+        calls.append(True)
+        if len(calls) == 1:
+            await asyncio.sleep(10)
+        return "The request is saved; no approvals are recorded.", None, []
+
+    monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 0.01)
+    monkeypatch.setattr(conversation, "answer", answer)
+    client.app.state.conversation_model = object()
+    created = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{created}"
+    payload = {"message": "What still needs to happen?", "operation_id": "bounded-message-01"}
+    first = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert first.status_code == 503 and "saved" in first.json()["detail"]
+    saved = client.get(route, headers=as_("a")).json()["conversation"]
+    assert len(saved) == 1 and saved[0]["role"] == "owner"
+    recovered = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert recovered.status_code == 200
+    assert client.post(route + "/messages", headers=as_("a"), json=payload).json() == recovered.json()
+    assert len(client.get(route, headers=as_("a")).json()["conversation"]) == 2
+    assert len(calls) == 2
 
 
 def test_every_route_needs_an_owner_credential(client):
@@ -116,6 +145,31 @@ def test_create_replay_recovers_dispatch_failure_without_another_group(client):
         return [snapshot.to_dict() for snapshot in await client.app.state.db.collection("groups").get()]
     saved = client.portal.call(inspect)
     assert len(saved) == 1 and saved[0]["id"] == replay.json()["id"]
+
+
+@pytest.mark.parametrize("changed_environment", ["expired_window", "missing_agent"])
+def test_created_group_replay_precedes_mutable_date_and_directory_checks(client, monkeypatch, changed_environment):
+    from coordinator.app import main
+    from schemas.requests import request_errors
+
+    body = {**request(), "operation_id": "setup-expired-response-01"}
+    created = client.post("/api/groups", headers=as_("a"), json=body)
+    assert created.status_code == 200
+    before = client.get(f"/api/groups/{created.json()['id']}", headers=as_("a")).json()["group"]
+    if changed_environment == "expired_window":
+        later = datetime.fromisoformat(body["values"]["latest"]) + timedelta(days=1)
+        monkeypatch.setattr(main, "request_errors", lambda domain, candidate: request_errors(domain, candidate, now=later))
+    else:
+        async def make_agent_unavailable():
+            await client.app.state.db.collection("agents").document("rep-b").update({"owner_id": "unavailable-b"})
+        client.portal.call(make_agent_unavailable)
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200 and replay.json() == created.json()
+    assert client.get(f"/api/groups/{created.json()['id']}", headers=as_("a")).json()["group"] == before
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "operation_id": "fresh-setup-operation"}).status_code == 422
+    assert client.post("/api/groups", headers=as_("eve"), json=body).status_code == 422
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "title": "Changed after lost response"}).status_code == 409
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "extra": "invalid schema"}).status_code == 422
 
 
 def test_members_share_the_conversation_and_only_permitted_transport_fields(client):
@@ -225,9 +279,8 @@ def test_public_messages_are_shared_and_preview_requires_organizer_apply(client,
     class Model:
         async def complete_json(self, messages, schema, *args):
             assert "PRIVATE-" not in json.dumps(messages)
-            if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "change_request", "research_mode": "keep"}))
             return SimpleNamespace(text=json.dumps({"question": None,
+                "intent": "change_request", "research_mode": "keep", "context_edits": [],
                 "values": {"activity": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
 
     client.app.state.conversation_model = Model()

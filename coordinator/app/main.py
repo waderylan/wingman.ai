@@ -38,6 +38,7 @@ logging.getLogger("a2a").setLevel(logging.WARNING)
 settings = load_settings()
 SWEEP_SECONDS = 30
 IDLE_SECONDS = DRAFT_SECONDS + 60
+GROUP_MESSAGE_SECONDS = 45
 
 
 @asynccontextmanager
@@ -414,12 +415,16 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
         return {"entries": [recorded.to_dict(), response], "request_draft": response.get("request_draft")}
     entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
                 "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}]
-    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
+    entries[0] = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
     async def stop_research():
         _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
         return revision
-    reply, revised, sources = await conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
-                                               stop_research=stop_research)
+    try:
+        reply, revised, sources = await asyncio.wait_for(
+            conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
+                                stop_research=stop_research), timeout=GROUP_MESSAGE_SECONDS)
+    except TimeoutError:
+        raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
                 "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
     if revised:
@@ -427,7 +432,7 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
                                      "request_revision": view["group"]["request_revision"],
                                      "research_revision": view["group"].get("research_revision", 0),
                                      "proposal_version": view["group"]["current_version"]}
-    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
+    response = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
     entries.append(response)
     return {"entries": entries, "request_draft": response.get("request_draft")}
 

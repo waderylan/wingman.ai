@@ -2,6 +2,14 @@ const validToken = (value) => /^[a-f0-9]{32}$/.test(value ?? "");
 const transferKey = (owner, token) => `home-start:${owner}:${token}`;
 export const startDraftKey = (owner, token) => `group-draft:${owner}:start:${token}`;
 
+export function groupCreationOperation(previous, request) {
+  return previous ?? { operation_id: crypto.randomUUID(), request: structuredClone(request) };
+}
+
+export function restoreIntakeComposer(draft, message) {
+  return { ...draft, composer: draft.composer || message };
+}
+
 export function mergeIntakeDraft(current, reply, acknowledged = null) {
   const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   const submitted = acknowledged && Object.hasOwn(acknowledged, "request")

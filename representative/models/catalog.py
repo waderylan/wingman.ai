@@ -9,6 +9,14 @@ NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}
 REASONING = {"chat_template_kwargs": {"enable_thinking": True}}
 
 MODELS = {
+    "MiniMaxAI/MiniMax-M3.1-Flash": {
+        "provider": "nebius", "max_tokens": 8192,
+        "usd_per_million_input": 0.15, "usd_per_million_output": 0.60,
+    },
+    "minimaxai/minimax-m3.1-flash": {
+        "provider": "nvidia", "max_tokens": 8192,
+        "usd_per_million_input": 0.0, "usd_per_million_output": 0.0,
+    },
     "zai-org/GLM-5.3-Flash": {
         "provider": "nebius", "max_tokens": 4096, "extra_body": NO_THINKING,
         "usd_per_million_input": 0.15, "usd_per_million_output": 0.50,

@@ -4,9 +4,9 @@ import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { completeStart, mergeIntakeDraft, readStart, startDraftKey } from "../start.js";
+import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey } from "../start.js";
 import { homeSuggestions } from "../suggest.js";
-import { Avatar, Status, domainOf, navigate, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, Link, domainOf, navigate, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -170,7 +170,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
   return (
     <article className="setup-review card card-pad" aria-label="Group setup">
       <div className="setup-review-heading"><h2>{request.title || domain.title}</h2>
-        <Status status={{ text: editing ? "Ready to apply" : "Ready to set up", tone: "ok" }} /></div>
+        <span className="small muted">{editing ? "Ready to apply" : "Ready to set up"}</span></div>
       <ul className="setup-review-people" aria-label="People">
         {people.map((person) => <li key={person.id}><Avatar name={person.name} /><span>{person.id === me.id ? "You" : person.name}</span></li>)}
       </ul>
@@ -192,7 +192,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
   );
 }
 
-function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, editId, submitting, submitErrors }) {
+function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
   const { home } = useApp();
   const context = useStartContext(me.id);
   const ideas = editId ? [] : homeSuggestions({ groups: home?.groups, users, events: context.events, me });
@@ -228,7 +228,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
       if (reply.action === "submit" && next.ready && !next.requestDirty) await onSubmit(next);
     } catch (e) {
       setError(e.message);
-      setText(message);
+      setDraft((current) => restoreIntakeComposer(current, message));
     } finally {
       setWorking(false);
       sending.current = false;
@@ -246,13 +246,13 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
           {working && <WorkingIndicator />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
           {draft.ready && <Preview request={draft.request} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
-            {Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
-            <div className="setup-review-actions">
+            {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
+            {!creationPending && <div className="setup-review-actions">
               <button className="btn primary lg" disabled={working || submitting || Boolean(editId && draft.request_revision == null) || requestMissing(domainOf(domains, draft.request?.domain), draft.request, users)} onClick={() => onSubmit()}>
-                {submitting ? editId ? "Applying…" : "Setting up…" : editId ? "Apply changes" : "Set up group"}
+                {submitting ? editId ? "Applying…" : "Setting up…" : editId ? "Apply changes" : draft.createdGroup ? "Set up another group" : "Set up group"}
               </button>
               <button className="btn ghost lg" disabled={working || submitting} onClick={onEdit}>Edit details</button>
-            </div>
+            </div>}
           </Preview>}
           <div ref={end} />
         </div>}
@@ -335,25 +335,37 @@ export function NewGroup() {
   const domain = domainOf(domains, form.domain);
   const submit = async (snapshot = draftRef.current) => {
     if (submitting.current) return;
+    const original = !editId && snapshot.createOperation;
+    if (original && !original.request) {
+      setErrors({ title: "Check your groups before trying again. The original setup is unavailable in this browser." });
+      return;
+    }
     const currentForm = { ...empty, ...snapshot.request, domain: domains[0]?.id ?? "", date_only: snapshot.date_only ?? [] };
     const currentDomain = domainOf(domains, currentForm.domain);
-    if (requestMissing(currentDomain, currentForm, users) || (editId && snapshot.request_revision == null)) return;
+    if ((!original && requestMissing(currentDomain, currentForm, users)) || (editId && snapshot.request_revision == null)) return;
     submitting.current = true;
     setBusy(true);
     setErrors({});
-    const body = requestBody(currentForm, currentDomain);
+    const body = original?.request ?? requestBody(currentForm, currentDomain);
     try {
       if (editId) {
         await api(`/api/groups/${editId}/retry`, { method: "POST", body: { request: body, request_revision: snapshot.request_revision, research_revision: snapshot.research_revision } });
         navigate(`/groups/${editId}`);
       } else {
-        const operation = snapshot.createOperation ?? { operation_id: crypto.randomUUID() };
+        const operation = groupCreationOperation(snapshot.createOperation, body);
         const saved = setDraft((current) => ({ ...current, createOperation: operation }));
         sessionStorage.setItem(draftKey, JSON.stringify(saved));
-        const created = await api("/api/groups", { method: "POST", body: { ...body, operation_id: operation.operation_id } });
+        const created = await api("/api/groups", { method: "POST", body: { ...operation.request, operation_id: operation.operation_id } });
         try {
-          sessionStorage.removeItem(draftKey);
-          if (start) completeStart(me.id, startToken);
+          const latest = draftRef.current;
+          const latestBody = requestBody({ ...empty, ...latest.request, domain: currentForm.domain }, currentDomain);
+          if (JSON.stringify(latestBody) !== JSON.stringify(operation.request)) {
+            const saved = setDraft({ ...latest, createOperation: null, createdGroup: { id: created.id, title: operation.request.title } });
+            sessionStorage.setItem(draftKey, JSON.stringify(saved));
+          } else {
+            sessionStorage.removeItem(draftKey);
+            if (start) completeStart(me.id, startToken);
+          }
         } catch { /* A completed group remains reachable if browser cleanup is unavailable. */ }
         navigate(`/groups/${created.id}`);
       }
@@ -371,6 +383,7 @@ export function NewGroup() {
     }
   };
   const errorList = Object.entries(errors).filter(([k]) => !domain?.request_fields.some((f) => f.name === k) && !["title", "invitees"].includes(k));
+  const creationPending = !editId && Boolean(draft.createOperation);
   return (
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-head" style={{ marginBottom: 0 }}>
@@ -384,16 +397,26 @@ export function NewGroup() {
         )}
       </div>
       {editId && form.title && <p className="small muted">{form.title}</p>}
-      {mode === "chat" && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
+      {creationPending && <div className="setup-recovery">
+        <p role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `Setup for ${draft.createOperation.request.title} may already be complete. Retry to open the original group.` : "Check your groups before trying again."}</p>
+        <div className="setup-review-actions">
+          {draft.createOperation.request ? <button className="btn primary lg" disabled={busy} onClick={() => submit()}>{busy ? "Checking setup…" : "Retry setup"}</button>
+            : <Link to="/" className="btn primary lg">Check your groups</Link>}
+          <button className="btn ghost lg" disabled={busy} onClick={() => setMode("form")}>Continue editing</button>
+        </div>
+        {Object.entries(errors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
+      </div>}
+      {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits remain in this draft.</p>}
+      {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
-      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} /> : (
+      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
         <>
           <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
-          {domain && (
+          {domain && !creationPending && (
             <div className="row" style={{ justifyContent: "flex-end" }}>
               <button className="btn primary lg" disabled={busy || (editId && draft.request_revision == null) || requestMissing(domain, form, users)} onClick={() => submit()}>
-                {editId ? "Apply changes" : "Set up group"}
+                {editId ? "Apply changes" : draft.createdGroup ? "Set up another group" : "Set up group"}
               </button>
             </div>
           )}

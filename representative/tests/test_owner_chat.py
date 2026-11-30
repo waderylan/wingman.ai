@@ -333,6 +333,7 @@ def test_check_plans_reads_current_groups_without_model_writes_or_changing_pendi
     chat.task = pending.copy()
     chat.state.put("private", pending)
     chat.tools = lambda *args: pytest.fail("Check plans cannot construct write tools")
+    chat.private_evaluation = lambda *args: pytest.fail("Checking status cannot read private evidence")
     chat.writes.after = lambda *args: pytest.fail("Check plans cannot invoke write notifications")
     result = asyncio.run(chat.reply(STARTERS["check"], "check-plans-01", read_only=True))
     assert coordinator.reads == ["home", "mine"]
@@ -356,6 +357,109 @@ def test_check_plans_does_not_claim_empty_groups_when_coordinator_is_unavailable
     assert chat.state.pending_turns() == ["check-offline-01"]
     assert len(chat.transcript()) == 1
     assert all(e["role"] == "owner" for e in chat.transcript())
+
+
+def test_private_pending_status_routes_once_filters_current_records_and_never_reads_private_evidence(prefs, tmp_path):
+    from representative.models.client import Completion, ToolCall
+
+    class Coordinator:
+        def __init__(self): self.homes, self.reads, self.decided = 0, [], False
+        async def home(self):
+            self.homes += 1
+            groups = [{"id": str(i), "title": f"Workshop {i}"} for i in range(30)]
+            if self.homes > 1:
+                groups.append({"id": "new", "title": "New workshop"})
+            pending = ([] if self.decided else [{"group_id": "3", "proposal_id": "p-3"}])
+            if self.homes > 1:
+                pending.append({"group_id": "new", "proposal_id": "p-new"})
+            return {"groups": groups, "pending": pending}
+        async def group(self, gid):
+            self.reads.append(gid)
+            return {"group": {"id": gid, "title": f"Workshop {gid}", "state": "AwaitingOwners",
+                "current_proposal_id": f"p-{gid}", "members": [
+                    {"owner_id": "alice", "name": "Alice"}, {"owner_id": "bob", "name": "Bob"}]},
+                "proposals": [{"id": f"p-{gid}", "terms": {}, "decisions": []}],
+                "private_evidence": {"raw": "PRIVATE_RECORD_SENTINEL" * 10000}}
+
+    class Model:
+        def __init__(self): self.calls, self.selected = 0, False
+        async def complete(self, messages, tools):
+            self.calls += 1
+            assert tools[0]["function"]["name"] == "route_owner_message"
+            assert len(json.dumps(messages)) < 15000 and "PRIVATE_RECORD_SENTINEL" not in json.dumps(messages)
+            return Completion(content="", tool_calls=[ToolCall("route", "route_owner_message", {
+                "group_ids": ["3"], "access": "group_status", "status_scope": "selected" if self.selected else "all", "only_needing_decision": True})],
+                finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
+
+    model = Model()
+    chat = OwnerChat(Profile(), writes(prefs), model, tmp_path / "status.jsonl")
+    chat.coordinator = coordinator = Coordinator()
+    chat.private_evaluation = lambda *args: pytest.fail("A status request cannot read private evidence")
+    chat.tools = lambda *args: pytest.fail("A status request cannot construct owner-write tools")
+    chat.writes.after = lambda *args: pytest.fail("A status request cannot send write notices")
+    chat.task = {"records": {"private": "PRIVATE_RECORD_SENTINEL" * 10000}}
+    chat._append({"role": "representative", "text": "A note is saved.", "changes": [{
+        "saved": True, "kind": "note", "record": {"content": "PRIVATE_RECORD_SENTINEL" * 10000}}]})
+    first = asyncio.run(chat.reply("Which of my existing plans still needs a decision from me?", "pending-status-01"))
+    assert model.calls == 1 and coordinator.reads == ["3", "new"]
+    assert {link["group_id"] for link in first["links"]} == {"3", "new"}
+    assert first["text"] == "2 plans need your approval." and first["changes"] == []
+    coordinator.decided = True
+    coordinator.reads.clear()
+    second = asyncio.run(chat.reply("Which of my existing plans still needs a decision from me?", "pending-status-02"))
+    assert model.calls == 2 and coordinator.reads == ["new"]
+    assert [link["group_id"] for link in second["links"]] == ["new"]
+    model.selected = True
+    coordinator.reads.clear()
+    scoped = asyncio.run(chat.reply("Does that one still need my decision?", "pending-status-03"))
+    assert model.calls == 3 and coordinator.reads == [] and scoped["links"] == []
+
+
+def test_private_status_retries_read_current_state_without_reclassifying_or_blocking_recovery(prefs, tmp_path):
+    from representative.models.client import Completion, ToolCall
+
+    class Coordinator:
+        def __init__(self): self.calls, self.available = 0, False
+        async def home(self):
+            self.calls += 1
+            if self.calls > 1 and not self.available:
+                raise RuntimeError("controlled coordinator interruption")
+            return {"groups": [], "pending": []}
+    class Model:
+        def __init__(self): self.calls = 0
+        async def complete(self, messages, tools):
+            self.calls += 1
+            return Completion(content="", tool_calls=[ToolCall("route", "route_owner_message", {
+                "group_ids": [], "access": "group_status", "only_needing_decision": True})],
+                finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
+    model = Model()
+    chat = OwnerChat(Profile(), writes(prefs), model, tmp_path / "status.jsonl")
+    chat.coordinator = coordinator = Coordinator()
+    with pytest.raises(ToolInputError, match="unavailable"):
+        asyncio.run(chat.reply("Do any plans need my approval?", "pending-status-retry"))
+    asyncio.run(chat.recover_pending())
+    assert model.calls == 1 and chat.state.pending_turns() == ["pending-status-retry"]
+    coordinator.available = True
+    result = asyncio.run(chat.reply("Do any plans need my approval?", "pending-status-retry"))
+    assert result["text"] == "No plans currently need your approval." and model.calls == 1
+    assert len([entry for entry in chat.transcript() if entry["role"] == "owner"]) == 1
+
+
+def test_check_plans_preserves_a_known_reopen_notice_without_reading_private_evidence(prefs, tmp_path):
+    class Coordinator:
+        async def home(self):
+            return {"groups": [{"id": "mine", "title": "Workshop"}], "reopen": [{"group_id": "mine"}]}
+        async def group(self, gid):
+            return {"group": {"id": gid, "title": "Workshop", "state": "Agreed", "current_proposal_id": "p1",
+                "members": [{"owner_id": "alice", "name": "Alice"}, {"owner_id": "bob", "name": "Bob"}]},
+                "proposals": [{"id": "p1", "terms": {}, "decisions": [],
+                    "evaluations": [{"owner_id": "alice", "purpose": "evaluate", "verdict": "acceptable"}]}]}
+    chat = OwnerChat(Profile(), writes(prefs), None, tmp_path / "status.jsonl")
+    chat.coordinator = Coordinator()
+    chat.private_evaluation = lambda *args: pytest.fail("Status cannot read raw private evidence")
+    result = asyncio.run(chat.reply("Check my plans", "check-plans-reopen", read_only=True))
+    assert "Your information has changed since the last check" in result["text"]
+    assert "Your check found no objection" not in result["text"]
 
 
 def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_claims(prefs, tmp_path):

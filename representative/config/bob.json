@@ -4,5 +4,6 @@
   "a2a": { "host": "127.0.0.1", "port": 9102, "public_url": "http://127.0.0.1:9102" },
   "owner_page_url": "http://bob.localhost:9202",
   "coordinator_url": "http://127.0.0.1:8010",
-  "models": ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/Nemotron-3.5-Super-VL"]
+  "models": ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/Nemotron-3.5-Super-VL"],
+  "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash", "minimaxai/minimax-m3.1-flash"]
 }

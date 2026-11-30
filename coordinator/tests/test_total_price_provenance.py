@@ -19,6 +19,9 @@ from schemas.requests import supplied_total_quote
     "Keep the cost below $50",
     "Do not spend more than $50",
     "$50 max",
+    "Cap the whole required cost at $50 per person.",
+    "The budget for the complete total is $50 each.",
+    "Limit our entire activity fee to $50 per person.",
 ])
 @pytest.mark.parametrize("expected", [False, True])
 def test_a_ceiling_never_supplies_a_total_even_after_a_price_question(text, expected):
@@ -89,7 +92,7 @@ class PriceAnswerModel:
         values = dict.fromkeys(properties)
         if self.turns == 1:
             values.update(activity="Dinner", earliest="2030-01-10T18:00", latest="2030-01-10T21:00")
-            arguments = {"values": values, "invitees": ["bob"], "search_mode": "keep",
+            arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_mode": "keep",
                          "question_answer": "What is the total per person?" if self.question_field == "cost_per_person_usd" else "What is your budget per person?",
                          "question_fields": [self.question_field]}
         else:
@@ -97,7 +100,9 @@ class PriceAnswerModel:
             if self.question_field == "budget_cap_usd":
                 values["budget_cap_usd"] = 50
             arguments = {"values": values, "search_mode": "keep"}
-        arguments["details"] = None
+        arguments["context_edits"] = []
+        arguments["duration_quote"] = None
+        arguments.setdefault("people_changes", {"add": [], "remove": []})
         arguments["rename_title"] = False
         arguments["action"] = "continue"
         arguments["needs_clarification"] = bool(arguments.get("question_fields"))

@@ -14,10 +14,10 @@ async def route_owner_message(model, text: str, views: dict[str, dict], owner_id
         if not isinstance(args.get("group_ids"), list) or any(gid not in views for gid in args["group_ids"]):
             raise ToolInputError("select group ids only from the supplied groups")
         access = args["access"]
-        if access not in ("read", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"):
+        if access not in ("read", "group_status", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"):
             raise ToolInputError("Choose the current owner's read or requested write operation")
-        args = {**args, "intent": {"group_read":"group_question", "rule_write":"rule_change"}.get(access,"personal")}
-        if args["intent"] == "group_question":
+        args = {**args, "intent": {"group_status":"group_status", "group_read":"group_question", "rule_write":"rule_change"}.get(access,"personal")}
+        if args["intent"] in ("group_status", "group_question"):
             args["access"] = "read"
             exact = [gid for gid, v in views.items() if v["group"]["title"].casefold() in text.casefold()]
             mentioned = {m["owner_id"] for v in views.values() for m in v["group"].get("members", [])
@@ -28,23 +28,30 @@ async def route_owner_message(model, text: str, views: dict[str, dict], owner_id
                 selected = [gid for gid in selected if mentioned & {
                     m["owner_id"] for m in views[gid]["group"].get("members", [])}]
             args = {**args, "group_ids": selected}
+            if args["intent"] == "group_status" and not exact and not mentioned and args.get("status_scope", "all") == "all":
+                args["group_ids"] = []
         return args
 
     tool = Tool("route_owner_message", "Choose the requested action for the CURRENT owner message.",
         {"type": "object", "additionalProperties": False, "required": ["group_ids", "access"],
          "properties": {"group_ids": {"type": "array", "items": {"type": "string"}},
-                        "access": {"type": "string", "enum": ["read", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"],
-                                   "description": "Choose one operation: read personal facts/status; group_read shared group progress/terms/approvals; calendar_write create/change an event; note_write create/change a note; rule_write store/change a stated rule or preference, including when its group scope still needs clarification; owner_answer answer a listed private judgment; research find public web options/facts/menus/resources. Short replies continue the pending task. A new explicit request starts its own operation."}}}, route)
+                        "access": {"type": "string", "enum": ["read", "group_status", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"],
+                                   "description": "Choose one operation: read personal facts; group_status recorded group progress, checks or approvals; group_read detailed arrangements, explanations or private evidence about a group; calendar_write create/change an event; note_write create/change a note; rule_write store/change a stated rule or preference, including when its group scope still needs clarification; owner_answer answer a listed private judgment; research find public web options/facts/menus/resources. Short replies continue the pending task. A new explicit request starts its own operation."},
+                        "only_needing_decision": {"type": "boolean", "default": False,
+                            "description": "For group_status, true when the owner asks which plans need their own approval; false for general progress or other people's approvals."},
+                        "status_scope": {"type": "string", "enum": ["all", "selected"], "default": "all",
+                            "description": "For group_status: all for the owner's plans generally, even if older conversation listed a subset. selected only for an explicitly named group/person or an unambiguous reference to particular groups. All uses current records rather than saved group IDs."}}}, route)
     directory = []
     for gid, view in views.items():
         group = view["group"]
-        current = next((p for p in view.get("proposals", []) if p["id"] == group.get("current_proposal_id")), {})
         directory.append({"id": gid, "title": group_title(group, owner_id), "domain": group.get("domain"),
                           "members": [m["name"] for m in group.get("members", [])]})
     result = await build_tool_loop(model, [tool], finish_tool=tool.name, max_turns=4).ainvoke({"messages": [
-        {"role": "system", "content": "Choose the current owner's requested operation. Resolve short replies and pronouns using the active task and recent conversation; an explicit new request takes precedence. Use task.group_ids for an unambiguous continuing group question and select only directory groups. Earlier assistant prose cannot establish current group facts. A stated rule requests rule_write even when its scope needs clarification; a status question only reads it. Research searches public sources, with no private record access. Never infer human approval. Call route_owner_message."},
+        {"role": "system", "content": "Choose the current owner's requested operation. Resolve short replies and pronouns using the active task and recent conversation; an explicit new request takes precedence. Use group_status for recorded progress, readiness, checks and approvals: code reads current records and answers directly. Set only_needing_decision true for plans needing this owner's approval. Set status_scope all for questions about the owner's plans generally; saved IDs and earlier answers must not exclude newly added plans. Use selected only for explicitly named groups/people or an unambiguous reference to particular groups, selecting their directory IDs. Use group_read when arrangements, explanations or private evidence require an answer beyond recorded status. Use task.group_ids for an unambiguous continuing group question. Earlier assistant prose cannot establish current group facts. A stated rule requests rule_write even when its scope needs clarification; a status question only reads it. Research searches public sources, with no private record access. Never infer human approval. Call route_owner_message."},
         {"role": "user", "content": json.dumps({"message": text, "groups": directory,
-            "active_task": task or {}, "recent_conversation": list(history)[-6:]})}]})
+            "active_task": {key: value for key, value in (task or {}).items() if key in (
+                "intent", "statement", "pending_question", "group_ids", "rule_statement", "pending_rule", "owner_questions")},
+            "recent_conversation": list(history)[-6:]})}]})
     return result.get("result")
 
 

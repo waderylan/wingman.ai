@@ -6,7 +6,7 @@ import re
 
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
-from schemas.requests import context_update_errors, request_values_schema, request_duration, resolved_title, supplied_total_quote
+from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, duration_from_quote, request_values_schema, request_duration, resolved_title, supplied_total_quote
 from schemas.research import RESEARCH_MODES, research_policy, public_sources
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo
@@ -119,15 +119,16 @@ CORRECTION_SYSTEM = """Extract newly supplied or corrected facts from every curr
 A status or explanation request can also supply facts. Answers to the saved blocker update actual fields
 before any status response. A factual confirmation is separate from approval of a proposal.
 For a pure status, approval statement or explanation question, return values={} without changing context.
-Always return details: the surviving public arrangements and requirements outside typed fields,
-or null when no facts change. A typed fact change requires refreshed context when context exists.
-When facts change, remove superseded uncertainty or contradictory statements from details. Canonical
-typed facts are authoritative; do not preserve an obsolete unknown amount after its total is supplied.
-For a message without new facts, return details null; do not paraphrase the saved context.
+Always return context_edits: [] preserves the saved untyped arrangements exactly. Add new context with
+before empty; replace/remove only the smallest exact saved substring changed by this message. Preserve
+unrelated text and do not rewrite context for an unrelated typed correction, status or confirmation.
+Remove only obsolete dependent statements when facts change. Ordinary arrangements may be paraphrased.
+Activity duration is independent from the availability window. For a changed duration, quote the exact
+stated length and unit in duration_quote; code converts it. Never derive length from window bounds.
 Code owns immutable group metadata; never generate domain, timezone or invitees.
 Every change is a request preview for owner review.
 Return only changed values; omit unchanged fields. Edit request_preview, not the current proposed interval.
-values contains request fields only. details, title, rename_title, time_change, clear_fields and question are top-level siblings of values.
+values contains request fields only. context_edits, duration_quote, title, rename_title, time_change, clear_fields and question are top-level siblings of values.
 Return rename_title true and the exact title only when the owner explicitly names or renames the plan.
 Otherwise return rename_title false and title null; code derives automatic names and preserves custom names.
 Unrelated corrections must preserve the full requested time window. For a changed
@@ -172,9 +173,9 @@ def correction_schema(group: dict) -> dict:
              "time_change": {"type": "object", "additionalProperties": False,
                              "required": list(time_props), "properties": time_props},
              "clear_fields": {"type": "array", "items": {"type": "string", "enum": list(values["properties"])}},
-             "details": {"anyOf": [{"type": "string", "maxLength": 1000}, {"type": "null"}],
-                         "description": "Write this AFTER applying changed values. Current untyped requirements only: remove superseded statements and uncertainty resolved by the updated values. Preserve unrelated requirements. Null only when no facts change."}}
-    return {"type": "object", "additionalProperties": False, "required": ["values", "details"], "properties": props}
+             "context_edits": CONTEXT_EDITS_SCHEMA,
+             "duration_quote": {"type": ["string", "null"], "description": "Exact current-owner activity length with its unit for a changed duration; null when unchanged. Availability bounds are not duration."}}
+    return {"type": "object", "additionalProperties": False, "required": ["values", "context_edits"], "properties": props}
 
 
 def conversation_schema(group: dict) -> dict:
@@ -192,11 +193,29 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
     fields = {f["name"]: f for f in group["request_fields"]}
     zone = ZoneInfo(previous["timezone"])
     clock_zone = explicit_zone(text) or zone
-    for name, value in (output.get("values") or {}).items():
+    updates = dict(output.get("values") or {})
+    length = next((field for field in fields.values() if field.get("role") == "duration"), None)
+    quote = output.get("duration_quote")
+    if length and quote:
+        if not isinstance(quote, str) or quote not in text:
+            return candidate, ["Quote the current activity length and unit from this message"]
+        try:
+            updates[length["name"]] = duration_from_quote(quote, length["unit"])
+        except ValueError as exc:
+            return candidate, [str(exc)]
+    for name, value in updates.items():
         if value is None:
             continue
         if name not in fields:
             return candidate, [f"{name}: not a request field"]
+        if fields[name].get("role") == "duration" and value != previous["values"].get(name):
+            quote = output.get("duration_quote")
+            if not isinstance(quote, str) or not quote or quote not in text:
+                return candidate, ["Quote the current activity length and unit in duration_quote; availability bounds are not duration"]
+            try:
+                value = duration_from_quote(quote, fields[name]["unit"])
+            except ValueError as exc:
+                return candidate, [str(exc)]
         if fields[name]["type"] == "datetime":
             if "T" not in str(value):
                 return candidate, [f"{name}: preserve the clock time in a full date-time"]
@@ -236,13 +255,12 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
                                             domains()[group["domain"]]["title"])
     except ValueError as exc:
         return candidate, [str(exc)]
-    if output.get("details") is not None:
-        candidate["details"] = output["details"]
+    try:
+        candidate["details"] = apply_context_edits(previous.get("details", ""), output.get("context_edits", []), text)
+    except ValueError as exc:
+        return candidate, [str(exc)]
     if candidate == previous:
         return candidate, []
-    errors = context_update_errors(previous, candidate, output.get("details"))
-    if errors:
-        return candidate, errors
     errors = validation_errors("group-request.schema.json", candidate)
     errors = errors or request_errors(domains()[group["domain"]], candidate)
     errors = errors or correction_errors({**group, "request": previous}, candidate, evidence_text or text,
@@ -301,17 +319,23 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
             return await research_answer(model, view, owner_id, text, allow_new=mode == "discover", initial_output=output)
         for attempt in range(2):
             if attempt:
-                result = await model.complete_json(messages, correction_schema(group),
+                result = await model.complete_json(messages, conversation_schema(group),
                                                   {"group_id": group["id"], "purpose": "group_request_correction"})
                 output = json.loads(result.text)
+                selected = output.get("intent", selected)
             supplied = "\n".join(e["text"] for e in view.get("conversation", [])[-16:]
                                  if e.get("role") == "owner")
             base = draft_request(view, owner_id)
             if mode == "stop":
                 base["research"] = research_policy(base.get("research"), "stop")
             candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text, base_request=base)
-            if selected == "status" and candidate["values"] == base["values"]:
+            if selected == "status" and not errors and candidate == base:
                 return ("Public search stopped. " if stopped else "") + status_reply(view), None, []
+            status_rewrite = selected == "status" and candidate["values"] == base["values"] and candidate != base
+            if status_rewrite:
+                if attempt:
+                    return status_reply(view) + " I could not establish a requested change from that message.", None, []
+                errors = ["Status reads preserve the full request. If the owner adds or changes an arrangement, use intent change_request with that patch; otherwise return empty context_edits and no rename.", *errors]
             unchanged = candidate == base
             if not errors and not unchanged:
                 if group["state"] in ("Agreed", "Closed"):

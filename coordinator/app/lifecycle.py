@@ -1077,7 +1077,7 @@ class Lifecycle:
             self._member(group, owner_id)
             existing = await self.group_ref(group_id).collection("conversation").document(entry["id"]).get(transaction=tx)
             if existing.exists:
-                return
+                return existing.to_dict()
             at = now()
             if group.get("conversation_at") and at <= group["conversation_at"]:
                 at = group["conversation_at"] + timedelta(microseconds=1)
@@ -1093,7 +1093,8 @@ class Lifecycle:
                                                    "proposal_version": group["current_version"]}
             tx.set(self.group_ref(group_id).collection("conversation").document(entry["id"]), entry)
             self._save_group(tx, group)
-        await run(self.db.transaction())
+            return entry
+        return await run(self.db.transaction())
 
     async def retry(self, group_id: str, owner_id: str, request: dict,
                     request_revision: int | None = None, research_revision: int | None = None) -> list[str]:

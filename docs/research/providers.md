@@ -110,12 +110,18 @@ Effective model settings and endpoint identity participate in result-cache keys,
 
 ## Conversational latency measurements
 
+MiniMax M3.1 Flash is listed by both authenticated provider model APIs. The Nebius metadata reports the same prices and limits as its table row above; the NVIDIA endpoint lists `minimaxai/minimax-m3.1-flash`. Default tool calls execute without a model-specific reasoning override. Sources: [NVIDIA model card](https://build.nvidia.com/minimaxai/minimax-m3.1-flash/modelcard), authenticated metadata in `scratch/chat-speed/minimax-availability.json`.
+
+Current registered MiniMax setup replays preserve people, the time window, activity duration, arrangements, separate-payment obligations, caps versus prices, and unchanged-review submission across the tested inputs. A four-turn postcard replay takes 5.308, 3.158, 2.317 and 2.401 seconds. Its five completed physical calls use 26,608 input and 2,468 output tokens; physical model durations are distinct from whole-turn latency. Source snapshot `684f1b684384` and raw readbacks live under `scratch/chat-speed/minimax-nebius-intake-1796022708/`. These exposed direct-component checks do not establish general reliability or end-to-end browser performance.
+
+`scratch/chat-speed/intake-role-probe-summary.json` deduplicates 72 physical attempts across six controlled snapshots: 67 completed transports, two failed rate-limit calls and three unknown cancellations. Five attempts have unknown or partial usage. Known input/output totals are 347,205/26,589 tokens. Faster Lightning and reasoning-disabled Super outputs omit or change facts; NVIDIA MiniMax rate-limit failures remain inconclusive. These direct scratch ledgers are additional experiments outside the selected-project usage aggregate and are not free work or provider invoices.
+
+
 Controlled setup replays on November 29, 2026 use the configured Super VL model with reasoning enabled and authoritative draft readbacks. NVIDIA-hosted dinner turns take 6.378, 9.722 and 13.373 seconds in one three-turn trajectory; a richer ideas turn takes 32.284 seconds and a supplied-price turn takes 40.946 seconds. These are narrow observed application turn durations, not a latency guarantee or a model ranking. Raw outputs and physical attempt journals live under scratch/chat-speed/nim-high-sparse-actions-*.
 
 The corresponding Nebius sparse-update probes include transport timeouts and long output-limit retries. Native JSON Schema probes also exhibit whitespace generation to the output cap, with and without reasoning; that transport experiment does not establish useful completion. Low-effort and Lightning probes do not establish a consistently faster correct setup path. Failed outputs remain in scratch/chat-speed/. Changing the request mode or disabling reasoning alone does not establish a speed or quality improvement.
 
-NVIDIA documents 
-easoning_effort low/medium as shorter reasoning modes and warns that 	hinking_token_budget can leave content empty at the output limit. A deployed endpoint must be probed separately from a container guide; accepting an option does not establish its effectiveness. Source: [NVIDIA Super VL reasoning controls](https://docs.nvidia.com/nim/large-language-models/2.0.13/get-started/advanced/get-started-nemotron-3.5-super-vl#control-reasoning).
+NVIDIA documents `reasoning_effort` low/medium as shorter reasoning modes and warns that `thinking_token_budget` can leave content empty at the output limit. A deployed endpoint must be probed separately from a container guide; accepting an option does not establish its effectiveness. Source: [NVIDIA Super VL reasoning controls](https://docs.nvidia.com/nim/large-language-models/2.0.13/get-started/advanced/get-started-nemotron-3.5-super-vl#control-reasoning).
 
 ## Links
 

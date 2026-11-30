@@ -40,12 +40,23 @@ class Model:
         patch = self.patches.pop(0)
         patch = {k: v for k, v in patch.items() if k not in ("reply", "domain")}
         patch.setdefault("search_mode", "keep")
-        patch.setdefault("details", None)
+        saved = json.loads(messages[0]["content"].split("Current private setup task, including the exact pending question and fields it asks for:\n", 1)[1].split("\nRules:", 1)[0])["request"]
+        invitees = patch.pop("invitees", None)
+        patch.setdefault("people_changes", {"add": [i for i in invitees if i not in saved["invitees"]],
+            "remove": [i for i in saved["invitees"] if i not in invitees]} if invitees is not None else {"add": [], "remove": []})
+        details = patch.pop("details", None)
+        patch.setdefault("context_edits", [] if details is None or details == saved.get("details", "") else [{"before": saved.get("details", ""), "after": details}])
         patch.setdefault("rename_title", False)
-        patch.setdefault("action", "continue")
+        patch.setdefault("action", "answer" if patch.get("question_answer") else "continue")
         patch.setdefault("needs_clarification", bool(patch.get("question_answer", "").endswith("?")))
         fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
         values = patch.get("values") or {}
+        if "duration_quote" not in patch:
+            from schemas.requests import _DURATION
+            matches = list(_DURATION.finditer(messages[-1]["content"]))
+            patch["duration_quote"] = matches[0].group() if matches else None
+            if not matches:
+                values.pop("duration_minutes", None)
         if patch.get("title"):
             values.setdefault("activity", patch["title"])
         patch["values"] = {**dict.fromkeys(fields), **values}
@@ -108,12 +119,26 @@ def test_answer_to_a_question_is_visible_when_the_same_turn_updates_facts(tmp_pa
     assert result["request"]["values"]["duration_minutes"] == 90
 
 
+def test_unchanged_ready_setup_requires_an_actual_answer_to_the_current_question(tmp_path):
+    answer = "The saved arrangement uses your existing materials, so it lists no additional supplies to obtain."
+    model = Model({"invitees": ["bob"], "values": {"activity": "Practice a shared craft", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00"},
+        "context_edits": [{"before": "", "after": "Meet at the apartment using existing materials."}]},
+        {"values": {}, "action": "continue"},
+        {"values": {}, "action": "answer", "question_answer": answer})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Practice a shared craft with Bob December 1 within 1 to 4pm at the apartment using existing materials.")
+    result = turn(agent, "Do we already have what we need?", first["draft_id"])
+    assert first["ready"] and result["ready"] and result["reply"] == answer
+    assert result["request"] == first["request"] and len(model.calls) == 3
+    assert "conversational progress" in json.dumps(model.calls[-1][0])
+
+
 def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tmp_path):
     facts = {"invitees": ["bob"], "action": "submit", "values": {
         "activity": "Shared activity", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00",
         "duration_minutes": 60}}
     model = Model(facts, {"values": {}, "question_answer": "The supplied arrangements are retained."},
-                  {"values": {"duration_minutes": 120}, "action": "submit"},
+                  {"values": {"duration_minutes": 120}, "action": "continue"},
                   {"values": {}, "action": "submit"})
     agent = chat(tmp_path, model)
     first = turn(agent, "Set up a shared activity with Bob December 1, 1 to 4pm, for one hour.")
@@ -133,7 +158,7 @@ def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tm
 
 def test_missing_facts_cannot_submit_and_question_punctuation_does_not_block_ready_review(tmp_path):
     model = Model({"action": "submit", "values": {"activity": "Shared activity"}},
-                  {"action": "continue", "needs_clarification": False,
+                  {"action": "review", "needs_clarification": False,
                    "invitees": ["bob"], "values": {"earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00"},
                    "question_answer": "Ready to set up this group?"})
     agent = chat(tmp_path, model)
@@ -197,21 +222,100 @@ def test_complete_helpful_answer_is_not_cut_at_a_character_boundary(tmp_path):
     assert result["reply"] == answer
 
 
-def test_changed_facts_require_refreshed_context_before_the_turn_completes(tmp_path):
+def test_typed_correction_updates_only_obsolete_context_and_keeps_unrelated_arrangements(tmp_path):
     model = Model({"title": "Shared activity", "details": "Use existing materials; budget at most $18 per person.",
                    "values": {"activity": "Shared activity", "budget_cap_usd": 18}},
-                  {"values": {"budget_cap_usd": 12}},
-                  {"values": {"budget_cap_usd": 12}, "details": "Use existing materials."})
+                  {"values": {"budget_cap_usd": 12}, "context_edits": [{"before": "; budget at most $18 per person", "after": ""}]})
     agent = chat(tmp_path, model)
     first = turn(agent, "Shared activity, budget $18; use existing materials")
     assert "People" in first["missing"]
     result = turn(agent, "Make the cap $12 instead", first["draft_id"])
-    assert len(model.calls) == 3
-    assert "details" in model.calls[-1][1][0]["function"]["parameters"]["required"]
-    assert model.calls[-1][1][0]["function"]["parameters"]["properties"]["details"]["type"] == "string"
+    assert len(model.calls) == 2
+    assert "context_edits" in model.calls[-1][1][0]["function"]["parameters"]["required"]
+    assert "details" not in model.calls[-1][1][0]["function"]["parameters"]["properties"]
     assert result["request"]["values"]["budget_cap_usd"] == 12
     assert result["request"]["details"] == "Use existing materials."
     assert result["missing"] == first["missing"]
+
+
+def test_duration_witness_keeps_window_and_context_and_submit_cannot_rewrite_review(tmp_path):
+    model = Model({"values": {"activity": "Practice a new craft", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00", "duration_minutes": 180},
+        "duration_quote": "one hour", "invitees": ["bob"], "context_edits": [{"before": "", "after": "Meet at my apartment; use our existing materials."}]},
+        {"values": {}, "question_answer": "The saved arrangements use your existing materials."},
+        {"values": {"duration_minutes": 180}, "duration_quote": "two hours"},
+        {"values": {}, "action": "submit", "context_edits": [{"before": "my apartment", "after": "a different location"}]},
+        {"values": {}, "action": "submit", "context_edits": []})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Practice a new craft with Bob December 1, within 1 to 4pm, for one hour at my apartment using existing materials.")
+    assert first["ready"] and first["request"]["values"]["duration_minutes"] == 60
+    second = turn(agent, "What materials do we need?", first["draft_id"])
+    assert second["request"] == first["request"]
+    changed = turn(agent, "Make it two hours.", first["draft_id"])
+    assert changed["request"]["values"]["duration_minutes"] == 120
+    assert changed["request"]["values"]["latest"] == first["request"]["values"]["latest"]
+    assert changed["request"]["details"] == first["request"]["details"]
+    submitted = turn(agent, "Send it.", first["draft_id"])
+    assert submitted["action"] == "submit" and submitted["request"] == changed["request"]
+    assert len(model.calls) == 5
+    assert all("a different location" not in entry.get("request", {}).get("details", "") for entry in agent.transcript(first["draft_id"]))
+
+
+def test_empty_people_changes_preserve_members_and_submit_never_echoes_execution_claims(tmp_path):
+    model = Model({"invitees": ["bob"], "values": {"activity": "Make a shared object", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00", "budget_cap_usd": 50}},
+        {"values": {"budget_cap_usd": 40}, "people_changes": {"add": [], "remove": []}},
+        {"values": {}, "people_changes": {"add": [], "remove": []}, "action": "submit", "question_answer": "I created the group and invited Bob."},
+        {"values": {}, "people_changes": {"add": ["carol"], "remove": ["bob"]}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Make a shared object with Bob December 1 within 1 to 4pm, cap $50.")
+    changed = turn(agent, "Cap $40; keep everything else.", first["draft_id"])
+    assert changed["request"]["invitees"] == ["bob"]
+    sent = turn(agent, "Set it up.", first["draft_id"])
+    assert sent["action"] == "submit" and sent["request"] == changed["request"]
+    assert "created" not in sent["reply"] and "invited" not in sent["reply"]
+    removed = turn(agent, "Invite Carol instead of Bob.", first["draft_id"])
+    assert removed["request"]["invitees"] == ["carol"]
+
+
+def test_people_delta_validates_identifiers_conflicts_and_preserves_order_without_duplicates(tmp_path):
+    from representative.agent.loop import ToolInputError
+    agent = chat(tmp_path, Model())
+    before = {"domain": "plan", "title": "General plan", "timezone": PROFILE["timezone"],
+              "values": {"activity": "General plan"}, "details": "", "invitees": ["bob"]}
+    def patch(changes):
+        return agent._patch(before, set(), {"people_changes": changes}, "Update the people", "Update the people", USERS[1:], NOW)[0]
+    assert patch({"add": [], "remove": []})["invitees"] == ["bob"]
+    assert patch({"add": ["bob", "carol", "carol", "dave"], "remove": []})["invitees"] == ["bob", "carol", "dave"]
+    with pytest.raises(ToolInputError, match="both added and removed"):
+        patch({"add": ["carol"], "remove": ["carol"]})
+    with pytest.raises(ToolInputError, match="directory"):
+        patch({"add": ["unknown"], "remove": []})
+
+
+def test_deadline_retains_saved_state_and_retries_same_operation_without_another_owner_row(tmp_path, monkeypatch):
+    cancelled = []
+    async def delayed_result(*args, **kwargs):
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+    agent = chat(tmp_path, Model({"invitees": ["bob"], "values": {"activity": "Build a shared project", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00"},
+        "context_edits": [{"before": "", "after": "Meet at the apartment with borrowed materials."}]}))
+    first = turn(agent, "Build a shared project with Bob December 1 within 1 to 4pm at the apartment with borrowed materials.")
+    original = intake_module.structured_result
+    monkeypatch.setattr(intake_module, "structured_result", delayed_result)
+    monkeypatch.setattr(intake_module, "TURN_SECONDS", 0.03)
+    failed = asyncio.run(agent.reply(first["draft_id"], "What materials do we have?", USERS, operation_id="retry-deadline-01"))
+    assert cancelled and failed["retryable"] and not failed["ready"] and failed["action"] == "continue"
+    assert failed["request"] == first["request"]
+    monkeypatch.setattr(intake_module, "TURN_SECONDS", 45)
+    monkeypatch.setattr(intake_module, "structured_result", original)
+    agent.model = Model({"values": {}, "question_answer": "The borrowed materials remain in the saved setup."})
+    recovered = asyncio.run(agent.reply(first["draft_id"], "What materials do we have?", USERS, operation_id="retry-deadline-01"))
+    assert recovered["ready"] and not recovered.get("retryable") and recovered["request"] == first["request"]
+    history = agent.transcript(first["draft_id"])
+    assert sum(entry["role"] == "owner" and entry.get("operation_id") == "retry-deadline-01" for entry in history) == 1
+    assert any(entry.get("retryable") and entry.get("operation_id") == "retry-deadline-01" for entry in history)
 
 
 def test_typed_start_and_duplicate_operation_preserve_original_words_once(tmp_path):
@@ -510,6 +614,35 @@ def test_search_revocation_is_saved_without_discarding_other_facts(tmp_path):
     assert result["request"]["values"] == baseline["values"] and "stopped" in result["reply"]
 
 
+def test_already_disabled_search_does_not_prefix_an_answer_or_bypass_progress(tmp_path):
+    answer = "The saved arrangement uses borrowed materials."
+    model = Model({"values": {}, "search_mode": "stop", "action": "continue"},
+                  {"values": {}, "search_mode": "stop", "action": "answer", "question_answer": answer})
+    baseline = {"domain": "plan", "title": "Meet", "timezone": PROFILE["timezone"], "invitees": ["bob"],
+        "values": {"activity": "Practice together", "earliest": "2026-12-01T18:00:00-08:00", "latest": "2026-12-01T22:00:00-08:00"},
+        "details": "Use borrowed materials", "research": {"enabled": False, "allow_new_options": False, "sources": []}}
+    result = asyncio.run(chat(tmp_path, model).reply(None, "Do we already have the materials?", USERS, request=baseline))
+    assert result["reply"] == answer and result["request"] == baseline and len(model.calls) == 2
+
+
+@pytest.mark.parametrize("asks_question", [False, True])
+def test_fact_save_acknowledgment_is_corrected_but_actual_mixed_answer_is_retained(tmp_path, asks_question):
+    actual = "A shorter session leaves more time for breaks."
+    unsupported = "It now runs from 2 to 2:30pm."
+    model = Model({"invitees": ["bob"], "values": {"activity": "Build a tabletop model", "earliest": "2026-12-01T14:00", "latest": "2026-12-01T17:00", "duration_minutes": 45}},
+        {"values": {"duration_minutes": 30}, "duration_quote": "30 minutes", "action": "continue", "question_answer": actual if asks_question else unsupported},
+        {"values": {"duration_minutes": 30}, "duration_quote": "30 minutes", "action": "answer" if asks_question else "continue", "question_answer": actual if asks_question else ""})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Build a tabletop model with Bob December 1 within 2 to 5pm for 45 minutes.")
+    message = "Make it 30 minutes; why choose a shorter session?" if asks_question else "Make it 30 minutes and send it."
+    result = turn(agent, message, first["draft_id"])
+    assert result["ready"] and result["action"] == "review"
+    assert result["request"]["values"]["duration_minutes"] == 30
+    assert result["request"]["values"]["latest"] == first["request"]["values"]["latest"]
+    assert result["reply"] == actual if asks_question else unsupported not in result["reply"]
+    assert len(model.calls) == 3 and "action answer" in json.dumps(model.calls[-1][0])
+
+
 def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_replay(tmp_path, monkeypatch):
     from web_search import SearchUnavailable
 
@@ -568,7 +701,7 @@ def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_
             if tool["name"] == "update_draft":
                 values = dict.fromkeys(tool["parameters"]["properties"]["values"]["properties"])
                 values.update(activity="Study introductory statistics online", earliest="2026-12-01T18:00", latest="2026-12-01T20:00")
-                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover", "details": None, "rename_title": False,
+                arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_mode": "discover", "context_edits": [], "duration_quote": None, "rename_title": False,
                              "action": "continue", "needs_clarification": False}
             elif "query" in tool["parameters"]["properties"]:
                 assert "area" not in json.loads(messages[1]["content"])

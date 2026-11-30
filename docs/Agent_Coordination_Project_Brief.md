@@ -8,7 +8,7 @@ The project is a CSCI 599 final capstone and a consumer-product prototype. The p
 
 ## Product goal and division of responsibility
 
-People describe what they want to do together in ordinary language. They can write freely or start from broad actions for planning with friends, finding ideas and checking their plans. The product supports unfamiliar activities through one planning conversation and one coordination process, without asking people to select a technical domain or define a specification. The model reasons about relevant details, retains corrections and uses public search when useful. A concrete reviewed plan states its timing, arrangements and spending scope. No required spending differs from both a zero price and an unknown required cost.
+People describe what they want to do together in ordinary language. They can write freely or start from broad actions for planning with friends, finding ideas and checking their plans. The product supports unfamiliar activities through one planning conversation and one coordination process, without asking people to select a technical domain or define a specification. The model reasons about relevant details, retains corrections and uses public search when useful. A ready setup presents a concise review directly in the conversation. The organizer can create the group with its action or an ordinary confirmation of that unchanged review; changed facts require a fresh review. A concrete reviewed plan states its timing, arrangements and spending scope. No required spending differs from both a zero price and an unknown required cost.
 
 The coordinator manages the group’s process. Each personal agent represents one person’s interests.
 

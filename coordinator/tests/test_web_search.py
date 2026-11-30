@@ -360,7 +360,7 @@ def test_shared_research_sources_are_per_turn_and_failures_never_reuse_old_citat
     class Model:
         db = DB()
         async def complete_json(self, messages, schema, *args):
-            return SimpleNamespace(text=json.dumps({"values": {}, "details": None}))
+            return SimpleNamespace(text=json.dumps({"values": {}, "context_edits": []}))
 
     async def authorized(*args, **kwargs):
         return outcome != "revoked"

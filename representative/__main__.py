@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import json
 import logging
+from contextlib import AsyncExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -56,6 +57,17 @@ async def every(seconds: float, step):
 
 
 async def run(config: dict):
+    ledger_path = config["data_dir"] / "model_calls.jsonl"
+    async with AsyncExitStack() as resources:
+        model = ModelClient(config["models"], ledger=ledger_path)
+        resources.push_async_callback(model.close)
+        intake_model = ModelClient(config.get("intake_models", config["models"]), ledger=ledger_path,
+                                   purpose="intake", timeout_seconds=15.0)
+        resources.push_async_callback(intake_model.close)
+        await run_owner(config, model, intake_model)
+
+
+async def run_owner(config: dict, model: ModelClient, intake_model: ModelClient):
     data_dir = config["data_dir"]
     credentials_path = data_dir / "credentials.json"
     if not credentials_path.exists():
@@ -68,7 +80,6 @@ async def run(config: dict):
     grants_path = data_dir / "grants.json"
 
     name = profile["name"]
-    model = ModelClient(config["models"], ledger=data_dir / "model_calls.jsonl")
     reader = CalendarReader(account)
     calendar_writer = CalendarWriter(account)
     commitments = AgreedCommitments(data_dir / "commitments.sqlite", calendar_writer, owner_id=profile["id"])
@@ -120,7 +131,7 @@ async def run(config: dict):
         chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path,
                                          NotesReader(account), commitments.readonly()), writes, model,
                          data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
-        intake = Intake(profile, domains, model, data_dir / "intake")
+        intake = Intake(profile, domains, intake_model, data_dir / "intake")
         owner_app = build_owner_app(profile, config["owner_page_url"], credentials, coordinator, checkpointer,
                                     writes, chat, intake, membership, ledger, commitments=commitments,
                                     private_evaluation=worker.private_evaluation, worker=worker)
@@ -135,7 +146,6 @@ async def run(config: dict):
             await asyncio.gather(every(RETRY_SECONDS, resend_and_poll), every(SYNC_SECONDS, join_invitations),
                                  *(server.serve() for server in servers))
         finally:
-            await model.close()
             await coordinator.close()
 
 
