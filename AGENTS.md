@@ -106,12 +106,14 @@ scratch/             git-ignored one-off scripts and output
 - Visual tokens (type scale, palette, radii, shadows, spacing, motion) are defined once in `web/src/styles.css`. Screens use tokens, never ad hoc values. Light and dark themes both meet WCAG AA contrast.
 - Speak in the person's terms. Never show protocol or internal state: proposal versions, verdict or blocker names, operation names, raw JSON, retry counts. Each status says what it means for the viewer ("Waiting on Bob", "You're in", "Doesn't work for Carol").
 - A plan renders as an invite card: date and time large, then place, then people with avatars and their status. Changes from the previous plan are highlighted in place.
-- Every person has a consistent avatar (initials on a per-person color). Every group has a generated cover (gradient or pattern from its id) so groups are visually distinct. No stock or fetched imagery.
-- Representatives and the coordinator appear as secondary speakers under a small, consistent marker; people are the headline. Group conversations use rounded bubbles without tails, with the viewer's own person and representative on the right.
+- Appeal comes from bold typography, flat confident color, and scale, not decoration. Every group has its own flat color, used as a full-bleed cover with the group's name set large. Every person has a consistent avatar color. No stock or fetched imagery.
+- Representatives and the coordinator appear as secondary speakers, smaller and indented under their person; people are the headline. Group conversations use rounded bubbles without tails, with the viewer's own person and representative on the right.
+- Status is words in context ("Bob approved", "Waiting on Dave"), colored only when it asks the viewer to act or signals a problem.
+- Frame only surfaces that are objects (the plan, a dialog, a menu); everything else is laid out with spacing and plain dividers. Controls are at least 36 px tall (44 px at phone width).
 - Copy is short and plain. One-line hints and inviting empty states are allowed where a first-time user needs them; no marketing copy, filler, or exclamation marks.
-- No emoji. Icons from one consistent SVG set (Lucide), only where they carry meaning.
+- Icons from one consistent SVG set, only for actions and navigation where they add meaning, always inline.
 - No AI-isms: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots, no sparkle motifs. Working state shows as a quiet progress cue.
-- Soft depth is allowed: subtle card shadows, generous radii, controls at least 36 px tall (44 px at phone width). Status is a colored pill or dot with a word; use it on rows where it changes what the viewer does.
+- Must not appear (common AI design tells): eyebrow or uppercase letter-spaced labels above headings; dots or pills before status words; icons in tinted squares or circles; "A · B · C" meta strings; colored stripes on card or banner edges; rows of identical cards; gradients, glows, glass, orbs, or background patterns; bounce or overshoot easing; greeting heroes ("Good evening, Alice"); emoji; faint grey for content people need to read; trendy default fonts (Inter, Space Grotesk, Geist, Instrument Sans or Serif, Fraunces, Bricolage Grotesque).
 - Motion is brief and purposeful (sheet and card transitions, state changes, a clear moment when a plan is agreed) and is disabled under `prefers-reduced-motion`.
 - Home provides free-form planning and broad starting actions, leads with what needs the viewer and upcoming plans, and never prescribes activity categories or requires a button before typing.
 - A write in chat shows as a result row, not as model prose; replies are one or two sentences.
