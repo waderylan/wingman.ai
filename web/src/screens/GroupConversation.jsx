@@ -3,12 +3,13 @@ import { api } from "../api.js";
 import { groupConversation } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges } from "../intake.js";
-import { Plan, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { Plan, ResearchSources, WorkingIndicator, usePoll } from "../ui.jsx";
+import "./GroupConversation.css";
 
 export function Speaker({ actor, viewer, colors, small = false }) {
   const own = actor.owner_id === viewer;
   const label = actor.role === "coordinator" ? "Coordinator"
-    : actor.role === "representative" ? `${actor.name}’s representative` : actor.name;
+    : actor.role === "representative" ? (own ? "Your representative" : `${actor.name}’s representative`) : actor.name;
   return <span className={`speaker ${actor.role}`} style={{ "--h": colors[actor.key] }}>
     {actor.role !== "coordinator" && <span className={`avatar ${small || actor.role === "representative" ? "sm" : ""}`} aria-hidden="true">
       {actor.name.slice(0, 1)}
@@ -18,8 +19,29 @@ export function Speaker({ actor, viewer, colors, small = false }) {
   </span>;
 }
 
-export function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer, working }) {
-  const entries = groupConversation(data);
+// A value kept in browser storage under `key`, read again when the key changes; storage failures fall back silently.
+function useRemembered(store, key, fallback) {
+  const read = () => { try { return store.getItem(key) ?? fallback; } catch { return fallback; } };
+  const [state, setState] = useState({ key, value: read() });
+  if (state.key !== key) setState({ key, value: read() });
+  const set = (value) => {
+    setState({ key, value });
+    try { store.setItem(key, value); } catch { /* the choice just is not remembered */ }
+  };
+  return [state.value, set];
+}
+
+const VIEWS = [["messages", "Messages"], ["activity", "All activity"]];
+
+export function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer, working, ownerApp = false }) {
+  const groupId = data.group.id;
+  const [view, setView] = useRemembered(sessionStorage, `conversation-view:${me.id}:${groupId}`, "messages");
+  const [intro] = useRemembered(localStorage, `group-intro:${me.id}:${groupId}`, "new");
+  useEffect(() => {
+    try { localStorage.setItem(`group-intro:${me.id}:${groupId}`, "seen"); } catch { /* shown again next time */ }
+  }, [me.id, groupId]);
+  const refused = usePoll(ownerApp ? "/api/refused" : null, 10);
+  const entries = groupConversation(data, { refusals: refused.data?.refused, viewer: me.id });
   const [pending, setPending] = useState(null);
   const scroll = useRef(null);
   const follow = useRef(true);
@@ -33,14 +55,27 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
   }, [last, pending]);
   const fields = data.group.proposal_fields;
   return <section className="conversation-panel" aria-label="Coordination conversation">
-    <div className="conversation-heading"><h2>Conversation</h2><span className="muted">{data.group.members.length} people</span></div>
+    <div className="conversation-heading">
+      <h2>Conversation</h2><span className="muted">{data.group.members.length} people</span>
+      <div className="segmented" role="group" aria-label="Conversation view">
+        {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
+      </div>
+    </div>
     <div className="conversation-scroll" ref={scroll} onScroll={() => {
       const el = scroll.current;
       follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     }}>
       <ol className="conversation-entries" role="log" aria-label="Group conversation" aria-relevant="additions">
+        {intro === "new" && <li className="conversation-entry representative outgoing" style={{ "--message-hue": colors[`representative:${me.id}`] }}>
+          <div className="conversation-meta">
+            <Speaker actor={{ role: "representative", name: me.name, owner_id: me.id, key: `representative:${me.id}` }} viewer={me.id} colors={colors} />
+          </div>
+          <div className="conversation-body"><div className="message-bubble">
+            <p>Your representative checks each plan against your calendar and rules, and shares only what you allow.</p>
+          </div></div>
+        </li>}
         {entries.map((entry) => <li key={entry.id}
-          className={`conversation-entry ${entry.actor.role} ${entry.actor.owner_id === me.id ? "outgoing" : "incoming"}`}
+          className={`conversation-entry ${entry.actor.role} ${entry.actor.owner_id === me.id ? "outgoing" : "incoming"} ${entry.guardrail ? "guardrail" : ""}`}
           style={{ "--message-hue": colors[entry.actor.key] }} data-entry-id={entry.id}>
           <div className="conversation-meta">
             <Speaker actor={entry.actor} viewer={me.id} colors={colors} />
@@ -50,7 +85,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
           </div>
           <div className="conversation-body">
             <div className="message-bubble">
-              <p>{entry.text}</p>
+              <p>{entry.guardrail && <Icon name="lock" />}{entry.text}</p>
               {entry.proposal && <div className="conversation-proposal">
                 <Plan fields={fields} terms={entry.proposal.terms}
                   previous={data.proposals.find((p) => p.id === entry.proposal.predecessor_id)?.terms} timeZone={me.timezone} />
@@ -59,11 +94,14 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
             </div>
             <ResearchSources sources={entry.sources} timeZone={me.timezone} />
             {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
-            {entry.details && <details className="fold message-details">
-              <summary><Icon name="chevron-right" />{entry.repeatCount ? `${entry.repeatCount} updates` : "Details"}</summary>
-              {entry.technicalLabel && <div className="small muted">{entry.technicalLabel}</div>}
-              <pre>{JSON.stringify(entry.details, null, 2)}</pre>
-            </details>}
+            {view === "activity" && entry.exchange && <div className="exchange">
+              <p>{entry.exchange}</p>
+              <details className="fold">
+                <summary><Icon name="chevron-right" />Show message</summary>
+                <div className="small muted">A2A message</div>
+                <pre>{JSON.stringify(entry.details, null, 2)}</pre>
+              </details>
+            </div>}
           </div>
         </li>)}
         {pending && !(data.conversation ?? []).some(entry => entry.operation_id === pending.operation_id && entry.role === "owner") &&

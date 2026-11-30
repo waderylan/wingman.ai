@@ -10,6 +10,7 @@
 .private-message .message-bubble { background: var(--surface); box-shadow: none; }
 .private-message.outgoing { align-items: flex-end; align-self: flex-end; }
 .private-message.outgoing .message-bubble { background: var(--own); color: var(--own-text); }
+.private-intro a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .private-message-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 6px; color: var(--muted); font-size: 13px; }
 .private-message-meta > span:first-child { font-weight: 600; }
 .private-message-meta > time { font-size: 12px; }

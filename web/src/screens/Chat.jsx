@@ -59,6 +59,17 @@ function Message({ entry, me, optimistic = false }) {
   </article>;
 }
 
+function Introduction() {
+  return <article className="private-message incoming private-intro">
+    <div className="private-message-meta"><span>Your representative</span></div>
+    <div className="message-bubble"><p>
+      Ask here to read or change your <Link to="/calendar">calendar</Link>, <Link to="/notes">notes</Link> and <Link to="/rules">rules</Link>.
+      Group plans are checked against them, and only what your sharing settings allow is shared.
+      You approve every plan yourself.
+    </p></div>
+  </article>;
+}
+
 export function ChatPage() {
   const { me, home, reloadHome, domains } = useApp();
   const [entries, setEntries] = useState([]);
@@ -215,11 +226,13 @@ export function ChatPage() {
         {!loaded && !loadError && <Status status={{ text: "Loading", tone: "" }} />}
         {loaded && entries.length === 0 && !sending && <div className="private-chat-empty">
           <h2>Ask about your week, or have something added to it.</h2>
+          <Introduction />
           <div className="private-chat-ideas">{quick.map((question, i) => <button key={question} type="button" className={`private-chat-idea g${(i * 2 + 1) % 6}`} onClick={() => send(null, question)}>
             <span>{question}</span><Icon name="arrow-up" />
           </button>)}</div>
         </div>}
         <div role="log" aria-label="Private conversation" aria-relevant="additions" className="private-messages">
+          {(entries.length > 0 || sending) && <Introduction />}
           {visible.map((entry, i) => <Fragment key={`${entry.at}-${i}`}>
             {entry.at && (!i || dayOf(entry.at) !== dayOf(visible[i - 1].at)) && <div className="private-chat-day">{dayOf(entry.at)}</div>}
             <Message entry={entry} me={me} />
