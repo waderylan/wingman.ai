@@ -9,7 +9,8 @@ corrective turn with the errors; a second makes the group Blocked.
 """
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors, numeric_variant_errors
@@ -33,6 +34,7 @@ Rules:
 - A window bounded by midnight can express flexible dates, not a requested midnight departure. Prefer reasonable daytime start/end times when the request does not specify a time of day, while respecting shared availability and duration.
 - Copy fixed values exactly. For generated descriptive terms, reason about a concrete useful plan from the goal, shared requirements and evidence. Unfamiliar activities need no template. Include relevant meeting arrangements, resources and commitments; do not invent verified external facts. When named options exist, choose from them with the selected option's price.
 - Respect the reviewed spending scope. Count every participant's required purchases, consumables and paid services regardless of who pays, including individual payments. No shared purchase, booking or paid reservation does not remove those commitments. No required spending excludes all monetary commitments; it never asserts a zero market price. A paid or ambiguous commitment needs a reviewed scope change. Required unknown amounts and unresolved applicability cannot establish affordability or approval. Never replace an unknown with a cap, zero or an invented estimate.
+- A member's decline reason in versions.declines binds the next plan: after "day" choose another date, after "time" a time clear of the declined one.
 - Never propose terms already tried. After an objection, change what the objection names: a busy member needs another time, a must-have on a field needs another value for that field.
 - With no versions yet, propose a plan; do not ask. After a schedule conflict, ask that member for availability if they share it (every round), then choose a time from open_times. Ask only after an objection, only for an item in that member's "askable" list ("availability", or "limit:<field>" asked as item "limit" with that field), and never twice for the same item. If nothing useful is shared, propose a different plan instead.
 - Busy times you receive are the only calendar facts you will get. "open_times" lists windows of the requested length that are clear of every busy time shared so far and were not tried; prefer them. Do not stop while open_times is not empty.
@@ -59,7 +61,7 @@ def planner_input(group: dict, versions: list[dict], context: list[dict], now: d
                       "evaluations": [{"member": e["member"], "verdict": e["verdict"],
                                        "reasons": [{k: r[k] for k in ("category", "field") if k in r}
                                                    for r in e["reasons"]]} for e in v["evaluations"]],
-                      "declined_by": v["declined_by"]} for v in versions],
+                      "declined_by": v["declined_by"], "declines": v.get("declines", [])} for v in versions],
         "answers": [{k: c[k] for k in ("member", "item", "field", "status", "busy", "limits") if c.get(k) is not None}
                     for c in context],
         "open_times": open_times(group, versions, context),
@@ -109,12 +111,60 @@ def parse(text: str) -> tuple[dict | None, list[str]]:
     return (output, []) if isinstance(output, dict) else (None, ["the answer is not a JSON object"])
 
 
+def declined_times(group: dict, versions: list[dict]) -> list[tuple[datetime, datetime, str]]:
+    """Time ranges members ruled out by declining: the declined plan's time, or each whole day it touches."""
+    window = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
+    zone = ZoneInfo(group["request"]["timezone"])
+    ruled_out = []
+    for version in versions:
+        for decline in version.get("declines", []):
+            if decline["reason"] not in ("day", "time"):
+                continue
+            start, end = (datetime.fromisoformat(version["terms"][window[role]]).astimezone(zone)
+                          for role in ("window_start", "window_end"))
+            if decline["reason"] == "day":
+                last = (end - timedelta(microseconds=1)).date()
+                start = datetime.combine(start.date(), time.min, zone)
+                end = datetime.combine(last + timedelta(days=1), time.min, zone)
+            ruled_out.append((start, end, decline["member"]))
+    return ruled_out
+
+
+def declined_errors(group: dict, versions: list[dict], terms: dict) -> list[str]:
+    window = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
+    start, end = (datetime.fromisoformat(terms[window[role]]) for role in ("window_start", "window_end"))
+    return [f"{member} declined that time; choose one clear of it"
+            for first, last, member in declined_times(group, versions) if first < end and last > start]
+
+
+def no_time_left(group: dict, versions: list[dict]) -> str | None:
+    """Names who ruled out every time the request allows."""
+    ruled_out = declined_times(group, versions)
+    if not ruled_out:
+        return None
+    roles = {f.get("role"): f for f in group["request_fields"] if f.get("role")}
+    values = group["request"]["values"]
+    amount = values.get(roles.get("duration", {}).get("name"))
+    nights = roles.get("duration", {}).get("unit") == "nights"
+    length = (timedelta(days=amount) if nights else timedelta(minutes=amount)) if amount else STEP
+    start = datetime.fromisoformat(values[roles["window_earliest"]["name"]])
+    latest = datetime.fromisoformat(values[roles["window_latest"]["name"]])
+    while start + length <= latest:
+        if not any(first < start + length and last > start for first, last, _ in ruled_out):
+            return None
+        start += STEP
+    names = {m["owner_id"]: m["name"] for m in group["members"]}
+    who = " and ".join(sorted({names.get(member, member) for _, _, member in ruled_out}))
+    return f"{who} can't make any time in this request. It needs another day or time."
+
+
 def open_times(group: dict, versions: list[dict], context: list[dict]) -> list[dict]:
     """Untried windows of the requested length (minutes, or whole days for nights) inside the request that avoid
     every busy interval members shared with the planner. Computed from shared answers only; empty before any availability answer."""
     availability = [c for c in context if c.get("status") == "answered" and c.get("item") == "availability"]
     busy = [(datetime.fromisoformat(b["start"]), datetime.fromisoformat(b["end"]))
             for c in availability for b in c.get("busy") or []]
+    busy += [(first, last) for first, last, _ in declined_times(group, versions)]
     roles = {f.get("role"): f for f in group["request_fields"] if f.get("role")}
     window = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
     values = group["request"]["values"]
@@ -252,6 +302,9 @@ def clean(output: dict) -> dict:
 
 def deterministic_stop(group: dict, versions: list[dict], context: list[dict] = ()) -> str | None:
     """A fixed-term blocker after useful supplied alternatives and permitted time checks are exhausted."""
+    blocked = no_time_left(group, versions)
+    if blocked:
+        return blocked
     if untried_choices(group, versions) or unasked_busy(group, versions, context) or open_times(group, versions, context):
         return None
     names = {m["owner_id"]: m["name"] for m in group["members"]}

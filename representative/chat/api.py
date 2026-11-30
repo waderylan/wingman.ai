@@ -95,11 +95,11 @@ class CoordinatorOwnerAPI:
         except HTTPException as exc:
             return {"detail": f"The coordinator refused the notice: {exc.detail}"}
 
-    async def decide(self, request: dict, decision: str, operation_id: str) -> dict:
+    async def decide(self, request: dict, decision: str, operation_id: str, reason: str | None = None) -> dict:
         response = await self._http.post(f"/api/groups/{request['group_id']}/decisions", json={
             "proposal_id": request["proposal_id"], "proposal_version": request["proposal_version"],
             "terms_digest": request["terms_digest"], "evaluation_id": request["evaluation_id"],
-            "decision": decision, "operation_id": operation_id})
+            "decision": decision, "operation_id": operation_id, **({"reason": reason} if reason else {})})
         if response.status_code == 409:
             return {"status": "review_needed", "detail": response.json().get("detail", "")}
         response.raise_for_status()
@@ -130,6 +130,7 @@ class Start(BaseModel):
 class Decision(BaseModel):
     proposal_id: str = Field(max_length=128)
     decision: str
+    reason: str | None = Field(default=None, pattern="^(day|time|other)$")
 
 
 class EventBody(BaseModel):
@@ -376,7 +377,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     async def message_group(group_id: str, body: Message, request: Request):
         owner(request)
         active_group(group_id)
-        return await coordinator.action(group_id, "messages", {"message": body.message, "operation_id": body.operation_id})
+        return await coordinator.action(group_id, "messages", {"message": body.message,
+            "operation_id": body.operation_id, "timezone": profile["timezone"]})
 
     @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
     async def apply_group_request(group_id: str, draft_id: str, request: Request):
@@ -433,7 +435,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         config = {"configurable": {"thread_id": f"{group_id}:{body.proposal_id}"}}
         state = await graph.aget_state(config)
         if state.next == ("ask",):
-            await graph.ainvoke(Command(resume=body.decision), config)
+            reason = body.reason if body.decision == "reject" else None
+            await graph.ainvoke(Command(resume={"decision": body.decision, "reason": reason}), config)
         elif state.next == ("submit",):
             await graph.ainvoke(None, config)
         else:

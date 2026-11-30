@@ -10,7 +10,13 @@ from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_d
 from schemas.research import RESEARCH_MODES, research_policy, public_sources
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+
+# A message that states a time of day keeps the interpreted hours; a day alone keeps the requested hours.
+STATES_A_TIME = re.compile(
+    r"\d\s*(?:am|pm)\b|\d{1,2}:\d{2}|\b(?:noon|midday|midnight|morning|afternoon|evening|night|tonight|earlier|later|o'?clock)\b"
+    r"|\b(?:at|after|before|until|till|from|between|around|by)\s+\d{1,2}(?![\d/])"
+    r"|(?<![\d/])\d{1,2}\s*(?:-|–|to)\s*\d{1,2}(?![\d/])", re.I)
 from coordinator.app.schemas import validation_errors
 
 
@@ -113,7 +119,9 @@ def model_context(view: dict, owner_id: str, text: str) -> dict:
 INTENT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["intent", "research_mode"],
                  "properties": {"intent": {"type": "string", "enum": ["change_request", "conversation", "status"]},
                                 "research_mode": {"type": "string", "enum": list(RESEARCH_MODES)}}}
-INTENT_SYSTEM = """Classify the current member message, independently of earlier assistant responses.
+INTENT_SYSTEM = """Classify the current member message. Read it as a reply to the recent conversation and any
+open_suggestion; earlier assistant wording never changes what the member asked.
+A short reaction to an open suggestion, such as agreeing with it, supplies no new facts and is status.
 Choose research_mode discover for new alternatives, lookup for public checks, stop when further web research is revoked, or keep to retain existing permission.
 This mode is independent of whether the member also changes terms. Choose status ONLY for progress, approvals, current decisions or an approval statement that supplies or corrects no plan facts and gives no research instructions. Status always retains research permission.
 If a status question also supplies timing, amounts, arrangements, research instructions or other new context, choose change_request or conversation so those instructions are retained. Explicit research revocation is an action even when the same message asks for status. Chat never records an exact-term approval.
@@ -181,7 +189,8 @@ def correction_schema(group: dict) -> dict:
              "clear_fields": {"type": "array", "items": {"type": "string", "enum": list(values["properties"])}},
              "context_edits": CONTEXT_EDITS_SCHEMA,
              "duration_quote": {"type": ["string", "null"], "description": "Exact current-owner activity length with its unit for a changed duration; null when unchanged. Availability bounds are not duration."}}
-    return {"type": "object", "additionalProperties": False, "required": ["values", "context_edits"], "properties": props}
+    return {"type": "object", "additionalProperties": False, "required": ["values", "context_edits", "time_change"],
+            "properties": props}
 
 
 def conversation_schema(group: dict) -> dict:
@@ -192,13 +201,14 @@ def conversation_schema(group: dict) -> dict:
 
 
 def compile_correction(view: dict, owner_id: str, text: str, output: dict, evidence_text: str | None = None,
-                       *, base_request: dict | None = None) -> tuple[dict, list[str]]:
+                       *, base_request: dict | None = None,
+                       speaker_zone: ZoneInfo | None = None) -> tuple[dict, list[str]]:
     group = view["group"]
     previous = base_request if base_request is not None else draft_request(view, owner_id)
     candidate = copy.deepcopy(previous)
     fields = {f["name"]: f for f in group["request_fields"]}
     zone = ZoneInfo(previous["timezone"])
-    clock_zone = explicit_zone(text) or zone
+    clock_zone = explicit_zone(text) or speaker_zone or zone
     updates = dict(output.get("values") or {})
     length = next((field for field in fields.values() if field.get("role") == "duration"), None)
     if length:
@@ -223,9 +233,14 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
     change = output.get("time_change") or {"kind": "none"}
     if change["kind"] != "none":
         roles = {f.get("role"): f["name"] for f in group["request_fields"] if f.get("role")}
+        window = [previous["values"].get(roles.get(role)) for role in ("window_earliest", "window_latest")]
         try:
-            start = datetime.fromisoformat(f"{change['date']}T{change['start_time']}").replace(tzinfo=clock_zone)
-            if change["kind"] == "start":
+            if all(window) and not STATES_A_TIME.search(text) and change.get("end_date") in (None, change["date"]):
+                first, last = (datetime.fromisoformat(value).astimezone(zone) for value in window)
+                shift = date.fromisoformat(change["date"]) - first.date()
+                start, end = (datetime.combine(at.date() + shift, at.timetz()) for at in (first, last))
+            elif change["kind"] == "start":
+                start = datetime.fromisoformat(f"{change['date']}T{change['start_time']}").replace(tzinfo=clock_zone)
                 duration = request_duration(domains()[group["domain"]], candidate["values"])
                 if duration:
                     unit, amount = duration
@@ -237,6 +252,7 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
                               - datetime.fromisoformat(current["terms"][window["window_start"]]))
                 end = start + length
             else:
+                start = datetime.fromisoformat(f"{change['date']}T{change['start_time']}").replace(tzinfo=clock_zone)
                 end = datetime.fromisoformat(f"{change.get('end_date') or change['date']}T{change['end_time']}").replace(tzinfo=clock_zone)
             candidate["values"][roles["window_earliest"]] = start.astimezone(zone).isoformat()
             candidate["values"][roles["window_latest"]] = end.astimezone(zone).isoformat()
@@ -269,21 +285,90 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
     return candidate, errors
 
 
-def status_reply(view):
+def when_text(start: str, end: str, zone: ZoneInfo) -> str:
+    first, last = (datetime.fromisoformat(value).astimezone(zone) for value in (start, end))
+    day = lambda at: f"{at:%a, %b} {at.day}"
+    clock = lambda at: f"{at.hour % 12 or 12}:{at:%M %p}"
+    finish = clock(last) if first.date() == last.date() else f"{day(last)}, {clock(last)}"
+    return f"{day(first)}, {clock(first)} \u2013 {finish} {last.tzname()}"
+
+
+def plan_time(view: dict, zone: ZoneInfo) -> str | None:
     group = view["group"]
     current = next((p for p in view["proposals"] if p["id"] == group.get("current_proposal_id")), None)
     if not current:
-        return group.get("blocker") or "A plan is not ready for approval yet."
+        return None
+    roles = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
+    return when_text(current["terms"][roles["window_start"]], current["terms"][roles["window_end"]], zone)
+
+
+def new_window(group: dict, request: dict, zone: ZoneInfo) -> str:
+    """" for <time window>" when a suggested request moves the window; otherwise empty."""
+    names = [f["name"] for role in ("window_earliest", "window_latest")
+             for f in group["request_fields"] if f.get("role") == role]
+    window = [request["values"].get(name) for name in names]
+    if not all(window) or window == [group["request"]["values"].get(name) for name in names]:
+        return ""
+    return " for " + when_text(*window, zone)
+
+
+def organizer_of(group: dict) -> dict:
+    return next(m for m in group["members"] if m["role"] == "organizer")
+
+
+def suggestion_note(view: dict, zone: ZoneInfo) -> str | None:
+    """Who suggested the open change and who has to apply it."""
+    group = view["group"]
+    suggestion = group.get("open_suggestion")
+    if not suggestion:
+        return None
+    request = next((e["request_draft"]["request"] for e in view.get("conversation", [])
+                    if (e.get("request_draft") or {}).get("id") == suggestion["id"]), None)
+    who = next((m["name"] for m in group["members"] if m["owner_id"] == suggestion.get("suggested_by")), None)
+    change = new_window(group, request, zone) if request else ""
+    lead = f"{who} suggested a change" if who else "A change is suggested"
+    return f"{lead}{change}. Waiting for {organizer_of(group)['name']} to apply it."
+
+
+def next_step(view: dict, owner_id: str, request: dict, zone: ZoneInfo) -> str:
+    group = view["group"]
+    organizer = organizer_of(group)
+    change = new_window(group, request, zone)
+    summary = f"Suggested change{change}. "
+    if organizer["owner_id"] == owner_id:
+        return summary + "Apply it to check it with everyone."
+    decline = " You can also decline the current plan." if group["state"] == "AwaitingOwners" else ""
+    return f"{summary}Waiting for {organizer['name']} to apply it.{decline}"
+
+
+def status_reply(view: dict, zone: ZoneInfo) -> str:
+    group = view["group"]
+    suggestion = suggestion_note(view, zone)
+    current = next((p for p in view["proposals"] if p["id"] == group.get("current_proposal_id")), None)
+    if not current:
+        return " ".join(filter(None, [group.get("blocker") or "A plan is not ready for approval yet.", suggestion]))
+    plan = plan_time(view, zone)
+    if group["state"] == "Agreed":
+        return f"Everyone approved the plan for {plan}."
     decisions = {d["owner_id"]: d["decision"] for d in current.get("decisions", [])}
     approved = [m["name"] for m in group["members"] if decisions.get(m["owner_id"]) == "approve"]
-    pending = [m["name"] for m in group["members"] if m["required"] and decisions.get(m["owner_id"]) != "approve"]
-    if group["state"] == "Agreed":
-        return f"Plan {current['version']} is agreed."
-    recorded = "Approved by " + ", ".join(approved) + ". " if approved else "No approvals are recorded. "
-    return recorded + (group.get("blocker") or ("Waiting for " + ", ".join(pending) + "; approve the exact plan in its review."))
+    pending = [m["name"] for m in group["members"] if m["required"] and m["owner_id"] not in decisions]
+    recorded = (f"{' and '.join(approved)} approved the plan for {plan}." if approved
+                else f"Nobody has approved the plan for {plan}.")
+    waiting = f"Waiting for {' and '.join(pending)} to approve or decline it." if pending else None
+    return " ".join(filter(None, [recorded, group.get("blocker") or suggestion or waiting]))
 
 
-async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=None) -> tuple[str, dict | None, list[dict]]:
+async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=None,
+                 speaker_zone: str | None = None) -> tuple[str, dict | None, list[dict]]:
+    zone = ZoneInfo(speaker_zone or view["group"]["request"]["timezone"])
+    reply, revised, sources = await _answer(model, view, owner_id, text, zone, stop_research)
+    if revised:
+        reply = " ".join(filter(None, [reply, next_step(view, owner_id, revised, zone)]))
+    return reply, revised, sources
+
+
+async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo, stop_research):
     group = view["group"]
     fallback = group.get("blocker") or {
         "Gathering": "Some people have not joined yet.", "Revising": "A revised plan is being prepared.",
@@ -291,9 +376,10 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
         "AwaitingOwners": "Decisions on the current plan are still pending.",
         "Agreed": "The current plan is agreed.", "Closed": "This group is closed."}.get(group["state"], "No plan is ready yet.")
     try:
-        context = model_context(view, owner_id, text)
-        context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(group["request"]["timezone"])).key
-        context["storage_timezone"] = group["request"]["timezone"]
+        extra = {"requested_clock_timezone": (explicit_zone(text) or zone).key,
+                 "storage_timezone": group["request"]["timezone"], "current_plan_time": plan_time(view, zone),
+                 "open_suggestion": suggestion_note(view, zone)}
+        context = {**model_context(view, owner_id, text), **extra}
         messages = [{"role": "system", "content": INTENT_SYSTEM + "\n" + CORRECTION_SYSTEM +
                     "\nFor explicit lookup or discover research, put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices only when the member asks for different options."},
                     {"role": "user", "content": json.dumps(context, default=str)}]
@@ -309,13 +395,12 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
             revision = await stop_research()
             group["request"]["research"] = research_policy(group["request"].get("research"), "stop")
             group["research_revision"] = revision
-            context = model_context(view, owner_id, text)
-            context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(group["request"]["timezone"])).key
-            context["storage_timezone"] = group["request"]["timezone"]
+            context = {**model_context(view, owner_id, text), **extra}
             messages[1]["content"] = json.dumps(context, default=str)
             stopped = True
         if mode in ("lookup", "discover"):
-            return await research_answer(model, view, owner_id, text, allow_new=mode == "discover", initial_output=output)
+            return await research_answer(model, view, owner_id, text, zone, allow_new=mode == "discover",
+                                         initial_output=output)
         for attempt in range(2):
             if attempt:
                 result = await model.complete_json(messages, conversation_schema(group),
@@ -327,19 +412,20 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
             base = draft_request(view, owner_id)
             if mode == "stop":
                 base["research"] = research_policy(base.get("research"), "stop")
-            candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text, base_request=base)
+            candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text, base_request=base,
+                                                   speaker_zone=zone)
             if selected == "status" and not errors and candidate == base:
-                return ("Public search stopped. " if stopped else "") + status_reply(view), None, []
+                return ("Public search stopped. " if stopped else "") + status_reply(view, zone), None, []
             status_rewrite = selected == "status" and candidate["values"] == base["values"] and candidate != base
             if status_rewrite:
                 if attempt:
-                    return status_reply(view) + " I could not establish a requested change from that message.", None, []
+                    return status_reply(view, zone) + " I could not establish a requested change from that message.", None, []
                 errors = ["Status reads preserve the full request. If the owner adds or changes an arrangement, use intent change_request with that patch; otherwise return empty context_edits and no rename.", *errors]
             unchanged = candidate == base
             if not errors and not unchanged:
                 if group["state"] in ("Agreed", "Closed"):
                     return "The agreed request cannot change until the group is reopened.", None, []
-                return ("Public search stopped. " if stopped else "") + "A revised request is ready.", candidate, []
+                return "Public search stopped." if stopped else "", candidate, []
             if not errors and unchanged:
                 if mode == "stop":
                     return ("Public search stopped." if stopped else "Only the organizer can stop public search."), None, []
@@ -363,13 +449,13 @@ async def explain(model, group, context):
     schema = {"type": "object", "additionalProperties": False, "required": ["reply"],
               "properties": {"reply": {"type": "string"}}}
     result = await model.complete_json([
-        {"role": "system", "content": "Answer using shared facts only, in one or two sentences. Never claim to change, approve or book anything. Checks are separate from human approvals. Any clock time must include the request timezone. Never infer a member's private reasons."},
+        {"role": "system", "content": "Answer using shared facts only, in one or two sentences. Never claim to change, approve or book anything. Checks are separate from human approvals. Write the plan's time exactly as current_plan_time gives it and never write a timezone identifier. When open_suggestion is present, say who it waits for. Never infer a member's private reasons."},
         {"role": "user", "content": json.dumps(context, default=str)}], schema,
         {"group_id": group["id"], "purpose": "group_conversation"})
     return str(json.loads(result.text)["reply"]).strip()[:800]
 
 
-async def research_answer(model, view, owner_id, text, allow_new=False, *, initial_output=None):
+async def research_answer(model, view, owner_id, text, zone=None, *, allow_new=False, initial_output=None):
     from web_search import Tavily, SearchUnavailable, discover_options
     from schemas.research import merge_options, prepare_research, validate_research
     domain = domains()[view["group"]["domain"]]
@@ -381,7 +467,7 @@ async def research_answer(model, view, owner_id, text, allow_new=False, *, initi
     base["research"] = research_policy(base.get("research"), "discover" if allow_new else "lookup")
     context = model_context(local, owner_id, text)
     context["request_preview"] = base
-    context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(base["timezone"])).key
+    context["requested_clock_timezone"] = (explicit_zone(text) or zone or ZoneInfo(base["timezone"])).key
     context["storage_timezone"] = base["timezone"]
     messages = [
         {"role": "system", "content": CORRECTION_SYSTEM + "\nFor research, keep unchanged facts. Put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices when the member explicitly asks for different options."},
@@ -395,7 +481,7 @@ async def research_answer(model, view, owner_id, text, allow_new=False, *, initi
                 {"group_id": view["group"]["id"], "purpose": "research_criteria", "correction_turn": attempt})
             response_text = response.text
             output = json.loads(response_text)
-        candidate, errors = compile_correction(local, owner_id, text, output, base_request=base)
+        candidate, errors = compile_correction(local, owner_id, text, output, base_request=base, speaker_zone=zone)
         if not errors:
             break
         messages += [{"role": "assistant", "content": response_text}, {"role": "user", "content":

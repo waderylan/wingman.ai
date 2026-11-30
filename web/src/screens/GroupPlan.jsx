@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { DECLINE_REASONS } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { changeOptions, declinedText, memberLine, sharedItems, whenLabel } from "../plan.js";
 import { Speaker } from "./GroupConversation.jsx";
@@ -40,8 +41,9 @@ function ChangeMenu({ group, proposal, busy, onAction, onReload }) {
       </form>
       {sending && <p className="small muted change-note">Sending…</p>}
       {error && <p className="small text-bad change-note" role="alert">{error}</p>}
-      <button role="menuitem" className="text-bad change-decline" disabled={sending}
-        onClick={() => { setOpen(false); onAction("decide", { proposal_id: proposal.id, decision: "reject" }); }}>Decline this plan</button>
+      <p className="small muted change-note change-decline">Decline this plan</p>
+      {Object.entries(DECLINE_REASONS).map(([reason, label]) => <button key={reason} role="menuitem" className="text-bad" disabled={sending}
+        onClick={() => { setOpen(false); onAction("decide", { proposal_id: proposal.id, decision: "reject", reason }); }}>{label}</button>)}
     </div>}
   </div>;
 }

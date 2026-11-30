@@ -1,4 +1,5 @@
-import { askedText, fieldLabel, formatWhen, planRows, reasonText, ruleText, windowOf } from "./format.js";
+import { DECLINE_REASONS, askedText, fieldLabel, formatWhen, planRows, reasonText, ruleText, windowOf } from "./format.js";
+import { requestChanges } from "./intake.js";
 
 export const joinNames = (names) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
@@ -51,8 +52,18 @@ function speaker(member, role = "representative") {
   return member ? { role, name: member.name, owner_id: member.owner_id, key: `${role}:${member.owner_id}` } : coordinator;
 }
 
-function verdictText(e, fields) {
-  let text = ({ acceptable: "No objections to this plan.", objection: `This plan doesn't work for ${e.name}.`,
+function planWhen(fields, terms, timeZone) {
+  const [start, end] = windowOf(fields) ?? [];
+  return start && terms?.[start.name] ? formatWhen(terms[start.name], terms[end.name], timeZone) : "";
+}
+
+function decisionText(decision, when) {
+  const text = `${decision.decision === "approve" ? "Approved" : "Declined"} the plan${when ? ` for ${when}` : ""}.`;
+  return decision.reason && decision.reason !== "other" ? `${text} ${DECLINE_REASONS[decision.reason]}.` : text;
+}
+
+function verdictText(e, fields, when) {
+  let text = ({ acceptable: when ? `No conflicts found for ${when}.` : "No conflicts found.", objection: `This plan doesn't work for ${e.name}.`,
     unknown: "Couldn't tell whether this plan works.", owner_input_required: `${e.name} needs to review this plan.` })[e.verdict] ?? e.verdict;
   const reasons = (e.reasons ?? []).map((r) => r.category === "hard_requirement"
     ? `${r.field ? fieldLabel(fields, r.field) : "This plan"} conflicts with a requirement.`
@@ -68,7 +79,7 @@ const ANSWER_WORDS = { answered: "shared", refused: "declined" };
 
 // The shared record is independent of the viewer. Personal labels are applied only while rendering.
 // The viewer's own refused requests (from their representative's log) join the timeline as their representative's lines.
-export function groupConversation(data, { refusals = [], viewer } = {}) {
+export function groupConversation(data, { refusals = [], viewer, timeZone } = {}) {
   const { group, proposals = [], events = [], planner_asks = [], context_requests = [] } = data;
   const entries = [];
   const byOwner = (id) => group.members.find((m) => m.owner_id === id);
@@ -120,6 +131,7 @@ export function groupConversation(data, { refusals = [], viewer } = {}) {
     add(`event:${event.seq}`, event.at, actor, text, { sources: event.sources, details: { event: event.kind, ...event, ...planning } });
   }
   for (const p of proposals) {
+    const when = planWhen(group.proposal_fields, p.terms, timeZone);
     const strategyIds = new Set((data.planning?.steps ?? [])
       .filter((step) => step.proposal_id === p.id).map((step) => step.strategy_id).filter(Boolean));
     const planning = events.filter((event) => event.kind === "planning" && strategyIds.has(event.strategy_id)
@@ -142,14 +154,14 @@ export function groupConversation(data, { refusals = [], viewer } = {}) {
     }
     for (const e of p.evaluations) {
       add(`evaluation:${p.id}:${e.owner_id ?? e.name}:${e.purpose}`, e.received_at,
-        speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, group.proposal_fields),
+        speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, group.proposal_fields, when),
         { exchange: `${representative(e.name)} answered${e.purpose === "recheck" ? " the recheck" : ""}: ${VERDICT_WORDS[e.verdict] ?? `needs ${e.name} to review`}`,
           details: { type: "Evaluation", proposal_id: p.id,
           proposal_version: p.version, ...e } });
     }
     for (const d of p.decisions) {
       add(`decision:${p.id}:${d.owner_id ?? d.name}`, d.at, speaker(byOwner(d.owner_id) ?? byName(d.name), "person"),
-        `${d.decision === "approve" ? "Approved" : "Declined"} the plan.`,
+        decisionText(d, when),
         { details: { proposal_id: p.id, proposal_version: p.version, ...d } });
     }
   }
@@ -190,6 +202,28 @@ export function groupConversation(data, { refusals = [], viewer } = {}) {
     } else visible.push(entry);
     return visible;
   }, []);
+}
+
+// What an open suggested change means for the viewer; null when none is open.
+export function suggestionStatus(group, viewer) {
+  const suggestion = group.open_suggestion;
+  if (!suggestion) return null;
+  const organizer = group.members.find((m) => m.role === "organizer");
+  const author = group.members.find((m) => m.owner_id === suggestion.suggested_by);
+  if (organizer.owner_id !== viewer) {
+    return `Waiting for ${organizer.name} to apply ${author?.owner_id === viewer ? "your" : "a suggested"} change.`;
+  }
+  if (author?.owner_id === viewer) return "Your change is ready to apply.";
+  return author ? `${author.name} suggested a change.` : "A change is suggested.";
+}
+
+// The open suggestion's saved draft and, when it moves the time, the new window.
+export function suggestedChange(data, timeZone) {
+  const id = data.group.open_suggestion?.id;
+  const draft = id && (data.conversation ?? []).find((m) => m.request_draft?.id === id)?.request_draft;
+  if (!draft) return null;
+  const row = requestChanges(data.group, draft.request, timeZone).find((r) => r.key === "when");
+  return { draft, when: row?.before ? row.value : "" };
 }
 
 export function waitingText(group, proposal) {

@@ -266,7 +266,9 @@ class Dispatcher:
                              "evaluations": [{"member": owners[a], "verdict": e["verdict"], "reasons": e["reasons"]}
                                              for a, e in latest.items()],
                              "declined_by": [d["owner_id"] for d in decisions
-                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"]})
+                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"],
+                             "declines": [{"member": d["owner_id"], "reason": d["reason"]} for d in decisions
+                                          if d["proposal_id"] == p["id"] and d.get("reason")]})
         context = sorted((s.to_dict() for s in await ref.collection("planner_context").get()), key=lambda c: c["at"])
         return versions, [c for c in context if c["request_revision"] == group["request_revision"] and
                           (c.get("status") == "refused" or (not c.get("stale") and

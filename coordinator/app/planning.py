@@ -304,6 +304,10 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
         errors += _reference_errors(group, output, reference, context, index, "availability")
     for source in proposal["limit_sources"]:
         errors += _reference_errors(group, output, source["reference"], context, index, "limit", source["field"])
+    if versions and any(d["reason"] in ("day", "time") for d in versions[-1].get("declines", [])):
+        times = {f["name"] for f in group["proposal_fields"] if f.get("role") in ("window_start", "window_end")}
+        if time["kind"] == "retain" or times & set(proposal["preserve"]):
+            errors.append("a declined day or time cannot be retained")
     existing = _objections(versions)
     for target in output["targets"]:
         if not any(_same_target(target, old) for old in existing):
@@ -493,6 +497,8 @@ def binding_errors(group, output, strategy, versions, context):
     if not isinstance(output.get("terms"), dict):
         return errors
     errors += _restriction_errors(group, output["terms"], strategy, versions, context)
+    if not errors:
+        errors += planner.declined_errors(group, versions, output["terms"])
     for choice in _proposal(strategy)["choice_priority"]:
         if not choice["values"]:
             continue

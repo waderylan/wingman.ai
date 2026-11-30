@@ -55,6 +55,15 @@ class Plan:
     counts_round: bool = True
 
 
+def open_suggestion(group: dict) -> dict | None:
+    """The suggested request change that still waits for the organizer."""
+    pending = group.get("pending_request_draft")
+    current = (pending and group["state"] not in ("Agreed", "Closed")
+               and pending["request_revision"] == group["request_revision"]
+               and pending.get("research_revision", 0) == group.get("research_revision", 0))
+    return {"id": pending["id"], "suggested_by": pending.get("suggested_by")} if current else None
+
+
 def _names(members: list[dict]) -> str:
     return " and ".join(m["name"] for m in members)
 
@@ -915,6 +924,8 @@ class Lifecycle:
                         "proposal_version": proposal["version"], "terms_digest": proposal["terms_digest"],
                         "evaluation_id": body["evaluation_id"], "decision": body["decision"],
                         "operation_id": body["operation_id"], "at": now()}
+            if body["decision"] == "reject" and body.get("reason"):
+                decision["reason"] = body["reason"]
             tx.set(self.group_ref(group_id).collection("decisions").document(f"{body['proposal_id']}.{owner_id}"),
                    decision)
             verb = "approved" if body["decision"] == "approve" else "declined"
@@ -1090,7 +1101,8 @@ class Lifecycle:
                     and draft.get("research_revision", 0) == group.get("research_revision", 0)):
                 group["pending_request_draft"] = {"id": entry["id"], "request_revision": group["request_revision"],
                                                    "research_revision": group.get("research_revision", 0),
-                                                   "proposal_version": group["current_version"]}
+                                                   "proposal_version": group["current_version"],
+                                                   "suggested_by": draft.get("suggested_by")}
             tx.set(self.group_ref(group_id).collection("conversation").document(entry["id"]), entry)
             self._save_group(tx, group)
             return entry

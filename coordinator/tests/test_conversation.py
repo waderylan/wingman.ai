@@ -3,6 +3,7 @@
 import asyncio
 import copy
 import json
+from datetime import datetime
 from types import SimpleNamespace
 
 import httpx
@@ -13,6 +14,9 @@ from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.proposals import domains
 from coordinator.tests.groups import request
 from schemas.requests import apply_context_edits, duration_from_quote, quoted_duration, resolved_title
+
+
+PLANNED = {"start": "2030-01-10T18:00:00+00:00", "end": "2030-01-10T20:00:00+00:00"}
 
 
 def view():
@@ -162,7 +166,7 @@ def test_shared_correction_renames_only_when_explicitly_flagged():
 
 @pytest.mark.parametrize("message,output,reply,moved", [
     ("i cna do 12/2", {"values": {}, "time_change": {"kind": "window", "start_time": "16:00", "end_time": "21:00"}},
-     "A revised request is ready.", True),
+     "Suggested change", True),
     ("Could we pick another day?", {"question": "Which day would you like to move the dinner to?", "title": "None",
       "rename_title": False, "values": {}, "time_change": {"kind": "none"}},
      "Which day would you like to move the dinner to?", False),
@@ -170,8 +174,7 @@ def test_shared_correction_renames_only_when_explicitly_flagged():
 def test_placeholder_text_in_an_empty_field_does_not_discard_the_answer(monkeypatch, message, output, reply, moved):
     monkeypatch.setenv("NEBIUS_BASE_URL", "https://model.invalid/v1")
     monkeypatch.setenv("NEBIUS_API_KEY", "test")
-    shared = view()
-    day = shared["group"]["request"]["values"]["latest"][:10]
+    shared, day = dinner(), "2030-01-11"
     if moved:
         output["time_change"].update(date=day, end_date=day)
     output["time_change"] = {**dict.fromkeys(("date", "start_time", "end_date", "end_time")), **output["time_change"]}
@@ -191,7 +194,7 @@ def test_placeholder_text_in_an_empty_field_does_not_discard_the_answer(monkeypa
             await model.close()
 
     text, preview, _ = asyncio.run(run())
-    assert text == reply and len(calls) == 1
+    assert text.startswith(reply) and len(calls) == 1
     assert (preview["values"]["earliest"].startswith(f"{day}T16:00") if moved else preview is None)
 
 
@@ -216,6 +219,59 @@ def test_a_changed_length_needs_a_quote_from_the_message(quote, message, changed
     assert quoted_duration("dinner", "Move dinner to Friday", "minutes", changed=False) is None
 
 
+def dinner():
+    """A participant who cannot make the planned day, with the organizer's approval already recorded."""
+    shared = view()
+    group = shared["group"]
+    group["request"] = {"title": "dinner", "timezone": "America/Los_Angeles", "details": "", "values": {
+        "activity": "dinner", "earliest": "2030-01-10T16:00:00-08:00", "latest": "2030-01-10T21:00:00-08:00"}}
+    group["current_proposal_id"] = "p"
+    for member in group["members"]:
+        member["required"] = True
+    shared["proposals"] = [{"id": "p", "terms": {"start": "2030-01-10T18:00:00-08:00", "end": "2030-01-10T20:00:00-08:00"},
+                            "decisions": [{"owner_id": "a", "decision": "approve"}]}]
+    return shared
+
+
+def patch_model(**output):
+    class Fixed:
+        async def complete_json(self, messages, schema, *args):
+            return SimpleNamespace(text=json.dumps({"values": {}, "context_edits": [], "question": None,
+                                                    "research_mode": "keep", "intent": "change_request", **output}))
+    return Fixed()
+
+
+def window(day, start, end):
+    return {"kind": "window", "date": day, "start_time": start, "end_date": day, "end_time": end}
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("i cant do 1/10, but i can do 1/11", ("2030-01-11T16:00:00-08:00", "2030-01-11T21:00:00-08:00")),
+    ("can we do 1/11 from 7 to 9pm", ("2030-01-11T19:00:00-07:00", "2030-01-11T21:00:00-07:00")),
+])
+def test_a_new_day_keeps_the_requested_hours_and_a_stated_time_uses_the_speakers_zone(message, expected):
+    shared = dinner()
+    model = patch_model(time_change=window("2030-01-11", "19:00", "21:00"))
+    reply, preview, _ = asyncio.run(answer(model, shared, "b", message, speaker_zone="America/Denver"))
+    saved = [datetime.fromisoformat(preview["values"][name]) for name in ("earliest", "latest")]
+    assert saved == [datetime.fromisoformat(value) for value in expected]
+    assert "Jan 11" in reply and "MST. Waiting for A to apply it." in reply
+
+
+def test_status_names_the_approved_day_and_the_suggestion_that_waits_for_the_organizer():
+    shared = dinner()
+    suggested = copy.deepcopy(shared["group"]["request"])
+    suggested["values"].update(earliest="2030-01-11T16:00:00-08:00", latest="2030-01-11T21:00:00-08:00")
+    shared["group"]["open_suggestion"] = {"id": "r", "suggested_by": "b"}
+    shared["conversation"] = [{"role": "coordinator", "name": "Coordinator", "text": "ready", "request_draft": {
+        "id": "r", "request": {**suggested, "domain": "plan", "invitees": ["b"]}, "request_revision": 1}}]
+    reply, preview, _ = asyncio.run(answer(patch_model(intent="status"), shared, "b", "good",
+                                           speaker_zone="America/Denver"))
+    assert preview is None
+    assert reply == ("A approved the plan for Thu, Jan 10, 7:00 PM \u2013 9:00 PM MST. B suggested a change for "
+                     "Fri, Jan 11, 5:00 PM \u2013 10:00 PM MST. Waiting for A to apply it.")
+
+
 def test_organizer_receives_validated_preview_without_changing_request_or_approvals():
     shared = view()
     before = copy.deepcopy(shared)
@@ -223,7 +279,7 @@ def test_organizer_receives_validated_preview_without_changing_request_or_approv
     changed["values"]["duration_minutes"] = 30
     model = Model(changed)
     text, preview, sources = asyncio.run(answer(model, shared, "a", "Make it 30 minutes"))
-    assert preview == changed and text == "A revised request is ready."
+    assert preview == changed and text.startswith("Suggested change")
     assert shared == before
     assert "PRIVATE-" not in json.dumps(model.messages)
 
@@ -244,7 +300,7 @@ def test_supplied_facts_take_priority_over_status_classification():
     model = StatusModel(changed)
     reply, preview, sources = asyncio.run(answer(model, shared, "a",
         "The complete admission and materials total is $38 per person. Keep the other details. What's the current status?"))
-    assert preview == changed and reply == "A revised request is ready."
+    assert preview == changed and reply.startswith("Suggested change")
     assert model.calls == 1 and shared == before and sources == []
 
 
@@ -258,7 +314,7 @@ def test_pure_status_discards_arbitrary_metadata_rewrites_even_when_the_saved_wi
     shared["group"]["current_proposal_id"] = "p1"
     for member in shared["group"]["members"]:
         member["required"] = True
-    shared["proposals"] = [{"id": "p1", "version": 1,
+    shared["proposals"] = [{"id": "p1", "version": 1, "terms": PLANNED,
                             "decisions": [{"owner_id": "a", "decision": "approve"}]}]
     if past_agreement:
         shared["group"]["state"] = "Agreed"
@@ -272,7 +328,7 @@ def test_pure_status_discards_arbitrary_metadata_rewrites_even_when_the_saved_wi
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "What's the current status?"))
     assert preview is None and sources == [] and shared == before
-    assert reply.startswith("Plan 1 is agreed.") if past_agreement else "Waiting for B" in reply
+    assert reply.startswith("Everyone approved the plan for") if past_agreement else "Waiting for B" in reply
 
 
 @pytest.mark.parametrize("intent", ["change_request", "conversation"])
@@ -287,7 +343,7 @@ def test_new_context_only_arrangements_still_produce_a_reviewable_request(intent
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(ContextModel(), shared, "a", arrangement))
-    assert reply == "A revised request is ready." and preview["details"] == arrangement
+    assert reply.startswith("Suggested change") and preview["details"] == arrangement
     assert preview["values"] == before["group"]["request"]["values"] and sources == [] and shared == before
 
 
@@ -470,7 +526,7 @@ def test_status_with_an_unapplied_draft_answers_recorded_approvals_without_reemi
     shared["group"]["current_proposal_id"] = "p1"
     for member in shared["group"]["members"]:
         member["required"] = True
-    shared["proposals"] = [{"id": "p1", "version": 1,
+    shared["proposals"] = [{"id": "p1", "version": 1, "terms": PLANNED,
                             "decisions": [{"owner_id": "a", "decision": "approve"}]}]
     pending = full_request(shared["group"], "a")
     pending["values"]["duration_minutes"] = 30
@@ -483,7 +539,7 @@ def test_status_with_an_unapplied_draft_answers_recorded_approvals_without_reemi
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "Who still needs to approve?"))
-    assert preview is None and reply.startswith("Approved by A.") and "Waiting for B" in reply
+    assert preview is None and reply.startswith("A approved the plan for") and "Waiting for B" in reply
     assert sources == []
     assert shared == before
 
@@ -494,7 +550,7 @@ def test_status_of_an_agreed_plan_after_its_window_passes_does_not_run_future_da
     shared["group"]["request"]["values"].update(earliest="2000-01-10T18:00:00+00:00", latest="2000-01-10T21:00:00+00:00")
     for member in shared["group"]["members"]:
         member["required"] = True
-    shared["proposals"] = [{"id": "p1", "version": 1,
+    shared["proposals"] = [{"id": "p1", "version": 1, "terms": PLANNED,
                             "decisions": [{"owner_id": "a", "decision": "approve"},
                                           {"owner_id": "b", "decision": "approve"}]}]
     before = copy.deepcopy(shared)
@@ -505,7 +561,7 @@ def test_status_of_an_agreed_plan_after_its_window_passes_does_not_run_future_da
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "What was agreed?"))
-    assert reply == "Plan 1 is agreed." and preview is None
+    assert reply.startswith("Everyone approved the plan for") and preview is None
     assert shared == before
 
 

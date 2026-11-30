@@ -25,6 +25,8 @@ test("decisions and failed checks replace the check result", () => {
   const awaiting = group("AwaitingOwners");
   const approved = proposal([check("b", "acceptable")], { decisions: [{ owner_id: "b", decision: "approve" }] });
   assert.equal(memberLine(members[1], awaiting, approved, fields, "a").text, "Approved");
+  const declined = proposal([], { decisions: [{ owner_id: "b", decision: "reject", reason: "day" }] });
+  assert.equal(memberLine(members[1], awaiting, declined, fields, "a").text, "Can't make that day");
   const failed = proposal([], { deliveries: [{ owner_id: "b", purpose: "evaluate", status: "failed", attempts: 3 }] });
   assert.equal(memberLine(members[1], group("Evaluating"), failed, fields, "a").text, "Couldn't check");
 });

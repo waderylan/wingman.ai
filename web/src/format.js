@@ -85,6 +85,8 @@ export function changedRows(fields, previous, terms, timeZone) {
   }));
 }
 
+export const DECLINE_REASONS = { day: "Can't make that day", time: "Can't make that time", other: "Another reason" };
+
 export function reasonText(reason, fields) {
   const label = reason.field ? fieldLabel(fields, reason.field) : null;
   switch (reason.category) {

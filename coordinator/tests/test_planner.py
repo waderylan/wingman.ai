@@ -181,6 +181,23 @@ def test_open_times_avoid_shared_busy_times_and_tried_windows():
     assert planner.clean({"action": "ask", "asks": [ask, ask]})["asks"] == [{"member": "alice", "item": "availability"}]
 
 
+@pytest.mark.parametrize("reason,still_open", [("day", False), ("time", True), ("other", True)])
+def test_a_declined_day_or_time_is_ruled_out_in_code(reason, still_open):
+    request = study_request(earliest="2030-01-10T16:00:00-08:00", latest="2030-01-10T21:00:00-08:00")
+    g = group(request)
+    declined = terms(start="2030-01-10T18:00:00-08:00", end="2030-01-10T19:30:00-08:00")
+    versions = [{"version": 1, "terms": declined, "outcome": "superseded", "declined_by": ["carol"], "evaluations": [],
+                 "declines": [{"member": "carol", "reason": reason}]}]
+    overlapping = terms(start="2030-01-10T17:30:00-08:00", end="2030-01-10T19:00:00-08:00")
+    earlier = terms(start="2030-01-10T16:00:00-08:00", end="2030-01-10T17:30:00-08:00")
+    assert bool(planner.declined_errors(g, versions, overlapping)) == (reason != "other")
+    assert bool(planner.declined_errors(g, versions, earlier)) == (reason == "day")
+    stop = planner.deterministic_stop(g, versions)
+    assert (stop is None) == still_open
+    if stop:
+        assert stop.startswith("Carol can't make any time in this request")
+
+
 def test_shared_empty_busy_times_leave_untried_windows_and_stop_reasons_use_checks():
     g = group()
     availability = [{"member": "alice", "item": "availability", "status": "answered", "busy": []}]

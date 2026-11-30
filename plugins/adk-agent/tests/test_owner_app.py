@@ -92,6 +92,9 @@ def test_mutations_require_csrf_and_approval_uses_the_exact_pending_terms(app_cl
     assert coordinator.calls[-1] == ("POST", "/api/groups/g/decisions", {
         "proposal_id": "g-v1", "proposal_version": 1, "terms_digest": "a" * 64,
         "evaluation_id": "dave-evaluation", "decision": "approve", "operation_id": "g-v1:dave"})
+    declined = {**body, "decision": "reject", "reason": "day"}
+    assert client.post("/api/decide", json=declined, headers=headers).status_code == 200
+    assert coordinator.calls[-1][2]["decision"] == "reject" and coordinator.calls[-1][2]["reason"] == "day"
     assert client.post("/api/groups/g/resume", headers=headers).status_code == 200
     assert coordinator.calls[-1] == ("POST", "/api/groups/g/resume", None)
     assert client.delete("/api/session", headers=headers).status_code == 200

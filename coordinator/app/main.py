@@ -10,6 +10,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Literal
+from zoneinfo import available_timezones
 
 from fastapi import FastAPI, HTTPException, Request
 from google.cloud.firestore import AsyncClient
@@ -22,7 +23,7 @@ from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, a
 from coordinator.app import conversation
 from coordinator.app.planning_view import public_planning, public_planning_events
 from coordinator.app.auth import owner_from, verify_cloud_task
-from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited
+from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited, open_suggestion
 from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher, status_text
 from coordinator.app.proposals import domains, request_errors
@@ -86,6 +87,7 @@ class DecisionBody(BaseModel):
     terms_digest: str = Field(pattern="^[0-9a-f]{64}$")
     evaluation_id: str = Field(max_length=128)
     decision: Literal["approve", "reject"]
+    reason: Literal["day", "time", "other"] | None = None
     operation_id: str = Field(max_length=256)
 
 
@@ -96,6 +98,7 @@ class DispatchBody(BaseModel):
 class GroupMessageBody(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     operation_id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 class ReopenBody(BaseModel):
@@ -212,7 +215,7 @@ async def group_view(group_id: str, request: Request):
             "message_id", "grant_revision", "context_revision")}})
     for d in (s.to_dict() for s in await group_ref.collection("decisions").get()):
         add("decisions", d, {"name": names[d["owner_id"]], "owner_id": d["owner_id"],
-                             "decision": d["decision"], "at": d["at"]})
+                             "decision": d["decision"], "reason": d.get("reason"), "at": d["at"]})
     outbox = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
     deliveries = [o for o in (s.to_dict() for s in outbox) if o["purpose"] in ("evaluate", "recheck")]
     for o in deliveries:
@@ -248,6 +251,7 @@ async def group_view(group_id: str, request: Request):
     events = public_planning_events(group, events, strategies, steps)
     view = {"viewer": owner["id"], "group": {**{k: group.get(k) for k in public},
                                              "research_revision": group.get("research_revision", 0),
+                                             "open_suggestion": open_suggestion(group),
                                              "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "required",
                                                                                 "joined", "shares", "withdrawn")}
                                                          for m in group["members"]]},
@@ -303,7 +307,8 @@ async def owner_home(request: Request):
         shared_evaluations = [{"owner_id": names[e["agent_id"]]["owner_id"], "name": names[e["agent_id"]]["name"],
                                **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")}}
                               for e in current_evaluations if not e.get("late")]
-        shared_decisions = [{k: d[k] for k in ("owner_id", "decision")} for d in current_decisions]
+        shared_decisions = [{"owner_id": d["owner_id"], "decision": d["decision"], "reason": d.get("reason")}
+                            for d in current_decisions]
         required = [m for m in group["members"] if m["required"]]
         if group["state"] == "Gathering":
             waiting = [m["name"] for m in required if not m["joined"]]
@@ -320,10 +325,7 @@ async def owner_home(request: Request):
                                                     "blocker_kind", "current_version", "current_proposal_id",
                                                     "rechecking", "updated_at", "proposal_fields")},
                        "terms": current["terms"] if current else None,
-                       "suggested_request": bool(member["role"] == "organizer" and group.get("pending_request_draft")
-                            and group["pending_request_draft"]["request_revision"] == group["request_revision"]
-                            and group["pending_request_draft"].get("research_revision", 0) == group.get("research_revision", 0)
-                            and group["state"] not in ("Agreed", "Closed")),
+                       "suggested_request": bool(member["role"] == "organizer" and open_suggestion(group)),
                        "evaluations": shared_evaluations, "decisions": shared_decisions, "waiting_on": waiting,
                        "left": bool(member.get("withdrawn")),
                        "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined", "withdrawn")} for m in group["members"]],
@@ -402,6 +404,8 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     member = next(m for m in view["group"]["members"] if m["owner_id"] == owner["id"])
     if not body.message.strip():
         raise HTTPException(422, "message is empty")
+    if body.timezone and body.timezone not in available_timezones():
+        raise HTTPException(422, "timezone: use an IANA timezone name")
     message_id = hashlib.sha256(f"{owner['id']}:{body.operation_id}".encode()).hexdigest() if body.operation_id else uuid.uuid4().hex
     records = request.app.state.lifecycle.group_ref(group_id).collection("conversation")
     recorded = await records.document(message_id).get()
@@ -422,13 +426,14 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     try:
         reply, revised, sources = await asyncio.wait_for(
             conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
-                                stop_research=stop_research), timeout=GROUP_MESSAGE_SECONDS)
+                                stop_research=stop_research, speaker_zone=body.timezone),
+            timeout=GROUP_MESSAGE_SECONDS)
     except TimeoutError:
         raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
                 "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
     if revised:
-        response["request_draft"] = {"id": response["id"], "request": revised,
+        response["request_draft"] = {"id": response["id"], "request": revised, "suggested_by": owner["id"],
                                      "request_revision": view["group"]["request_revision"],
                                      "research_revision": view["group"].get("research_revision", 0),
                                      "proposal_version": view["group"]["current_version"]}

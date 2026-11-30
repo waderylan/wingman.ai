@@ -94,6 +94,7 @@ class Decision(BaseModel):
     group_id: str = Field(max_length=128)
     proposal_id: str = Field(max_length=128)
     decision: str
+    reason: str | None = Field(default=None, pattern="^(day|time|other)$")
 
 
 class Reopen(BaseModel):
@@ -205,7 +206,8 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
     async def message_group(group_id: str, body: Message, request: Request):
         session(request)
         active_group(group_id)
-        return await coordinator.call("POST", f"/api/groups/{group_id}/messages", {"message": body.message})
+        return await coordinator.call("POST", f"/api/groups/{group_id}/messages",
+                                      {"message": body.message, "timezone": timezone})
 
     @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
     async def apply_request(group_id: str, draft_id: str, request: Request):
@@ -248,10 +250,11 @@ def build_owner_app(name: str, persona: str, page_url: str, credentials: dict, c
                      and p["proposal_id"] == body.proposal_id), None)
         if item is None:
             raise HTTPException(409, "this version no longer waits for your decision")
+        why = {"reason": body.reason} if body.decision == "reject" and body.reason else {}
         return await coordinator.call("POST", f"/api/groups/{body.group_id}/decisions", {
             "proposal_id": item["proposal_id"], "proposal_version": item["proposal_version"],
             "terms_digest": item["terms_digest"], "evaluation_id": item["evaluation_id"],
-            "decision": body.decision, "operation_id": f"{item['proposal_id']}:{persona}"})
+            "decision": body.decision, "operation_id": f"{item['proposal_id']}:{persona}", **why})
 
     @app.post("/api/reopen")
     async def reopen(body: Reopen, request: Request):

@@ -27,7 +27,7 @@
 .change-form .btn { flex: none; width: auto; padding: 0 16px; }
 .change-form .btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
 .change-note { padding: 0 12px 6px; }
-.change-menu .change-decline { margin-top: 4px; }
+.change-menu .change-decline { margin-top: 8px; }
 
 .decision-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; background: var(--g); color: var(--g-ink); border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); animation: bar-in 200ms ease-out; }
 @keyframes bar-in { from { opacity: 0; transform: translateY(12px); } }

@@ -41,7 +41,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
     try { localStorage.setItem(`group-intro:${me.id}:${groupId}`, "seen"); } catch { /* shown again next time */ }
   }, [me.id, groupId]);
   const refused = usePoll(ownerApp ? "/api/refused" : null, 10);
-  const entries = groupConversation(data, { refusals: refused.data?.refused, viewer: me.id });
+  const entries = groupConversation(data, { refusals: refused.data?.refused, viewer: me.id, timeZone: me.timezone });
   const [pending, setPending] = useState(null);
   const scroll = useRef(null);
   const follow = useRef(true);
@@ -183,16 +183,24 @@ function GroupComposer({ group, entries, me, onReload, working, onPending }) {
   </div>;
 }
 
-function RequestDraft({ draft, group, me, onReload, canApply }) {
+export function ApplyRequest({ draft, group, onReload }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const current = group.request_revision === draft.request_revision && group.research_revision === draft.research_revision;
   const apply = async () => {
     setBusy(true); setError("");
     try { await api(`/api/groups/${group.id}/request-drafts/${draft.id}/apply`, { method: "POST", body: {} }); await onReload(); }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
+  return <>
+    <button className="btn primary" disabled={busy} onClick={apply}>Apply request</button>
+    {error && <p className="small text-bad" role="alert">{error}</p>}
+  </>;
+}
+
+function RequestDraft({ draft, group, me, onReload, canApply }) {
+  const current = group.open_suggestion?.id === draft.id;
+  const organizer = group.members.find((m) => m.role === "organizer");
   return <section className="request-draft card card-pad stack" aria-label="Suggested request change">
     <h2>{current ? "Suggested request" : "Previous suggestion"}</h2>
     <dl className="plan">{requestChanges(group, draft.request, me.timezone).map((row) => <div key={row.key} style={{ display: "contents" }}><dt>{row.label}</dt><dd>
@@ -200,7 +208,7 @@ function RequestDraft({ draft, group, me, onReload, canApply }) {
     </dd></div>)}
     </dl>
     <ResearchSources sources={draft.request.research?.sources} timeZone={me.timezone} />
-    {canApply && current && <button className="btn primary" disabled={busy} onClick={apply}>Apply request</button>}
-    {error && <p className="small text-bad" role="alert">{error}</p>}
+    {current && (canApply ? <ApplyRequest draft={draft} group={group} onReload={onReload} />
+      : organizer.owner_id !== me.id && <p className="small muted">Waiting for {organizer.name} to apply this change.</p>)}
   </section>;
 }

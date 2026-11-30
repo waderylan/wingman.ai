@@ -1,5 +1,5 @@
 // What each person's representative has said about the current plan, in plain words.
-import { fieldApplies, reasonText, windowOf } from "./format.js";
+import { DECLINE_REASONS, fieldApplies, reasonText, windowOf } from "./format.js";
 
 // The member's newest on-time check; a recheck replaces the first check.
 export function checkOf(proposal, ownerId) {
@@ -19,7 +19,11 @@ export function memberLine(member, group, proposal, fields, viewerId) {
     const reasons = evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(", ");
     return { text: reasons || "Doesn't work", tone: "text-bad" };
   }
-  if (decision) return { text: decision.decision === "approve" ? "Approved" : "Declined", tone: decision.decision === "approve" ? "text-ok" : "text-bad" };
+  if (decision?.decision === "approve") return { text: "Approved", tone: "text-ok" };
+  if (decision) {
+    const why = decision.reason && decision.reason !== "other" ? DECLINE_REASONS[decision.reason] : "Declined";
+    return { text: why, tone: "text-bad" };
+  }
   if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Couldn't check", tone: "text-bad" };
   if ((group.rechecking && delivery?.purpose === "recheck") || (!evaluation && group.state === "Evaluating")) return { text: "Checking…", tone: "muted", checking: true };
   if (!evaluation) return { text: "", tone: "muted" };

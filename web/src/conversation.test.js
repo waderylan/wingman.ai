@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, waitingText } from "./conversation.js";
+import { groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -118,12 +118,20 @@ test("shared conversation separates requests, representative checks and human ap
   assert.deepEqual(entries.map((e) => e.id), ["plan:dinner-v1", "request:dinner-v1:evaluate",
     "evaluation:dinner-v1:bob:evaluate", "decision:dinner-v1:alice"]);
   assert.equal(entries[2].actor.role, "representative");
-  assert.equal(entries[2].text, "No objections to this plan.");
+  assert.match(entries[2].text, /^No conflicts found for .+\.$/);
+  assert.match(entries[3].text, /^Approved the plan for .+\.$/);
   assert.equal(entries[2].details.a2a_task_id, "actual-task");
   assert.equal(entries[3].actor.role, "person");
   assert.equal(waitingText(group, p), "Waiting for Bob to approve.");
   assert.ok(!entries[2].text.includes("calendar"));
   assert.deepEqual(entries, groupConversation({ group, proposals: [p], viewer: "bob", my_decision: { waiting: true } }));
+});
+
+test("an open suggestion says who has to apply it", () => {
+  const open = { ...group, open_suggestion: { id: "reply", suggested_by: "bob" } };
+  assert.equal(suggestionStatus(open, "bob"), "Waiting for Alice to apply your change.");
+  assert.equal(suggestionStatus(open, "alice"), "Bob suggested a change.");
+  assert.equal(suggestionStatus(group, "bob"), null);
 });
 
 test("late responses and rechecks stay tied to their proposal and shared context responses retain only supplied answers", () => {

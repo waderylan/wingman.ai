@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
 import { whyLine } from "../plan.js";
-import { groupTitle, joinNames, speakerColors, waitingText } from "../conversation.js";
+import { groupTitle, joinNames, speakerColors, suggestedChange, suggestionStatus, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestRows } from "../intake.js";
-import { Conversation } from "./GroupConversation.jsx";
+import { ApplyRequest, Conversation } from "./GroupConversation.jsx";
 import { PlanDecision, PlanPeople } from "./GroupPlan.jsx";
 import "./GroupPlan.css";
 import { Avatars, InvitePlan, Link, Menu, OwnerQuestion, PlanProgress, Status, Switch, navigate, ResearchSources } from "../ui.jsx";
@@ -93,7 +93,10 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
     ...(isOrganizer && !left && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
   ];
   const title = groupTitle(group, me.id);
-  const coverLine = myTurn ? "Your turn to approve." : waiting ?? status.text;
+  const suggestion = suggestionStatus(group, me.id);
+  const change = isOrganizer && !left && suggestion ? suggestedChange(data, me.timezone) : null;
+  const coverLine = suggestion ?? (myTurn ? "Your turn to approve." : waiting ?? status.text);
+  const needsMe = suggestion ? isOrganizer && !left : myTurn;
   return <div className={`group-page tinted ${groupTone(group.id)}`}><div className="group-inner">
     <header className="group-cover">
       <div className="group-cover-top">
@@ -106,7 +109,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         <Avatars names={group.members.map((m) => m.name)} />
         <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
       </div>
-      <p className={`group-cover-status ${myTurn ? "accent" : ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>
+      <p className={`group-cover-status ${needsMe ? "accent" : !suggestion && ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>
     </header>
     {error && <div role="alert" className="banner bad">{error}</div>}
     {left && <div className="banner"><span className="grow">You left this group.</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}
@@ -115,6 +118,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
     {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? `: ${reopen.reason}` : "."} Reopen the plan?</span>
       <button className="btn" disabled={busy} onClick={() => onAction("reopen", { reopen: false })}>Keep</button>
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
+    </div>}
+    {change && <div className="banner"><span className="grow">{suggestion}{change.when && ` New time: ${change.when}.`}</span>
+      <ApplyRequest draft={change.draft} group={group} onReload={onReload} />
     </div>}
     {group.state === "Blocked" && <div className="banner bad">
       <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs more details" : group.blocker_kind === "check" ? "A check didn't finish" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Planning stopped" : "No plan works yet"}</strong>
