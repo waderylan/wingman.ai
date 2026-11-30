@@ -91,6 +91,10 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
         if objecting:
             return revise(group, state, f"version {version}: objection from {_names(objecting)} "
                                         f"({_categories(evaluations, objecting)})")
+        asking = _asking(evaluations, required)
+        if asking:
+            return Plan(transitions=[(state, "AwaitingOwners",
+                                      f"version {version}: waiting for {_names(asking)} to answer a question")])
         if group.get("unknown_fields"):
             return missing_information(group, state)
         unresolved = [m for m in required if evaluations[m["agent_id"]]["verdict"] == "unknown"]
@@ -101,7 +105,7 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
                                   f"version {version}: checks complete; "
                                   f"waiting for decisions from {_names(required)}")])
     if state == "AwaitingOwners":
-        if group.get("unknown_fields"):
+        if group.get("unknown_fields") and not _asking(evaluations, required):
             return missing_information(group, state)
         rejecting = [m for m in required if decisions.get(m["owner_id"], {}).get("decision") == "reject"]
         if rejecting:
@@ -125,16 +129,23 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
     return None
 
 
+def _asking(evaluations: dict, members: list[dict]) -> list[dict]:
+    """Members whose representative waits for their answer before it can judge the plan."""
+    return [m for m in members if evaluations.get(m["agent_id"], {}).get("verdict") == "owner_input_required"]
+
+
 def missing_information(group: dict, state: str) -> Plan:
     labels = {f["name"]: f.get("label", f["name"]) for f in group["proposal_fields"]}
-    text = ", ".join(labels[name] for name in group["unknown_fields"]) + " needs clarification before approval."
+    missing = " and ".join(labels[name].lower() for name in group["unknown_fields"])
+    organizer = next(m["name"] for m in group["members"] if m["role"] == "organizer")
+    text = f"The plan has no {missing} yet. {organizer} can add it in Edit request."
     return Plan(transitions=[(state, "Blocked", text)], blocker=("information", text))
 
 
 def _out_of_rounds(group: dict, from_state: str, cause: str) -> Plan | None:
     if group["round"] < group["limits"]["max_revision_rounds"]:
         return None
-    text = f"Out of rounds ({group['limits']['max_revision_rounds']})"
+    text = f"No plan worked after {group['limits']['max_revision_rounds']} tries. Change the request to try again."
     return Plan(transitions=[(from_state, "Blocked", f"{cause}. {text}")], blocker=("no_plan", text))
 
 
@@ -189,7 +200,7 @@ class Lifecycle:
         if trigger.get("type") == "binding_mismatch":
             self._event(tx, group, "No supplied option fits that revision.", "planning",
                         strategy_id=group.get("previous_strategy_id"), step_id=trigger["id"], outcome="binding_mismatch")
-        else:
+        elif trigger.get("type") not in ("verification", "revision", "request_change"):
             self._event(tx, group, "Planning inputs changed", "planning", outcome="invalidated")
 
     def _blocked(self, tx, group, text):
@@ -680,7 +691,8 @@ class Lifecycle:
             self._event(tx, group, "Checks complete; waiting for decisions" if result["ready_for_owner_review"] else
                         "Checks found an unresolved objection", "planning", strategy_id=strategy["id"],
                         proposal_id=proposal["id"], step_id=op["step_id"], outcome=result["status"])
-            if result["ready_for_owner_review"]:
+            verdicts = {e["verdict"] for e in evaluations.values()}
+            if result["ready_for_owner_review"] or ("owner_input_required" in verdicts and "objection" not in verdicts):
                 plan = plan_next(group, evaluations, rechecks, decisions)
             elif group.get("unknown_fields") and not any(e["verdict"] == "objection" for e in evaluations.values()):
                 plan = missing_information(group, group["state"])

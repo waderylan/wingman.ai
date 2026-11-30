@@ -40,7 +40,7 @@ test("the why line counts only real checks and adds the planner's reason", () =>
   assert.equal(whyLine(group("Evaluating"), proposal([check("a", "acceptable")])), "Checked with 1 of 2 so far.");
   assert.equal(whyLine(group("AwaitingOwners"), proposal([check("a", "acceptable"), check("b", "acceptable")], { note: "Fits everyone's evenings" })),
     "Works for all 2 of you. Fits everyone's evenings.");
-  assert.equal(whyLine(group("AwaitingOwners"), proposal([check("a", "acceptable"), check("b", "objection")])), "Works for 1 of 2.");
+  assert.equal(whyLine(group("AwaitingOwners"), proposal([check("a", "acceptable"), check("b", "objection")])), "Doesn't work for Bob.");
   assert.equal(whyLine(group("Evaluating"), proposal()), "");
 });
 

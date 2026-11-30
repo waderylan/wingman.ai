@@ -95,11 +95,11 @@ export function reasonText(reason, fields) {
     case "tentative_conflict":
       return "Tentative then";
     case "hard_requirement":
-      return label ? `${label} must-have` : "Must-have";
+      return label ? `Can't accept this ${label.toLowerCase()}` : "Can't accept this plan";
     case "soft_preference":
       return label ? `Prefers other ${label.toLowerCase()}` : "Prefers another option";
     case "missing_information":
-      return "Needs more information";
+      return label ? `Needs the ${label.toLowerCase()}` : "Needs more information";
     default:
       return humanize(reason.category);
   }

@@ -64,7 +64,7 @@ def test_check_success_requires_the_matching_completed_verification_and_unknown_
         step = {"strategy_id": "s2", "action": "verify", "status": "done", "result": {"status": status}}
         projected = public_planning_events(GROUP, [event(status)], [STRATEGY], [step])[0]
         assert projected["text"] == text
-        assert projected.get("conversation_hidden", False) == (status == "passed")
+        assert projected["conversation_hidden"]
         for invalid in ({**step, "status": "pending"}, {**step, "strategy_id": "s1"},
                         {**step, "result": {"status": "unknown"}}):
             unmatched = public_planning_events(GROUP, [event(status)], [STRATEGY], [invalid])[0]

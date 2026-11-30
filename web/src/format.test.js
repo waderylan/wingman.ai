@@ -21,7 +21,7 @@ test("planning budget exhaustion is stopped rather than a claim of no feasible p
 test("reasons use canonical field labels", () => {
   assert.equal(reasonText({ category: "schedule_conflict" }, fields), "Busy then");
   assert.equal(reasonText({ category: "tentative_conflict" }, fields), "Tentative then");
-  assert.equal(reasonText({ category: "hard_requirement", field: "cost_per_person_usd" }, fields), "Cost per person must-have");
+  assert.equal(reasonText({ category: "hard_requirement", field: "cost_per_person_usd" }, fields), "Can't accept this cost per person");
   assert.equal(reasonText({ category: "soft_preference", field: "option" }, fields), "Prefers other option");
   assert.equal(reasonText({ category: "missing_information" }, fields), "Needs more information");
 });

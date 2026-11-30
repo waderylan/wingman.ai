@@ -1,7 +1,7 @@
 {
   "id": "carol",
   "name": "Carol",
-  "timezone": "America/New_York",
-  "purpose": "Simulated user in the Eastern timezone. A hard cap on study-session fees, a soft preference for video calls, an inferred preference that never decides a verdict, and a soft wish for early dinners.",
+  "timezone": "America/Los_Angeles",
+  "purpose": "Simulated user. A hard cap on study-session fees, a soft preference for video calls, an inferred preference that never decides a verdict, and a soft wish for early dinners.",
   "simulated": true
 }

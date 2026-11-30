@@ -64,6 +64,13 @@ def field_applies(field: dict, terms: dict) -> bool:
     return not condition or terms.get(condition["field"]) in condition["values"]
 
 
+def shown_value(field: dict, value) -> str:
+    """A plan value as people read it, for any field of the contract."""
+    if field.get("unit") == "usd" and isinstance(value, (int, float)):
+        return f"${value:g}"
+    return str(value).replace("_", " ") if field.get("values") else str(value)
+
+
 def unresolved_fields(fields: list[dict], terms: dict) -> list[str]:
     """Unknown required spending and unresolved applicability cannot establish agreement."""
     return [f["name"] for f in fields if (

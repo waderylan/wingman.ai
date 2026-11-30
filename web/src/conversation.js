@@ -62,12 +62,17 @@ function decisionText(decision, when) {
   return decision.reason && decision.reason !== "other" ? `${text} ${DECLINE_REASONS[decision.reason]}.` : text;
 }
 
+function reasonSentence(reason, fields) {
+  const label = reason.field && fieldLabel(fields, reason.field).toLowerCase();
+  if (reason.category === "hard_requirement" && label) return `The ${label} is the problem.`;
+  if (reason.category === "missing_information" && label) return `The ${label} is missing.`;
+  return `${reasonText(reason, fields)}.`;
+}
+
 function verdictText(e, fields, when) {
   let text = ({ acceptable: when ? `No conflicts found for ${when}.` : "No conflicts found.", objection: `This plan doesn't work for ${e.name}.`,
-    unknown: "Couldn't tell whether this plan works.", owner_input_required: `${e.name} needs to review this plan.` })[e.verdict] ?? e.verdict;
-  const reasons = (e.reasons ?? []).map((r) => r.category === "hard_requirement"
-    ? `${r.field ? fieldLabel(fields, r.field) : "This plan"} conflicts with a requirement.`
-    : `${reasonText(r, fields)}.`);
+    unknown: `Couldn't confirm this plan for ${e.name} yet.`, owner_input_required: `Waiting for ${e.name} to answer a question.` })[e.verdict] ?? e.verdict;
+  const reasons = (e.reasons ?? []).map((r) => reasonSentence(r, fields));
   if (reasons.length) text += ` ${reasons.join(" ")}`;
   if (e.purpose === "recheck") text = `Rechecked the plan. ${text}`;
   if (e.late) text += " This response arrived after the plan was replaced.";
@@ -89,8 +94,11 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     add(`message:${message.id}`, message.at, message.role === "owner" ? speaker(byOwner(message.owner_id), "person") : coordinator, message.text,
       { requestDraft: message.request_draft, sources: message.sources });
   }
+  // A search that ends at once with no plan never looked for another option; the outcome says it all.
+  const endsBlocked = (event) => events.find((next) => next.seq > event.seq && next.from_state === "Revising")?.to_state === "Blocked";
   for (const event of events) {
     if (event.kind === "planning" && event.conversation_hidden) continue;
+    if (event.to_state === "Revising" && event.from_state !== "Gathering" && endsBlocked(event)) continue;
     if (["evaluation", "decision", "context_request"].includes(event.kind)) continue;
     if (event.kind === "ask" && planner_asks.length) continue;
     if (event.to_state === "Evaluating") continue;
@@ -103,7 +111,8 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
       actor = speaker(group.members.find((m) => event.text === `${m.name} joined`));
       text = "Joined the group.";
     } else if (event.to_state === "AwaitingOwners") {
-      text = "This plan is ready for everyone to approve.";
+      const asked = event.text?.match(/waiting for (.+) to answer a question/)?.[1];
+      text = asked ? `Waiting for ${asked} to answer a question before anyone approves.` : "This plan is ready for everyone to approve.";
     } else if (event.to_state === "Agreed") {
       text = "Everyone approved this plan. The final checks found no objections.";
     } else if (event.kind === "reopen") {
@@ -112,8 +121,11 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     } else if (event.from_state === "Gathering" && event.to_state === "Revising") {
       text = "Everyone joined. Finding a plan that works for the group.";
     } else if (event.to_state === "Revising") {
-      text = event.from_state === "Evaluating" ? "The checks found objections. Looking for another option."
-        : "The request changed. Finding a plan that works for the group.";
+      const changed = group.members.find((m) => event.text?.includes(`${m.name}'s information changed`));
+      text = changed ? `${changed.name}’s information changed. Checking the plan again.`
+        : event.from_state === "Evaluating" ? "The checks found objections. Looking for another option."
+        : event.text?.includes("edited the request") ? "The request changed. Finding a plan that works for the group."
+        : "Looking for another option.";
     } else if (event.kind === "recheck") {
       text = "Everyone approved. Checking for changes before confirming the plan.";
     }
@@ -131,12 +143,15 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     add(`event:${event.seq}`, event.at, actor, text, { sources: event.sources, details: { event: event.kind, ...event, ...planning } });
   }
   for (const p of proposals) {
+    // A new version with unchanged terms is a repeat check, not another plan to read.
+    const repeated = proposals.some((earlier) => earlier.id === p.predecessor_id && earlier.terms_digest
+      && earlier.terms_digest === p.terms_digest);
     const when = planWhen(group.proposal_fields, p.terms, timeZone);
     const strategyIds = new Set((data.planning?.steps ?? [])
       .filter((step) => step.proposal_id === p.id).map((step) => step.strategy_id).filter(Boolean));
     const planning = events.filter((event) => event.kind === "planning" && strategyIds.has(event.strategy_id)
       && (!event.proposal_id || event.proposal_id === p.id));
-    add(`plan:${p.id}`, p.created_at, coordinator, p.predecessor_id ? "Here's an updated plan." : "Here's a plan.", { proposal: p,
+    if (!repeated) add(`plan:${p.id}`, p.created_at, coordinator, p.predecessor_id ? "Here's an updated plan." : "Here's a plan.", { proposal: p,
       details: { proposal_id: p.id, version: p.version, status: p.status, terms_digest: p.terms_digest,
         ...(planning.length ? { planning: { events: planning,
           steps: (data.planning?.steps ?? []).filter((step) => strategyIds.has(step.strategy_id)
@@ -202,6 +217,32 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     } else visible.push(entry);
     return visible;
   }, []);
+}
+
+// Why a group is stopped, as one paragraph in the viewer's terms. `note` is the viewer's own private note
+// behind their objection.
+export function blockedText(group, viewer, note) {
+  const me = group.members.find((m) => m.owner_id === viewer);
+  const organizer = group.members.find((m) => m.role === "organizer");
+  let reason = (group.blocker ?? "").trim();
+  for (const verb of ["can't", "can"]) {
+    if (me) reason = reason.replaceAll(`${me.name} ${verb} `, `You ${verb} `);
+  }
+  const parts = [reason && !/[.!?]$/.test(reason) ? `${reason}.` : reason];
+  if (note) parts.unshift(`Your private note “${note.title}” says “${note.quote.trim()}”`);
+  if (organizer.owner_id !== viewer && ["no_plan", "information", "planning_limit"].includes(group.blocker_kind)
+    && !group.blocker?.includes(organizer.name)) parts.push(`Waiting for ${organizer.name} to change the request.`);
+  return parts.filter(Boolean).join(" ");
+}
+
+// Who must answer a question before the plan can move on, as the viewer reads it; null when nobody must.
+export function questionStatus(group, proposal, viewer) {
+  if (!proposal || !["Evaluating", "AwaitingOwners"].includes(group.state)) return null;
+  const asked = group.members.filter((m) => proposal.evaluations.some((e) => e.owner_id === m.owner_id && !e.late
+    && e.verdict === "owner_input_required"));
+  if (!asked.length) return null;
+  if (asked.some((m) => m.owner_id === viewer)) return "Your answer is needed.";
+  return `Waiting for ${joinNames(asked.map((m) => m.name))} to answer a question.`;
 }
 
 // What an open suggested change means for the viewer; null when none is open.

@@ -91,6 +91,7 @@ def public_planning_events(group, events, strategies, steps):
             event["conversation_hidden"] = text is None
         elif outcome == "invalidated":
             event["text"] = "Updated information needs checking."
+            event["conversation_hidden"] = True
         elif outcome == "binding_mismatch":
             failed = next((step for step in related if step.get("id") == event.get("step_id")
                            and step.get("action") == "propose" and step.get("status") == "done"
@@ -106,6 +107,7 @@ def public_planning_events(group, events, strategies, steps):
                               "unresolved": "The checks remain unresolved.",
                               "mismatch": "The checks require a revision."}.get(outcome)
                              if verified else None) or "Planning result unavailable."
-            event["conversation_hidden"] = not verified or outcome == "passed"
+            # The state change that follows already tells members what a check leads to.
+            event["conversation_hidden"] = True
         result.append(event)
     return result

@@ -203,6 +203,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
   const [error, setError] = useState("");
   const end = useRef(null);
   const hasThread = draft.turns.length > 0 || draft.ready || working || error;
+  const suggestion = draft.turns.some((t) => t.role === "owner") ? null : ideas[0];
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working, draft.ready]);
   const send = async (initial) => {
     const message = initial?.message ?? text.trim();
@@ -264,7 +265,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
           </button>)}</div>}
         </div>}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea className="textarea" rows={1} placeholder={ideas[0] ? `${ideas[0].message}…` : "Message"} aria-label="Message" value={text}
+          <textarea className="textarea" rows={1} placeholder={suggestion ? `${suggestion.message}…` : "Message"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
           <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || working || submitting}><Icon name="arrow-up" /></button>
         </form>

@@ -46,6 +46,15 @@ class LoopState(TypedDict, total=False):
     stop: str | None
 
 
+def argument_error(error) -> str:
+    """One schema problem, phrased so the model can correct it."""
+    path = "/".join(map(str, error.path))
+    if error.validator == "type" and error.validator_value in ("object", "array") and isinstance(error.instance, str):
+        return (f"{path} must be a nested JSON {error.validator_value} inside the arguments, not a quoted string. "
+                "Send its properties directly.")
+    return f"{path}: {error.message}"
+
+
 def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8, checkpointer=None,
                     *, tool_filter=None):
     by_name = {tool.name: tool for tool in tools}
@@ -92,7 +101,7 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
                 try:
                     errors = list(Draft202012Validator(tool.parameters).iter_errors(call["arguments"]))
                     if errors:
-                        raise ToolInputError("; ".join(f"{'/'.join(map(str, e.path))}: {e.message}" for e in errors[:3]))
+                        raise ToolInputError("; ".join(map(argument_error, errors[:3])))
                     if inspect.iscoroutinefunction(tool.run):
                         content = await tool.run(call["arguments"])
                     else:

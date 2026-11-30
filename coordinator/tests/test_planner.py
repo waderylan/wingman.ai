@@ -147,7 +147,8 @@ def test_code_stops_on_an_objection_to_a_value_the_request_fixes():
     fee = {"version": 1, "terms": terms(), "outcome": "superseded", "declined_by": [],
            "evaluations": [{"member": "carol", "verdict": "objection",
                             "reasons": [{"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
-    assert planner.deterministic_stop(g, [fee]) == "Carol needs a different cost per person"
+    assert planner.deterministic_stop(g, [fee]) == (
+        "Carol can't accept the requested cost per person, \u201c$0\u201d. Alice can change it in Edit request.")
     busy = {**fee, "evaluations": [{"member": "carol", "verdict": "objection",
                                     "reasons": [{"category": "schedule_conflict"}]}]}
     assert planner.deterministic_stop(g, [busy]) is None
@@ -162,6 +163,14 @@ def test_output_schema_lists_every_field_and_limits_choices(domain_id):
     schema = planner.output_schema(g)
     terms_schema = schema["properties"]["terms"]["anyOf"][0]
     assert terms_schema["required"] == [f["name"] for f in domain["proposal_fields"] if f.get("required") is not False]
+
+
+def test_a_long_planner_note_is_cut_between_sentences_or_words():
+    def note(text):
+        return planner.clean({"action": "propose", "terms": {}, "note": text})["note"]
+    assert note("Fits the window. " + "Detail " * 30) == "Fits the window."
+    cut = note("Detail " * 30)
+    assert cut.endswith("Detail\u2026") and len(cut) <= planner.MAX_TEXT
 
 
 def test_open_times_avoid_shared_busy_times_and_tried_windows():
@@ -208,7 +217,8 @@ def test_shared_empty_busy_times_leave_untried_windows_and_stop_reasons_use_chec
     assert windows[0] == {"start": iso(0.5), "end": iso(2)}
     assert planner.output_errors(g, {"action": "stop", "reason": "No open times"}, [], [],
                                  open_times_left=bool(windows))
-    assert planner.unresolved_reason(g, versions) == "The last plan still has objections: Carol needs a different cost per person"
+    assert planner.unresolved_reason(g, versions) == (
+        "No plan worked: Carol can't accept this cost per person. Change the request to try again.")
     assert planner.open_times(g, [], [{**availability[0], "status": "refused"}]) == []
 
 

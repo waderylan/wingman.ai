@@ -68,7 +68,7 @@ def test_unresolved_amount_blocks_even_acceptable_agents_and_cannot_be_approved_
         await all_evaluate(lifecycle, gid, 1)  # guard does not depend on model verdicts
         g = await group(lifecycle, gid)
         assert (g["state"], g["blocker_kind"]) == ("Blocked", "information")
-        assert "Cost per person needs clarification" in g["blocker"]
+        assert "no cost per person yet" in g["blocker"]
         # Even a stale/corrupt workflow cache cannot make unresolved terms approvable.
         await lifecycle.group_ref(gid).update({"state": "AwaitingOwners", "unknown_fields": []})
         with pytest.raises(Conflict, match="amount is unknown"):

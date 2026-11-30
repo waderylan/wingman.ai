@@ -517,9 +517,11 @@ class Intake:
 
     async def _reply(self, draft_id: str | None, text: str, users: list[dict], baseline=None,
                      baseline_dates=(), operation_id=None) -> dict:
-        zone = ZoneInfo(self.profile["timezone"])
-        now = current_time(zone)
         history = self.transcript(draft_id)
+        # An existing group keeps its own timezone, even when the owner's profile zone differs.
+        edited = history[0]["request"] if history and history[0].get("source_group_id") else None
+        zone = ZoneInfo(edited["timezone"] if edited else self.profile["timezone"])
+        now = current_time(zone)
         starter = next((e["starter"] for e in history if e.get("starter")), None)
         needs_ideas = starter == "ideas" and not any(e.get("answer_provided") for e in history)
         prior_owner = next((e for e in history if operation_id and e.get("operation_id") == operation_id

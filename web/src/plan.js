@@ -1,4 +1,5 @@
 // What each person's representative has said about the current plan, in plain words.
+import { joinNames } from "./conversation.js";
 import { DECLINE_REASONS, fieldApplies, reasonText, windowOf } from "./format.js";
 
 // The member's newest on-time check; a recheck replaces the first check.
@@ -16,7 +17,9 @@ export function memberLine(member, group, proposal, fields, viewerId) {
   const delivery = proposal.deliveries.find((d) => d.owner_id === member.owner_id && d.status !== "done");
   if (group.state === "Agreed") return { text: "Approved", tone: "text-ok" };
   if (evaluation?.verdict === "objection") {
-    const reasons = evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(", ");
+    // Only what rules the plan out; a missing amount is not why it fails.
+    const reasons = evaluation.reasons.filter((r) => ["hard_requirement", "schedule_conflict"].includes(r.category))
+      .map((r) => reasonText(r, fields)).join(", ");
     return { text: reasons || "Doesn't work", tone: "text-bad" };
   }
   if (decision?.decision === "approve") return { text: "Approved", tone: "text-ok" };
@@ -27,8 +30,13 @@ export function memberLine(member, group, proposal, fields, viewerId) {
   if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Couldn't check", tone: "text-bad" };
   if ((group.rechecking && delivery?.purpose === "recheck") || (!evaluation && group.state === "Evaluating")) return { text: "Checking…", tone: "muted", checking: true };
   if (!evaluation) return { text: "", tone: "muted" };
-  if (evaluation.verdict === "unknown") return { text: "Couldn't confirm", tone: "muted" };
-  if (evaluation.verdict === "owner_input_required") return { text: "Reviewing", tone: "muted" };
+  if (evaluation.verdict === "unknown") {
+    const missing = evaluation.reasons.find((r) => r.category === "missing_information" && r.field);
+    return { text: missing ? reasonText(missing, fields) : "Couldn't confirm", tone: "muted" };
+  }
+  if (evaluation.verdict === "owner_input_required") {
+    return member.owner_id === viewerId ? { text: "Your answer needed", tone: "text-accent" } : { text: "Answering a question", tone: "muted" };
+  }
   const soft = evaluation.reasons.map((r) => reasonText(r, fields)).join(", ");
   return { text: soft || `Works for ${who}`, tone: "muted" };
 }
@@ -36,17 +44,22 @@ export function memberLine(member, group, proposal, fields, viewerId) {
 const sentence = (text) => /[.!?]$/.test(text) ? text : `${text}.`;
 
 // One sentence from the checks that have come back and the planner's own reason; empty when there is nothing to say.
-export function whyLine(group, proposal) {
+export function whyLine(group, proposal, viewerId) {
   if (!proposal) return "";
   const members = group.members.filter((m) => !m.withdrawn);
-  const checks = members.map((m) => checkOf(proposal, m.owner_id)).filter(Boolean);
-  const fine = checks.filter((c) => c.verdict === "acceptable").length;
-  let count = "";
-  if (members.length > 1 && checks.length) {
-    if (checks.length < members.length) count = `Checked with ${checks.length} of ${members.length}${group.state === "Evaluating" ? " so far" : ""}`;
-    else count = fine === members.length ? `Works for all ${members.length} of you` : `Works for ${fine} of ${members.length}`;
+  const checked = members.map((m) => ({ member: m, check: checkOf(proposal, m.owner_id) })).filter((row) => row.check);
+  const names = (verdicts) => joinNames(checked.filter((row) => verdicts.includes(row.check.verdict))
+    .map((row) => row.member.owner_id === viewerId ? "you" : row.member.name));
+  const summary = [];
+  if (members.length > 1 && checked.length) {
+    if (checked.length < members.length) summary.push(`Checked with ${checked.length} of ${members.length}${group.state === "Evaluating" ? " so far" : ""}`);
+    else if (checked.every((row) => row.check.verdict === "acceptable")) summary.push(`Works for all ${members.length} of you`);
+    else {
+      if (names(["objection"])) summary.push(`Doesn't work for ${names(["objection"])}`);
+      if (names(["unknown", "owner_input_required"])) summary.push(`Not confirmed yet for ${names(["unknown", "owner_input_required"])}`);
+    }
   }
-  return [count && sentence(count), proposal.note?.trim() && sentence(proposal.note.trim())].filter(Boolean).join(" ");
+  return [...summary, proposal.note?.trim()].filter(Boolean).map(sentence).join(" ");
 }
 
 // The plan's start day and time, for a short label.

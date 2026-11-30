@@ -82,7 +82,7 @@ def test_uncertain_public_price_check_saves_short_answer_context_without_approvi
         await dispatcher.run(verification[0])
         stopped = await group(lifecycle, gid)
         assert stopped["state"] == "Blocked" and stopped["blocker_kind"] == "information"
-        assert "Cost per person" in stopped["blocker"]
+        assert "no cost per person yet" in stopped["blocker"]
         assert stopped["unknown_fields"] == ["cost_per_person_usd"]
 
         restarted = Lifecycle(db)

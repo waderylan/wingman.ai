@@ -25,6 +25,8 @@ requirement. Missing facts or uncertain applicability remain missing_information
 when the owner's judgment can resolve a specific uncertainty,
 with one owner_question, the source passage creating that uncertainty, and its affected field. Owner answers apply only to their stated judgment for
 these exact terms, never approval or permission to relax a rule. Do not repeat an answered question.
+Name the field that states the conflicting choice: when the activity itself states it, name activity rather
+than a place or option chosen for that activity.
 For a conflict or owner_input select one or more supplied passage_ids and the affected proposal field. Select IDs;
 never reproduce, wrap, shorten or rewrite source text. Code attaches the original passage. Empty
 passage_ids and field are valid when no conflict or owner question exists. owner_question is empty unless

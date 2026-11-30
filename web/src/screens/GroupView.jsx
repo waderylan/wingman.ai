@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
 import { whyLine } from "../plan.js";
-import { groupTitle, joinNames, speakerColors, suggestedChange, suggestionStatus, waitingText } from "../conversation.js";
+import { blockedText, groupTitle, joinNames, questionStatus, speakerColors, suggestedChange, suggestionStatus, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestRows } from "../intake.js";
 import { ApplyRequest, Conversation } from "./GroupConversation.jsx";
@@ -95,8 +95,14 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const title = groupTitle(group, me.id);
   const suggestion = suggestionStatus(group, me.id);
   const change = isOrganizer && !left && suggestion ? suggestedChange(data, me.timezone) : null;
-  const coverLine = suggestion ?? (myTurn ? "Your turn to approve." : waiting ?? status.text);
-  const needsMe = suggestion ? isOrganizer && !left : myTurn;
+  const asking = questionStatus(group, current, me.id);
+  const coverLine = suggestion ?? asking ?? (myTurn ? "Your turn to approve." : waiting ?? status.text);
+  const needsMe = suggestion ? isOrganizer && !left : asking ? Boolean(data.owner_questions?.length) : myTurn;
+  // A notice under the cover already says what the status line would.
+  const noticed = Boolean(data.owner_questions?.length || change) || (group.state === "Blocked" && !suggestion);
+  // The viewer's own note behind their own objection; it stays in their app.
+  const myReason = group.state === "Blocked" && data.private_evidence?.verdict === "objection"
+    ? data.private_evidence.sources?.find((source) => source.kind === "note" && source.quote) : null;
   return <div className={`group-page tinted ${groupTone(group.id)}`}><div className="group-inner">
     <header className="group-cover">
       <div className="group-cover-top">
@@ -109,7 +115,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         <Avatars names={group.members.map((m) => m.name)} />
         <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
       </div>
-      <p className={`group-cover-status ${needsMe ? "accent" : !suggestion && ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>
+      {!noticed && <p className={`group-cover-status ${needsMe ? "accent" : !suggestion && !asking && ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>}
     </header>
     {error && <div role="alert" className="banner bad">{error}</div>}
     {left && <div className="banner"><span className="grow">You left this group.</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}
@@ -119,12 +125,12 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <button className="btn" disabled={busy} onClick={() => onAction("reopen", { reopen: false })}>Keep</button>
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
-    {change && <div className="banner"><span className="grow">{suggestion}{change.when && ` New time: ${change.when}.`}</span>
+    {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
+    {change && <div className="banner notice"><p>{suggestion}{change.when && ` New time: ${change.when}.`}</p>
       <ApplyRequest draft={change.draft} group={group} onReload={onReload} />
     </div>}
-    {group.state === "Blocked" && <div className="banner bad">
-      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs more details" : group.blocker_kind === "check" ? "A check didn't finish" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Planning stopped" : "No plan works yet"}</strong>
-        <div className="muted">{group.blocker}</div></div>
+    {group.state === "Blocked" && <div className="banner notice bad">
+      <p>{blockedText(group, me.id, myReason)}</p>
       {!left && group.blocker_kind !== "withdrawal" && (["no_plan", "information", "planning_limit"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
         <button className="btn primary" onClick={() => navigate(`/new?edit=${group.id}`)}>Edit request</button>
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
@@ -132,10 +138,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
     <div className="group-layout">
       <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} working={working} ownerApp={sharingAvailable} />
       <aside className="group-plan-column">
-        {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
         {current && <section className={`card invite-card ${group.state === "Agreed" ? "agreed" : ""}`} aria-label="Plan">
           <h2>{group.state === "Agreed" ? "Everyone's in" : group.state === "Blocked" ? "Last plan" : "The plan"}</h2>
-          <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} why={whyLine(group, current)} />
+          <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} why={whyLine(group, current, me.id)} />
           <PlanPeople group={group} proposal={current} me={me} colors={colors} myTurn={myTurn} sharingAvailable={sharingAvailable} onChangeSharing={() => setSharing(true)} />
           {myTurn && <PlanDecision group={group} proposal={current} busy={busy} onAction={onAction} onReload={onReload} messagingAvailable={messagingAvailable} timeZone={me.timezone} />}
           {mine?.outcome?.status === "review_needed" && <p className="muted">The plan changed before your decision was recorded.</p>}

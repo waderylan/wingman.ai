@@ -384,6 +384,37 @@ def test_private_judgment_requires_an_actionable_owner_question(tmp_path):
     assert question["field"] == "option" and question["question"] == "Does this venue work for this dinner?"
 
 
+@pytest.mark.parametrize("activity,dislike", [("Pottery workshop", "I do not enjoy pottery."),
+                                              ("Night hike", "I never hike after dark.")])
+@pytest.mark.parametrize("choice,verdict", [("allow", "acceptable"), ("keep", "objection")])
+def test_a_note_against_the_requested_activity_asks_its_owner_before_it_decides(tmp_path, activity, dislike, choice, verdict):
+    source = note_source(tmp_path)
+    note = {"id": "n", "title": "About me", "content": dislike}
+    source.notes = lambda: [note]
+    req = dinner_request()
+    req["group_purpose"] = json.dumps({"title": activity, "values": {"activity": activity}})
+    req["terms"].update(activity=activity, spending_scope="no_required_spending", cost_per_person_usd=None)
+    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "activity",
+        "comparison": "The activity is the disliked one", "passage_ids": [note_passages(note)[0][0]["id"]]})]
+    assessment = {"scope": "no_required_spending", "complete_total": False, "reason": "Nothing is bought"}
+    submit = [("submit_evaluation", {"verdict": "acceptable", "reasons": [], "spending_assessment": assessment})]
+    path = tmp_path / "evidence.sqlite"
+    asked = asyncio.run(CoordinationWorker(source, ScriptedModel([submit, conflict]), path).evaluate(req))
+    assert asked["verdict"] == "owner_input_required" and asked["reasons"] == []
+    worker = CoordinationWorker(source, ScriptedModel([submit]), path)
+    [question] = worker.evidence.questions()
+    assert question["kind"] == "note_conflict" and dislike in question["question"] and activity in question["question"]
+    before = worker.inputs_fingerprint(req)
+    worker.evidence.answer(question["id"], choice)
+    assert worker.inputs_fingerprint(req) != before
+    # A later version at another time keeps the owner's choice.
+    later = {**req, "message_id": "m2", "proposal_id": "g1-v2", "proposal_version": 2}
+    worker.model = ScriptedModel([submit, conflict])
+    result = asyncio.run(worker.evaluate(later))
+    assert result["verdict"] == verdict and worker.evidence.questions() == []
+    assert ({"category": "hard_requirement", "field": "activity"} in result["reasons"]) == (choice == "keep")
+
+
 def test_unrelated_note_does_not_create_a_missing_information_block(tmp_path):
     source = note_source(tmp_path)
     model = ScriptedModel([

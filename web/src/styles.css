@@ -250,6 +250,10 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .group-cover-status.accent { color: var(--accent); }
 .group-cover-status.ok { color: var(--ok); }
 .group-cover-status.bad { color: var(--bad); }
+.banner.notice { flex-wrap: wrap; padding: 18px 20px; }
+.notice > p { flex: 1 1 360px; font-size: 16px; font-weight: 550; line-height: 1.55; }
+.notice > .textarea { flex-basis: 100%; }
+@media (max-width: 760px) { .notice > .btn { flex: 1; min-height: 44px; } }
 .group-page .banner { background: color-mix(in srgb, var(--bg) 80%, transparent); box-shadow: var(--shadow-card); }
 .group-page .banner.bad { background: var(--bad-soft); }
 
@@ -269,7 +273,8 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .invite-facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .plan-people { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--border); }
 .plan-person { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.plan-person-state { font-size: 14px; font-weight: 600; text-align: right; color: var(--muted); overflow-wrap: anywhere; }
+.plan-person > .speaker { flex: none; max-width: 55%; }
+.plan-person-state { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; text-align: right; color: var(--muted); overflow-wrap: break-word; }
 .plan-person-state.text-ok { color: var(--ok); }
 .plan-person-state.text-bad { color: var(--bad); }
 .plan-person-state.text-accent { color: var(--accent); }

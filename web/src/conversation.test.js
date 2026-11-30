@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
+import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -78,8 +78,8 @@ test("unresolved checks stay distinct from acceptable checks and human approval"
     { ...p.evaluations[0], verdict: "unknown" },
     { ...p.evaluations[0], owner_id: "alice", name: "Alice", verdict: "owner_input_required" }] }] });
   const responses = entries.filter((entry) => entry.id.startsWith("evaluation:"));
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "Couldn't tell whether this plan works.");
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review this plan.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "Couldn't confirm this plan for Bob yet.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Waiting for Alice to answer a question.");
   assert.ok(responses.every((entry) => !/No objections|Approved/.test(entry.text)));
 });
 
@@ -134,6 +134,32 @@ test("an open suggestion says who has to apply it", () => {
   assert.equal(suggestionStatus(group, "bob"), null);
 });
 
+test("a search that stops at once shows only its outcome", () => {
+  const events = [
+    { seq: 1, at: "2026-11-25T03:00:00Z", kind: "transition", from_state: "Evaluating", to_state: "Revising", text: "objection" },
+    { seq: 2, at: "2026-11-25T03:00:01Z", kind: "transition", from_state: "Revising", to_state: "Blocked", text: "Bob can't accept it." },
+  ];
+  assert.deepEqual(groupConversation({ group, events }).map((entry) => entry.text), ["Bob can't accept it."]);
+  assert.equal(groupConversation({ group, events: events.slice(0, 1) }).length, 1);
+});
+
+test("a repeat check says whose information changed and does not repeat the plan", () => {
+  const first = { ...p, id: "v1", terms_digest: "same", evaluations: [], decisions: [], deliveries: [] };
+  const again = { ...first, id: "v2", predecessor_id: "v1" };
+  const entries = groupConversation({ group, proposals: [first, again], events: [{ seq: 1, at: "2026-11-25T03:00:00Z",
+    kind: "transition", from_state: "AwaitingOwners", to_state: "Revising", text: "version 1: Bob's information changed" }] });
+  assert.deepEqual(entries.filter((entry) => entry.id.startsWith("plan:")).map((entry) => entry.id), ["plan:v1"]);
+  assert.ok(entries.some((entry) => entry.text === "Bob’s information changed. Checking the plan again."));
+});
+
+test("a stopped group reads as one paragraph in the viewer's terms", () => {
+  const blocked = { ...group, blocker_kind: "no_plan", blocker: "Bob can't accept the requested activity. Alice can change it." };
+  assert.equal(blockedText(blocked, "bob", { title: "Hobbies", quote: "No pottery. " }),
+    "Your private note “Hobbies” says “No pottery.” You can't accept the requested activity. Alice can change it.");
+  assert.equal(blockedText(blocked, "alice"), "Bob can't accept the requested activity. You can change it.");
+  assert.equal(blockedText({ ...blocked, blocker: "No plan worked" }, "bob"), "No plan worked. Waiting for Alice to change the request.");
+});
+
 test("late responses and rechecks stay tied to their proposal and shared context responses retain only supplied answers", () => {
   const late = { ...p, evaluations: [{ ...p.evaluations[0], purpose: "recheck", late: true,
     verdict: "objection", reasons: [{ category: "hard_requirement", field: "venue" }] }] };
@@ -142,7 +168,7 @@ test("late responses and rechecks stay tied to their proposal and shared context
   const response = entries.find((e) => e.id === "evaluation:dinner-v1:bob:recheck");
   assert.match(response.text, /Rechecked the plan/);
   assert.match(response.text, /after the plan was replaced/);
-  assert.match(response.text, /Place conflicts with a requirement/);
+  assert.match(response.text, /The place is the problem/);
   assert.deepEqual(entries.at(-1).details, { status: "answered", busy: [] });
 });
 

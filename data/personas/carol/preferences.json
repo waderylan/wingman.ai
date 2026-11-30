@@ -24,7 +24,7 @@
     "kind": "soft",
     "source": "inferred",
     "domain": "plan",
-    "text": "Seems to prefer sessions that end by 10 pm Eastern.",
+    "text": "Seems to prefer sessions that end by 10 pm.",
     "scope": "Study sessions"
   },
   {
@@ -32,7 +32,7 @@
     "kind": "soft",
     "source": "explicit",
     "domain": "plan",
-    "text": "Prefers dinners that end by 9 pm Eastern.",
+    "text": "Prefers dinners that end by 9 pm.",
     "scope": "Dinners"
   }
 ]

@@ -32,22 +32,30 @@ export function OwnerQuestion({ question, onDone }) {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const send = async (event) => {
-    event.preventDefault();
-    if (!answer.trim() || busy) return;
+  const submit = async (message) => {
+    if (!message.trim() || busy) return;
     setBusy(true); setError("");
     try {
-      await api(`/api/questions/${question.id}/answer`, { method: "POST", body: { message: answer.trim() } });
+      await api(`/api/questions/${question.id}/answer`, { method: "POST", body: { message: message.trim() } });
       await onDone();
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
-  return <form className="card card-pad stack" onSubmit={send}>
-    <h2>{question.question}</h2>
+  const send = (event) => { event.preventDefault(); submit(answer); };
+  if (question.kind === "note_conflict") {
+    return <section className="banner notice" aria-label="Your answer is needed">
+      <p>{question.question}</p>
+      <button className="btn" disabled={busy} onClick={() => submit("keep")}>Keep my preference</button>
+      <button className="btn primary" disabled={busy} onClick={() => submit("allow")}>It's fine this time</button>
+      {error && <p className="text-bad" role="alert">{error}</p>}
+    </section>;
+  }
+  return <form className="banner notice" onSubmit={send}>
+    <p>{question.question}</p>
     <textarea className="textarea" aria-label="Answer" value={answer} maxLength={2000}
       onChange={(e) => setAnswer(e.target.value)} disabled={busy} />
-    {error && <p className="small text-bad" role="alert">{error}</p>}
     <button className="btn primary" disabled={!answer.trim() || busy}>Send</button>
+    {error && <p className="text-bad" role="alert">{error}</p>}
   </form>;
 }
 

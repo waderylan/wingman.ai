@@ -34,6 +34,17 @@ def test_no_objection_waits_for_owners():
     assert plan.transitions == [("Evaluating", "AwaitingOwners", plan.transitions[0][2])]
 
 
+def test_an_open_owner_question_is_answered_before_a_missing_amount_blocks():
+    unknown = {**group(), "unknown_fields": ["cost"], "proposal_fields": [{"name": "cost", "label": "Cost"}]}
+    asked = {"rep-a": ev("unknown", "missing_information"), "rep-b": ev("owner_input_required")}
+    plan = plan_next(unknown, asked, {}, {})
+    assert plan.transitions[0][1] == "AwaitingOwners" and "waiting for B to answer" in plan.transitions[0][2]
+    assert plan_next({**unknown, "state": "AwaitingOwners"}, asked, {}, {}) is None
+    answered = {**asked, "rep-b": ev("unknown", "missing_information")}
+    blocked = plan_next(unknown, answered, {}, {})
+    assert blocked.blocker == ("information", "The plan has no cost yet. A can add it in Edit request.")
+
+
 def test_agreement_needs_every_approval_then_fresh_checks():
     evaluations = {"rep-a": ev("acceptable"), "rep-b": ev("acceptable")}
     one = {"a": {"decision": "approve"}}

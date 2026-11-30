@@ -268,7 +268,7 @@ export function ChatPage() {
         </Link>)}
       </section>
       {home?.groups?.length > 0 && <section className="private-chat-context"><h2>Your groups</h2>
-        {home.groups.map((group) => <Link key={group.id} to={`/groups/${encodeURIComponent(group.id)}`} className="private-workspace-link"><Icon name="message-square" /><span>{groupTitle(group, me.id)}</span><Icon name="chevron-right" /></Link>)}
+        {home.groups.map((group) => <Link key={group.id} to={`/groups/${encodeURIComponent(group.id)}`} className="private-workspace-link"><Icon name="message-square" /><span title={groupTitle(group, me.id)}>{groupTitle(group, me.id)}</span><Icon name="chevron-right" /></Link>)}
       </section>}
       {recent.length > 0 && <section className="private-chat-context"><h2>Recent results</h2>
         <div className="private-chat-results">{recent.map((change, i) => <Result key={i} change={change} compact />)}</div>

@@ -37,6 +37,7 @@ from representative.disclosure.probing import RequestLedger
 from representative.disclosure.gate import load_grants
 from representative.tools import preferences
 from representative.tools.nextcloud import MissingRecord
+from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
 from representative.schemas import validation_errors
 from schemas.runtime import source_identity
 
@@ -190,7 +191,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         return [q for q in worker.evidence.questions(group_id) if not grants.get(q["group_id"], {}).get("revoked")]
 
     def public_question(q):
-        return {k: q[k] for k in ("id", "group_id", "proposal_id", "field", "question")}
+        return {k: q.get(k) for k in ("id", "kind", "group_id", "proposal_id", "field", "question")}
 
     async def answer_question(question_id: str, text: str):
         if not text.strip():
@@ -201,7 +202,11 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         view = await coordinator.group(question["group_id"])
         group = view["group"]
         proposal = next((p for p in view["proposals"] if p["id"] == group["current_proposal_id"]), None)
-        fingerprint = await asyncio.to_thread(worker.inputs_fingerprint, question["request"], include_answers=False)
+        choosing = question.get("kind") == NOTE_CONFLICT
+        if choosing and text.strip() not in NOTE_CHOICES:
+            raise ToolInputError("Choose \u201cIt's fine this time\u201d or \u201cKeep my preference\u201d on the group page")
+        fingerprint = None if choosing else await asyncio.to_thread(
+            worker.inputs_fingerprint, question["request"], include_answers=False)
         grant = load_grants(membership.grants_path).get(question["group_id"])
         if (not grant or grant.get("revoked") or not proposal or group["state"] in ("Agreed", "Closed")
                 or proposal["id"] != question["proposal_id"]

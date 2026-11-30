@@ -1,7 +1,7 @@
 {
   "id": "bob",
   "name": "Bob",
-  "timezone": "America/Denver",
-  "purpose": "Simulated user. A categorical hard requirement (no flying), a soft trip budget, a hard dinner budget, and a timezone different from the organizer's.",
+  "timezone": "America/Los_Angeles",
+  "purpose": "Simulated user. A categorical hard requirement (no flying), a soft trip budget, and a hard dinner budget.",
   "simulated": true
 }
