@@ -211,7 +211,7 @@ export function Plan({ fields, terms, previous, timeZone }) {
 }
 
 // The plan as an invite: the day large, then the time, then each other term.
-export function InvitePlan({ fields, terms, previous, timeZone }) {
+export function InvitePlan({ fields, terms, previous, timeZone, why }) {
   const window = windowOf(fields);
   const rows = changedRows(fields, previous, terms, timeZone);
   const when = rows.find((r) => r.key === "when");
@@ -224,6 +224,7 @@ export function InvitePlan({ fields, terms, previous, timeZone }) {
       <div className="invite-date">{day(start)}</div>
       <div className="invite-time">{day(start) === day(end) ? `${time(start)} to ${time(end, true)}` : `to ${day(end)}, ${time(end, true)}`}</div>
       {when.before && <s className="was">Was {when.before}</s>}
+      {why && <p className="invite-why">{why}</p>}
     </div>}
     <dl className="invite-facts">{rows.filter((r) => r.key !== "when").map((r) => <div key={r.key} className={r.before ? "changed" : ""}>
       <dt>{r.label}</dt><dd>{r.value}{r.before && <s className="was">Was {r.before}</s>}</dd>

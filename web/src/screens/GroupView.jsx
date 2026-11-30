@@ -1,36 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
+import { whyLine } from "../plan.js";
 import { groupTitle, joinNames, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestRows } from "../intake.js";
-import { Conversation, Speaker } from "./GroupConversation.jsx";
+import { Conversation } from "./GroupConversation.jsx";
+import { PlanDecision, PlanPeople } from "./GroupPlan.jsx";
+import "./GroupPlan.css";
 import { Avatars, InvitePlan, Link, Menu, OwnerQuestion, PlanProgress, Status, Switch, navigate, ResearchSources } from "../ui.jsx";
-
-function memberLine(member, group, proposal, fields) {
-  if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
-  if (!proposal) return { text: "", tone: "muted" };
-  const decision = proposal.decisions.find((d) => d.name === member.name);
-  const evaluation = proposal.evaluations.filter((e) => e.name === member.name && !e.late)
-    .sort((a, b) => (a.purpose === "recheck") - (b.purpose === "recheck")).pop();
-  const delivery = proposal.deliveries.find((d) => d.name === member.name && d.status !== "done");
-  if (group.state === "Agreed") return { text: "Approved", tone: "text-ok" };
-  if (evaluation?.verdict === "objection") {
-    return { text: evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(", ") || "Doesn't work", tone: "text-bad" };
-  }
-  if (decision) return { text: decision.decision === "approve" ? "Approved" : "Declined", tone: decision.decision === "approve" ? "text-ok" : "text-bad" };
-  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Couldn't check", tone: "text-bad" };
-  if (!evaluation) return { text: group.state === "Evaluating" ? "Checking" : "", tone: "muted" };
-  if (evaluation.verdict === "unknown") return { text: "Couldn't confirm", tone: "muted" };
-  if (evaluation.verdict === "owner_input_required") return { text: "Reviewing", tone: "muted" };
-  const soft = evaluation.reasons.map((r) => reasonText(r, fields)).join(", ");
-  if (group.state === "AwaitingOwners") return { text: soft ? `Hasn't approved yet. ${soft}` : "Hasn't approved yet", tone: "muted" };
-  return { text: soft || "Works", tone: "muted" };
-}
 
 function SharingPanel({ group, me, onDone }) {
   const mine = group.members.find((m) => m.owner_id === me.id);
   const [ops, setOps] = useState(new Set(mine?.shares ?? []));
+  const panel = useRef(null);
+  useEffect(() => { panel.current?.scrollIntoView({ block: "nearest" }); }, []);
   const toggle = (op) => setOps((s) => { const n = new Set(s); n.has(op) ? n.delete(op) : n.add(op); return n; });
   const options = [["reason_categories", "Reasons"], ["availability", "Busy times"],
     ...group.proposal_fields.filter((f) => f.type !== "datetime").map((f) => [`limit:${f.name}`, `Limit on ${f.label.toLowerCase()}`])];
@@ -39,7 +23,7 @@ function SharingPanel({ group, me, onDone }) {
     onDone();
   };
   return (
-    <div className="card card-pad stack" style={{ gap: 4 }}>
+    <div ref={panel} className="card card-pad stack" style={{ gap: 4 }}>
       <h2 style={{ marginBottom: 6 }}>Sharing</h2>
       {options.map(([op, label]) => (
         <div key={op} className="toggle-row"><span className="grow">{label}</span><Switch label={label} checked={ops.has(op)} onChange={() => toggle(op)} /></div>
@@ -140,24 +124,14 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
     </div>}
     <div className="group-layout">
-      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} working={working} />
+      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} working={working} ownerApp={sharingAvailable} />
       <aside className="group-plan-column">
         {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
         {current && <section className={`card invite-card ${group.state === "Agreed" ? "agreed" : ""}`} aria-label="Plan">
           <h2>{group.state === "Agreed" ? "Everyone's in" : group.state === "Blocked" ? "Last plan" : "The plan"}</h2>
-          <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} />
-          <div className="plan-people">{group.members.map((m) => {
-            const line = m.owner_id === me.id && myTurn ? { text: "Your call", tone: "text-accent" }
-              : memberLine(m, group, current, fields);
-            return <div key={m.owner_id} className="plan-person">
-              <Speaker actor={{ role: "person", name: m.name, owner_id: m.owner_id, key: `person:${m.owner_id}` }} viewer={me.id} colors={colors} small />
-              <span className={`plan-person-state ${line.tone}`}>{line.text}</span>
-            </div>;
-          })}</div>
-          {myTurn && <div className="group-decisions">
-            <button className="btn lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "reject" })}>Decline</button>
-            <button className="btn primary lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "approve" })}>Approve</button>
-          </div>}
+          <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} why={whyLine(group, current)} />
+          <PlanPeople group={group} proposal={current} me={me} colors={colors} myTurn={myTurn} sharingAvailable={sharingAvailable} onChangeSharing={() => setSharing(true)} />
+          {myTurn && <PlanDecision group={group} proposal={current} busy={busy} onAction={onAction} onReload={onReload} messagingAvailable={messagingAvailable} timeZone={me.timezone} />}
           {mine?.outcome?.status === "review_needed" && <p className="muted">The plan changed before your decision was recorded.</p>}
           {sharingAvailable && <Link to={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="group-calendar-link">
             <Icon name={group.state === "Agreed" ? "check" : "calendar"} /><span className="grow">{group.state === "Agreed" ? data.calendar_sync?.status === "synced" && data.calendar_sync?.event?.proposal_id === current.id ? "On your calendar" : "Adding to your calendar" : "See it on your calendar"}</span><Icon name="chevron-right" />
