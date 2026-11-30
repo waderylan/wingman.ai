@@ -47,7 +47,8 @@ def test_applicable_scope_cannot_override_failed_numeric_math(tmp_path):
         tools["submit_evaluation"]({"verdict": "acceptable", "reasons": []})
     checks = tools["check_requirements"]({"assessments": [assessment()]})["checks"]
     assert checks[0]["status"] == "not_met"
-    submitted = tools["submit_evaluation"]({"verdict": "acceptable", "reasons": []})
+    submitted = tools["submit_evaluation"]({"verdict": "acceptable", "reasons": [], "spending_assessment": {
+        "scope": request["terms"]["spending_scope"], "complete_total": True, "reason": "The fixture supplies a complete total."}})
     result = worker._reconcile(request, submitted)
     assert result["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "cost_per_person_usd"} in result["reasons"]

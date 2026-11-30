@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { choiceText, inclusiveDate, requestBody, requestChanges, requestMissing, requestRows } from "./intake.js";
+import { choiceText, inclusiveDate, requestBody, requestChanges, requestMissing, requestRows, setupReviewRows } from "./intake.js";
 import { formatMoney, formatValue, groupStatus } from "./format.js";
 
 const plan = JSON.parse(readFileSync(new URL("../../domains/plan.json", import.meta.url), "utf8"));
@@ -39,6 +39,12 @@ test("absent monetary fields stay absent and supplied unknowns differ from zero"
 test("date-only bounds display inclusive owner-local dates, not exclusive midnight as a chosen return", () => {
   assert.equal(inclusiveDate(form.values.earliest, "America/Los_Angeles"), "2026-11-27");
   assert.equal(inclusiveDate(form.values.latest, "America/Los_Angeles", true), "2026-11-29");
+  const review = setupReviewRows(requestBody(form, plan), plan, "America/Los_Angeles", form.date_only);
+  assert.equal(review.find((row) => row.key === "when").value, "Fri, Nov 27 – Sun, Nov 29");
+  assert.equal(review.find((row) => row.key === "options").value, "Winter Park · Cost unknown, Whistler · Cost unknown");
+  const noSpending = setupReviewRows({ ...requestBody(form, plan), values: { ...form.values, spending_scope: "no_required_spending", cost_per_person_usd: null } }, plan, "America/Los_Angeles");
+  assert.equal(noSpending.find((row) => row.key === "spending_scope").value, "No required spending");
+  assert.equal(noSpending.find((row) => row.key === "cost_per_person_usd"), undefined);
 });
 
 test("request review exposes removed requirements and search permission changes", () => {

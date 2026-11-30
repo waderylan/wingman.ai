@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from jsonschema import Draft202012Validator, ValidationError
+from schemas.proposals import SPENDING_ASSESSMENT_SCHEMA, spending_assessment_errors
 
 
 def participant_facts(members):
@@ -12,7 +13,11 @@ def participant_facts(members):
 
 
 def check_key(definition, request, terms, *, members=()):
-    return hashlib.sha256(json.dumps([definition, request, terms, participant_facts(members)], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    evidence = {k: v for k, v in request.get("research", {}).items() if k not in ("enabled", "allow_new_options")}
+    checked_request = {k: v for k, v in request.items() if k != "research"}
+    if evidence:
+        checked_request["research"] = evidence
+    return hashlib.sha256(json.dumps([definition, checked_request, terms, participant_facts(members), SPENDING_ASSESSMENT_SCHEMA], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def check_input(definition, request, terms, *, members=()):
@@ -40,17 +45,26 @@ def check_schema(inputs):
         "requirement_ids": {"type": "array", "items": {"type": "string", "enum": list(inputs["requirements"])}},
         "term_fields": {"type": "array", "items": {"type": "string", "enum": list(inputs["proposed_terms"])}},
         "reason": {"type": "string"}, "question": {"type": "string"},
+        "spending_assessment": SPENDING_ASSESSMENT_SCHEMA,
     }
     return {"type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}
 
 
 def validate_check(output, inputs):
     Draft202012Validator(check_schema(inputs)).validate(output)
+    errors = spending_assessment_errors(inputs["proposed_terms"], output["spending_assessment"])
+    if errors:
+        field, reason = errors[0].split(": ", 1)
+        output = {**output, "status": "conflict", "field": field,
+                  "requirement_ids": ["contract:spending_scope"],
+                  "term_fields": [name for name in ("plan", "spending_scope", "cost_per_person_usd") if name in inputs["proposed_terms"]],
+                  "reason": reason + " " + output["spending_assessment"]["reason"], "question": ""}
     if output["status"] != "consistent" and not (output["requirement_ids"] and output["term_fields"] and output["field"]):
         raise ValueError("Identify the actual public requirements and affected proposed terms")
     if output["status"] == "uncertain" and not output["question"].strip():
         raise ValueError("Name the specific information needed to resolve this uncertainty")
     return {"status": output["status"], "field": output["field"], "reason": output["reason"][:400],
+        "spending_assessment": output["spending_assessment"],
         "question": output["question"][:400],
         "requirements": [{"id": key, "value": inputs["requirements"][key]} for key in dict.fromkeys(output["requirement_ids"])],
         "terms": {key: inputs["proposed_terms"][key] for key in dict.fromkeys(output["term_fields"])}}
@@ -66,7 +80,8 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
         "Participants and timezone are stored group metadata, not missing proposal fields. The plan prose need not repeat participants. Supplied membership is authoritative for who is invited; do not ask whether a listed participant will be invited. "
         "Activity-specific requirements are ordinary content, not a closed vocabulary. Check every relevant public requirement, including descriptive arrangements and resources. "
         "Candidate labels may summarize a retrieved resource rather than copy its title. Check the proposed use against cited passages; a label or URL alone does not establish suitability, capabilities or availability. "
-        "No required spending excludes purchases, rentals and paid admission; it does not assert a zero price. A paid or ambiguous service cannot evade a budget through that scope. "
+        "Independently fill spending_assessment from all concrete participant commitments before judging consistency. Every required purchase, consumable or paid service counts, including what each person orders or pays individually. Absence of a shared purchase, deposit, booking or paid reservation does not remove individual required spending. Do not copy the declared spending scope as your assessment. "
+        "No required spending excludes all such commitments; it does not assert a zero price. A paid or ambiguous service cannot evade a budget through that scope. "
         "Known fees with unknown mandatory components do not establish a complete required total. Owner-supplied estimates remain estimates, not guaranteed external facts. "
         "Explicitly unknown costs and unresolved spending scope are valid partial terms; code blocks approval until resolved. "
         "Return conflict for a definite contradiction or a false claim of a complete total, uncertain when the terms cannot reliably express a consequential requirement, or consistent when these exact terms honor the public request. "
@@ -88,5 +103,7 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
 def allows_proposal(check, fields, terms):
     """Explicitly represented uncertainty permits checks, while code still blocks owner approval."""
     from schemas.proposals import unresolved_fields
+    if spending_assessment_errors(terms, check.get("spending_assessment")):
+        return False
     return check["status"] == "consistent" or (
         check["status"] == "uncertain" and check.get("field") in unresolved_fields(fields, terms))

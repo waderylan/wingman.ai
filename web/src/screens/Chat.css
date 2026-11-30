@@ -22,7 +22,6 @@
 .private-composer > .btn { width: 36px; height: 38px; flex: none; }
 .private-composer > .small { font-size: 10px; margin-bottom: 10px; }
 .private-chat-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; color: var(--bad); font-size: 13px; background: var(--bad-soft); }
-.private-working { padding: 0 6px; color: var(--muted); }
 .private-chat-latest { position: absolute; right: 20px; bottom: 90px; }
 .private-chat-latest .icon { transform: rotate(90deg); }
 .private-messages > .confirm { align-self: stretch; margin: 0 6px; }

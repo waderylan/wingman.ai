@@ -88,6 +88,25 @@ def signed_in(client: TestClient, password: str) -> dict:
     return {"X-CSRF-Token": client.get("/api/me").json()["csrf"]}
 
 
+def test_group_setup_forwards_the_operation_with_owner_timezone_after_csrf_check(tmp_path):
+    class CreationCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+        async def create(self, request):
+            self.requests.append(request)
+            return {"id": "created-group"}
+    coordinator = CreationCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator)
+    headers = signed_in(client, "alice")
+    body = {"domain": "plan", "title": "Workshop", "timezone": "UTC", "values": {}, "details": "", "invitees": ["bob"],
+            "operation_id": "setup-browser-draft-01"}
+    assert client.post("/api/groups", json=body).status_code == 403
+    response = client.post("/api/groups", headers=headers, json=body)
+    assert response.status_code == 200 and response.json() == {"id": "created-group"}
+    assert coordinator.requests == [{**body, "timezone": "America/Los_Angeles"}]
+
+
 def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path):
     from representative.agent.intake import Intake, STARTERS
     from schemas.proposals import domains
@@ -144,7 +163,8 @@ def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_p
         async def complete(self, messages, tools):
             fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
             arguments = {"values": dict.fromkeys(fields), "search_mode": "stop",
-                         "details": "Bring a projector.", "rename_title": False}
+                         "details": "Bring a projector.", "rename_title": False,
+                         "action": "continue", "needs_clarification": False}
             return Completion(content="", tool_calls=[ToolCall("stop", "update_draft", arguments)],
                               finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 

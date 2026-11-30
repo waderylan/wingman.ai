@@ -14,7 +14,7 @@ from a2a.types import Artifact, Task, TaskState, TaskStatus
 from coordinator.app.lifecycle import Conflict, Lifecycle, now
 from coordinator.app.outbox import Dispatcher
 from coordinator.app.a2a_client import AgentUnavailable
-from coordinator.tests.groups import SHARES, created, evaluation, group, new_store, request, terms
+from coordinator.tests.groups import SHARES, created, evaluation, group, new_store, request, spending_assessment, terms
 from coordinator.tests.test_planning import strategy
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs Firestore emulator")
@@ -28,7 +28,8 @@ class ScriptedModel:
     async def complete_json(self, messages, schema, purpose):
         self.purposes.append(purpose)
         if purpose["purpose"] == "public_consistency":
-            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": ""}))
+            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": "",
+                "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
         return SimpleNamespace(text=json.dumps(self.outputs.pop(0)))
 
 

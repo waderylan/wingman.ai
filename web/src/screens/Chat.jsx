@@ -6,7 +6,7 @@ import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { completeStart, readStart } from "../start.js";
-import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources } from "../ui.jsx";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WorkingIndicator } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
@@ -48,7 +48,7 @@ function Message({ entry, me, optimistic = false }) {
       {entry.at && <time dateTime={new Date(entry.at * 1000).toISOString()}>
         {new Date(entry.at * 1000).toLocaleTimeString("en-US", { timeZone: me.timezone, hour: "numeric", minute: "2-digit" })}
       </time>}
-      {optimistic && <span>Sending</span>}
+      {optimistic && <span>{entry.waiting === false ? "Reply unavailable" : "Sending"}</span>}
     </div>
     {entry.text && <div className="message-bubble"><p>{entry.text}</p></div>}
     <ResearchSources sources={entry.sources} timeZone={me.timezone} />
@@ -65,7 +65,12 @@ export function ChatPage() {
   const draftKey = `private-chat-draft:${me.id}`;
   const pendingKey = `private-chat-pending:${me.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
-  const [sending, setSending] = useState(null);
+  const [sending, setSending] = useState(() => {
+    try {
+      const operation = JSON.parse(sessionStorage.getItem(pendingKey));
+      return operation ? { ...operation, role: "owner", text: operation.message, waiting: false } : null;
+    } catch { return null; }
+  });
   const [loadError, setLoadError] = useState("");
   const [sendError, setSendError] = useState("");
   const [atBottom, setAtBottom] = useState(true);
@@ -76,6 +81,8 @@ export function ChatPage() {
   const alive = useRef(true);
   const sendingNow = useRef(false);
   const startNow = useRef(false);
+  const activeOperation = useRef(null);
+  const controller = useRef(null);
   const [starter] = useState(() => readStart(me.id, new URLSearchParams(window.location.search).get("start")));
   const [startAttempt, setStartAttempt] = useState(0);
   const pending = home?.confirmations ?? [];
@@ -83,7 +90,7 @@ export function ChatPage() {
   const load = useCallback(async () => {
     const sequence = ++loadSequence.current;
     try {
-      const data = await api("/api/chat");
+      const data = await api("/api/chat", { timeoutMs: 15000 });
       if (alive.current && sequence === loadSequence.current) {
         setEntries(data.entries ?? []);
         setLoaded(true);
@@ -99,21 +106,37 @@ export function ChatPage() {
     alive.current = true;
     load();
     const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 4000);
-    return () => { alive.current = false; clearInterval(timer); };
+    return () => { alive.current = false; clearInterval(timer); controller.current?.abort(); };
   }, [load]);
+  useEffect(() => {
+    if (!sending?.operation_id || !entries.some(entry => entry.role === "representative" && entry.operation_id === sending.operation_id)) return;
+    activeOperation.current = null;
+    controller.current?.abort();
+    sendingNow.current = false; startNow.current = false;
+    sessionStorage.removeItem(pendingKey);
+    if (starter?.operation_id === sending.operation_id) completeStart(me.id, starter.token);
+    setSending(null); setSendError("");
+  }, [entries, sending, pendingKey, starter]);
   useEffect(() => {
     if (starter?.intent !== "check" || starter.completed || startNow.current) return;
     startNow.current = true;
-    setSending({ role: "owner", text: "", start: entries.length });
+    activeOperation.current = starter.operation_id;
+    const abort = new AbortController();
+    controller.current = abort;
+    setSending({ role: "owner", text: "", operation_id: starter.operation_id, waiting: true });
     setSendError("");
     api("/api/chat/start", { method: "POST", body: {
       starter: "check", draft_id: starter.token, operation_id: starter.operation_id,
-    } }).then(async () => {
+    }, signal: abort.signal, timeoutMs: 60000 }).then(async () => {
+      if (activeOperation.current !== starter.operation_id) return;
       completeStart(me.id, starter.token);
       await load();
-    }).catch((e) => setSendError(e.message || "Plans unavailable. Try again.")).finally(() => {
-      setSending(null);
-      startNow.current = false;
+    }).catch((e) => {
+      if (activeOperation.current === starter.operation_id) setSendError(e.message || "Plans unavailable. Try again.");
+    }).finally(() => {
+      if (activeOperation.current !== starter.operation_id) return;
+      activeOperation.current = null; startNow.current = false;
+      setSending(current => current ? { ...current, waiting: false } : null);
       reloadHome();
     });
   }, [starter, startAttempt]);
@@ -125,40 +148,46 @@ export function ChatPage() {
     composer.current.style.height = "auto";
     composer.current.style.height = `${Math.min(composer.current.scrollHeight, 160)}px`;
   }, [text]);
-  const send = async () => {
-    const message = text.trim();
-    if (!message || sendingNow.current || startNow.current) return;
+  const send = async (retry = null) => {
+    const message = retry?.message ?? text.trim();
+    if (!message || sendingNow.current || startNow.current || (sending && !retry)) return;
     sendingNow.current = true;
     follow.current = true;
     setAtBottom(true);
-    const start = entries.length;
-    let operation;
-    try { operation = JSON.parse(sessionStorage.getItem(pendingKey)); } catch { operation = null; }
-    if (!operation || operation.message !== message) operation = { message, operation_id: crypto.randomUUID() };
+    const operation = retry ?? { message, operation_id: crypto.randomUUID(), at: Date.now() / 1000 };
     sessionStorage.setItem(pendingKey, JSON.stringify(operation));
-    setText("");
+    activeOperation.current = operation.operation_id;
+    const abort = new AbortController();
+    controller.current = abort;
+    if (!retry) setText("");
     setSendError("");
-    setSending({ role: "owner", text: message, at: Date.now() / 1000, start });
+    setSending({ ...operation, role: "owner", text: message, waiting: true });
     try {
-      await api("/api/chat", { method: "POST", body: operation });
+      await api("/api/chat", { method: "POST", body: { message, operation_id: operation.operation_id }, signal: abort.signal, timeoutMs: 60000 });
+      if (activeOperation.current !== operation.operation_id) return;
       sessionStorage.removeItem(pendingKey);
       await load();
-    } catch {
-      const current = await load();
-      if (current && !current.slice(start).some((e) => e.role === "owner" && e.text === message)) {
+    } catch (error) {
+      if (activeOperation.current !== operation.operation_id) return;
+      await load();
+      if (activeOperation.current !== operation.operation_id) return;
+      if ([400, 403, 404, 409, 422].includes(error.status)) {
+        sessionStorage.removeItem(pendingKey); setSending(null);
         setText((draft) => draft || message);
-        setSendError("Message not sent. Try again.");
+        setSendError(error.message || "Message not sent. Try again.");
       } else {
-        setSendError("Connection interrupted. Check the latest reply before sending again.");
+        setSendError(error.message || "Connection interrupted. Check for a reply, or retry this message.");
       }
     } finally {
-      setSending(null);
+      if (activeOperation.current !== operation.operation_id) return;
+      activeOperation.current = null;
+      setSending(current => current ? { ...current, waiting: false } : null);
       sendingNow.current = false;
       reloadHome();
       composer.current?.focus();
     }
   };
-  const optimistic = sending?.text && !entries.slice(sending.start).some((e) => e.role === "owner" && e.text === sending.text);
+  const optimistic = sending?.text && !entries.some((e) => e.role === "owner" && e.operation_id === sending.operation_id);
   const recent = entries.flatMap((e) => (e.changes ?? []).filter((c) => c.saved && !c.pending)).slice(-5).reverse();
   const visible = entries.filter(visibleChatEntry);
   const dayOf = (at) => new Date(at * 1000).toLocaleDateString("en-US", { timeZone: me.timezone, weekday: "short", month: "short", day: "numeric" });
@@ -189,14 +218,15 @@ export function ChatPage() {
             <Message entry={entry} me={me} />
           </Fragment>)}
           {optimistic && <Message entry={sending} me={me} optimistic />}
-          {sending && <div className="private-working" role="status"><Status status={{ text: "Working", tone: "" }} /></div>}
+          {sending?.waiting && <WorkingIndicator />}
           {pending.map((item) => <ConfirmCard key={item.thread_id} item={item} domains={domains} onDone={() => { load(); reloadHome(); }} />)}
           {home?.questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={() => { load(); reloadHome(); }} />)}
         </div>
       </div>
       {!atBottom && <div className="private-chat-latest"><button className="btn" onClick={latest}>Latest<Icon name="chevron-right" /></button></div>}
-      {sendError && <div role="alert" className="private-chat-error"><span>{sendError}</span><button className="btn" onClick={() => {
+      {(sendError || sending && !sending.waiting) && <div role="alert" className="private-chat-error"><span>{sendError || "Check for a reply, or retry this message."}</span><button className="btn" onClick={() => {
         if (starter?.intent === "check" && !readStart(me.id, starter.token)?.completed) setStartAttempt((n) => n + 1);
+        else if (sending && !sending.waiting) send(sending);
         else load();
       }}>Retry</button></div>}
       <form className="private-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>

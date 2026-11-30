@@ -83,6 +83,41 @@ def test_create_validates_the_request_and_invites_platform_users_only(client):
     assert "agent_id" not in view["group"]["members"][0]
 
 
+def test_create_operation_replays_the_same_group_and_rejects_changed_requests(client):
+    body = {**request(), "operation_id": "setup-browser-draft-01"}
+    first = client.post("/api/groups", headers=as_("a"), json=body)
+    assert first.status_code == 200
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200 and replay.json() == first.json()
+    conflict = client.post("/api/groups", headers=as_("a"), json={**body, "title": "Changed request"})
+    assert conflict.status_code == 409
+    other_owner = client.post("/api/groups", headers=as_("eve"), json=body)
+    assert other_owner.status_code == 200 and other_owner.json() != first.json()
+    invalid = client.post("/api/groups", headers=as_("a"), json={**body, "operation_id": "bad/id"})
+    assert invalid.status_code == 422
+
+
+def test_create_replay_recovers_dispatch_failure_without_another_group(client):
+    class InterruptedQueue:
+        def __init__(self): self.calls = []
+        async def enqueue_all(self, ops):
+            self.calls.append(ops)
+            if len(self.calls) == 1:
+                raise RuntimeError("dispatch interrupted")
+    queue = InterruptedQueue()
+    client.app.state.dispatcher = queue
+    body = {**request(), "operation_id": "setup-dispatch-retry-01"}
+    with pytest.raises(RuntimeError, match="dispatch interrupted"):
+        client.post("/api/groups", headers=as_("a"), json=body)
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200
+    assert queue.calls[0] == queue.calls[1] == [f"{replay.json()['id']}.r1.join.deadline"]
+    async def inspect():
+        return [snapshot.to_dict() for snapshot in await client.app.state.db.collection("groups").get()]
+    saved = client.portal.call(inspect)
+    assert len(saved) == 1 and saved[0]["id"] == replay.json()["id"]
+
+
 def test_members_share_the_conversation_and_only_permitted_transport_fields(client):
     async def prepare():
         lifecycle = client.app.state.lifecycle
@@ -239,6 +274,7 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
     payload = {"message": "Check the public resource", "operation_id": "public-source-turn"}
     first = client.post(route + "/messages", headers=as_("a"), json=payload)
     assert first.status_code == 200 and first.json()["entries"][-1]["sources"] == [source]
+    assert all(entry["operation_id"] == payload["operation_id"] for entry in first.json()["entries"])
     replayed = client.post(route + "/messages", headers=as_("a"), json=payload)
     assert replayed.json() == first.json() and answered == [payload["message"]]
     status = client.post(route + "/messages", headers=as_("a"), json={"message": "Status", "operation_id": "public-status-turn"})
@@ -246,3 +282,5 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
     view = client.get(route, headers=as_("b")).json()
     responses = [entry for entry in view["conversation"] if entry["role"] == "coordinator"]
     assert [entry["sources"] for entry in responses] == [[source], []]
+    assert [entry["operation_id"] for entry in view["conversation"]] == [
+        "public-source-turn", "public-source-turn", "public-status-turn", "public-status-turn"]

@@ -177,6 +177,13 @@ def correction_schema(group: dict) -> dict:
     return {"type": "object", "additionalProperties": False, "required": ["values", "details"], "properties": props}
 
 
+def conversation_schema(group: dict) -> dict:
+    schema = correction_schema(group)
+    schema["properties"].update(INTENT_SCHEMA["properties"])
+    schema["required"] += INTENT_SCHEMA["required"]
+    return schema
+
+
 def compile_correction(view: dict, owner_id: str, text: str, output: dict, evidence_text: str | None = None,
                        *, base_request: dict | None = None) -> tuple[dict, list[str]]:
     group = view["group"]
@@ -268,12 +275,15 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
         "Agreed": "The current plan is agreed.", "Closed": "This group is closed."}.get(group["state"], "No plan is ready yet.")
     try:
         context = model_context(view, owner_id, text)
-        intent = await model.complete_json([
-            {"role": "system", "content": INTENT_SYSTEM},
-            {"role": "user", "content": json.dumps(context, default=str)}], INTENT_SCHEMA,
-            {"group_id": group["id"], "purpose": "group_conversation_intent"})
-        selection = json.loads(intent.text)
-        selected, mode = selection["intent"], selection["research_mode"]
+        context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(group["request"]["timezone"])).key
+        context["storage_timezone"] = group["request"]["timezone"]
+        messages = [{"role": "system", "content": INTENT_SYSTEM + "\n" + CORRECTION_SYSTEM +
+                    "\nFor explicit lookup or discover research, put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices only when the member asks for different options."},
+                    {"role": "user", "content": json.dumps(context, default=str)}]
+        result = await model.complete_json(messages, conversation_schema(group),
+                                          {"group_id": group["id"], "purpose": "group_request_correction"})
+        output = json.loads(result.text)
+        selected, mode = output["intent"], output["research_mode"]
         if selected == "status":
             mode = "keep"
         stopped = False
@@ -283,17 +293,17 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
             group["request"]["research"] = research_policy(group["request"].get("research"), "stop")
             group["research_revision"] = revision
             context = model_context(view, owner_id, text)
+            context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(group["request"]["timezone"])).key
+            context["storage_timezone"] = group["request"]["timezone"]
+            messages[1]["content"] = json.dumps(context, default=str)
             stopped = True
         if mode in ("lookup", "discover"):
-            return await research_answer(model, view, owner_id, text, allow_new=mode == "discover")
-        context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(group["request"]["timezone"])).key
-        context["storage_timezone"] = group["request"]["timezone"]
-        messages = [{"role": "system", "content": CORRECTION_SYSTEM},
-                    {"role": "user", "content": json.dumps(context, default=str)}]
+            return await research_answer(model, view, owner_id, text, allow_new=mode == "discover", initial_output=output)
         for attempt in range(2):
-            result = await model.complete_json(messages, correction_schema(group),
-                                              {"group_id": group["id"], "purpose": "group_request_correction"})
-            output = json.loads(result.text)
+            if attempt:
+                result = await model.complete_json(messages, correction_schema(group),
+                                                  {"group_id": group["id"], "purpose": "group_request_correction"})
+                output = json.loads(result.text)
             supplied = "\n".join(e["text"] for e in view.get("conversation", [])[-16:]
                                  if e.get("role") == "owner")
             base = draft_request(view, owner_id)
@@ -335,7 +345,7 @@ async def explain(model, group, context):
     return str(json.loads(result.text)["reply"]).strip()[:800]
 
 
-async def research_answer(model, view, owner_id, text, allow_new=False):
+async def research_answer(model, view, owner_id, text, allow_new=False, *, initial_output=None):
     from web_search import Tavily, SearchUnavailable, discover_options
     from schemas.research import merge_options, prepare_research, validate_research
     domain = domains()[view["group"]["domain"]]
@@ -347,17 +357,24 @@ async def research_answer(model, view, owner_id, text, allow_new=False):
     base["research"] = research_policy(base.get("research"), "discover" if allow_new else "lookup")
     context = model_context(local, owner_id, text)
     context["request_preview"] = base
+    context["requested_clock_timezone"] = (explicit_zone(text) or ZoneInfo(base["timezone"])).key
+    context["storage_timezone"] = base["timezone"]
     messages = [
         {"role": "system", "content": CORRECTION_SYSTEM + "\nFor research, keep unchanged facts. Put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices when the member explicitly asks for different options."},
         {"role": "user", "content": json.dumps(context, default=str)}]
     for attempt in range(2):
-        response = await model.complete_json(messages, correction_schema(local["group"]),
-            {"group_id": view["group"]["id"], "purpose": "research_criteria", "correction_turn": attempt})
-        output = json.loads(response.text)
+        if attempt == 0 and initial_output is not None:
+            output = initial_output
+            response_text = json.dumps(output)
+        else:
+            response = await model.complete_json(messages, correction_schema(local["group"]),
+                {"group_id": view["group"]["id"], "purpose": "research_criteria", "correction_turn": attempt})
+            response_text = response.text
+            output = json.loads(response_text)
         candidate, errors = compile_correction(local, owner_id, text, output, base_request=base)
         if not errors:
             break
-        messages += [{"role": "assistant", "content": response.text}, {"role": "user", "content":
+        messages += [{"role": "assistant", "content": response_text}, {"role": "user", "content":
             "Correct the invalid patch: " + "; ".join(errors[:3]) + ". Retain supplied facts. Ask only for a fact that is actually missing."}]
     if errors:
         return "I couldn't prepare the search criteria: " + "; ".join(errors[:2]), None, []

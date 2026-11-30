@@ -69,6 +69,21 @@ export function requestRows(group, timeZone) {
   return rows;
 }
 
+export function setupReviewRows(request, domain, timeZone, dateOnly = []) {
+  const rows = requestRows({ request, request_fields: domain.request_fields, proposal_fields: domain.proposal_fields }, timeZone);
+  const when = rows.find((row) => row.key === "when");
+  if (!when) return rows;
+  when.label = "Time window";
+  const earliest = domain.request_fields.find((field) => field.role === "window_earliest");
+  const latest = domain.request_fields.find((field) => field.role === "window_latest");
+  if (!dateOnly.includes(earliest.name) && !dateOnly.includes(latest.name)) return rows;
+  const day = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" });
+  const start = dateOnly.includes(earliest.name) ? day.format(new Date(request.values[earliest.name])) : formatValue(earliest, request.values[earliest.name], timeZone);
+  const end = dateOnly.includes(latest.name) ? day.format(new Date(new Date(request.values[latest.name]).getTime() - 1)) : formatValue(latest, request.values[latest.name], timeZone);
+  when.value = start === end ? start : `${start} – ${end}`;
+  return rows;
+}
+
 export function requestChanges(group, request, timeZone) {
   const rows = (value) => [
     { key: "title", label: "Title", value: value.title },

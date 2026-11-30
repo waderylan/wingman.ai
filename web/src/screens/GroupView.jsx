@@ -4,7 +4,7 @@ import { formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges, requestRows } from "../intake.js";
-import { Menu, OwnerQuestion, Plan, Status, Switch, TypeIcon, navigate, ResearchSources } from "../ui.jsx";
+import { Menu, OwnerQuestion, Plan, Status, Switch, TypeIcon, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -64,14 +64,19 @@ function Speaker({ actor, viewer, colors, small = false }) {
   </span>;
 }
 
-function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer }) {
+function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer, working }) {
   const entries = groupConversation(data);
+  const [pending, setPending] = useState(null);
   const scroll = useRef(null);
   const follow = useRef(true);
   const last = entries.at(-1)?.id;
   useEffect(() => {
-    if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [last]);
+    if (pending?.waiting) follow.current = true;
+    if (!follow.current || !scroll.current) return;
+    if (getComputedStyle(scroll.current).overflowY === "visible") {
+      scroll.current.querySelector("li:last-child")?.scrollIntoView({ block: "end" });
+    } else scroll.current.scrollTop = scroll.current.scrollHeight;
+  }, [last, pending]);
   const fields = data.group.proposal_fields;
   return <section className="conversation-panel" aria-label="Coordination conversation">
     <div className="conversation-heading"><h2>Conversation</h2><span className="small muted">{data.group.members.length} people · Coordinator</span></div>
@@ -107,43 +112,82 @@ function Conversation({ data, me, colors, onReload, messagingAvailable, isOrgani
             </details>}
           </div>
         </li>)}
+        {pending && !(data.conversation ?? []).some(entry => entry.operation_id === pending.operation_id && entry.role === "owner") &&
+          <li className="conversation-entry person outgoing" data-pending-message="true"
+            style={{ "--message-hue": colors[`person:${me.id}`] }}>
+            <div className="conversation-meta"><Speaker actor={{ role: "person", name: me.name, owner_id: me.id, key: `person:${me.id}` }} viewer={me.id} colors={colors} />
+              <span className="small muted">{pending.waiting ? "Sending" : "Reply unavailable"}</span></div>
+            <div className="conversation-body"><div className="message-bubble"><p>{pending.message}</p></div></div>
+          </li>}
       </ol>
     </div>
-    {messagingAvailable && <GroupComposer group={data.group} me={me} onReload={onReload} />}
+    {!messagingAvailable && working && <WorkingIndicator />}
+    {messagingAvailable && <GroupComposer group={data.group} entries={data.conversation ?? []} me={me} onReload={onReload} working={working} onPending={setPending} />}
   </section>;
 }
 
-function GroupComposer({ group, me, onReload }) {
+function GroupComposer({ group, entries, me, onReload, working, onPending }) {
   const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
   const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
+  const [operation, setOperation] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(pendingKey)); } catch { return null; }
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const sending = useRef(false);
+  const active = useRef(null);
+  const controller = useRef(null);
   useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
-  const send = async () => {
-    const message = text.trim();
-    if (!message || sending.current) return;
-    sending.current = true; setBusy(true); setError("");
-    let operation;
-    try { operation = JSON.parse(sessionStorage.getItem(pendingKey)); } catch { operation = null; }
-    if (!operation || operation.message !== message) operation = { message, operation_id: crypto.randomUUID() };
-    sessionStorage.setItem(pendingKey, JSON.stringify(operation));
+  useEffect(() => { onPending(operation ? { ...operation, waiting: busy } : null); }, [operation, busy, onPending]);
+  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!operation || !entries.some(entry => entry.operation_id === operation.operation_id && entry.role === "coordinator")) return;
+    active.current = null;
+    controller.current?.abort();
+    sessionStorage.removeItem(pendingKey);
+    setOperation(null); setBusy(false); setError("");
+  }, [entries, operation, pendingKey]);
+  const send = async (retry = null) => {
+    const message = retry?.message ?? text.trim();
+    if (!message || active.current || (operation && !retry)) return;
+    const next = retry ?? { message, operation_id: crypto.randomUUID(), at: Date.now() / 1000 };
+    active.current = next.operation_id;
+    setBusy(true); setError("");
+    if (!retry) setText("");
+    const abort = new AbortController();
+    controller.current = abort;
     try {
-      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: operation });
+      sessionStorage.setItem(pendingKey, JSON.stringify(next));
+      setOperation(next);
+      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: {
+        message: next.message, operation_id: next.operation_id,
+      }, signal: abort.signal, timeoutMs: 60000 });
+      if (active.current !== next.operation_id) return;
       sessionStorage.removeItem(pendingKey);
-      setText(""); await onReload();
-    } catch (err) { setError(err.message); }
-    finally { sending.current = false; setBusy(false); }
+      setOperation(null);
+      onReload();
+    } catch (err) {
+      if (active.current !== next.operation_id) return;
+      setError(err.message || "Connection interrupted. Check for a reply, or retry this message.");
+      if ([400, 403, 404, 409, 422].includes(err.status)) {
+        sessionStorage.removeItem(pendingKey);
+        setOperation(null); setText(current => current || message);
+      }
+      onReload();
+    } finally {
+      if (active.current === next.operation_id) { active.current = null; setBusy(false); }
+    }
   };
   return <div className="group-composer-wrap">
     {error && <p className="small text-bad" role="alert">{error}</p>}
+    {operation && !busy && <div className="chat-retry"><span className="small muted">Check for a reply, or retry this message.</span>
+      <button className="btn" onClick={() => send(operation)}>Retry message</button></div>}
     <form className="group-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <textarea className="textarea" rows={1} aria-label="Message group" placeholder="Message group" maxLength={2000} value={text} disabled={busy || group.state === "Closed"}
+      <textarea className="textarea" rows={1} aria-label="Message group" placeholder="Message group" maxLength={2000} value={text} disabled={group.state === "Closed"}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-      <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || group.state === "Closed"}><Icon name="arrow-up" /></button>
+      <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || Boolean(operation) || group.state === "Closed"}><Icon name="arrow-up" /></button>
     </form>
-    {busy && <Status status={{ text: "Sending to group", tone: "" }} />}
+    {(busy || working) && <WorkingIndicator />}
   </div>;
 }
 
@@ -254,7 +298,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
     </div>}
     <div className="group-layout">
-      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} />
+      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} working={working} />
       <aside className="group-plan-column">
         {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
         {current && <details className={`card current-plan ${group.state === "Agreed" ? "agreed-plan-card" : ""}`} open={planOpen}

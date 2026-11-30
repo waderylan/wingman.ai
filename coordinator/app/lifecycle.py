@@ -428,17 +428,38 @@ class Lifecycle:
             self._save_group(tx, group)
         await run(self.db.transaction())
 
-    async def create(self, organizer: dict, request: dict, domain: dict, invitees: list[dict]) -> tuple[str, list[str]]:
+    async def creation_receipt(self, owner_id: str, operation_id: str, request: dict,
+                               *, transaction=None) -> tuple[str, list[str]] | None:
+        group_id = f"group-{terms_digest({'owner': owner_id, 'operation': operation_id})[:32]}"
+        existing = (await self.group_ref(group_id).get(transaction=transaction)).to_dict()
+        if not existing:
+            return None
+        if (not any(member["owner_id"] == owner_id and member["role"] == "organizer" for member in existing["members"])
+                or existing.get("creation_request_digest") != terms_digest(request)):
+            raise Conflict("This setup identifier already belongs to a different request")
+        pending = await self.db.collection("outbox").where(
+            filter=FieldFilter("group_id", "==", group_id)).get(transaction=transaction)
+        return group_id, [snap.id for snap in pending if snap.to_dict()["status"] == "pending"]
+
+    async def create(self, organizer: dict, request: dict, domain: dict, invitees: list[dict],
+                     operation_id: str | None = None) -> tuple[str, list[str]]:
         """Creates a group from a validated request: Draft and start are one action, so it opens in Gathering.
         `organizer` and each of `invitees` are {"id", "name", "agent_id"}."""
-        group_id = f"{domain['id']}-{uuid.uuid4().hex[:8]}"
+        group_id = (f"group-{terms_digest({'owner': organizer['id'], 'operation': operation_id})[:32]}" if operation_id
+                    else f"{domain['id']}-{uuid.uuid4().hex[:8]}")
+        original_digest = terms_digest(request)
 
         @async_transactional
         async def run(tx: AsyncTransaction):
+            if operation_id:
+                receipt = await self.creation_receipt(organizer["id"], operation_id, request, transaction=tx)
+                if receipt:
+                    return receipt[1]
             members = [{"owner_id": p["id"], "agent_id": p["agent_id"], "name": p["name"],
                         "role": "organizer" if p is organizer else "participant", "required": True,
                         "joined": False, "shares": []} for p in [organizer, *invitees]]
             group = {"id": group_id, "title": request["title"], "domain": domain["id"],
+                     "creation_request_digest": original_digest,
                      "planning_revision": 0,
                      "planning_limits": dict(PLANNING_LIMITS),
                      "domain_title": domain["title"], "icon": domain["icon"],
@@ -677,6 +698,14 @@ class Lifecycle:
                 "terms_digest": terms_digest(terms), "op_id": op_id, "at": now()})
         await run(self.db.transaction())
 
+    async def _has_public_check(self, tx, group, terms):
+        from coordinator.app.consistency import allows_proposal, check_key
+        from schemas.proposals import domains
+        key = check_key(domains()[group["domain"]], group["request"], terms, members=group["members"])
+        check = (await self.group_ref(group["id"]).collection("public_checks").document(key).get(transaction=tx)).to_dict()
+        return bool(check and check["request_revision"] == group["request_revision"]
+                    and allows_proposal(check, group["proposal_fields"], terms))
+
     async def record_draft(self, op_id: str, result: dict, claim_generation: int | None = None) -> list[str]:
         """Applies one planner step: a validated proposal, asks for shared context, or a stop."""
         @async_transactional
@@ -687,15 +716,11 @@ class Lifecycle:
                 return []
             group, *_ = await self._load(tx, op["group_id"])
             if result["action"] == "propose" and self._planning_current(group, op) and group["state"] == "Revising":
-                from coordinator.app.consistency import allows_proposal, check_key
                 from coordinator.app.proposals import bound_errors
-                from schemas.proposals import domains
                 errors = bound_errors(group, group["request"], result["terms"])
                 if errors:
                     raise Conflict("Invalid proposal: " + "; ".join(errors))
-                key = check_key(domains()[group["domain"]], group["request"], result["terms"], members=group["members"])
-                check = (await self.group_ref(group["id"]).collection("public_checks").document(key).get(transaction=tx)).to_dict()
-                if not check or not allows_proposal(check, group["proposal_fields"], result["terms"]) or check["request_revision"] != group["request_revision"]:
+                if not await self._has_public_check(tx, group, result["terms"]):
                     raise Conflict("A current public requirement check is required")
             tx.update(op_ref, {"status": "done", "lease_until": None})
             if (group["state"] != "Revising" or op["draft_key"] != group.get("draft_key") or
@@ -815,6 +840,11 @@ class Lifecycle:
             group, evaluations, rechecks, decisions = await self._load(tx, op["group_id"])
             current = (op["proposal_id"] == group.get("current_proposal_id") and group["state"] in ("Evaluating", "AwaitingOwners")
                        and (op["purpose"] == "recheck") == bool(group.get("rechecking")))
+            if current and op["purpose"] == "recheck":
+                proposal = (await self.group_ref(group["id"]).collection("proposals")
+                            .document(op["proposal_id"]).get(transaction=tx)).to_dict()
+                if not await self._has_public_check(tx, group, proposal["terms"]):
+                    raise Conflict("This plan needs its spending checked again. The organizer can use Edit request, review it, and choose Apply changes.")
             strategy = None
             if current and op["purpose"] == "evaluate" and group.get("active_strategy_id"):
                 strategy = (await self.group_ref(group["id"]).collection("strategies")
@@ -869,6 +899,8 @@ class Lifecycle:
             proposal = (await self.group_ref(group_id).collection("proposals")
                         .document(body["proposal_id"]).get(transaction=tx)).to_dict() or {}
             evaluation = evaluations.get(member["agent_id"])
+            if body["decision"] == "approve" and not await self._has_public_check(tx, group, proposal.get("terms", {})):
+                raise Conflict("This plan needs its spending checked again. The organizer can use Edit request, review it, and choose Apply changes.")
             if body["decision"] == "approve" and unresolved_fields(group["proposal_fields"], proposal.get("terms", {})):
                 raise Conflict("the monetary amount is unknown; the organizer must add it before approval")
             if body["decision"] == "approve" and evaluation and evaluation["verdict"] != "acceptable":

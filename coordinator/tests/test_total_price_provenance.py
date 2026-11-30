@@ -99,6 +99,8 @@ class PriceAnswerModel:
             arguments = {"values": values, "search_mode": "keep"}
         arguments["details"] = None
         arguments["rename_title"] = False
+        arguments["action"] = "continue"
+        arguments["needs_clarification"] = bool(arguments.get("question_fields"))
         return Completion(content="", tool_calls=[ToolCall("draft", "update_draft", arguments)],
                           finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 

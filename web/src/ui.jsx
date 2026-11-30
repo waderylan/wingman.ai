@@ -117,6 +117,19 @@ export function Status({ status }) {
   return <span className="status"><span className={`dot ${status.tone}`} />{status.text}</span>;
 }
 
+export function WorkingIndicator() {
+  const started = useRef(Date.now());
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started.current) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <div className="chat-working" role="status" aria-live="polite">
+    <span className="chat-working-spinner" aria-hidden="true" /><span>Working…</span>
+    <span className="chat-working-time" aria-hidden="true">{seconds}s</span>
+  </div>;
+}
+
 export function TypeIcon({ icon }) {
   return <span className="type-icon"><Icon name={icon ?? "calendar"} /></span>;
 }

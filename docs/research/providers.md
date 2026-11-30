@@ -108,6 +108,15 @@ The configured clients advance directly to the next route after a transport fail
 
 Effective model settings and endpoint identity participate in result-cache keys, so a reasoning/configuration or endpoint change cannot reuse a result based only on an unchanged model name. Sources: [representative cache identity](../../representative/models/client.py), [coordinator input identity](../../coordinator/app/model_client.py), [private-note key](../../schemas/notes.py). Application permissions, task budgets, replay and exact approval rules live in the [technical specification](../Agent_Coordination_Technical_Spec.md).
 
+## Conversational latency measurements
+
+Controlled setup replays on November 29, 2026 use the configured Super VL model with reasoning enabled and authoritative draft readbacks. NVIDIA-hosted dinner turns take 6.378, 9.722 and 13.373 seconds in one three-turn trajectory; a richer ideas turn takes 32.284 seconds and a supplied-price turn takes 40.946 seconds. These are narrow observed application turn durations, not a latency guarantee or a model ranking. Raw outputs and physical attempt journals live under scratch/chat-speed/nim-high-sparse-actions-*.
+
+The corresponding Nebius sparse-update probes include transport timeouts and long output-limit retries. Native JSON Schema probes also exhibit whitespace generation to the output cap, with and without reasoning; that transport experiment does not establish useful completion. Low-effort and Lightning probes do not establish a consistently faster correct setup path. Failed outputs remain in scratch/chat-speed/. Changing the request mode or disabling reasoning alone does not establish a speed or quality improvement.
+
+NVIDIA documents 
+easoning_effort low/medium as shorter reasoning modes and warns that 	hinking_token_budget can leave content empty at the output limit. A deployed endpoint must be probed separately from a container guide; accepting an option does not establish its effectiveness. Source: [NVIDIA Super VL reasoning controls](https://docs.nvidia.com/nim/large-language-models/2.0.13/get-started/advanced/get-started-nemotron-3.5-super-vl#control-reasoning).
+
 ## Links
 
 - [NVIDIA developer forum: rate limit increase request (40 RPM)](https://forums.developer.nvidia.com/t/request-for-nvidia-build-api-rate-limit-increase-40-rpm-200-rpm/378450)

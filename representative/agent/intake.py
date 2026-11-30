@@ -50,7 +50,7 @@ Current private setup task, including the exact pending question and fields it a
 Rules:
 - Understand the owner's actual goal, including unfamiliar activities. Preserve activity-specific requirements as ordinary public context in details; no activity needs a new category, template or technical specification.
 - Call update_draft once every turn, including when information is incomplete. Patch only facts the owner supplied or clear interpretations of their words. Omitted fields retain their prior values; use clear_fields only when the owner removes a fact. Never select people merely because they appear in the directory.
-- Return typed values for facts added or corrected by this message, interpreting short replies using the conversation and pending question. Use null for unchanged fields; the saved draft preserves them. The canonical draft is authoritative when older conversation contains superseded facts.
+- Return typed values only for facts added or corrected by this message, interpreting short replies using the conversation and pending question. Omit unchanged fields; the saved draft preserves them. The canonical draft is authoritative when older conversation contains superseded facts.
 - A short answer fills the pending fields. Put an activity or subject in its configured decision field, not only in details. A single date without a clock fills both window bounds with that same inclusive YYYY-MM-DD value.
 - Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area. search_mode is discover for finding alternatives, lookup for public checks, keep to retain the current permission, and stop to revoke further web research. Stopping must change the saved permission, not only the prose.
 - Distinguish the place an activity happens from the timezone used for its clocks. A city used only to specify a clock timezone does not supply a search area. Ask for an area only when local discovery needs one; online or global resources need none. Never infer a destination from the profile timezone.
@@ -64,6 +64,8 @@ Rules:
 - The current task's starter records the owner's initial goal, not a fixed activity or script. For ideas, put two or three brief, complete suggestions in question_answer, or ask one consequential clarification when there is not enough context. Begin directly with the approaches; omit a preamble and concluding assurances. Suggestions remain possibilities until the owner selects them; do not record them as owner-supplied choices, prices or fixed commitments. Discuss cost only when the owner supplies a total or clearly label it as an unverified estimate; a cap alone cannot establish that a suggestion fits the budget.
 - The application generates draft summaries from validated facts. Put useful answers and suggestions in question_answer, alongside any supplied facts, and call update_draft. Never return standalone prose instead of the tool result.
 - If the owner asks a question, return its concise answer in question_answer while retaining the draft. If their answer is ambiguous, ask a specific clarification there. Do not use question_answer to avoid applying facts they supplied.
+- action describes the owner's current intent: continue for facts or questions, review when they ask to see the setup, submit only when they explicitly ask to set up/send/create the group or apply the reviewed changes. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready, so do not keep asking whether they have anything else to add.
+- needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Do not invent optional setup questions to prevent a ready review.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
 """
@@ -510,6 +512,7 @@ class Intake:
                          and e["role"] == "intake"), None)
         if existing:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
+                    "action": existing.get("action", "review" if existing["ready"] else "continue"),
                     "reply": existing["text"], "sources": public_sources(existing.get("sources", []))}
         history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
@@ -551,7 +554,6 @@ class Intake:
         values_schema = request_values_schema(self.domains[selected]) if selected else {
             "anyOf": [request_values_schema(d) for d in self.domains.values()]}
         if selected:
-            values_schema["required"] = list(values_schema["properties"])
             values_schema["properties"] = {k: {"anyOf": [v, {"type": "null"}]}
                 for k, v in values_schema["properties"].items()}
 
@@ -600,7 +602,8 @@ class Intake:
             missing = _missing(candidate, self.domains.get(candidate.get("domain")), problems)
             ready = not problems
             explanation = str(args.get("question_answer") or "").strip()
-            research_turn["clarification"] = explanation.endswith("?")
+            research_turn["clarification"] = bool(args.get("needs_clarification"))
+            research_turn["action"] = args.get("action", "continue")
             if needs_ideas and not explanation and not research_turn["requested"]:
                 raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
                     "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
@@ -626,7 +629,9 @@ class Intake:
 
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
                     {"type": "object", "additionalProperties": False,
-                     "required": ["values", "search_mode", "details", "rename_title"] + (["question_answer"] if needs_ideas else []), "properties": {
+                     "required": ["values", "search_mode", "details", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
+                        "action": {"type": "string", "enum": ["continue", "review", "submit"], "description": "Current owner intent. submit only for an explicit request to set up/send/create this group or apply its reviewed changes. Facts, questions, negations and hypotheticals use continue."},
+                        "needs_clarification": {"type": "boolean", "description": "True only if ambiguity needs an answer before setup can proceed; false for optional questions or offering the next action."},
                         "search_mode": {"type": "string", "enum": list(RESEARCH_MODES)},
                         "values": values_schema,
                         "rename_title": {"type": "boolean", "description": "True only when the owner explicitly asks to name or rename the plan; false for date, time, budget, detail or activity corrections."},
@@ -723,6 +728,10 @@ class Intake:
                 except (SearchUnavailable, ValueError):
                     research_turn["answer_provided"] = False
                     submitted.update(ready=False, sources=[], reply="I couldn't complete the search. Your details are saved; try again or name a place.")
+        submitted["action"] = "continue"
+        if submitted["ready"]:
+            unchanged_review = previous.get("ready") and submitted["request"] == request and not research_turn["requested"]
+            submitted["action"] = "submit" if research_turn.get("action") == "submit" and unchanged_review else "review"
         current_domain = self.domains.get(submitted["request"].get("domain"))
         pending_fields = [f["name"] for f in (current_domain or {}).get("request_fields", [])
                           if f.get("label") in submitted["missing"] or
@@ -730,6 +739,7 @@ class Intake:
                            and not submitted["request"].get("research", {}).get("enabled"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
+                                "action": submitted["action"],
                                 "sources": submitted["sources"],
                                 "answer_provided": research_turn.get("answer_provided", False),
                                 "operation_id": operation_id,

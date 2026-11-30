@@ -1,6 +1,8 @@
 """Generic commitments distinguish a concrete plan from monetary authority."""
 
 import json
+import asyncio
+import pytest
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -103,3 +105,33 @@ def test_public_check_receives_authoritative_membership_and_binds_its_proof():
     assert inputs["participants"] == members and inputs["request_timezone"] == "America/Los_Angeles"
     key = check_key(PLAN, request(), terms(), members=members)
     assert key != check_key(PLAN, request(), terms(), members=[{**members[0], "withdrawn": True}])
+
+
+@pytest.mark.parametrize("proposed,assessment,field", [
+    (terms(plan="Each person orders and pays for their own meal; no shared purchase or paid reservation."),
+     {"scope": "spending_required", "complete_total": False, "reason": "Individual meal purchases are required."}, "spending_scope"),
+    (terms(plan="Use a paid service; mandatory supplies remain unpriced.", spending_scope="spending_required", cost_per_person_usd=15),
+     {"scope": "spending_required", "complete_total": False, "reason": "Mandatory supplies have no complete price."}, "cost_per_person_usd"),
+])
+def test_independent_spending_assessment_overrides_a_consistent_model_verdict(proposed, assessment, field):
+    from coordinator.app.consistency import allows_proposal, check_public_plan
+    draft = request(cost_per_person_usd=15) if proposed["cost_per_person_usd"] is not None else request()
+    calls = []
+    async def judge(messages, schema, attempt):
+        calls.append(attempt)
+        assert "spending_assessment" in schema["required"]
+        return {"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [],
+                "reason": "Everything fits.", "question": "", "spending_assessment": assessment}
+    check = asyncio.run(check_public_plan(PLAN, draft, proposed, judge))
+    assert calls == [0] and check["status"] == "conflict" and check["field"] == field
+    assert not allows_proposal(check, PLAN["proposal_fields"], proposed)
+
+
+def test_partial_required_spending_remains_unapprovable_and_legacy_checks_cannot_bypass_assessment():
+    from coordinator.app.consistency import allows_proposal
+    partial = terms(spending_scope="spending_required")
+    check = {"status": "consistent", "spending_assessment": {
+        "scope": "spending_required", "complete_total": False, "reason": "Required purchases have an unknown total."}}
+    assert allows_proposal(check, PLAN["proposal_fields"], partial)
+    assert unresolved_fields(PLAN["proposal_fields"], partial) == ["cost_per_person_usd"]
+    assert not allows_proposal({"status": "consistent"}, PLAN["proposal_fields"], terms())

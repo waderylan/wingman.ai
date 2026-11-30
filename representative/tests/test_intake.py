@@ -42,6 +42,8 @@ class Model:
         patch.setdefault("search_mode", "keep")
         patch.setdefault("details", None)
         patch.setdefault("rename_title", False)
+        patch.setdefault("action", "continue")
+        patch.setdefault("needs_clarification", bool(patch.get("question_answer", "").endswith("?")))
         fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
         values = patch.get("values") or {}
         if patch.get("title"):
@@ -104,6 +106,41 @@ def test_answer_to_a_question_is_visible_when_the_same_turn_updates_facts(tmp_pa
     result = turn(chat(tmp_path, model), "Make our shared activity 90 minutes; why start earlier?")
     assert result["reply"] == answer
     assert result["request"]["values"]["duration_minutes"] == 90
+
+
+def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tmp_path):
+    facts = {"invitees": ["bob"], "action": "submit", "values": {
+        "activity": "Shared activity", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00",
+        "duration_minutes": 60}}
+    model = Model(facts, {"values": {}, "question_answer": "The supplied arrangements are retained."},
+                  {"values": {"duration_minutes": 120}, "action": "submit"},
+                  {"values": {}, "action": "submit"})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Set up a shared activity with Bob December 1, 1 to 4pm, for one hour.")
+    assert first["ready"] and first["action"] == "review"
+    second = turn(agent, "Do we already have what we need?", first["draft_id"])
+    assert second["ready"] and second["action"] == "review"
+    changed = turn(agent, "Make it two hours and send it.", first["draft_id"])
+    assert changed["ready"] and changed["action"] == "review"
+    assert changed["request"]["values"]["duration_minutes"] == 120
+    sent = asyncio.run(agent.reply(first["draft_id"], "Send it.", USERS, operation_id="send-reviewed-01"))
+    assert sent["action"] == "submit" and sent["request"] == changed["request"]
+    assert asyncio.run(agent.reply(first["draft_id"], "Send it.", USERS, operation_id="send-reviewed-01")) == sent
+    assert len(model.calls) == 4
+    schema = model.calls[-1][1][0]["function"]["parameters"]["properties"]["values"]
+    assert not schema.get("required")
+
+
+def test_missing_facts_cannot_submit_and_question_punctuation_does_not_block_ready_review(tmp_path):
+    model = Model({"action": "submit", "values": {"activity": "Shared activity"}},
+                  {"action": "continue", "needs_clarification": False,
+                   "invitees": ["bob"], "values": {"earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00"},
+                   "question_answer": "Ready to set up this group?"})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Set up a shared activity.")
+    assert not first["ready"] and first["action"] == "continue"
+    second = turn(agent, "With Bob December 1 from 1 to 4pm.", first["draft_id"])
+    assert second["ready"] and second["action"] == "review"
 
 
 def test_ideas_can_continue_without_changing_facts_or_question_punctuation(tmp_path):
@@ -531,7 +568,8 @@ def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_
             if tool["name"] == "update_draft":
                 values = dict.fromkeys(tool["parameters"]["properties"]["values"]["properties"])
                 values.update(activity="Study introductory statistics online", earliest="2026-12-01T18:00", latest="2026-12-01T20:00")
-                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover", "details": None, "rename_title": False}
+                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover", "details": None, "rename_title": False,
+                             "action": "continue", "needs_clarification": False}
             elif "query" in tool["parameters"]["properties"]:
                 assert "area" not in json.loads(messages[1]["content"])
                 arguments = {"query": "introductory statistics online resources"}
