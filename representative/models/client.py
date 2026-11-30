@@ -23,7 +23,6 @@ from representative.models.catalog import MODELS, PROVIDERS
 
 log = logging.getLogger(__name__)
 
-TIMEOUT = httpx.Timeout(65.0, connect=10.0)
 MAX_RETRY_AFTER_SECONDS = 10.0
 _USAGE_SCOPE: ContextVar[dict] = ContextVar("model_usage_scope", default={})
 
@@ -132,15 +131,18 @@ class ModelClient:
     """Tries routes (model IDs) in order; each route gets one retry on a transient error."""
 
     def __init__(self, routes: list[str], ledger: Path | None = None,
-                 transport: httpx.AsyncBaseTransport | None = None):
+                 transport: httpx.AsyncBaseTransport | None = None, *, purpose: str = "owner",
+                 timeout_seconds: float = 65.0):
         for model in routes:
             if model not in MODELS:
                 raise ValueError(f"model {model!r} is not in representative/models/catalog.py")
         self.routes = routes
+        self.purpose = purpose
         self.ledger = ledger
         self.pacer = Pacer()
         self._unavailable_until: dict[str, float] = {}
-        self._http = httpx.AsyncClient(timeout=TIMEOUT, transport=transport)
+        self._http = httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=min(10.0, timeout_seconds)),
+                                      transport=transport)
 
     async def close(self):
         await self._http.aclose()
@@ -150,7 +152,7 @@ class ModelClient:
         settings = [{"model": model, "settings": MODELS[model],
                      "base_url": os.environ.get(PROVIDERS[MODELS[model]["provider"]]["base_url_env"], "")}
                     for model in self.routes]
-        return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+        return hashlib.sha256(json.dumps({"purpose": self.purpose, "routes": settings}, sort_keys=True).encode()).hexdigest()
 
     async def complete(self, messages: list[dict], tools: list[dict]) -> Completion:
         causes: list[str] = []
@@ -259,7 +261,7 @@ class ModelClient:
                  "completion_tokens": count("completion_tokens"), "total_tokens": count("total_tokens"),
                  "cached_tokens": count("cached_tokens", "prompt_tokens_details"),
                  "reasoning_tokens": count("reasoning_tokens", "completion_tokens_details"),
-                 "cause": cause, "purpose": "owner", **_USAGE_SCOPE.get(), **metadata}
+                 "cause": cause, "purpose": self.purpose, **_USAGE_SCOPE.get(), **metadata}
         log.info("model call %s", entry)
         if self.ledger:
             with self.ledger.open("a", encoding="utf-8") as f:

@@ -2,13 +2,14 @@
 validation, invitations and joining, and member-only group views (Firestore emulator; skipped without
 FIRESTORE_EMULATOR_HOST)."""
 
+import asyncio
 import hashlib
 import json
 import os
 import uuid
 from types import SimpleNamespace
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -48,6 +49,34 @@ def as_(owner: str) -> dict:
     return {"Authorization": f"Bearer {owner}-token"}
 
 
+def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_retry(client, monkeypatch):
+    import coordinator.app.main as main_module
+    from coordinator.app import conversation
+    calls = []
+
+    async def answer(*args, **kwargs):
+        calls.append(True)
+        if len(calls) == 1:
+            await asyncio.sleep(10)
+        return "The request is saved; no approvals are recorded.", None, []
+
+    monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 0.01)
+    monkeypatch.setattr(conversation, "answer", answer)
+    client.app.state.conversation_model = object()
+    created = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{created}"
+    payload = {"message": "What still needs to happen?", "operation_id": "bounded-message-01"}
+    first = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert first.status_code == 503 and "saved" in first.json()["detail"]
+    saved = client.get(route, headers=as_("a")).json()["conversation"]
+    assert len(saved) == 1 and saved[0]["role"] == "owner"
+    recovered = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert recovered.status_code == 200
+    assert client.post(route + "/messages", headers=as_("a"), json=payload).json() == recovered.json()
+    assert len(client.get(route, headers=as_("a")).json()["conversation"]) == 2
+    assert len(calls) == 2
+
+
 def test_every_route_needs_an_owner_credential(client):
     for method, path in (("get", "/api/users"), ("get", "/api/owner/home"), ("post", "/api/groups"),
                          ("get", "/api/groups/g"), ("post", "/api/groups/g/close")):
@@ -81,6 +110,66 @@ def test_create_validates_the_request_and_invites_platform_users_only(client):
     assert view["viewer"] == "b" and view["group"]["request"]["values"]["activity"] == "Stats"
     assert [(m["owner_id"], m["joined"]) for m in view["group"]["members"]] == [("a", False), ("b", True)]
     assert "agent_id" not in view["group"]["members"][0]
+
+
+def test_create_operation_replays_the_same_group_and_rejects_changed_requests(client):
+    body = {**request(), "operation_id": "setup-browser-draft-01"}
+    first = client.post("/api/groups", headers=as_("a"), json=body)
+    assert first.status_code == 200
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200 and replay.json() == first.json()
+    conflict = client.post("/api/groups", headers=as_("a"), json={**body, "title": "Changed request"})
+    assert conflict.status_code == 409
+    other_owner = client.post("/api/groups", headers=as_("eve"), json=body)
+    assert other_owner.status_code == 200 and other_owner.json() != first.json()
+    invalid = client.post("/api/groups", headers=as_("a"), json={**body, "operation_id": "bad/id"})
+    assert invalid.status_code == 422
+
+
+def test_create_replay_recovers_dispatch_failure_without_another_group(client):
+    class InterruptedQueue:
+        def __init__(self): self.calls = []
+        async def enqueue_all(self, ops):
+            self.calls.append(ops)
+            if len(self.calls) == 1:
+                raise RuntimeError("dispatch interrupted")
+    queue = InterruptedQueue()
+    client.app.state.dispatcher = queue
+    body = {**request(), "operation_id": "setup-dispatch-retry-01"}
+    with pytest.raises(RuntimeError, match="dispatch interrupted"):
+        client.post("/api/groups", headers=as_("a"), json=body)
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200
+    assert queue.calls[0] == queue.calls[1] == [f"{replay.json()['id']}.r1.join.deadline"]
+    async def inspect():
+        return [snapshot.to_dict() for snapshot in await client.app.state.db.collection("groups").get()]
+    saved = client.portal.call(inspect)
+    assert len(saved) == 1 and saved[0]["id"] == replay.json()["id"]
+
+
+@pytest.mark.parametrize("changed_environment", ["expired_window", "missing_agent"])
+def test_created_group_replay_precedes_mutable_date_and_directory_checks(client, monkeypatch, changed_environment):
+    from coordinator.app import main
+    from schemas.requests import request_errors
+
+    body = {**request(), "operation_id": "setup-expired-response-01"}
+    created = client.post("/api/groups", headers=as_("a"), json=body)
+    assert created.status_code == 200
+    before = client.get(f"/api/groups/{created.json()['id']}", headers=as_("a")).json()["group"]
+    if changed_environment == "expired_window":
+        later = datetime.fromisoformat(body["values"]["latest"]) + timedelta(days=1)
+        monkeypatch.setattr(main, "request_errors", lambda domain, candidate: request_errors(domain, candidate, now=later))
+    else:
+        async def make_agent_unavailable():
+            await client.app.state.db.collection("agents").document("rep-b").update({"owner_id": "unavailable-b"})
+        client.portal.call(make_agent_unavailable)
+    replay = client.post("/api/groups", headers=as_("a"), json=body)
+    assert replay.status_code == 200 and replay.json() == created.json()
+    assert client.get(f"/api/groups/{created.json()['id']}", headers=as_("a")).json()["group"] == before
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "operation_id": "fresh-setup-operation"}).status_code == 422
+    assert client.post("/api/groups", headers=as_("eve"), json=body).status_code == 422
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "title": "Changed after lost response"}).status_code == 409
+    assert client.post("/api/groups", headers=as_("a"), json={**body, "extra": "invalid schema"}).status_code == 422
 
 
 def test_members_share_the_conversation_and_only_permitted_transport_fields(client):
@@ -190,9 +279,8 @@ def test_public_messages_are_shared_and_preview_requires_organizer_apply(client,
     class Model:
         async def complete_json(self, messages, schema, *args):
             assert "PRIVATE-" not in json.dumps(messages)
-            if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "change_request", "research_mode": "keep"}))
             return SimpleNamespace(text=json.dumps({"question": None,
+                "intent": "change_request", "research_mode": "keep", "context_edits": [],
                 "values": {"activity": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
 
     client.app.state.conversation_model = Model()
@@ -239,6 +327,7 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
     payload = {"message": "Check the public resource", "operation_id": "public-source-turn"}
     first = client.post(route + "/messages", headers=as_("a"), json=payload)
     assert first.status_code == 200 and first.json()["entries"][-1]["sources"] == [source]
+    assert all(entry["operation_id"] == payload["operation_id"] for entry in first.json()["entries"])
     replayed = client.post(route + "/messages", headers=as_("a"), json=payload)
     assert replayed.json() == first.json() and answered == [payload["message"]]
     status = client.post(route + "/messages", headers=as_("a"), json={"message": "Status", "operation_id": "public-status-turn"})
@@ -246,3 +335,5 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
     view = client.get(route, headers=as_("b")).json()
     responses = [entry for entry in view["conversation"] if entry["role"] == "coordinator"]
     assert [entry["sources"] for entry in responses] == [[source], []]
+    assert [entry["operation_id"] for entry in view["conversation"]] == [
+        "public-source-turn", "public-source-turn", "public-status-turn", "public-status-turn"]

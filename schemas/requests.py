@@ -25,10 +25,81 @@ def resolved_title(before: dict, candidate: dict, title: str | None, rename_titl
     return activity[:80] or default_title
 
 
-def context_update_errors(before: dict, candidate: dict, details: str | None) -> list[str]:
-    if candidate["values"] != before["values"] and before.get("details") and details is None:
-        return ["Return the current details, removing superseded facts and preserving unrelated requirements"]
-    return []
+CONTEXT_EDITS_SCHEMA = {"type": "array", "maxItems": 20,
+    "description": "Only current owner changes to untyped arrangements. [] preserves all saved context exactly, including on questions and confirmations. Do not rewrite context merely because a typed value changes.",
+    "items": {"type": "object", "additionalProperties": False, "required": ["before", "after"], "properties": {
+        "before": {"type": "string", "maxLength": 1000, "description": "The smallest exact saved substring being replaced or removed; empty when adding a new arrangement."},
+        "after": {"type": "string", "maxLength": 1000, "description": "The new arrangement, or empty to remove the selected obsolete text. Preserve unrelated text; keep typed facts in values."},
+        "source_quote": {"type": "string", "maxLength": 2000, "description": "Optional exact current-owner excerpt supporting this edit; ordinary arrangements may be paraphrased."}}}}
+
+
+def apply_context_edits(details: str, edits: list[dict], source: str) -> str:
+    for edit in edits:
+        before, after = edit["before"], edit["after"]
+        if edit.get("source_quote") and edit["source_quote"] not in source:
+            raise ValueError("A supplied context source quote must occur in the current owner message")
+        if before == after:
+            continue
+        if before:
+            if details.count(before) != 1:
+                raise ValueError("Select one exact saved context substring; leave unrelated arrangements unchanged")
+            details = details.replace(before, after, 1)
+        elif after and after not in details.splitlines():
+            details = details + ("\n" if details else "") + after
+    if len(details) > 1000:
+        raise ValueError("Keep public arrangements under 1000 characters")
+    return details
+
+
+NUMBER_WORDS = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), range(20)))
+NUMBER_WORDS.update(dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10))))
+_NUMBER_TEXT = "|".join([*NUMBER_WORDS, "hundred", "thousand", "and", "an", "a", "half", "halves", "quarter", "quarters", "of"])
+_DURATION = re.compile(r"\b(?P<amount>\d+/\d+|\d+(?:\.\d+)?|(?:" + _NUMBER_TEXT + r")(?:[ -]+(?:" + _NUMBER_TEXT + r"))*)[ -]*(?P<unit>minutes?|mins?|hours?|hrs?|days?|nights?)\b", re.I)
+
+
+def _quantity(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError:
+        pass
+    if re.fullmatch(r"\d+/\d+", text):
+        numerator, denominator = map(int, text.split("/"))
+        if not denominator:
+            raise ValueError("The stated duration fraction has no valid denominator")
+        return numerator / denominator
+    words = text.lower().replace("-", " ").split()
+    fractions = {"half": 0.5, "halves": 0.5, "quarter": 0.25, "quarters": 0.25}
+    if "and" in words and any(word in fractions for word in words):
+        index = words.index("and")
+        return _quantity(" ".join(words[:index])) + _quantity(" ".join(words[index + 1:]))
+    for index, word in enumerate(words):
+        if word in fractions and all(part in ("of", "an", "a") for part in words[index + 1:]):
+            return (_quantity(" ".join(words[:index])) if index else 1) * fractions[word]
+    if words in (["a"], ["an"]):
+        return 1
+    total, value = 0, 0
+    for word in words:
+        if word in NUMBER_WORDS:
+            value += NUMBER_WORDS[word]
+        elif word == "hundred":
+            value *= 100
+        elif word == "thousand":
+            total, value = total + value * 1000, 0
+        elif word != "and":
+            raise ValueError("Quote the activity length with its number and time unit")
+    return total + value
+
+
+def duration_from_quote(quote: str, unit: str) -> float:
+    factors = {"minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440, "night": 1440}
+    matches = list(_DURATION.finditer(quote))
+    remaining = _DURATION.sub("", quote)
+    remaining = re.sub(r"\band\b", "", remaining, flags=re.I)
+    if not matches or remaining.strip(" ,+\t\r\n") or unit.rstrip("s") not in factors:
+        raise ValueError("Quote the stated activity length with its number and time unit, not the availability window")
+    minutes = sum(_quantity(match["amount"]) * factors[match["unit"].lower().rstrip("s")] for match in matches)
+    value = minutes / factors[unit.rstrip("s")]
+    return int(value) if value.is_integer() else value
 
 
 def choice_price(domain: dict, values: dict, field: dict, choice: dict):
@@ -127,7 +198,7 @@ def supplied_total_quote(text: str, amount: float, *, amount_expected=False) -> 
         price = re.search(r"\b(?:costs?|price|fee|total|charge)\b(?:(?!" + ceiling + r")[^;\n,]){0,60}?" + numeric, normalized, re.I)
         if price:
             before = normalized[:price.start()]
-            if not re.search(ceiling + r"\s*$", before, re.I):
+            if not re.search(ceiling, before, re.I):
                 return passage.strip()
         if amount_expected and not re.search(ceiling, normalized, re.I):
             return passage.strip()
@@ -141,6 +212,8 @@ def request_values_schema(domain: dict) -> dict:
     for field in domain["request_fields"]:
         kind = field["type"]
         spec = {"description": field["description"]}
+        if field.get("role") == "duration":
+            spec["description"] += " This is the stated activity length, not the size of the availability window. Omit when unspecified; never calculate it from earliest/latest bounds."
         if kind == "list":
             target = targets[field["choices_for"]]
             if field.get("prices"):

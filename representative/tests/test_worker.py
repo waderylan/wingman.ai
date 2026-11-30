@@ -56,12 +56,21 @@ class ScriptedModel:
         self.turns = turns
 
     async def complete(self, messages, tools):
-        if not self.turns and [t["function"]["name"] for t in tools] == ["submit_note_check"]:
+        names = {t["function"]["name"] for t in tools}
+        if "submit_evaluation" in names and (not self.turns or all(name == "submit_note_check" for name, _ in self.turns[0])):
+            turn = [("submit_evaluation", {"verdict": "acceptable", "reasons": []})]
+        elif not self.turns and [t["function"]["name"] for t in tools] == ["submit_note_check"]:
             # Tests of calendar/structured checks use a neutral note-pass stub unless explicitly scripted.
             turn = [("submit_note_check", {"status": "out_of_scope", "owner_question": "", "passage_ids": [], "field": "",
                      "comparison": "No note conflict is supplied by this test"})]
         else:
             turn = self.turns.pop(0)
+        if "submit_evaluation" in names:
+            terms = json.loads(messages[1]["content"])["terms"]
+            turn = [(name, {**args, "spending_assessment": args.get("spending_assessment", {
+                "scope": terms["spending_scope"], "complete_total": terms.get("cost_per_person_usd") is not None,
+                "reason": "The controlled fixture supplies its monetary commitments."})}) if name == "submit_evaluation" else (name, args)
+                for name, args in turn]
         calls = [ToolCall(id=f"c{i}", name=name, arguments=args) for i, (name, args) in enumerate(turn)]
         return Completion(content="", tool_calls=calls, finish_reason="tool_calls", provider="test", model="test",
                           usage={}, seconds=0.0)
@@ -77,6 +86,23 @@ def worker(persona: str, turns) -> CoordinationWorker:
 def test_coordination_path_offers_only_read_tools():
     names = {t.name for t in worker("alice", []).tools(request("pine-hollow"))}
     assert names == {"get_preferences", "get_calendar", "submit_evaluation"}
+
+
+@pytest.mark.parametrize("scope,amount,field", [
+    ("no_required_spending", None, "spending_scope"),
+    ("spending_required", 15, "cost_per_person_usd"),
+])
+def test_participant_spending_cannot_be_waived_by_acceptable_verdict_or_individual_payment(tmp_path, scope, amount, field):
+    source = note_source(tmp_path)
+    source.notes = lambda: []
+    req = dinner_request()
+    req["terms"].update(plan="Each participant orders and pays individually; there is no shared booking.",
+                        spending_scope=scope, cost_per_person_usd=amount)
+    model = ScriptedModel([[("submit_evaluation", {"verdict": "acceptable", "reasons": [], "spending_assessment": {
+        "scope": "spending_required", "complete_total": False, "reason": "Individual purchases remain required and their total is unknown."}})]])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(req))
+    assert result["verdict"] == "unknown"
+    assert {"category": "missing_information", "field": field} in result["reasons"]
 
 
 def test_owner_write_tool_calls_are_refused_and_change_nothing():
@@ -318,7 +344,7 @@ def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(t
     assert result["verdict"] == "objection"
     assert result["note_evidence"] == [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option"}]
     assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == [
-        "submit_note_check"]
+        "submit_evaluation", "submit_note_check"]
 
 
 @pytest.mark.parametrize("status", ["satisfied", "out_of_scope", "unrelated"])

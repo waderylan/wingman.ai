@@ -408,6 +408,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             raise HTTPException(409, "the request changed; review the latest request")
         result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"],
             request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+        if result.get("retryable"):
+            raise HTTPException(503, result["reply"])
         if (view["group"]["request"].get("research", {}).get("enabled")
                 and not result["request"].get("research", {}).get("enabled")):
             stopped = await coordinator.action(group_id, "research/stop")
@@ -619,6 +621,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             return await chat.reply(body.message, body.operation_id)
         except ValueError as exc:
             raise HTTPException(409, str(exc))
+        except (ToolInputError, httpx.HTTPError) as exc:
+            raise HTTPException(503, "Current plans are unavailable. Try again.") from exc
 
     @app.post("/api/intake/start")
     async def intake_start(body: Start, request: Request):
@@ -644,8 +648,11 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     async def intake_turn(body: Message, request: Request):
         owner(request)
         try:
-            return await intake.reply(body.draft_id, body.message, (await coordinator.users())["users"],
+            result = await intake.reply(body.draft_id, body.message, (await coordinator.users())["users"],
                 request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+            if result.get("retryable"):
+                raise HTTPException(503, result["reply"])
+            return result
         except ToolInputError as exc:
             raise HTTPException(422, str(exc))
 

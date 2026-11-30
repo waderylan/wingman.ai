@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fieldErrors } from "../api.js";
-import { formatMoney, formatValue, humanize } from "../format.js";
+import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { choiceText, inclusiveDate, requestBody, requestFieldApplies, requestMissing } from "../intake.js";
+import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { completeStart, mergeIntakeDraft, readStart, startDraftKey } from "../start.js";
-import { Avatar, Status, TypeIcon, domainOf, navigate, ResearchSources } from "../ui.jsx";
+import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey } from "../start.js";
+import { Avatar, Link, domainOf, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -156,46 +156,53 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
   );
 }
 
-function Preview({ request, domains, users, timeZone, dateOnly = [], ready }) {
+function Preview({ request, domains, users, me, dateOnly = [], editing, children }) {
   const domain = domainOf(domains, request?.domain);
-  if (!request || !domain) return <div className="preview card card-pad"><h2>Draft request</h2><Status status={{ text: "Waiting for a plan", tone: "" }} /></div>;
-  const rows = domain.request_fields.filter((f) => f.name in (request.values ?? {}) && requestFieldApplies(f, domain.proposal_fields, request.values)).map((f) => {
-    const v = request.values[f.name];
-    const target = domain.proposal_fields.find((p) => p.name === f.choices_for);
-    const value = Array.isArray(v) ? v.map((c) => typeof c === "object" ? choiceText(c, formatMoney) : formatValue(target, c)).join(", ")
-      : f.type === "datetime" ? dateOnly.includes(f.name) ? new Date(new Date(v).getTime() - (f.role === "window_latest" ? 1 : 0))
-        .toLocaleDateString("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" })
-        : formatValue(f, v, timeZone) : v == null ? "Unknown" : formatValue(f, v, timeZone);
-    return [f.label, value];
-  });
+  if (!request || !domain) return null;
+  const rows = setupReviewRows(request, domain, me.timezone, dateOnly);
+  const primaryFields = new Set(domain.request_fields.filter((field) => field.required || field.unit === "usd"
+    || field.role === "duration" || domain.proposal_fields.find((term) => term.name === field.sets)?.type === "enum").map((field) => field.name));
+  const primaryRows = rows.filter((row) => row.key === "when" || primaryFields.has(row.key));
+  const extraRows = rows.filter((row) => row.key !== "when" && !primaryFields.has(row.key));
+  const longDetails = request.details?.length > 160;
+  const people = [me, ...(request.invitees ?? []).map((id) => users.find((user) => user.id === id)).filter(Boolean)];
   return (
-    <div className="preview card card-pad">
-      <div className="row"><TypeIcon icon={domain.icon} /><div className="grow"><div style={{ fontWeight: 600 }}>{request.title || domain.title}</div><div className="small muted">{domain.title}</div></div>
-        <Status status={{ text: ready ? "Ready" : "Draft", tone: ready ? "ok" : "" }} /></div>
-      <dl className="plan">
-        {rows.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
-        <div style={{ display: "contents" }}><dt>People</dt><dd>{request.invitees?.map((i) => users.find((u) => u.id === i)?.name ?? i).join(", ") || "—"}</dd></div>
-        {request.details && <div style={{ display: "contents" }}><dt>Details</dt><dd>{request.details}</dd></div>}
+    <article className="setup-review card card-pad" aria-label="Group setup">
+      <div className="setup-review-heading"><h2>{request.title || domain.title}</h2>
+        <span className="small muted">{editing ? "Ready to apply" : "Ready to set up"}</span></div>
+      <ul className="setup-review-people" aria-label="People">
+        {people.map((person) => <li key={person.id}><Avatar name={person.name} /><span>{person.id === me.id ? "You" : person.name}</span></li>)}
+      </ul>
+      <dl className="setup-review-terms">
+        {primaryRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {request.research?.enabled && <div><dt>Public search</dt><dd>{request.research.allow_new_options ? "Find options" : "Check sources"}</dd></div>}
       </dl>
-      <ResearchSources sources={request.research?.sources} timeZone={timeZone} />
-    </div>
+      {request.details && <p className={`setup-review-description ${longDetails ? "abbreviated" : ""}`}>{request.details}</p>}
+      {(extraRows.length > 0 || longDetails) && <details className="setup-review-details">
+        <summary>More details<Icon name="chevron-right" /></summary>
+        <dl className="setup-review-terms">
+          {extraRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {longDetails && <div><dt>Details</dt><dd>{request.details}</dd></div>}
+        </dl>
+      </details>}
+      <ResearchSources sources={request.research?.sources} timeZone={me.timezone} />
+      {children}
+    </article>
   );
 }
 
-function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
+function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
   const text = draft.composer ?? "";
   const setText = (value) => setDraft((current) => ({ ...current, composer: value }));
   const [working, setWorking] = useState(false);
   const sending = useRef(false);
   const [error, setError] = useState("");
   const end = useRef(null);
-  const hasFacts = Boolean(draft.request && (draft.request.domain || draft.request.title || draft.request.details
-    || Object.keys(draft.request.values ?? {}).length || draft.request.invitees?.length));
-  const hasThread = draft.turns.length > 0 || working || error;
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working]);
+  const hasThread = draft.turns.length > 0 || draft.ready || working || error;
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working, draft.ready]);
   const send = async (initial) => {
     const message = initial?.message ?? text.trim();
-    if (!message.trim() || sending.current) return;
+    if (!message.trim() || sending.current || submitting) return;
     sending.current = true;
     setText("");
     setError("");
@@ -208,15 +215,16 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
     setDraft({ ...draft, id: draftId, pending, autosend: null, composer: "", turns });
     setWorking(true);
     try {
-      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", body: {
+      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", timeoutMs: 60000, body: {
         ...pending, draft_id: draftId } });
-      setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending), pending: null,
+      const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending), pending: null,
         request_revision: reply.request_revision, research_revision: reply.research_revision,
         turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
           { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
+      if (reply.action === "submit" && next.ready && !next.requestDirty) await onSubmit(next);
     } catch (e) {
       setError(e.message);
-      setText(message);
+      setDraft((current) => restoreIntakeComposer(current, message));
     } finally {
       setWorking(false);
       sending.current = false;
@@ -224,27 +232,32 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
   };
   useEffect(() => { if (draft.autosend) send(draft.autosend); }, [draft.autosend]);
   return (
-    <div className={`intake ${hasFacts ? "has-draft" : "without-draft"} ${hasThread ? "" : "empty-intake"}`}>
+    <div className={`intake without-draft ${hasThread ? "" : "empty-intake"}`}>
       <div className="chat-col">
         {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
             <div className="message-bubble"><p>{t.text}</p></div>
             <ResearchSources sources={t.sources} timeZone={me.timezone} />
           </div>)}
-          {working && <div role="status"><Status status={{ text: "Updating draft", tone: "" }} /></div>}
+          {working && <WorkingIndicator />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
+          {draft.ready && <Preview request={draft.request} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
+            {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
+            {!creationPending && <div className="setup-review-actions">
+              <button className="btn primary lg" disabled={working || submitting || Boolean(editId && draft.request_revision == null) || requestMissing(domainOf(domains, draft.request?.domain), draft.request, users)} onClick={() => onSubmit()}>
+                {submitting ? editId ? "Applying…" : "Setting up…" : editId ? "Apply changes" : draft.createdGroup ? "Set up another group" : "Set up group"}
+              </button>
+              <button className="btn ghost lg" disabled={working || submitting} onClick={onEdit}>Edit details</button>
+            </div>}
+          </Preview>}
           <div ref={end} />
         </div>}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <textarea className="textarea" rows={1} placeholder="Message" aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || working}><Icon name="arrow-up" /></button>
+          <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || working || submitting}><Icon name="arrow-up" /></button>
         </form>
       </div>
-      {hasFacts && <div className="stack" style={{ gap: 12 }}>
-        <Preview request={draft.request} domains={domains} users={users} timeZone={me.timezone} dateOnly={draft.date_only} ready={draft.ready} />
-        <button className="btn primary" disabled={working} onClick={onReview}>Review request</button>
-      </div>}
     </div>
   );
 }
@@ -262,19 +275,31 @@ export function NewGroup() {
   const [users, setUsers] = useState([]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const draftKey = start ? startDraftKey(me.id, startToken) : `group-draft:${me.id}`;
-  const [draft, setDraft] = useState(() => {
+  const [draft, setDraftState] = useState(() => {
     try { if (editId) return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; return JSON.parse(sessionStorage.getItem(draftKey)) ?? { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
     catch { return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
   });
+  const draftRef = useRef(draft);
+  const setDraft = (next) => {
+    const value = typeof next === "function" ? next(draftRef.current) : next;
+    draftRef.current = value;
+    setDraftState(value);
+    return value;
+  };
   const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [] };
   const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
-  useEffect(() => { if (!editId && !start?.completed) sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }, [draft, draftKey, editId]);
+  useEffect(() => {
+    if (editId || start?.completed) return;
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }
+    catch { setErrors({ title: "The draft could not be saved. Allow site data, then try again." }); }
+  }, [draft, draftKey, editId]);
   useEffect(() => {
     if (!start || start.completed) return;
     let alive = true;
-    api("/api/intake/start", { method: "POST", body: {
+    api("/api/intake/start", { method: "POST", timeoutMs: 15000, body: {
       starter: start.intent, draft_id: start.token, operation_id: start.operation_id,
     } }).then((reply) => {
       if (!alive) return;
@@ -297,31 +322,57 @@ export function NewGroup() {
   }, [editId, me.id]);
   if (!domains) return null;
   const domain = domainOf(domains, form.domain);
-  const submit = async () => {
+  const submit = async (snapshot = draftRef.current) => {
+    if (submitting.current) return;
+    const original = !editId && snapshot.createOperation;
+    if (original && !original.request) {
+      setErrors({ title: "Check your groups before trying again. The original setup is unavailable in this browser." });
+      return;
+    }
+    const currentForm = { ...empty, ...snapshot.request, domain: domains[0]?.id ?? "", date_only: snapshot.date_only ?? [] };
+    const currentDomain = domainOf(domains, currentForm.domain);
+    if ((!original && requestMissing(currentDomain, currentForm, users)) || (editId && snapshot.request_revision == null)) return;
+    submitting.current = true;
     setBusy(true);
     setErrors({});
-    const body = requestBody(form, domain);
+    const body = original?.request ?? requestBody(currentForm, currentDomain);
     try {
       if (editId) {
-        await api(`/api/groups/${editId}/retry`, { method: "POST", body: { request: body, request_revision: draft.request_revision, research_revision: draft.research_revision } });
+        await api(`/api/groups/${editId}/retry`, { method: "POST", body: { request: body, request_revision: snapshot.request_revision, research_revision: snapshot.research_revision } });
         navigate(`/groups/${editId}`);
       } else {
-        const created = await api("/api/groups", { method: "POST", body });
-        sessionStorage.removeItem(draftKey);
-        if (start) completeStart(me.id, startToken);
+        const operation = groupCreationOperation(snapshot.createOperation, body);
+        const saved = setDraft((current) => ({ ...current, createOperation: operation }));
+        sessionStorage.setItem(draftKey, JSON.stringify(saved));
+        const created = await api("/api/groups", { method: "POST", body: { ...operation.request, operation_id: operation.operation_id } });
+        try {
+          const latest = draftRef.current;
+          const latestBody = requestBody({ ...empty, ...latest.request, domain: currentForm.domain }, currentDomain);
+          if (JSON.stringify(latestBody) !== JSON.stringify(operation.request)) {
+            const saved = setDraft({ ...latest, createOperation: null, createdGroup: { id: created.id, title: operation.request.title } });
+            sessionStorage.setItem(draftKey, JSON.stringify(saved));
+          } else {
+            sessionStorage.removeItem(draftKey);
+            if (start) completeStart(me.id, startToken);
+          }
+        } catch { /* A completed group remains reachable if browser cleanup is unavailable. */ }
         navigate(`/groups/${created.id}`);
       }
       reloadHome();
     } catch (e) {
       const found = fieldErrors(e);
-      setErrors(Object.keys(found).length ? found : { title: e.message });
+      const storageError = ["QuotaExceededError", "SecurityError"].includes(e.name);
+      setErrors(Object.keys(found).length ? found : { title: storageError ? "The draft could not be saved. Allow site data, then try again." : e.message });
+      if (!editId && (e.status === 422 || (e.status === 400 && Object.keys(found).length))) {
+        setDraft((current) => ({ ...current, createOperation: null }));
+      }
+    } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
-  const review = () => {
-    setMode("form");
-  };
   const errorList = Object.entries(errors).filter(([k]) => !domain?.request_fields.some((f) => f.name === k) && !["title", "invitees"].includes(k));
+  const creationPending = !editId && Boolean(draft.createOperation);
   return (
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-head" style={{ marginBottom: 0 }}>
@@ -329,22 +380,32 @@ export function NewGroup() {
         <h1 className="grow screen-title">{editId ? "Edit request" : "New group"}</h1>
         {(
           <div className="segmented" role="group" aria-label="Mode">
-            <button aria-pressed={mode === "chat"} onClick={() => setMode("chat")}>Chat</button>
-            <button aria-pressed={mode === "form"} onClick={() => setMode("form")}>Form</button>
+            <button aria-pressed={mode === "chat"} disabled={busy} onClick={() => setMode("chat")}>Chat</button>
+            <button aria-pressed={mode === "form"} disabled={busy} onClick={() => setMode("form")}>Form</button>
           </div>
         )}
       </div>
       {editId && form.title && <p className="small muted">{form.title}</p>}
-      {mode === "chat" && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
+      {creationPending && <div className="setup-recovery">
+        <p className="small" role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `Setup for ${draft.createOperation.request.title} may already be complete. Retry to open the original group.` : "Check your groups before trying again."}</p>
+        <div className="setup-review-actions">
+          {draft.createOperation.request ? <button className="btn primary lg" disabled={busy} onClick={() => submit()}>{busy ? "Checking setup…" : "Retry setup"}</button>
+            : <Link to="/" className="btn primary lg">Check your groups</Link>}
+          <button className="btn ghost lg" disabled={busy} onClick={() => setMode("form")}>Continue editing</button>
+        </div>
+        {Object.entries(errors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
+      </div>}
+      {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits remain in this draft.</p>}
+      {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
-      {starting ? <div role="status"><Status status={{ text: "Opening", tone: "" }} /></div> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onReview={review} editId={editId} /> : (
+      {starting ? <p role="status" className="small muted">Opening…</p> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
         <>
           <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
-          {domain && (
+          {domain && !creationPending && (
             <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button className="btn primary lg" disabled={busy || (editId && draft.request_revision == null) || requestMissing(domain, form, users)} onClick={submit}>
-                {editId ? "Apply changes" : "Create"}
+              <button className="btn primary lg" disabled={busy || (editId && draft.request_revision == null) || requestMissing(domain, form, users)} onClick={() => submit()}>
+                {editId ? "Apply changes" : draft.createdGroup ? "Set up another group" : "Set up group"}
               </button>
             </div>
           )}

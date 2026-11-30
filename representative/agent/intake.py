@@ -17,7 +17,7 @@ from representative.agent.owner_chat import next_days
 from representative.models.structured import structured_result
 from representative.schemas import validation_errors
 from schemas.requests import (
-    context_update_errors, fixed_values, request_errors, request_values_schema, resolved_title,
+    CONTEXT_EDITS_SCHEMA, apply_context_edits, duration_from_quote, fixed_values, request_errors, request_values_schema, resolved_title,
     supplied_price_quote, supplied_total_quote,
 )
 from schemas.proposals import field_applies
@@ -26,6 +26,7 @@ from schemas.research import merge_options, prepare_research, validate_research,
 from web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
+TURN_SECONDS = 45
 STARTERS = {
     "plan": "What would you like to plan, and who's joining?",
     "ideas": "What would you like ideas for?",
@@ -50,20 +51,23 @@ Current private setup task, including the exact pending question and fields it a
 Rules:
 - Understand the owner's actual goal, including unfamiliar activities. Preserve activity-specific requirements as ordinary public context in details; no activity needs a new category, template or technical specification.
 - Call update_draft once every turn, including when information is incomplete. Patch only facts the owner supplied or clear interpretations of their words. Omitted fields retain their prior values; use clear_fields only when the owner removes a fact. Never select people merely because they appear in the directory.
-- Return typed values for facts added or corrected by this message, interpreting short replies using the conversation and pending question. Use null for unchanged fields; the saved draft preserves them. The canonical draft is authoritative when older conversation contains superseded facts.
+- Return typed values only for facts added or corrected by this message, interpreting short replies using the conversation and pending question. Omit unchanged fields; the saved draft preserves them. The canonical draft is authoritative when older conversation contains superseded facts.
 - A short answer fills the pending fields. Put an activity or subject in its configured decision field, not only in details. A single date without a clock fills both window bounds with that same inclusive YYYY-MM-DD value.
 - Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area. search_mode is discover for finding alternatives, lookup for public checks, keep to retain the current permission, and stop to revoke further web research. Stopping must change the saved permission, not only the prose.
 - Distinguish the place an activity happens from the timezone used for its clocks. A city used only to specify a clock timezone does not supply a search area. Ask for an area only when local discovery needs one; online or global resources need none. Never infer a destination from the profile timezone.
 - Keep money per person when its field says per person. A budget is a ceiling, never a destination's cost. Priced choices are {{"value": name, "price": null}} unless the owner actually supplies an estimated price for that choice. Never invent a zero, optional cap, fee, price, duration or time.
 - When supplying a known choice price, put an exact owner quote mentioning that choice and amount in price_quotes, keyed by the choice name. Leave unknown prices null. Required fixed fees not stated by the owner are null too; they do not need another setup question.
-- Preserve a stated duration in its declared unit. When duration is optional and unspecified, let the coordinator propose a reasonable duration instead of forcing a setup question.
+- The activity length is separate from the availability window: one hour within a three-hour window has a one-hour duration. Never derive duration from the window bounds. When adding or changing duration, copy its exact stated length and unit into duration_quote; code converts that quote into the configured unit. When optional and unspecified, omit duration and let the coordinator propose it.
 - A request's spending scope records an actual owner-fixed instruction, not an interpretation to freeze. Store no_required_spending when the owner excludes paid commitments, without inventing a zero price; ordinary existing-resource plans need no price question. Omit a scope the owner has not fixed. The concrete proposal declares required spending or unresolved applicability. Keep unknown mandatory fees in context; a budget never supplies a price. Update dependent facts when new information resolves them.
 - Resolve relative days from the calendar above. For dates without a chosen time, write YYYY-MM-DD and list that field in date_only. The latest date is inclusive. Internal exact times are wall-clock values in {zone}; the application supplies the offset. Never ask the owner for ISO timestamps or timezone syntax.
-- Interpret membership from the complete invitation request, including any exclusions. Statements about an audience or accessibility do not invite people. Omit invitees when membership is unchanged; an explicit empty list clears the invitees. Keep the owner's intended subset and use only directory IDs.
-- The application names a plan from its activity. Set rename_title true and supply title only when the owner explicitly asks to name or rename it; otherwise rename_title is false and title is null. The current custom title is authoritative and unrelated corrections preserve it. Write details after applying values: preserve only surviving arrangements and requirements outside typed fields, remove superseded facts and uncertainty, and retain unrelated requirements. A typed change with existing context requires refreshed details; null means no refresh is needed. Do not duplicate canonical dates, people, amounts or activity in details.
+- Interpret membership from the complete invitation request, including exclusions. Use people_changes.add/remove only for people the current owner actually adds/removes; empty add/remove lists preserve every saved person. Never restate the whole list as a replacement. Statements about an audience or accessibility do not invite people. Keep the owner's intended subset and use only directory IDs.
+- The application names a plan from its activity. Set rename_title true and supply title only when the owner explicitly asks to name or rename it; otherwise rename_title is false and title is null. The current custom title is authoritative and unrelated corrections preserve it. Preserve saved untyped arrangements through sparse context_edits. [] retains them exactly. Add new arrangements with before empty; replace/remove only the smallest exact saved substring the current owner changes. Do not rewrite the whole context for a typed correction, ordinary question or confirmation. Keep unrelated arrangements, and do not duplicate canonical dates, length, people, amounts or activity in context. New independent arrangements may use separate lines.
 - The current task's starter records the owner's initial goal, not a fixed activity or script. For ideas, put two or three brief, complete suggestions in question_answer, or ask one consequential clarification when there is not enough context. Begin directly with the approaches; omit a preamble and concluding assurances. Suggestions remain possibilities until the owner selects them; do not record them as owner-supplied choices, prices or fixed commitments. Discuss cost only when the owner supplies a total or clearly label it as an unverified estimate; a cap alone cannot establish that a suggestion fits the budget.
-- The application generates draft summaries from validated facts. Put useful answers and suggestions in question_answer, alongside any supplied facts, and call update_draft. Never return standalone prose instead of the tool result.
+- The application generates draft summaries and reports creation from actual results. Use action answer and question_answer for an actual informational answer or brief acknowledgment without new facts. An answer may accompany fact updates when this message also asks an informational question. Requested ideas and necessary clarification also use question_answer. Leave it empty for ordinary fact updates, review and submit; do not restate dates or acknowledge execution. Never say people were invited, a group was created, or an action is happening. Never return standalone prose instead of the tool result.
 - If the owner asks a question, return its concise answer in question_answer while retaining the draft. If their answer is ambiguous, ask a specific clarification there. Do not use question_answer to avoid applying facts they supplied.
+- A turn without changed facts must answer the current question or briefly acknowledge the message using action answer. Use action review when the owner asks to see the saved setup; do not answer an informational question with the generic draft summary.
+- action describes the owner's current intent: continue saves facts, answer responds to a real question (and may update facts), review shows the setup, and submit confirms the unchanged ready setup. Changes plus a request to send use continue and save the updated review first. A submission must omit all typed/context mutations. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready, so do not keep asking whether they have anything else to add.
+- needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Do not invent optional setup questions to prevent a ready review.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
 """
@@ -360,13 +364,20 @@ class Intake:
         for name in args.get("clear_fields") or []:
             request["values"].pop(name, None)
             dates.discard(name)
-        if args.get("details") is not None:
-            request["details"] = str(args["details"]).strip()
-        if "invitees" in args:
-            request["invitees"] = list(args["invitees"])
+        try:
+            request["details"] = apply_context_edits(request["details"], args.get("context_edits", []), text)
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+        people = args.get("people_changes") or {"add": [], "remove": []}
+        if set(people["add"]) & set(people["remove"]):
+            raise ToolInputError("The same person cannot be both added and removed")
         known_users = {u["id"] for u in users}
-        if any(i not in known_users for i in request["invitees"]):
+        if any(i not in known_users for i in [*people["add"], *people["remove"]]):
             raise ToolInputError("Invitees must be people in the supplied directory.")
+        request["invitees"] = [i for i in request["invitees"] if i not in people["remove"]]
+        for person in people["add"]:
+            if person not in request["invitees"]:
+                request["invitees"].append(person)
         if not request["title"] and domain:
             request["title"] = domain["title"]
         if len(request["title"]) > 80 or len(request["details"]) > 1000:
@@ -491,12 +502,20 @@ class Intake:
 
     async def reply(self, draft_id: str | None, text: str, users: list[dict], *, request: dict | None = None,
                     date_only: list[str] = (), operation_id: str | None = None) -> dict:
+        draft_id = draft_id if draft_id and draft_id.isalnum() and len(draft_id) <= 64 else uuid.uuid4().hex[:12]
         async with self._lock:
-            return await self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only, operation_id)
+            try:
+                return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only, operation_id), TURN_SECONDS)
+            except TimeoutError:
+                saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
+                result = {"request": saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []},
+                          "date_only": saved.get("date_only", []), "ready": False, "missing": ["Request details"], "action": "continue", "sources": [], "retryable": True}
+                reply = "The reply took too long; your saved setup is retained. Try again."
+                self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
+                return {"draft_id": draft_id, **result, "reply": reply}
 
     async def _reply(self, draft_id: str | None, text: str, users: list[dict], baseline=None,
                      baseline_dates=(), operation_id=None) -> dict:
-        draft_id = draft_id if draft_id and draft_id.isalnum() and len(draft_id) <= 64 else uuid.uuid4().hex[:12]
         zone = ZoneInfo(self.profile["timezone"])
         now = current_time(zone)
         history = self.transcript(draft_id)
@@ -507,9 +526,10 @@ class Intake:
         if prior_owner and prior_owner["text"] != text:
             raise ToolInputError("This message identifier already belongs to another message.")
         existing = next((e for e in reversed(history) if operation_id and e.get("operation_id") == operation_id
-                         and e["role"] == "intake"), None)
+                         and e["role"] == "intake" and not e.get("retryable")), None)
         if existing:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
+                    "action": existing.get("action", "review" if existing["ready"] else "continue"),
                     "reply": existing["text"], "sources": public_sources(existing.get("sources", []))}
         history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
@@ -551,7 +571,6 @@ class Intake:
         values_schema = request_values_schema(self.domains[selected]) if selected else {
             "anyOf": [request_values_schema(d) for d in self.domains.values()]}
         if selected:
-            values_schema["required"] = list(values_schema["properties"])
             values_schema["properties"] = {k: {"anyOf": [v, {"type": "null"}]}
                 for k, v in values_schema["properties"].items()}
 
@@ -573,6 +592,15 @@ class Intake:
                     continue
                 extracted[name] = value
             args = {**args, "values": extracted}
+            length = next((field for field in fields if field.get("role") == "duration"), None)
+            quote = args.get("duration_quote")
+            if length and (quote or (length["name"] in extracted and extracted[length["name"]] != request["values"].get(length["name"]))):
+                if not isinstance(quote, str) or not quote or quote not in text:
+                    raise ToolInputError("A changed activity length needs duration_quote copied from this message with its number and unit. Availability bounds are not duration; omit duration when no activity length is stated.")
+                try:
+                    extracted[length["name"]] = duration_from_quote(quote, length["unit"])
+                except ValueError as exc:
+                    raise ToolInputError(str(exc)) from exc
             candidate, date_fields = self._patch(request, dates, args, text, owner_text, others, now, clock_zone,
                                                   expected_amount_fields=pending)
             try:
@@ -580,19 +608,20 @@ class Intake:
                     args.get("rename_title", False), self.domains[selected]["title"])
             except ValueError as exc:
                 raise ToolInputError(str(exc)) from exc
-            context_errors = context_update_errors(request, candidate, args.get("details"))
-            if context_errors:
-                raise ToolInputError("; ".join(context_errors))
             config = self.domains[selected].get("research")
+            was_researching = any(request.get("research", {}).get(key) for key in ("enabled", "allow_new_options"))
             if config:
                 no_choices = config["choices_field"] and not candidate["values"].get(config["choices_field"])
                 required_choices = any(f["name"] == config["choices_field"] and f.get("required") for f in fields)
                 enable = research_turn["requested"] or (required_choices and no_choices and self.search.available)
                 if enable:
                     candidate["research"] = research_policy(candidate.get("research"), "discover" if no_choices and required_choices else mode)
-                elif mode == "stop":
+                elif mode == "stop" and was_researching:
                     candidate["research"] = research_policy(candidate.get("research"), mode)
-                mark_owner_prices(self.domains[selected], candidate, text)
+                if enable or config["choices_field"] in extracted:
+                    mark_owner_prices(self.domains[selected], candidate, text)
+            if previous.get("ready") and args.get("action") == "submit" and candidate != request:
+                raise ToolInputError("If the owner changed facts, choose continue and save the updated review. Otherwise omit all typed/context mutations and submit the exact reviewed request.")
             if history and history[0].get("source_group_id") and any(
                     candidate[k] != history[0]["request"][k] for k in ("domain", "timezone", "invitees")):
                 raise ToolInputError("The group type, timezone, and people cannot change; correct the existing request fields.")
@@ -600,7 +629,16 @@ class Intake:
             missing = _missing(candidate, self.domains.get(candidate.get("domain")), problems)
             ready = not problems
             explanation = str(args.get("question_answer") or "").strip()
-            research_turn["clarification"] = explanation.endswith("?")
+            is_answer = args.get("action") == "answer"
+            clarifying = bool(args.get("needs_clarification"))
+            if args.get("action") == "continue" and explanation and not (needs_ideas or clarifying):
+                raise ToolInputError("Use action answer when question_answer answers the owner's actual question. For ordinary fact updates, clear question_answer and let the application summarize the validated setup.")
+            if is_answer and not explanation:
+                raise ToolInputError("Action answer requires an actual answer or brief acknowledgment in question_answer")
+            if not (is_answer or clarifying or needs_ideas):
+                explanation = ""
+            research_turn["clarification"] = bool(args.get("needs_clarification"))
+            research_turn["action"] = args.get("action", "continue")
             if needs_ideas and not explanation and not research_turn["requested"]:
                 raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
                     "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
@@ -608,16 +646,18 @@ class Intake:
             ready = ready and not research_turn["clarification"]
             progressed = any(candidate.get(key) != request.get(key)
                              for key in ("values", "invitees", "title", "details", "research"))
+            if previous and not progressed and args.get("action") == "continue" and not explanation and not research_turn["requested"]:
+                raise ToolInputError("This turn makes no conversational progress. Answer the owner's actual question or give a necessary clarification in question_answer. For an acknowledgment, give a brief reply; for a request to see the setup, use action review. Do not substitute a saved-draft summary for an informational answer.")
             misplaced = candidate.get("details") != request.get("details") and any(
                 f["name"] in pending and f["type"] == "string" and not candidate["values"].get(f["name"]) for f in fields)
-            if previous and pending and not research_turn["requested"] and mode != "stop" and (not progressed or misplaced) and not explanation:
+            if previous and pending and not research_turn["requested"] and (not progressed or misplaced) and not explanation:
                 raise ToolInputError("No requested fact was incorporated. Interpret the owner's answer to "
                     + json.dumps({"question": previous.get("text"), "pending_fields": pending})
                     + ". Put supplied subjects and dates in values. If no fact is supplied, answer the owner's question or ask a specific clarification in question_answer.")
             answer = explanation or (
                 _summary(candidate, self.domains[candidate["domain"]], date_fields, others) if ready
                 else _question(missing, self.domains.get(candidate.get("domain"))))
-            if mode == "stop":
+            if mode == "stop" and was_researching:
                 answer = ("Public search stop requested. " if history and history[0].get("source_group_id") else "Public search stopped. ") + answer
             submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer)
             submitted["question_fields"] = args.get("question_fields", []) if research_turn["clarification"] else []
@@ -626,17 +666,21 @@ class Intake:
 
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
                     {"type": "object", "additionalProperties": False,
-                     "required": ["values", "search_mode", "details", "rename_title"] + (["question_answer"] if needs_ideas else []), "properties": {
+                     "required": ["values", "search_mode", "context_edits", "duration_quote", "people_changes", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
+                        "action": {"type": "string", "enum": ["continue", "answer", "review", "submit"], "description": "continue saves facts with no prose acknowledgment; answer supplies an actual informational answer (possibly alongside facts) or brief acknowledgment; review shows setup; submit only confirms the unchanged ready setup."},
+                        "needs_clarification": {"type": "boolean", "description": "True only if ambiguity needs an answer before setup can proceed; false for optional questions or offering the next action."},
                         "search_mode": {"type": "string", "enum": list(RESEARCH_MODES)},
                         "values": values_schema,
                         "rename_title": {"type": "boolean", "description": "True only when the owner explicitly asks to name or rename the plan; false for date, time, budget, detail or activity corrections."},
                         "title": {"type": ["string", "null"], "description": "The owner's requested name when rename_title is true; otherwise null. The application generates an automatic name from activity."},
-                        "details": {"type": "string" if request.get("details") else ["string", "null"], "maxLength": 1000, "description": "Write AFTER applying values. Return the surviving arrangements and requirements outside typed fields, removing superseded statements and uncertainty while preserving unrelated requirements. Do not duplicate canonical dates, people, amounts or activity. Existing context requires a string, unchanged when still correct or empty when entirely superseded."},
-                        "question_answer": {"type": "string", "description": "A brief, complete answer, concrete suggestions for an ideas request, or a necessary clarification. Apply supplied facts in the same turn. Suggestions are not selected commitments or verified prices."},
+                        "context_edits": CONTEXT_EDITS_SCHEMA,
+                        "duration_quote": {"type": ["string", "null"], "description": "Exact current-owner excerpt stating the activity length and unit when changing duration; otherwise null. Availability bounds are not activity length. Code converts this quote to the configured duration unit."},
+                        "question_answer": {"type": "string", "description": "An actual informational answer, requested ideas, necessary clarification, or brief acknowledgement without new facts. Empty for ordinary facts, review or submit: the app renders canonical state and actual actions. Never claim creation, invitations or execution. Apply supplied facts in the same turn."},
                         "question_fields": {"type": "array", "items": {"type": "string", "enum": [f["name"] for f in fields]}},
-                        "invitees": {"type": "array", "maxItems": 10, "uniqueItems": True,
-                                     "description": "Complete invitee list when changing membership; omit to retain it, or use [] to clear it.",
-                                     "items": {"type": "string", "enum": [u["id"] for u in others]}},
+                        "people_changes": {"type": "object", "additionalProperties": False, "required": ["add", "remove"],
+                            "description": "Only people added/removed by this message. Empty lists retain every saved person; do not restate or clear the whole list for unrelated changes.",
+                            "properties": {key: {"type": "array", "maxItems": 10, "uniqueItems": True,
+                                "items": {"type": "string", "enum": [u["id"] for u in others]}} for key in ("add", "remove")}},
                         "clear_fields": {"type": "array", "items": {"type": "string"}},
                         "date_only": {"type": "array", "description": "Names of date fields supplied WITHOUT any clock time. Use [] when the owner gives a time window or the draft already has precise times. Never mark a timestamp with an owner-supplied clock time as date-only.", "items": {"type": "string", "enum": sorted({
                             f["name"] for d in self.domains.values() for f in d["request_fields"] if f["type"] == "datetime"})}},
@@ -678,6 +722,7 @@ class Intake:
             research_turn["answer_provided"] = False
             problems = request_problems(request, self.domains, {u["id"] for u in others}, now)
             submitted = {"request": request, "date_only": sorted(dates), "ready": False,
+                         "retryable": True,
                          "missing": _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
                          "reply": "I could not update the draft. Please try that message again."}
         candidate = submitted["request"]
@@ -685,7 +730,7 @@ class Intake:
         domain = self.domains.get(candidate.get("domain"), {})
         research = candidate.get("research", {})
         config = domain.get("research")
-        if config and research.get("enabled") and not research_turn.get("clarification"):
+        if config and research.get("enabled") and not research_turn.get("clarification") and not submitted.get("retryable"):
             candidate = prepare_research(domain, candidate)
             submitted["request"] = candidate
             research = candidate["research"]
@@ -722,7 +767,11 @@ class Intake:
                     research_turn["answer_provided"] = bool(found["choices"])
                 except (SearchUnavailable, ValueError):
                     research_turn["answer_provided"] = False
-                    submitted.update(ready=False, sources=[], reply="I couldn't complete the search. Your details are saved; try again or name a place.")
+                    submitted.update(ready=False, retryable=True, sources=[], reply="I couldn't complete the search. Your details are saved; try again or name a place.")
+        submitted["action"] = "continue"
+        if submitted["ready"]:
+            unchanged_review = previous.get("ready") and submitted["request"] == request and not research_turn["requested"]
+            submitted["action"] = "submit" if research_turn.get("action") == "submit" and unchanged_review else "review"
         current_domain = self.domains.get(submitted["request"].get("domain"))
         pending_fields = [f["name"] for f in (current_domain or {}).get("request_fields", [])
                           if f.get("label") in submitted["missing"] or
@@ -730,8 +779,10 @@ class Intake:
                            and not submitted["request"].get("research", {}).get("enabled"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
+                                "action": submitted["action"],
                                 "sources": submitted["sources"],
                                 "answer_provided": research_turn.get("answer_provided", False),
+                                "retryable": submitted.get("retryable", False),
                                 "operation_id": operation_id,
                                 "pending_fields": pending_fields,
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],

@@ -1,6 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { completeStart, getHomeDraft, mergeIntakeDraft, readStart, startDraftKey, startFromHome } from "./start.js";
+import { completeStart, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey, startFromHome } from "./start.js";
 
 const values = new Map();
 globalThis.sessionStorage = {
@@ -11,6 +11,28 @@ globalThis.sessionStorage = {
   removeItem: (key) => values.delete(key),
 };
 beforeEach(() => values.clear());
+
+test("an interrupted setup replays its original snapshot after edits and browser reload", () => {
+  const original = { title: "Original setup", values: { duration_minutes: 60 }, invitees: ["bob"] };
+  const first = groupCreationOperation(null, original);
+  original.values.duration_minutes = 120;
+  original.invitees.push("carol");
+  const persisted = JSON.parse(JSON.stringify(first));
+  const recovery = groupCreationOperation(persisted, { title: "Later edited setup", values: { duration_minutes: 30 }, invitees: [] });
+  assert.equal(recovery.operation_id, first.operation_id);
+  assert.deepEqual(recovery.request, { title: "Original setup", values: { duration_minutes: 60 }, invitees: ["bob"] });
+  assert.equal(groupCreationOperation({ operation_id: first.operation_id }, original).request, undefined);
+});
+
+test("an intake failure restores the sent message only while its composer is empty", () => {
+  const pending = { message: "Submitted message", operation_id: "same-pending-operation" };
+  const typing = { composer: "Newer unsent message", pending, request: { title: "Keep this draft" } };
+  assert.deepEqual(restoreIntakeComposer(typing, pending.message), typing);
+  const restored = restoreIntakeComposer({ ...typing, composer: "" }, pending.message);
+  assert.equal(restored.composer, pending.message);
+  assert.equal(restored.pending.operation_id, pending.operation_id);
+  assert.deepEqual(restored.request, typing.request);
+});
 const tokenOf = (url) => new URL(url, "https://example.test").searchParams.get("start");
 
 test("duplicate Home activation and reload keep one operation and original text out of URLs", () => {

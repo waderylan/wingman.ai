@@ -88,6 +88,61 @@ def signed_in(client: TestClient, password: str) -> dict:
     return {"X-CSRF-Token": client.get("/api/me").json()["csrf"]}
 
 
+@pytest.mark.parametrize("failure", ["store", "network"])
+def test_private_status_outage_returns_a_recoverable_error(tmp_path, monkeypatch, failure):
+    import httpx
+    from representative.agent.loop import ToolInputError
+
+    async def unavailable(self, message, operation_id):
+        if failure == "store":
+            raise ToolInputError("Current plans are unavailable")
+        raise httpx.ConnectError("Current plans are unavailable")
+
+    monkeypatch.setattr(NoChat, "reply", unavailable, raising=False)
+    client, _ = app_for("alice", tmp_path)
+    response = client.post("/api/chat", headers=signed_in(client, "alice"),
+                           json={"message": "Which plans need my decision?", "operation_id": "private-status-retry-01"})
+    assert response.status_code == 503 and "Try again" in response.json()["detail"]
+
+
+def test_group_setup_forwards_the_operation_with_owner_timezone_after_csrf_check(tmp_path):
+    class CreationCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+        async def create(self, request):
+            self.requests.append(request)
+            return {"id": "created-group"}
+    coordinator = CreationCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator)
+    headers = signed_in(client, "alice")
+    body = {"domain": "plan", "title": "Workshop", "timezone": "UTC", "values": {}, "details": "", "invitees": ["bob"],
+            "operation_id": "setup-browser-draft-01"}
+    assert client.post("/api/groups", json=body).status_code == 403
+    response = client.post("/api/groups", headers=headers, json=body)
+    assert response.status_code == 200 and response.json() == {"id": "created-group"}
+    assert coordinator.requests == [{**body, "timezone": "America/Los_Angeles"}]
+
+
+def test_retryable_intake_failure_is_unavailable_and_legitimate_clarification_is_success(tmp_path):
+    class Directory(Coordinator):
+        async def users(self): return {"users": [{"id": "alice", "name": "Alice"}]}
+    class IntakeResult:
+        retryable = True
+        async def reply(self, *args, **kwargs):
+            return {"reply": "The reply took too long; your saved setup is retained. Try again.",
+                    "retryable": self.retryable, "ready": False, "action": "continue"}
+    intake = IntakeResult()
+    client, _ = app_for("alice", tmp_path, coordinator=Directory(), intake=intake)
+    headers = signed_in(client, "alice")
+    payload = {"message": "Plan something together", "draft_id": "draft001", "operation_id": "retry-intake-01"}
+    failed = client.post("/api/intake", headers=headers, json=payload)
+    assert failed.status_code == 503 and "saved setup" in failed.json()["detail"]
+    intake.retryable = False
+    incomplete = client.post("/api/intake", headers=headers, json=payload)
+    assert incomplete.status_code == 200 and not incomplete.json()["ready"]
+
+
 def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path):
     from representative.agent.intake import Intake, STARTERS
     from schemas.proposals import domains
@@ -144,7 +199,9 @@ def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_p
         async def complete(self, messages, tools):
             fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
             arguments = {"values": dict.fromkeys(fields), "search_mode": "stop",
-                         "details": "Bring a projector.", "rename_title": False}
+                         "context_edits": [{"before": "Original terms", "after": "Bring a projector."}], "duration_quote": None, "rename_title": False,
+                         "people_changes": {"add": [], "remove": []},
+                         "action": "continue", "needs_clarification": False}
             return Completion(content="", tool_calls=[ToolCall("stop", "update_draft", arguments)],
                               finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 

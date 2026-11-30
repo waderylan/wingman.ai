@@ -9,8 +9,9 @@ from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.tests.groups import checked_draft
 from coordinator.app.lifecycle import Conflict
+from coordinator.app.proposals import domains
 from coordinator.tests.groups import (SHARES, all_evaluate, created, decide, evaluation, evaluating, group, joined,
-                                      new_store, proposal, request, terms)
+                                      new_store, proposal, request, spending_assessment, terms)
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
 
@@ -39,6 +40,71 @@ async def invite_and_join():
 
 def test_invited_agents_join_and_the_planner_starts():
     asyncio.run(invite_and_join())
+
+
+def test_stopping_search_preserves_exact_plan_spending_proof_and_final_checks():
+    async def scenario():
+        lifecycle, db = await new_store()
+        group_id, draft = await joined(lifecycle)
+        current = await group(lifecycle, group_id)
+        current["request"]["research"] = {"enabled": True, "allow_new_options": True, "sources": []}
+        await lifecycle.group_ref(group_id).update({"request": current["request"]})
+        await checked_draft(lifecycle, draft, {"action": "propose", "terms": terms(), "note": "first"})
+        await all_evaluate(lifecycle, group_id, 1)
+        await decide(lifecycle, group_id, "a", 1)
+        before = await proposal(lifecycle, group_id, 1)
+        ops, revision = await lifecycle.stop_research(group_id, "a")
+        assert ops == [] and revision == 1
+        checks = await decide(lifecycle, group_id, "b", 1)
+        assert len(checks) == 2
+        for op_id in checks:
+            await lifecycle.record_evaluation(op_id, evaluation(op_id, "acceptable"), "task", "ctx")
+        assert (await group(lifecycle, group_id))["state"] == "Agreed"
+        assert (await proposal(lifecycle, group_id, 1))["terms"] == before["terms"]
+        from coordinator.app.consistency import check_key
+        after = await group(lifecycle, group_id)
+        original_key = check_key(domains()["plan"], after["request"], before["terms"], members=after["members"])
+        changed = {**after["request"], "details": "Changed mandatory arrangements"}
+        assert check_key(domains()["plan"], changed, before["terms"], members=after["members"]) != original_key
+    asyncio.run(scenario())
+
+
+def test_create_operation_is_atomic_and_bound_to_its_original_request_after_revision():
+    async def scenario():
+        lifecycle, db = await new_store()
+        organizer = {"id": "a", "name": "A", "agent_id": "rep-a"}
+        invitees = [{"id": "b", "name": "B", "agent_id": "rep-b"}]
+        original = request()
+        async def create(body=original):
+            return await lifecycle.create(organizer, body, domains()["plan"], invitees, operation_id="setup-operation-01")
+        first, second = await asyncio.gather(create(), create())
+        assert first == second
+        group_id, ops = first
+        assert len(await db.collection("groups").get()) == 1
+        assert len(await lifecycle.group_ref(group_id).collection("events").get()) == 1
+        assert ops == [f"{group_id}.r1.join.deadline"]
+        revised = {**original, "title": "Revised title"}
+        await lifecycle.retry(group_id, "a", revised, 1, 0)
+        before = await group(lifecycle, group_id)
+        replay_id, pending = await create()
+        assert replay_id == group_id and await group(lifecycle, group_id) == before
+        assert before["request"]["title"] == "Revised title" and before["request_revision"] == 2
+        outbox = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
+        assert set(pending) == {snap.id for snap in outbox if snap.to_dict()["status"] == "pending"}
+        with pytest.raises(Conflict, match="different request"):
+            await create(revised)
+        assert len(await db.collection("groups").get()) == 1
+        assert await group(lifecycle, group_id) == before
+    asyncio.run(scenario())
+
+
+def test_create_without_operation_identifier_keeps_independent_groups():
+    async def scenario():
+        lifecycle, db = await new_store()
+        first, _ = await created(lifecycle)
+        second, _ = await created(lifecycle)
+        assert first != second and len(await db.collection("groups").get()) == 2
+    asyncio.run(scenario())
 
 
 async def draft_to_agreement():
@@ -78,7 +144,8 @@ def test_proposal_install_requires_a_current_check_of_the_exact_request_and_term
         with pytest.raises(Conflict, match="public requirement check"):
             await lifecycle.record_draft(draft, candidate)
         await lifecycle.record_public_check(draft, None, candidate["terms"], {
-            "status": "consistent", "field": None, "requirements": [], "terms": {}, "reason": "", "question": ""})
+            "status": "consistent", "field": None, "requirements": [], "terms": {}, "reason": "", "question": "",
+            "spending_assessment": spending_assessment(candidate["terms"])})
         with pytest.raises(Conflict, match="public requirement check"):
             await lifecycle.record_draft(draft, {**candidate, "terms": terms(plan="A changed arrangement.")})
         await lifecycle.group_ref(group_id).update({"request.details": "Use existing supplies only"})
@@ -86,6 +153,34 @@ def test_proposal_install_requires_a_current_check_of_the_exact_request_and_term
             await lifecycle.record_draft(draft, candidate)
         assert not await lifecycle.group_ref(group_id).collection("proposals").get()
         assert (await group(lifecycle, group_id))["current_version"] == 0
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("phase", ["approve", "recheck"])
+def test_legacy_public_check_without_spending_assessment_cannot_approve_or_agree(phase):
+    async def scenario():
+        lifecycle, _ = await new_store()
+        group_id, _ = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, group_id, 1)
+        rechecks = []
+        if phase == "recheck":
+            await decide(lifecycle, group_id, "a", 1)
+            rechecks = await decide(lifecycle, group_id, "b", 1)
+        checks = await lifecycle.group_ref(group_id).collection("public_checks").get()
+        assert len(checks) == 1
+        await checks[0].reference.update({"spending_assessment": None})
+        before = await group(lifecycle, group_id)
+        with pytest.raises(Conflict, match="Edit request.*Apply changes"):
+            if phase == "approve":
+                await decide(lifecycle, group_id, "a", 1)
+            else:
+                await lifecycle.record_evaluation(rechecks[0], evaluation(rechecks[0]), "task", "ctx")
+        assert await group(lifecycle, group_id) == before
+        assert before["state"] == "AwaitingOwners"
+        ops = await lifecycle.retry(group_id, "a", request(), 1, 0)
+        refreshed = await group(lifecycle, group_id)
+        assert refreshed["request_revision"] == 2 and refreshed["state"] == "Revising" and ops
+        assert (await proposal(lifecycle, group_id, 1))["status"] == "superseded"
     asyncio.run(scenario())
 
 

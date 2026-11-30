@@ -154,6 +154,13 @@ button.item { width: 100%; border: 0; background: transparent; text-align: left;
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .progress::after { animation: none; width: 100%; opacity: 0.4; } }
 
+.chat-working { display: flex; align-items: center; gap: 8px; padding: 8px 6px; color: var(--muted); font-size: 13px; }
+.chat-working-time { font-variant-numeric: tabular-nums; }
+.chat-retry { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.chat-working-spinner { width: 14px; height: 14px; flex: none; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: chat-working-spin 900ms linear infinite; }
+@keyframes chat-working-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chat-working-spinner { animation: none; } }
+
 /* Plan */
 .plan { display: grid; grid-template-columns: max-content 1fr; column-gap: 24px; row-gap: 10px; margin: 0; }
 .plan dt { color: var(--muted); }
@@ -314,10 +321,30 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .intake.empty-intake .textarea { min-height: 96px; }
 .setup-message { --bubble-bg: var(--surface); --bubble-text: var(--text); align-self: flex-start; max-width: 88%; margin-left: 6px; }
 .setup-message.outgoing { --bubble-bg: #0671e8; --bubble-text: #fff; align-self: flex-end; margin-right: 6px; }
-.intake .preview .plan { grid-template-columns: 1fr; gap: 4px; }
-.intake .preview dt:not(:first-child) { margin-top: 8px; }
-.intake .preview dd { overflow-wrap: anywhere; }
-.preview { display: flex; flex-direction: column; gap: 12px; }
+.setup-review { display: flex; flex-direction: column; flex: none; gap: 12px; margin-top: 4px; background: var(--panel); }
+.setup-review-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.setup-review-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.setup-review-people { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0; padding: 0; list-style: none; }
+.setup-review-people li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.setup-review-terms { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.setup-review-terms > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.setup-review-terms dt { color: var(--muted); font-size: 13px; }
+.setup-review-terms dd { margin: 0; overflow-wrap: anywhere; }
+.setup-review-description { font-size: 13px; overflow-wrap: anywhere; }
+.setup-review-description.abbreviated { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.setup-review-details > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; list-style: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.setup-review-details > summary::-webkit-details-marker { display: none; }
+.setup-review-details > summary:hover { color: var(--text); }
+.setup-review-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.setup-review-details[open] > summary .icon { transform: rotate(90deg); }
+.setup-review-details .setup-review-terms { margin-top: 10px; }
+.setup-review-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.setup-review-actions .btn { min-height: 36px; }
+.setup-recovery { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+@media (max-width: 760px) {
+  .setup-review-terms > div { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+  .setup-review-actions .btn { min-height: 44px; }
+}
 
 /* Notes */
 .notes { display: grid; grid-template-columns: 260px 1fr; height: 100%; }
@@ -426,6 +453,7 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 @media (max-width: 760px) {
   .conversation-scroll { height: auto; min-height: 0; overflow: visible; }
   .group-page { padding-bottom: 20px; }
+  .conversation-entry { scroll-margin-bottom: 180px; }
   .group-composer-wrap { position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--group-composer-bottom, 0px); background: var(--bg); padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
   .group-composer .textarea { resize: none; }
   .participant-page:has(.group-composer-wrap) { padding-bottom: 110px; }

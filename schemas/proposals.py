@@ -6,6 +6,30 @@ from datetime import datetime
 from functools import cache
 from pathlib import Path
 
+SPENDING_ASSESSMENT_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["scope", "complete_total", "reason"],
+    "properties": {
+        "scope": {"type": "string", "enum": ["no_required_spending", "spending_required", "unresolved"],
+                  "description": "Independently classify all described participant commitments, regardless of who pays. Individual purchases, consumables and paid services count; no shared payment or reservation does not exclude them."},
+        "complete_total": {"type": "boolean", "description": "True only when the declared per-person total accounts for every mandatory monetary component. A cap, missing component or unknown individual purchase is not a complete total."},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 400,
+                   "description": "Name the actual required commitments supporting this assessment, separately from the declared scope."},
+    },
+}
+
+
+def spending_assessment_errors(terms: dict, assessment: dict | None) -> list[str]:
+    if "spending_scope" not in terms:
+        return []
+    if not isinstance(assessment, dict) or assessment.get("scope") not in SPENDING_ASSESSMENT_SCHEMA["properties"]["scope"]["enum"] or type(assessment.get("complete_total")) is not bool:
+        return ["spending_scope: An independent spending assessment is required."]
+    if assessment["scope"] != terms["spending_scope"]:
+        return ["spending_scope: The declared scope must include all required participant purchases and paid services, regardless of who pays."]
+    if assessment["scope"] != "no_required_spending" and terms.get("cost_per_person_usd") is not None and not assessment["complete_total"]:
+        return ["cost_per_person_usd: The complete required spending per person is unknown; keep the amount unknown."]
+    return []
+
 
 @cache
 def domains() -> dict[str, dict]:

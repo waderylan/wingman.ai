@@ -360,7 +360,7 @@ def test_shared_research_sources_are_per_turn_and_failures_never_reuse_old_citat
     class Model:
         db = DB()
         async def complete_json(self, messages, schema, *args):
-            return SimpleNamespace(text=json.dumps({"values": {}, "details": None}))
+            return SimpleNamespace(text=json.dumps({"values": {}, "context_edits": []}))
 
     async def authorized(*args, **kwargs):
         return outcome != "revoked"
@@ -396,24 +396,33 @@ def test_encoded_options_get_a_bounded_correction_instead_of_an_indexing_crash()
     assert len(calls) == 2 and result["choices"] == [] and result["status"] == "partial"
 
 
-def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch):
-    from coordinator.app.conversation import research_answer
+@pytest.mark.parametrize("through_chat", [False, True])
+def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through_chat):
+    from coordinator.app.conversation import answer, research_answer
     from coordinator.tests.test_conversation import view, patch
     from types import SimpleNamespace
     current = view()
     current["group"]["request"]["research"] = {"enabled": True, "allow_new_options": False, "sources": []}
     before = copy.deepcopy(current)
     class Model:
+        calls = 0
+
         async def complete_json(self, messages, schema, *args):
+            self.calls += 1
             changed = copy.deepcopy(current["group"]["request"])
             changed["values"]["activity"] = "Databases"
-            return SimpleNamespace(text=json.dumps(patch(changed)))
+            output = patch(changed)
+            if "intent" in schema["properties"]:
+                output.update(intent="change_request", research_mode="lookup")
+            return SimpleNamespace(text=json.dumps(output))
     async def forbidden(*args):
         raise AssertionError("Unapplied research criteria reached the external tool")
     monkeypatch.setattr(Tavily, "search", forbidden)
-    reply, draft, sources = asyncio.run(research_answer(Model(), current, "b", "Find resources for Databases instead"))
+    model = Model()
+    reply, draft, sources = asyncio.run((answer if through_chat else research_answer)(model, current, "b", "Find resources for Databases instead"))
     assert draft["values"]["activity"] == "Databases" and "Review" in reply
     assert current == before
+    assert model.calls == 1 and sources == []
 
 
 def test_large_unicode_evidence_and_corrective_turn_fit_coordinator_input_limit():

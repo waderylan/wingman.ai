@@ -5,6 +5,7 @@ owner's bearer credential; people reach this API only through their own represen
 import asyncio
 import hashlib
 import logging
+import re
 import uuid
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -37,6 +38,7 @@ logging.getLogger("a2a").setLevel(logging.WARNING)
 settings = load_settings()
 SWEEP_SECONDS = 30
 IDLE_SECONDS = DRAFT_SECONDS + 60
+GROUP_MESSAGE_SECONDS = 45
 
 
 @asynccontextmanager
@@ -145,7 +147,25 @@ async def create_group(request: Request):
     """Creates a group from a request; the caller is its organizer and every invitee must be a platform user."""
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
-    body, domain = checked_request(await request.json())
+    payload = await request.json()
+    if not isinstance(payload, dict):
+        raise HTTPException(422, {"errors": ["request: expected an object"]})
+    operation_id = payload.pop("operation_id", None)
+    if operation_id is not None and (not isinstance(operation_id, str) or not re.fullmatch(r"[A-Za-z0-9-]{8,64}", operation_id)):
+        raise HTTPException(422, {"errors": ["operation_id: use 8 to 64 letters, numbers or hyphens"]})
+    if operation_id:
+        errors = validation_errors("group-request.schema.json", payload)
+        if errors:
+            raise HTTPException(422, {"errors": errors})
+        try:
+            receipt = await request.app.state.lifecycle.creation_receipt(owner["id"], operation_id, payload)
+        except Conflict as exc:
+            raise HTTPException(409, str(exc))
+        if receipt:
+            group_id, ops = receipt
+            await request.app.state.dispatcher.enqueue_all(ops)
+            return {"id": group_id}
+    body, domain = checked_request(payload)
     people = []
     for owner_id in [owner["id"], *(i for i in body["invitees"] if i != owner["id"])]:
         snap = await db.collection("owners").document(owner_id).get()
@@ -155,7 +175,10 @@ async def create_group(request: Request):
         people.append({"id": owner_id, "name": snap.get("name"), "agent_id": agents[0].id})
     if len(people) < 2:
         raise HTTPException(422, {"errors": ["invitees: invite at least one other person"]})
-    group_id, ops = await request.app.state.lifecycle.create(people[0], body, domain, people[1:])
+    try:
+        group_id, ops = await request.app.state.lifecycle.create(people[0], body, domain, people[1:], operation_id=operation_id)
+    except Conflict as exc:
+        raise HTTPException(409, str(exc))
     await request.app.state.dispatcher.enqueue_all(ops)
     return {"id": group_id}
 
@@ -230,7 +253,7 @@ async def group_view(group_id: str, request: Request):
                                                          for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events, "planning": planning_view,
             "conversation": [{k: public_sources(v) if k == "sources" else v for k, v in s.to_dict().items() if k in
-                              ("id", "role", "owner_id", "name", "text", "at", "sources", "request_draft", "request_revision", "proposal_version")}
+                              ("id", "role", "owner_id", "name", "text", "at", "sources", "request_draft", "request_revision", "proposal_version", "operation_id")}
                              for s in await group_ref.collection("conversation").order_by("at").get()],
             "planner_asks": asks,
             "context_requests": [{**{k: r.get(k) for k in ("id", "asker_id", "asker", "member", "item", "field",
@@ -391,21 +414,25 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
         response["sources"] = public_sources(response.get("sources", []))
         return {"entries": [recorded.to_dict(), response], "request_draft": response.get("request_draft")}
     entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
-                "name": member["name"], "text": body.message.strip()}]
-    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
+                "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}]
+    entries[0] = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
     async def stop_research():
         _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
         return revision
-    reply, revised, sources = await conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
-                                               stop_research=stop_research)
+    try:
+        reply, revised, sources = await asyncio.wait_for(
+            conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
+                                stop_research=stop_research), timeout=GROUP_MESSAGE_SECONDS)
+    except TimeoutError:
+        raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
-                "name": "Coordinator", "text": reply, "sources": public_sources(sources)}
+                "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
     if revised:
         response["request_draft"] = {"id": response["id"], "request": revised,
                                      "request_revision": view["group"]["request_revision"],
                                      "research_revision": view["group"].get("research_revision", 0),
                                      "proposal_version": view["group"]["current_version"]}
-    await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
+    response = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
     entries.append(response)
     return {"entries": entries, "request_draft": response.get("request_draft")}
 

@@ -26,7 +26,8 @@ class FailureModel:
         assert "check_requirements" not in {t["function"]["name"] for t in tools}
         calls = []
         if (self.phase == "note") != note:
-            calls = [ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": []})]
+            calls = [ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
+                "spending_assessment": {"scope": "spending_required", "complete_total": True, "reason": "The fixture supplies a complete total."}})]
         elif self.failure == "provider":
             raise ModelError("PRIVATE-FAILURE-CANARY", retryable=True)
         elif self.failure == "semantic":
@@ -78,7 +79,7 @@ def test_a_completed_missing_information_judgment_is_semantic_uncertainty(tmp_pa
 
 @pytest.mark.parametrize("condition,expected", [("empty", "acceptable"), ("busy", "objection"),
                                               ("hard_cost", "objection"), ("unknown_cost", "unknown")])
-def test_empty_rules_need_no_primary_model_and_code_guards_still_decide(tmp_path, condition, expected):
+def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possible(tmp_path, condition, expected):
     source, request = note_source(tmp_path), dinner_request()
     source.notes = lambda: []
     if condition == "busy":
@@ -89,10 +90,18 @@ def test_empty_rules_need_no_primary_model_and_code_guards_still_decide(tmp_path
             "text": "Never over $5", "field": "cost_per_person_usd", "op": "<=", "value": 5}]))
     elif condition == "unknown_cost":
         request["terms"]["cost_per_person_usd"] = None
-    class NoCalls:
-        async def complete(self, *args):
-            raise AssertionError("A model is unnecessary for these checked inputs")
-    assert asyncio.run(CoordinationWorker(source, NoCalls()).evaluate(request))["verdict"] == expected
+    class SpendingModel:
+        calls = 0
+        async def complete(self, messages, tools):
+            assert condition == "empty"
+            self.calls += 1
+            return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
+                tool_calls=[ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
+                    "spending_assessment": {"scope": "spending_required", "complete_total": True,
+                                            "reason": "The fixture supplies the complete required total."}})])
+    model = SpendingModel()
+    assert asyncio.run(CoordinationWorker(source, model).evaluate(request))["verdict"] == expected
+    assert model.calls == (1 if condition == "empty" else 0)
 
 
 def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
@@ -100,12 +109,16 @@ def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
     class NoteOnly:
         calls = 0
         async def complete(self, messages, tools):
-            assert [t["function"]["name"] for t in tools] == ["submit_note_check"]
             self.calls += 1
+            if [t["function"]["name"] for t in tools] != ["submit_note_check"]:
+                return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
+                    tool_calls=[ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
+                        "spending_assessment": {"scope": "spending_required", "complete_total": True,
+                                                "reason": "The fixture supplies the complete required total."}})])
             return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
                 tool_calls=[ToolCall("note", "submit_note_check", {"comparison": "The proposed meal chooses the explicitly disliked cuisine.",
                     "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": "", "status": "conflict"})])
     model = NoteOnly()
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
-    assert model.calls == 1 and result["verdict"] == "objection"
+    assert model.calls == 2 and result["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "option"} in result["reasons"]

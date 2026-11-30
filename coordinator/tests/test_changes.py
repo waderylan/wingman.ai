@@ -162,8 +162,10 @@ class ScriptedModel:
     async def complete_json(self, messages, schema, purpose):
         self.calls.append(messages)
         if purpose["purpose"] == "public_consistency":
+            from coordinator.tests.groups import spending_assessment
             return Answer(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [],
-                "term_fields": [], "reason": "", "question": ""}), provider="test", model="test", seconds=0.0, usage={})
+                "term_fields": [], "reason": "", "question": "",
+                "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}), provider="test", model="test", seconds=0.0, usage={})
         return Answer(text=self.answers.pop(0), provider="test", model="test", seconds=0.0, usage={})
 
 

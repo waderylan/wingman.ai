@@ -60,6 +60,9 @@ def test_cache_identity_tracks_effective_model_settings(monkeypatch):
     client = ModelClient([PRIMARY])
     try:
         initial = client.cache_identity
+        client.purpose = "intake"
+        assert client.cache_identity != initial
+        client.purpose = "owner"
         monkeypatch.setitem(MODELS[PRIMARY], "extra_body", {"chat_template_kwargs": {"enable_thinking": True}})
         assert client.cache_identity != initial
         updated = client.cache_identity
@@ -67,6 +70,58 @@ def test_cache_identity_tracks_effective_model_settings(monkeypatch):
         assert client.cache_identity != updated
     finally:
         asyncio.run(client.close())
+
+
+def test_intake_role_uses_its_own_route_timeout_and_usage_without_changing_private_models(tmp_path):
+    from representative.models.catalog import MODELS
+    routes = []
+    def response(request):
+        body = json.loads(request.content)
+        routes.append((body, request.extensions["timeout"]["read"]))
+        return reply()
+
+    async def exercise():
+        private = ModelClient(["nvidia/nemotron-3.5-super-vl-120b-a12b"], transport=httpx.MockTransport(response))
+        intake = ModelClient(["MiniMaxAI/MiniMax-M3.1-Flash"], ledger=tmp_path / "calls.jsonl",
+                             transport=httpx.MockTransport(response), purpose="intake", timeout_seconds=15.0)
+        try:
+            assert private.cache_identity != intake.cache_identity
+            await private.complete([{"role": "user", "content": "Check private requirements"}], [])
+            await intake.complete([{"role": "user", "content": "Plan an activity"}], [])
+        finally:
+            await private.close()
+            await intake.close()
+    asyncio.run(exercise())
+    assert routes[0][0]["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert routes[0][0]["chat_template_kwargs"]["enable_thinking"] is True
+    assert routes[0][1] == 65.0
+    assert routes[1][0]["model"] == "MiniMaxAI/MiniMax-M3.1-Flash" and routes[1][1] == 15.0
+    assert "chat_template_kwargs" not in routes[1][0]
+    assert MODELS["nvidia/nemotron-3.5-super-vl-120b-a12b"]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True
+    records = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert len(records) == 2 and all(record["purpose"] == "intake" for record in records)
+
+
+def test_owner_and_intake_clients_close_when_startup_fails(monkeypatch, tmp_path):
+    from representative import __main__ as entry
+    closed = []
+    async def close(client):
+        closed.append(client.purpose)
+        await original_close(client)
+    async def fail(config, model, intake_model):
+        raise RuntimeError("controlled startup failure")
+    original_close = ModelClient.close
+    monkeypatch.setattr(ModelClient, "close", close)
+    monkeypatch.setattr(entry, "run_owner", fail)
+    config = {"data_dir": tmp_path, "models": [PRIMARY], "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash"]}
+    with pytest.raises(RuntimeError, match="controlled startup failure"):
+        asyncio.run(entry.run(config))
+    assert closed == ["intake", "owner"]
+    closed.clear()
+    config["intake_models"] = ["unregistered-model"]
+    with pytest.raises(ValueError, match="not in"):
+        asyncio.run(entry.run(config))
+    assert closed == ["owner"]
 
 
 def test_timeout_falls_back_and_temporarily_skips_the_unavailable_provider(monkeypatch):

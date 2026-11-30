@@ -10,7 +10,7 @@ import pytest
 from coordinator.app.conversation import answer, compile_correction, correction_errors, full_request, model_context
 from coordinator.app.proposals import domains
 from coordinator.tests.groups import request
-from schemas.requests import context_update_errors, resolved_title
+from schemas.requests import apply_context_edits, duration_from_quote, resolved_title
 
 
 def view():
@@ -29,19 +29,26 @@ class Model:
     def __init__(self, request):
         self.request = request
         self.messages = None
+        self.calls = 0
 
     async def complete_json(self, messages, schema, *args):
         self.messages = messages
+        self.calls += 1
+        context = json.loads(messages[1]["content"])
+        output = patch(self.request, context) if self.request else {"values": {}, "context_edits": []}
         if "intent" in schema["properties"]:
-            output = {"intent": "change_request" if self.request else "conversation", "research_mode": "keep"}
-        else:
-            output = patch(self.request)
+            output.update(intent="change_request" if self.request else "conversation", research_mode="keep")
         return SimpleNamespace(text=json.dumps(output))
 
 
-def patch(candidate):
+def patch(candidate, context=None):
+    context = context or {}
+    before = context.get("request_preview", {}).get("details", "")
+    from schemas.requests import _DURATION
+    matches = list(_DURATION.finditer(context.get("message", "")))
     return {"question": None,
-            "title": candidate.get("title"), "details": candidate.get("details"),
+            "title": candidate.get("title"), "context_edits": [] if candidate.get("details", "") == before else [{"before": before, "after": candidate.get("details", "")}],
+            "duration_quote": matches[0].group() if matches else None,
             "values": {k: v for k, v in candidate["values"].items() if k not in ("earliest", "latest")},
             "clear_fields": [], "time_change": {"kind": "none"}}
 
@@ -54,30 +61,67 @@ def test_group_context_is_shared_only_and_has_no_private_evidence():
     assert context["may_revise"]
 
 
-@pytest.mark.parametrize("old_values,new_values,old_details,new_details,requires_refresh", [
-    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "Bring pencils; cap is $18.", None, True),
-    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "Bring pencils; cap is $18.", "Bring pencils; cap is $12.", False),
-    ({"budget_cap_usd": 18}, {"budget_cap_usd": 18}, "Bring pencils.", None, False),
-    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "", None, False),
-    ({"budget_cap_usd": 18}, {}, "Keep pencils.", None, True),
+@pytest.mark.parametrize("invalid_first", [False, True])
+def test_status_question_retains_untyped_arrangement_changes_and_validates_the_patch(invalid_first):
+    shared = view()
+    before = copy.deepcopy(shared)
+
+    class StatusModel:
+        calls = 0
+
+        async def complete_json(self, messages, schema, *args):
+            self.calls += 1
+            edits = [{"before": "missing stored arrangement" if invalid_first and self.calls == 1 else "",
+                      "after": "Bring a shared notebook."}]
+            output = {"values": {}, "context_edits": edits, "question": None}
+            if "intent" in schema["properties"]:
+                output.update(intent="status" if self.calls == 1 else "change_request", research_mode="keep")
+            return SimpleNamespace(text=json.dumps(output))
+
+    model = StatusModel()
+    reply, candidate, sources = asyncio.run(answer(model, shared, "a", "How is planning going? Add that we should bring a shared notebook."))
+    assert candidate is not None and candidate["details"].endswith("Bring a shared notebook.")
+    assert candidate["values"] == full_request(shared["group"], "a")["values"]
+    assert model.calls == 2
+    assert shared == before and sources == []
+
+
+@pytest.mark.parametrize("quote,expected", [("one hour", 60), ("two hours", 120), ("an hour", 60),
+    ("ninety minutes", 90), ("one and a half hours", 90), ("1 hour and 30 minutes", 90), ("a day", 1440)])
+def test_duration_conversion_uses_stated_quantities_and_units(quote, expected):
+    assert duration_from_quote(quote, "minutes") == expected
+
+
+@pytest.mark.parametrize("values,quote,expected", [
+    ({"duration_minutes": 60}, "60 hours", 3600),
+    ({}, "two hours", 120),
 ])
-def test_context_refresh_follows_typed_changes_and_existing_context(old_values, new_values, old_details, new_details, requires_refresh):
-    errors = context_update_errors({"values": old_values, "details": old_details}, {"values": new_values}, new_details)
-    assert bool(errors) is requires_refresh
+def test_shared_duration_quote_controls_units_even_when_numeric_quantity_is_unchanged_or_omitted(values, quote, expected):
+    shared = view()
+    shared["group"]["request"]["values"].update(
+        earliest="2030-01-10T18:00:00+00:00", latest="2030-01-15T21:00:00+00:00", duration_minutes=60)
+    candidate, errors = compile_correction(shared, "a", f"Make it {quote}.", {
+        "values": values, "duration_quote": quote, "context_edits": [], "time_change": {"kind": "none"}})
+    assert errors == [] and candidate["values"]["duration_minutes"] == expected
 
 
-def test_correction_requires_updated_public_context_with_changed_budget():
+def test_sparse_context_edits_preserve_unrelated_arrangements_and_reject_missing_targets():
+    before = "Meet at my apartment. Bring borrowed pencils. Budget at most $18."
+    assert apply_context_edits(before, [], "Send it") == before
+    assert apply_context_edits(before, [{"before": "$18", "after": "$12"}], "Make the cap twelve dollars") == before.replace("$18", "$12")
+    with pytest.raises(ValueError, match="exact saved"):
+        apply_context_edits(before, [{"before": "Meet at the library", "after": "Meet elsewhere"}], "Move the meeting")
+
+
+def test_correction_updates_only_the_superseded_context_with_changed_budget():
     shared = view()
     shared["group"]["request"]["details"] = "Bring pencils; cap is $18 per person."
     shared["group"]["request"]["values"]["budget_cap_usd"] = 18
-    output = {"values": {"budget_cap_usd": 12}, "details": None}
-    _, errors = compile_correction(shared, "a", "Reduce the cap to $12; keep the pencils.", output)
-    assert errors == ["Return the current details, removing superseded facts and preserving unrelated requirements"]
-    output["details"] = "Bring pencils; cap is $12 per person."
+    output = {"values": {"budget_cap_usd": 12}, "context_edits": [{"before": "$18", "after": "$12"}]}
     corrected, errors = compile_correction(shared, "a", "Reduce the cap to $12; keep the pencils.", output)
     assert not errors
     assert corrected["values"]["budget_cap_usd"] == 12
-    assert corrected["details"] == output["details"]
+    assert corrected["details"] == "Bring pencils; cap is $12 per person."
 
 
 @pytest.mark.parametrize("previous,activity,proposed,rename,expected", [
@@ -103,7 +147,7 @@ def test_explicit_rename_requires_a_valid_name(title):
 def test_shared_correction_renames_only_when_explicitly_flagged():
     shared = view()
     shared["group"]["request"]["title"] = "Our observatory evening"
-    output = {"values": {}, "details": None, "title": "Generated replacement"}
+    output = {"values": {}, "context_edits": [], "title": "Generated replacement"}
     corrected, errors = compile_correction(shared, "a", "What is the current status?", output)
     assert not errors and corrected["title"] == "Our observatory evening"
     output["rename_title"] = True
@@ -133,17 +177,22 @@ def test_supplied_facts_take_priority_over_status_classification():
     changed["values"]["cost_per_person_usd"] = 38
     class StatusModel(Model):
         async def complete_json(self, messages, schema, *args):
+            result = await super().complete_json(messages, schema, *args)
+            output = json.loads(result.text)
             if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "status", "research_mode": "keep"}))
-            return await super().complete_json(messages, schema, *args)
-    reply, preview, sources = asyncio.run(answer(StatusModel(changed), shared, "a",
+                output["intent"] = "status"
+            return SimpleNamespace(text=json.dumps(output))
+    before = copy.deepcopy(shared)
+    model = StatusModel(changed)
+    reply, preview, sources = asyncio.run(answer(model, shared, "a",
         "The complete admission and materials total is $38 per person. Keep the other details. What's the current status?"))
     assert preview == changed and reply == "A revised request is ready."
+    assert model.calls == 1 and shared == before and sources == []
 
 
 @pytest.mark.parametrize("metadata", [
-    {"details": "An unrelated arrangement invented by extraction."},
-    {"title": "An unrelated replacement title", "details": "A different unsupported narrative."},
+    {"context_edits": [{"before": "", "after": "An unrelated arrangement invented by extraction."}]},
+    {"title": "An unrelated replacement title", "context_edits": [{"before": "", "after": "A different unsupported narrative."}]},
 ])
 @pytest.mark.parametrize("past_agreement", [False, True])
 def test_pure_status_discards_arbitrary_metadata_rewrites_even_when_the_saved_window_is_past(metadata, past_agreement):
@@ -160,13 +209,12 @@ def test_pure_status_discards_arbitrary_metadata_rewrites_even_when_the_saved_wi
 
     class StatusModel:
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": "status", "research_mode": "keep"} if "intent" in schema["properties"]
-                      else {"values": {}, "time_change": {"kind": "none"}, **metadata})
+            output = {"intent": "status", "research_mode": "keep", "values": {}, "time_change": {"kind": "none"}, **metadata}
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "What's the current status?"))
     assert preview is None and sources == [] and shared == before
-    assert reply == "Plan 1 is agreed." if past_agreement else "Waiting for B" in reply
+    assert reply.startswith("Plan 1 is agreed.") if past_agreement else "Waiting for B" in reply
 
 
 @pytest.mark.parametrize("intent", ["change_request", "conversation"])
@@ -177,8 +225,7 @@ def test_new_context_only_arrangements_still_produce_a_reviewable_request(intent
 
     class ContextModel:
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": intent, "research_mode": "keep"} if "intent" in schema["properties"]
-                      else {"values": {}, "details": arrangement})
+            output = {"intent": intent, "research_mode": "keep", "values": {}, "context_edits": [{"before": "", "after": arrangement}]}
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(ContextModel(), shared, "a", arrangement))
@@ -198,15 +245,19 @@ def test_status_intent_cannot_change_research_permission_or_dispatch_public_rese
         raise AssertionError("A read-only status intent cannot perform research authority actions")
 
     class StatusModel:
+        calls = 0
+
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": "status", "research_mode": mode} if "intent" in schema["properties"]
-                      else {"values": {}, "details": None})
+            self.calls += 1
+            output = {"intent": "status", "research_mode": mode, "values": {}, "context_edits": []}
             return SimpleNamespace(text=json.dumps(output))
 
     monkeypatch.setattr(conversation, "research_answer", forbidden)
-    reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "What's the current status?", stop_research=forbidden))
+    model = StatusModel()
+    reply, preview, sources = asyncio.run(answer(model, shared, "a", "What's the current status?", stop_research=forbidden))
     assert reply == "A plan is not ready for approval yet." and preview is None and sources == []
     assert shared == before
+    assert model.calls == 1
 
 
 def test_explicit_research_stop_with_action_intent_still_revokes_before_answering():
@@ -220,8 +271,7 @@ def test_explicit_research_stop_with_action_intent_still_revokes_before_answerin
 
     class ActionModel:
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": "change_request", "research_mode": "stop"} if "intent" in schema["properties"]
-                      else {"values": {}, "details": None})
+            output = {"intent": "change_request", "research_mode": "stop", "values": {}, "context_edits": []}
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(ActionModel(), shared, "a", "Stop public search and tell me the status", stop_research=stop))
@@ -238,9 +288,9 @@ def test_explanation_uses_shared_facts_instead_of_repeating_a_compiler_clarifica
     class ExplanationModel:
         async def complete_json(self, messages, schema, *args):
             if "intent" in schema["properties"]:
-                output = {"intent": "conversation", "research_mode": "keep"}
+                output = {"intent": "conversation", "research_mode": "keep", "values": {}, "context_edits": [], "question": "Which activity should I use?"}
             elif "values" in schema["properties"]:
-                output = {"values": {}, "details": None, "question": "Which activity should I use?"}
+                output = {"values": {}, "context_edits": [], "question": "Which activity should I use?"}
             else:
                 output = {"reply": "The request already specifies Stats and the supplied time window."}
             return SimpleNamespace(text=json.dumps(output))
@@ -279,7 +329,7 @@ def test_public_mutable_request_preview_gets_immutable_metadata_from_stored_grou
     assert preview["values"]["duration_minutes"] == 30
 
 
-def test_unchanged_model_draft_gets_one_correction_with_actual_requested_values():
+def test_current_duration_evidence_corrects_a_stale_model_number_without_an_extra_call():
     shared = view()
     original = full_request(shared["group"], "a")
     revised = copy.deepcopy(original)
@@ -290,16 +340,15 @@ def test_unchanged_model_draft_gets_one_correction_with_actual_requested_values(
             self.calls = []
 
         async def complete_json(self, messages, schema, *args):
-            if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "change_request", "research_mode": "keep"}))
             self.calls.append(copy.deepcopy(messages))
-            candidate = original if len(self.calls) == 1 else revised
-            return SimpleNamespace(text=json.dumps(patch(candidate)))
+            output = patch(original, json.loads(messages[1]["content"]))
+            if "intent" in schema["properties"]:
+                output.update(intent="change_request", research_mode="keep")
+            return SimpleNamespace(text=json.dumps(output))
 
     model = Model()
     _, preview, sources = asyncio.run(answer(model, shared, "a", "Could we do 30 minutes instead?"))
-    assert preview == revised and len(model.calls) == 2
-    assert "changes no request values" in model.calls[-1][-1]["content"]
+    assert preview == revised and len(model.calls) == 1
     assert shared["group"]["request"]["values"]["duration_minutes"] == 60
 
 
@@ -311,10 +360,11 @@ def test_unchanged_draft_correction_is_bounded_and_cannot_apply_anything():
         calls = 0
 
         async def complete_json(self, messages, schema, *args):
-            if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "change_request", "research_mode": "keep"}))
             self.calls += 1
-            return SimpleNamespace(text=json.dumps(patch(original)))
+            output = patch(original)
+            if "intent" in schema["properties"]:
+                output.update(intent="change_request", research_mode="keep")
+            return SimpleNamespace(text=json.dumps(output))
 
     model = Model()
     _, preview, sources = asyncio.run(answer(model, shared, "a", "Keep the current request"))
@@ -371,8 +421,7 @@ def test_status_with_an_unapplied_draft_answers_recorded_approvals_without_reemi
 
     class StatusModel:
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": "status", "research_mode": "keep"} if "intent" in schema["properties"]
-                      else {"values": {}, "details": pending["details"]})
+            output = {"intent": "status", "research_mode": "keep", "values": {}, "context_edits": []}
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "Who still needs to approve?"))
@@ -394,8 +443,7 @@ def test_status_of_an_agreed_plan_after_its_window_passes_does_not_run_future_da
 
     class StatusModel:
         async def complete_json(self, messages, schema, *args):
-            output = ({"intent": "status", "research_mode": "keep"} if "intent" in schema["properties"]
-                      else {"values": {}, "details": shared["group"]["request"]["details"]})
+            output = {"intent": "status", "research_mode": "keep", "values": {}, "context_edits": []}
             return SimpleNamespace(text=json.dumps(output))
 
     reply, preview, sources = asyncio.run(answer(StatusModel(), shared, "a", "What was agreed?"))

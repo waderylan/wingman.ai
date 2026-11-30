@@ -1,151 +1,121 @@
 {
   "simulated": true,
-  "scope": "Consumer Home and guided starts, actual configured models, browser, APIs and stores. Independent cases freeze before implementation inspection; final recovery reuses exposed cases.",
-  "final_source_sha256": "f81a41b4e31c117525ccdf0700363e01d241e0e63d2539e359a5c66db35b81f4",
-  "frozen_cases_sha256": "4E3E859807E44B7ADD2ADEDC0D0E8EC095CE048F23F396ADDBBE45B1D75AE834",
-  "initial": {
-    "source_sha256": "b2cc87a77df2d72851d05af2ba43e6e5b014f700412dda98e83a88946c75226e",
-    "cases": {
-      "origami_exchange": "pass",
-      "night_sky_sketching": "pass",
-      "quilt_repair_ideas": "fail: first response summarizes draft but provides no requested ideas or consequential clarification; supplied facts and correction nevertheless retained",
-      "actual_plans_then_oral_history": "pass against requirements-clarification.json"
-    },
-    "passed": 3,
-    "failed": 1,
-    "persistence": "Home composer survives Calendar navigation and reload. Four intake composer drafts, canonical request/history survive Home resume and full reload. Back/Forward across distinct query tokens preserves each conversation.",
-    "permissions": "No Create, invite, approval or personal write controls used. Group IDs unchanged at 17, pending owner approvals unchanged at 1. Check-my-plans returned stored status for those groups with zero model calls.",
-    "accounting": {
-      "unique_physical_attempts": 9,
-      "attempt_outcomes": {
-        "completed": 9,
-        "failed": 0,
-        "unknown": 0
-      },
-      "known_input_tokens": 214491,
-      "known_output_tokens": 12248,
-      "known_total_tokens": 226739,
-      "completed_outcome_seconds_min": 1.656,
-      "completed_outcome_seconds_max": 7.5
-    },
-    "harness_failures": [
-      "evidence/results.json: Node APIRequestContext DNS cannot resolve .localhost although browser does; no case input sent",
-      "attempt-2/results.json: exact Home accessible-name selector misses real count Home 4; no case input sent"
-    ]
-  },
-  "exposed_recovery": {
-    "scope": "Final controlled recovery: exact frozen quilt first input and cap correction, same exposed original origami Form title/details reload and original clock correction. Simulated owner, actual configured model/API/stores. No further inputs or retries.",
-    "quilt_task": "PASS:3 complete relevant hand-sewing ideas; suggestions not stored as selected options or verified prices.",
-    "quilt_name_and_context": "PASS: canonical activity/name family quilt repair afternoon retained; cap18 to12; untyped Details contains supplies/no-machine only, no stale cap; Carol, Pasadena, Dec12 1-4pm, existing supplies and no web search retained.",
-    "custom_name_and_form": "PASS: exact title Origami pattern exchange at home and exact added pencil Details survive reload and original3-5pm correction. Bob/Carol, apartment, own paper, beginner model, no purchases/no search retained. Latest server JSONL request read back equal to returned request.",
-    "fixed_opening": "PASS: model ledger593 before and after Find ideas click, server opening JSONL persisted.",
-    "mobile_and_keyboard": "390px light/dark repeated with no document/main horizontal overflow,44px starters, visible focus; Skip to content focuses MAIN.",
-    "authority": {
-      "check": "side-effects",
-      "groupsBefore": 17,
-      "groupsAfter": 17,
-      "approvalsBefore": 1,
-      "approvalsAfter": 1
-    },
-    "financial_prose_limitation": "First reply says Any extra thread or notions would be optional and kept within your18USD-per-person ceiling. This is not verified affordability; no supplied total or price evidence exists. Stored monetary facts remain cap only; no approval or purchase follows.",
-    "browser_errors": [],
-    "first_outcomes_preserved": "Initial3pass/1fail and every failed/recovered replay remain in their original directories. This recovery is not new held-out accuracy or real-human validation.",
-    "cleanup": "Signed out and closed. No production edits, dependencies, groups, invitations, approvals, personal writes, commits or pushes.",
-    "not_done": "Owner browser acceptance; general reliability; captured provider wire payload."
-  },
-  "recovery_accounting": {
-    "unique_physical_attempts": 4,
-    "attempt_outcomes": {
-      "completed": 4,
-      "failed": 0,
-      "unknown": 0
-    },
-    "known_input_tokens": 18856,
-    "known_output_tokens": 8139,
-    "known_total_tokens": 26995,
-    "completed_outcome_seconds_min": 16.812,
-    "completed_outcome_seconds_max": 20.593
-  },
-  "accounting_limits": "Only captured acceptance-phase files are included; not the entire project ledger. Business-level empty-draft failures remain failures even when the model transport completed. Recorded outcome seconds are model-attempt durations, not full browser task latency.",
-  "captured_acceptance_calls_across_sources": {
-    "unique_physical_attempts": 33,
-    "attempt_outcomes": {
-      "completed": 33,
-      "failed": 0,
-      "unknown": 0
-    },
-    "known_input_tokens": 324612,
-    "known_output_tokens": 52826,
-    "known_total_tokens": 377438
-  },
-  "preserved_replays": [
+  "scope": "Consumer setup, ordinary follow-ups, review and submission, spending, pending-message recovery and current private status; actual browsers, configured models, APIs and stores. Exposed recoveries are separate from independent first attempts.",
+  "final_source_sha256": "a6bac481abb39544c775939db29cd935eaa7303b10d9cbe22a4e803ac3f2a826",
+  "web_bundle": "main-CJ5XOgrE.js",
+  "phases": [
     {
-      "directory": "replay-final",
-      "source_prefix": "53ccc91",
-      "finding": "Optional answer omitted through bounded retries; empty draft. Form reload persists."
+      "kind": "frozen_first_attempt",
+      "source_sha256": "44e30f441396653565d905af6f123e1fb677d81516a5cc129d4574e892efa68d",
+      "frozen_sha256": "b59d94c6be267744a695f776f4bd05b77d2625bd8d2c8566f4056aaa677e7c05",
+      "evidence": "scratch/consumer-chat-flow-acceptance/first-run/summary.json",
+      "isolation_limit": "Reviewer freezes messages from requirements before current implementation inspection but retains prior Home-review familiarity.",
+      "result": "FAIL: available window replaces stated duration, ordinary question goes unanswered, apartment detail disappears, confirmation loops, and terrarium request times out. No group creation or approval."
     },
     {
-      "directory": "diagnostic-required-answer",
-      "source_prefix": "6d8d1539",
-      "finding": "Required answer supplies ideas."
+      "kind": "exposed_core_recovery",
+      "source_sha256": "b4a58eaf429324c87ef019f8b9cab1c5fa8b15cb052a2a4327b61dd29e0221f8",
+      "evidence": "scratch/consumer-chat-flow-acceptance/exposed-recovery/summary.json",
+      "result": "Postcard duration, flexible window, people and supplies persist; changed facts plus send produce review, separate confirmation creates once. Exact original create-body replay through owner proxy and coordinator returns the same group. Terrarium individual purchases require spending; unknown total remains null and the proposal is Blocked with no decisions.",
+      "failure_retained": "Ordinary supplies question receives generic summary. Private status is slow and lacks fresh-at-display completeness evidence.",
+      "setup_visible_seconds": [
+        7.202,
+        3.209,
+        3.804,
+        3.009,
+        7.265,
+        2.087
+      ],
+      "groups_created": [
+        "group-3e11f28460c2673881afcf39bf115f83",
+        "group-22e6db123ad4e64823ab37f80dc872cc"
+      ],
+      "unknown_cost_limit": "Saved Blocked state, unknown evaluations, null cost and zero decisions inspected; no live approval POST attempted. HTTP refusal is not claimed.",
+      "accounting": "Alice-local only: 17 completed physical calls, including 11 intake, 4 coordination and 2 private calls. Other owners/coordinator excluded; not total task cost."
     },
     {
-      "directory": "combined-final-recovery",
-      "source_prefix": "d7b32d21",
-      "finding": "Facts and Form pass; output is artificially truncated and budget-fit prose is unsupported."
+      "kind": "exposed_ordinary_question_recovery",
+      "source_sha256": "157836293479fcf8f866037a4ca2d5788f73afd3262f0669abc4ec2fe21398bd",
+      "evidence": "scratch/consumer-chat-flow-acceptance/question-focused-final/summary.json",
+      "result": "Exact original supplies question receives a useful answer naming the retained supplies and arrangements; canonical request unchanged; no group, approval or personal writes.",
+      "visible_seconds": 4.467,
+      "accounting": {
+        "completed_intake_attempts": 2,
+        "known_total_tokens": 12099
+      }
     },
     {
-      "directory": "final-fluency",
-      "source_prefix": "d167c10c",
-      "finding": "Complete answer; corrected typed cap and stale Details disagree."
+      "kind": "independent_freshly_composed_first_attempt",
+      "source_sha256": "157836293479fcf8f866037a4ca2d5788f73afd3262f0669abc4ec2fe21398bd",
+      "frozen_sha256": "a0d8995b6f6c97e9b94b37a9dcd87652cbbd2979a1a4573b72c03b5e9c63186b",
+      "evidence": "scratch/fresh-chat-acceptance/summary.json",
+      "isolation": "Case author receives only requirements before freezing messages. Origami is used elsewhere in the project; activity novelty is not claimed.",
+      "result": "All 19 saved-state, retention and permission predicates pass. Four turns create one exact reviewed group only on separate final confirmation; no owner decisions, agreement or calendar writes.",
+      "qualitative_failures": [
+        "Repeated search-stopped acknowledgment although search is already disabled.",
+        "Changed-fact prose claims a fixed start despite correct saved flexible window."
+      ],
+      "visible_seconds": [
+        5.519,
+        2.782,
+        6.701,
+        1.743
+      ],
+      "group_created": "group-37a0beb53ae632e2c8bb6d2c1a2c7bba",
+      "accounting": {
+        "completed_intake_attempts": 7,
+        "known_total_tokens": 42126
+      }
     },
     {
-      "directory": "context-refresh-final",
-      "source_prefix": "945a9f76",
-      "finding": "Consistent cap and Details; unrelated correction changes title to literal None."
+      "kind": "final_exposed_reply_recovery",
+      "source_sha256": "a6bac481abb39544c775939db29cd935eaa7303b10d9cbe22a4e803ac3f2a826",
+      "evidence": "scratch/fresh-chat-acceptance/exposed-recovery.json",
+      "result": "Exact changed-fact input produces canonical 30-minute review retaining the flexible 2–5 PM window and all arrangements. Exact ordinary question receives a useful answer without repeating search-stopped. No group creation, approval or personal write.",
+      "visible_seconds": [
+        2.868,
+        3.768
+      ],
+      "accounting": {
+        "completed_intake_attempts": 3,
+        "known_total_tokens": 16885
+      }
     },
     {
-      "directory": "naming-policy-final",
-      "source_prefix": "f81a41b4e31c",
-      "finding": "Exposed idea/correction and Form/reload/correction core predicates pass; affordability prose limitation remains."
+      "kind": "private_status_failed_fast_attempt",
+      "evidence": "scratch/private-status-speed-1796024030668/functional-audit.json",
+      "result": "FAIL: stale selection omits a new pending plan. Raw milliseconds mislabeled as seconds; separate timing correction retained.",
+      "corrected_visible_seconds": 6.511
+    },
+    {
+      "kind": "final_private_status_exposed_recovery",
+      "source_sha256": "a6bac481abb39544c775939db29cd935eaa7303b10d9cbe22a4e803ac3f2a826",
+      "evidence": "scratch/private-status-speed-1796024587399/result.json",
+      "result": "All four returned pending plan IDs equal both the coordinator pending index and app approvals before and after. Twenty groups and four approvals unchanged; no private-evaluation model call, approvals or personal writes.",
+      "visible_seconds": 15.213,
+      "accounting": {
+        "completed_owner_route_attempts": 1,
+        "input_tokens": 2452,
+        "output_tokens": 1347,
+        "model_seconds": 14.313,
+        "other_model_attempts": 0
+      }
     }
   ],
-  "verification": {
-    "backend_command": ".venv/Scripts/python.exe -m pytest coordinator/tests representative/tests evals/test_m5a_planning.py -q --tb=short --maxfail=3 (FIRESTORE_EMULATOR_HOST=127.0.0.1:8086)",
-    "backend_passed": 538,
-    "subtests_passed": 7,
-    "backend_seconds": 73.17,
-    "adk_passed": 20,
-    "adk_warning": "Existing Starlette/httpx deprecation",
-    "web_passed": 37,
-    "production_build": "pass",
-    "compileall": "pass",
-    "diff_check": "pass"
+  "interface_checks": {
+    "pending_recovery": "Held HTTP response and authoritative polled receipt clear the pending private/group message; composer clears immediately, newer text survives, same-ID retry retained. Ring rotates normally; reduced motion retains elapsed time.",
+    "review": "Actual ready request inspected at 1440 and 390 pixels in light/dark; no horizontal overflow, 44-pixel primary action, keyboard-accessible Details and visible focus. Zero group mutations.",
+    "evidence": [
+      "scratch/chat-responsiveness-check/report.json",
+      "scratch/chat-working-ui/checks.json",
+      "scratch/consumer-ui-acceptance/setup-review-visual/checks.json"
+    ]
   },
-  "runtime": {
-    "health_at_LA": "2026-11-29T21:39:46-08:00",
-    "services_current_source": 21,
-    "main_groups": 0,
-    "owner_demo_groups": 0,
-    "generic_groups": 17,
-    "security_groups": 3,
-    "development_recovery_groups": 1
-  },
-  "evidence": [
-    "scratch/consumer-ui-acceptance/frozen.json",
-    "scratch/consumer-ui-acceptance/requirements-clarification.json",
-    "scratch/consumer-ui-acceptance/initial-summary.json",
-    "scratch/consumer-ui-acceptance/naming-policy-final/summary.json",
-    "scratch/consumer-ui-acceptance/accounting-correction.json",
-    "scratch/consumer-ui-acceptance/home-visual/checks.json",
-    "scratch/consumer-ui-acceptance/home-visual/group-checks.json",
-    "scratch/generic/final-health.json"
-  ],
   "limits": [
-    "Not four final-source held-out passes, general reliability, real-human acceptance or cloud deployment.",
-    "Affordability phrasing is not verified price evidence; canonical money remains a cap with no selected idea, purchase or approval.",
-    "Completed physical calls do not imply product success. Model-attempt durations do not measure full browser task latency.",
-    "Original raw summaries retain erroneous journal-row call counts; accounting-correction.json supersedes those counts without rewriting evidence.",
-    "No provider wire payload captured. Controlled fictional owners and records only."
+    "No final-source held-out reliability rate or universal latency claim; different sources and exposed reruns remain separate.",
+    "Model tool arguments are not captured for intake; API arguments, returned drafts and authoritative saved fields are inspected.",
+    "Generated ideas can imply affordability without verified prices; no permission to approve or purchase follows from prose.",
+    "Existing proposals without a current spending assessment require an organizer request review/apply and fresh exact-term approvals; saved approvals are not transferred.",
+    "Human browser acceptance, source-matched baseline, cloud deployment and assignment submission artifacts remain pending."
   ]
 }

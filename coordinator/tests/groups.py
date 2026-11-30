@@ -28,6 +28,11 @@ def terms(hour: float = 2, **changes) -> dict:
             "spending_scope": "spending_required", "cost_per_person_usd": 0, **changes}
 
 
+def spending_assessment(terms):
+    return {"scope": terms["spending_scope"], "complete_total": terms.get("cost_per_person_usd") is not None,
+            "reason": "This controlled fixture specifies the required monetary commitments."}
+
+
 def evaluation(op: str, verdict: str = "acceptable", context: str = "0" * 16, reasons=()) -> dict:
     return {"verdict": verdict, "reasons": list(reasons), "grant_revision": 1, "context_revision": context,
             "message_id": f"msg-{op}"}
@@ -87,5 +92,6 @@ async def checked_draft(lifecycle, op_id, result, claim_generation=None):
     if (result["action"] == "propose" and lifecycle._fenced(op, claim_generation)
             and lifecycle._planning_current(current, op) and current["state"] == "Revising"):
         await lifecycle.record_public_check(op_id, claim_generation, result["terms"], {
-            "status": "consistent", "field": None, "requirements": [], "terms": {}, "reason": "", "question": ""})
+            "status": "consistent", "field": None, "requirements": [], "terms": {}, "reason": "", "question": "",
+            "spending_assessment": spending_assessment(result["terms"])})
     return await lifecycle.record_draft(op_id, result, claim_generation)

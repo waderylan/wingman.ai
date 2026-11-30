@@ -121,8 +121,11 @@ def test_owner_answer_resolves_same_terms_across_versions_and_restart_but_condit
     assert second.evidence.questions(request["group_id"], False)[0]["status"] == "answered"
 
     # A fresh worker uses the durable answer and checked note without another question.
-    class NoCalls:
-        async def complete(self, *args): raise AssertionError("The durable note check needs no model work")
+    class NoCalls(ScriptedModel):
+        def __init__(self): super().__init__([])
+        async def complete(self, messages, tools):
+            assert [tool["function"]["name"] for tool in tools] != ["submit_note_check"]
+            return await super().complete(messages, tools)
     restarted = CoordinationWorker(source, NoCalls(), path)
     third_request = {**request, "proposal_id": "g1-v3", "proposal_version": 3}
     assert asyncio.run(restarted.evaluate(third_request))["verdict"] == "acceptable"
