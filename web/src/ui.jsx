@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { avatarHue, changedRows, ruleText, webSources } from "./format.js";
+import { avatarHue, changedRows, groupTone, PLAN_STEPS, planStep, ruleText, webSources, windowOf } from "./format.js";
 import { Icon } from "./icons.jsx";
 
 export function ResearchSources({ sources = [], timeZone }) {
@@ -101,9 +101,61 @@ export function usePoll(path, seconds) {
   return { data, error, reload };
 }
 
+// The owner's other users and next week of calendar events, for suggestions.
+export function useStartContext(ownerId) {
+  const [context, setContext] = useState({ users: [], events: [] });
+  useEffect(() => {
+    let alive = true;
+    const start = new Date().toISOString();
+    const end = new Date(Date.now() + 9 * 86400000).toISOString();
+    Promise.all([
+      api("/api/users").then((d) => d.users.filter((u) => u.id !== ownerId)).catch(() => []),
+      api(`/api/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then((d) => d.events ?? []).catch(() => []),
+    ]).then(([users, events]) => { if (alive) setContext({ users, events }); });
+    return () => { alive = false; };
+  }, [ownerId]);
+  return context;
+}
+
+// Flips between light and dark and remembers the choice; until then the theme follows the system.
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  useEffect(() => {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      try { if (localStorage.getItem("theme")) return; } catch { /* Without storage the system theme applies. */ }
+      document.documentElement.dataset.theme = system.matches ? "dark" : "light";
+      setTheme(document.documentElement.dataset.theme);
+    };
+    system.addEventListener("change", follow);
+    return () => system.removeEventListener("change", follow);
+  }, []);
+  const flip = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch { /* The choice lasts for this page only. */ }
+    setTheme(next);
+  };
+  return <button className="btn ghost icon-only" aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"} onClick={flip}>
+    <Icon name={theme === "dark" ? "sun" : "moon"} />
+  </button>;
+}
+
+// The four planning steps as a bar, with the current one named for screen readers.
+export function PlanProgress({ group, compact = false }) {
+  const step = planStep(group);
+  if (step == null) return null;
+  const stuck = group.state === "Blocked";
+  return <ol className={`plan-progress ${compact ? "compact" : ""} ${stuck ? "stuck" : ""}`} aria-label={`Step ${step + 1} of 4: ${PLAN_STEPS[step]}`}>
+    {PLAN_STEPS.map((label, i) => <li key={label} className={i < step ? "done" : i === step ? "current" : ""} aria-current={i === step ? "step" : undefined}>
+      {!compact && <span>{label}</span>}
+    </li>)}
+  </ol>;
+}
+
 export function Avatar({ name, size = "" }) {
   return (
-    <span className={`avatar ${size}`} style={{ background: `hsl(${avatarHue(name)} 45% 50%)` }} title={name}>
+    <span className={`avatar ${size}`} style={{ "--h": avatarHue(name) }} title={name}>
       {name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -114,7 +166,7 @@ export function Avatars({ names }) {
 }
 
 export function Status({ status }) {
-  return <span className="status"><span className={`dot ${status.tone}`} />{status.text}</span>;
+  return <span className={`status ${status.tone}`}>{status.text}</span>;
 }
 
 export function WorkingIndicator() {
@@ -130,8 +182,16 @@ export function WorkingIndicator() {
   </div>;
 }
 
-export function TypeIcon({ icon }) {
-  return <span className="type-icon"><Icon name={icon ?? "calendar"} /></span>;
+// A group's color tile: the planned day when there is one, otherwise the title's first letter.
+export function GroupMark({ group, title, timeZone, size = "" }) {
+  const [start] = windowOf(group.proposal_fields) ?? [];
+  const at = start && group.terms?.[start.name];
+  const date = at ? new Date(at) : null;
+  return <span className={`group-mark ${size} ${groupTone(group.id)}`} aria-hidden="true">
+    {date ? <><b>{date.toLocaleDateString("en-US", { day: "numeric", timeZone })}</b>
+      <span>{date.toLocaleDateString("en-US", { weekday: "short", timeZone })}</span></>
+      : <b>{(title ?? group.title ?? "?").slice(0, 1).toUpperCase()}</b>}
+  </span>;
 }
 
 export function Plan({ fields, terms, previous, timeZone }) {
@@ -148,6 +208,28 @@ export function Plan({ fields, terms, previous, timeZone }) {
       ))}
     </dl>
   );
+}
+
+// The plan as an invite: the day large, then the time, then each other term.
+export function InvitePlan({ fields, terms, previous, timeZone, why }) {
+  const window = windowOf(fields);
+  const rows = changedRows(fields, previous, terms, timeZone);
+  const when = rows.find((r) => r.key === "when");
+  const start = when && new Date(terms[window[0].name]);
+  const end = when && new Date(terms[window[1].name]);
+  const day = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone });
+  const time = (d, zone) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone, ...(zone ? { timeZoneName: "short" } : {}) });
+  return <div className="invite-plan">
+    {when && <div className={`invite-when ${when.before ? "changed" : ""}`}>
+      <div className="invite-date">{day(start)}</div>
+      <div className="invite-time">{day(start) === day(end) ? `${time(start)} to ${time(end, true)}` : `to ${day(end)}, ${time(end, true)}`}</div>
+      {when.before && <s className="was">Was {when.before}</s>}
+      {why && <p className="invite-why">{why}</p>}
+    </div>}
+    <dl className="invite-facts">{rows.filter((r) => r.key !== "when").map((r) => <div key={r.key} className={r.before ? "changed" : ""}>
+      <dt>{r.label}</dt><dd>{r.value}{r.before && <s className="was">Was {r.before}</s>}</dd>
+    </div>)}</dl>
+  </div>;
 }
 
 export function domainOf(domains, id) {
@@ -188,7 +270,7 @@ export function ConfirmCard({ item, domains, onDone }) {
   };
   return (
     <div className="confirm">
-      <div className="row small muted">{verb}{domain ? ` · ${domain.title}` : ""}</div>
+      <div className="small muted">{verb}</div>
       <RuleReview preference={item.preference} before={item.before} fields={domain?.proposal_fields} />
       {error && <div role="alert" className="small text-bad">{error}</div>}
       <div className="row" style={{ justifyContent: "flex-end" }}>

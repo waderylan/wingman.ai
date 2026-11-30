@@ -1,0 +1,9 @@
+.conversation-heading .segmented { margin-left: auto; }
+.conversation-heading .segmented button { height: 32px; padding: 0 12px; font-size: 13px; }
+.conversation-entry.guardrail .message-bubble > p { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
+.conversation-entry.guardrail .icon { width: 13px; height: 13px; flex: none; align-self: center; }
+.exchange { max-width: 100%; color: var(--muted); font-size: 13px; }
+.exchange > p { line-height: 1.45; }
+.exchange details.fold > summary { font-size: 13px; padding: 2px 0; }
+.exchange details.fold[open] { align-self: stretch; }
+.exchange pre { margin: 4px 0 8px; padding: 12px; max-height: 320px; overflow: auto; border-radius: var(--control); background: var(--surface); color: var(--muted); font: 11px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }

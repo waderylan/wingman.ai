@@ -68,7 +68,7 @@ test("a must-have reads as the rule it enforces", () => {
 test("group status is a tone and a short word", () => {
   assert.deepEqual(groupStatus({ state: "Blocked", blocker_kind: "no_plan" }), { tone: "bad", text: "No plan" });
   assert.deepEqual(groupStatus({ state: "AwaitingOwners" }, { waiting: true }), { tone: "accent", text: "Your turn" });
-  assert.equal(groupStatus({ state: "Gathering", members: [{ joined: true }, { joined: false }] }).text, "Joining · 1 of 2");
+  assert.equal(groupStatus({ state: "Gathering", members: [{ joined: true }, { joined: false }] }).text, "1 of 2 joined");
 });
 
 test("web sources retain distinct evidence, prefer recent retrievals, and reject unsafe links", () => {

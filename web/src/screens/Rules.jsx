@@ -5,7 +5,7 @@ import { askedText, humanize, relativeTime, ruleText } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { Result } from "./Chat.jsx";
-import { Link, RuleReview, Status, Switch, TypeIcon, usePoll } from "../ui.jsx";
+import { GroupMark, Link, RuleReview, Status, Switch, usePoll } from "../ui.jsx";
 
 const OPS = { number: ["<=", ">=", "<", ">", "==", "!="], enum: ["==", "!=", "in", "not_in"], string: ["==", "!=", "in", "not_in"] };
 const WORDS = { "<=": "at most", ">=": "at least", "<": "less than", ">": "more than", "==": "is", "!=": "is not", in: "is one of", not_in: "is not one of" };
@@ -273,7 +273,7 @@ export function RulesPage() {
         {visible.length > 0 && <section className="rules-panel rules-rule-group">
           {visible.map((rule) => { const domain = domains[0]; const condition = ruleText(rule, domain?.proposal_fields);
             return <div key={rule.id} id={`rule-${rule.id}`} tabIndex={-1} className={"rules-entry " + rule.kind + (ruleTarget.id === rule.id ? " rule-focused" : "")}>
-              <span className="rules-priority"><span className={"dot " + (rule.kind === "hard" ? "accent" : "")} />{rule.kind === "hard" ? "Must-have" : "Preference"}</span>
+              <span className="rules-priority">{rule.kind === "hard" ? "Must-have" : "Preference"}</span>
               <div className="rules-entry-body"><div className="rules-entry-condition">{condition}</div>
                 {rule.source === "inferred" && <span className="small muted">Inferred</span>}
               </div>
@@ -293,7 +293,7 @@ export function RulesPage() {
         </section>}
         <section className="rules-panel"><div className="rules-section-head"><h2>Existing groups</h2><span className="small muted">{home?.groups.length ?? 0}</span></div>
           {(home?.groups ?? []).map((group) => <Link key={group.id} to={"/groups/" + group.id} className="rules-existing-group">
-            <TypeIcon icon={group.icon} /><span className="grow"><span>{groupTitle(group, me.id)}</span><span className="small muted">{group.domain_title}</span></span><Icon name="chevron-right" />
+            <GroupMark group={group} title={groupTitle(group, me.id)} timeZone={me.timezone} size="sm" /><span className="grow"><span>{groupTitle(group, me.id)}</span><span className="small muted">{group.domain_title}</span></span><Icon name="chevron-right" />
           </Link>)}
           {!home?.groups.length && <div className="rules-quiet-empty">No groups</div>}
         </section>

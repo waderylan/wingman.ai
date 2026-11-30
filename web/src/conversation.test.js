@@ -78,8 +78,8 @@ test("unresolved checks stay distinct from acceptable checks and human approval"
     { ...p.evaluations[0], verdict: "unknown" },
     { ...p.evaluations[0], owner_id: "alice", name: "Alice", verdict: "owner_input_required" }] }] });
   const responses = entries.filter((entry) => entry.id.startsWith("evaluation:"));
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "I could not determine whether plan 1 works.");
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review plan 1.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "Couldn't tell whether this plan works.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review this plan.");
   assert.ok(responses.every((entry) => !/No objections|Approved/.test(entry.text)));
 });
 
@@ -118,10 +118,10 @@ test("shared conversation separates requests, representative checks and human ap
   assert.deepEqual(entries.map((e) => e.id), ["plan:dinner-v1", "request:dinner-v1:evaluate",
     "evaluation:dinner-v1:bob:evaluate", "decision:dinner-v1:alice"]);
   assert.equal(entries[2].actor.role, "representative");
-  assert.equal(entries[2].text, "No objections to plan 1.");
+  assert.equal(entries[2].text, "No objections to this plan.");
   assert.equal(entries[2].details.a2a_task_id, "actual-task");
   assert.equal(entries[3].actor.role, "person");
-  assert.equal(waitingText(group, p), "Waiting for Bob to approve plan 1.");
+  assert.equal(waitingText(group, p), "Waiting for Bob to approve.");
   assert.ok(!entries[2].text.includes("calendar"));
   assert.deepEqual(entries, groupConversation({ group, proposals: [p], viewer: "bob", my_decision: { waiting: true } }));
 });
@@ -132,7 +132,7 @@ test("late responses and rechecks stay tied to their proposal and shared context
   const entries = groupConversation({ group, proposals: [late], planner_asks: [{ id: "ask1", member: "Bob", owner_id: "bob",
     item: "availability", requested_at: "2026-11-25T03:11:00Z", at: "2026-11-25T03:11:01Z", status: "answered", answer: { busy: [] } }] });
   const response = entries.find((e) => e.id === "evaluation:dinner-v1:bob:recheck");
-  assert.match(response.text, /Rechecked plan 1/);
+  assert.match(response.text, /Rechecked the plan/);
   assert.match(response.text, /after the plan was replaced/);
   assert.match(response.text, /Place conflicts with a requirement/);
   assert.deepEqual(entries.at(-1).details, { status: "answered", busy: [] });
@@ -187,4 +187,33 @@ test("Home summary uses proposal terms and identifies the people with the next a
   assert.match(summary.plan, /6:00 PM/);
   assert.equal(summary.action, "Waiting for Bob");
   assert.equal(groupSummary({ ...group, blocker: "No shared time" }).action, "No shared time");
+});
+
+test("all-activity lines describe each exchange in plain words next to its raw message", () => {
+  const entries = groupConversation({ group, proposals: [{ ...p, evaluations: [
+    p.evaluations[0], { ...p.evaluations[0], owner_id: "alice", name: "Alice", verdict: "objection" }] }],
+  planner_asks: [{ id: "ask1", member: "Bob", owner_id: "bob", item: "availability", status: "refused", at: "2026-11-25T03:11:00Z",
+    requested_at: "2026-11-25T03:10:30Z" }] });
+  const sentence = (id) => entries.find((e) => e.id === id).exchange;
+  assert.equal(sentence("request:dinner-v1:evaluate"), "Coordinator asked Bob’s representative to check this plan");
+  assert.equal(sentence("evaluation:dinner-v1:bob:evaluate"), "Bob’s representative answered: works");
+  assert.equal(sentence("evaluation:dinner-v1:alice:evaluate"), "Alice’s representative answered: doesn't work");
+  assert.equal(sentence("ask:ask1"), "Coordinator asked Bob’s representative for shared available times");
+  assert.equal(sentence("answer:ask1"), "Bob’s representative answered: declined");
+  assert.equal(entries.find((e) => e.id === "plan:dinner-v1").exchange, undefined);
+});
+
+test("the viewer's declined requests join this group's timeline in time order", () => {
+  const refusals = [
+    { group_id: "dinner", at: Date.parse("2026-11-25T03:09:55Z") / 1000, type: "RequestContext", asked: "availability", reason: "not permitted by the owner's grant for this group" },
+    { group_id: "other", at: Date.parse("2026-11-25T03:09:55Z") / 1000, type: "RequestContext", asked: "availability", reason: "no active grant for this group" },
+    { group_id: "dinner", at: Date.parse("2026-11-25T03:12:00Z") / 1000, type: "RequestContext", asked: "limit:budget", reason: "too many refused requests from this group; context requests are no longer answered" }];
+  const entries = groupConversation({ group, proposals: [p] }, { refusals, viewer: "bob" });
+  const lines = entries.filter((e) => e.guardrail);
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].actor.key, "representative:bob");
+  assert.equal(lines[0].text, "Declined a request for your busy times. Not shared with this group.");
+  assert.equal(lines[1].text, "Declined a request for your limit on budget. Further requests from this group are declined until you resume sharing.");
+  assert.ok(entries.indexOf(lines[0]) < entries.findIndex((e) => e.id === "evaluation:dinner-v1:bob:evaluate"));
+  assert.equal(groupConversation({ group, proposals: [p] }, { refusals, viewer: "nobody" }).some((e) => e.guardrail), false);
 });

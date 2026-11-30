@@ -1,0 +1,58 @@
+/* Live checks, the reason line, the decision row and bar, and what I shared. */
+.invite-why { margin-top: 10px; font-size: 14px; color: var(--muted); max-width: 40ch; }
+.invite-card.agreed :is(.invite-why, .plan-person-note, .plan-link) { color: inherit; }
+
+.plan-person-state { animation: plan-fade 240ms ease-out; }
+.plan-person-state.checking { animation: plan-fade 240ms ease-out, plan-quiet 1.8s ease-in-out 240ms infinite; }
+@keyframes plan-fade { from { opacity: 0; } }
+@keyframes plan-quiet { 50% { opacity: 0.45; } }
+
+.plan-person-own > summary { list-style: none; cursor: pointer; }
+.plan-person-own > summary::-webkit-details-marker { display: none; }
+.plan-person-own > summary > .icon { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--muted); transition: transform 160ms ease-out; }
+.plan-person-own > summary > .plan-person-state { margin-left: auto; }
+.plan-person-own[open] > summary > .icon { transform: rotate(90deg); }
+.invite-card.agreed .plan-person-own > summary > .icon { color: inherit; }
+.plan-person-note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0 2px 36px; font-size: 14px; color: var(--muted); animation: plan-fade 200ms ease-out; }
+.plan-link { padding: 4px 0; border: 0; background: none; cursor: pointer; font-weight: 600; color: var(--accent); }
+.plan-link:hover { text-decoration: underline; }
+
+.group-decisions { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+.group-decisions > .btn.lg, .change-wrap > .btn.lg, .decision-bar-actions > .btn.lg { padding: 0 14px; white-space: nowrap; }
+.change-wrap { position: relative; display: flex; }
+.change-wrap > .btn { flex: 1; }
+.menu.change-menu { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; width: min(280px, calc(100vw - 32px)); color: var(--text); animation: plan-fade 140ms ease-out; }
+.change-form { display: flex; gap: 8px; padding: 6px; }
+.change-form .input { min-width: 0; height: 40px; }
+.change-form .btn { flex: none; width: auto; padding: 0 16px; }
+.change-form .btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
+.change-note { padding: 0 12px 6px; }
+.change-menu .change-decline { margin-top: 4px; }
+
+.decision-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; background: var(--g); color: var(--g-ink); border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); animation: bar-in 200ms ease-out; }
+@keyframes bar-in { from { opacity: 0; transform: translateY(12px); } }
+.decision-bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 12px 32px; }
+.decision-bar-when { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.decision-bar-when strong { font-size: 17px; font-weight: 700; }
+.decision-bar-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.decision-bar .btn.lg { height: 40px; font-size: 15px; }
+.decision-bar :is(.change-wrap, .decision-bar-actions) > .btn:not(.primary) { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
+.decision-bar :is(.change-wrap, .decision-bar-actions) > .btn:not(.primary):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.decision-bar .decision-bar-actions > .btn.primary { background: var(--g-ink); color: var(--g); }
+.decision-bar .menu.change-menu { left: auto; right: 0; }
+
+@media (max-width: 760px) {
+  .decision-bar { bottom: calc(var(--group-composer-bottom, 0px) + var(--composer-height, 0px)); }
+  .decision-bar-inner { padding: 10px 16px; }
+  .decision-bar .btn.lg { height: 44px; }
+}
+@media (max-width: 500px) {
+  .decision-bar-inner { gap: 10px; }
+  .decision-bar-actions { gap: 6px; }
+  .decision-bar-when strong { font-size: 15px; }
+  .group-decisions > .btn.lg, .change-wrap > .btn.lg, .decision-bar-actions > .btn.lg { padding: 0 10px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-person-state, .plan-person-state.checking, .plan-person-note, .change-menu, .decision-bar { animation: none; }
+  .plan-person-own > summary > .icon { transition: none; }
+}

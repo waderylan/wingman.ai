@@ -6,7 +6,8 @@ import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { completeStart, readStart } from "../start.js";
-import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { chatSuggestions } from "../suggest.js";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
@@ -19,12 +20,12 @@ export function Result({ change, compact = false }) {
   const Component = target ? Link : "div";
   const saved = change.saved || change.action === "cancelled";
   return <Component {...(target ? { to: target } : {})} className={`chat-result ${saved ? "" : "failed"} ${compact ? "compact" : ""}`}>
-    <span className="chat-result-icon"><Icon name={KIND[change.kind] ?? "check"} /></span>
+    <Icon name={KIND[change.kind] ?? "check"} className="icon chat-result-icon" />
     <span className="grow">
       <span className="chat-result-state">{saved ? VERB[change.action] ?? "Saved" : "Not saved"}</span>
       <span className="chat-result-title">{change.title || change.record?.summary || change.record?.title || "Change"}</span>
       {!compact && change.record?.start && <span className="chat-result-detail">
-        {formatWhen(change.record.start, change.record.end, me.timezone)}{change.record.tentative ? " · Tentative" : ""}
+        {formatWhen(change.record.start, change.record.end, me.timezone)}{change.record.tentative ? ", tentative" : ""}
       </span>}
       {!saved && change.error && <span className="chat-result-detail text-bad">{change.error}</span>}
     </span>
@@ -44,7 +45,7 @@ function Message({ entry, me, optimistic = false }) {
   const own = entry.role === "owner";
   return <article className={`private-message ${own ? "outgoing" : "incoming"}`}>
     <div className="private-message-meta">
-      <span>{own ? "You" : `${me.name}'s representative`}</span>
+      <span>{own ? "You" : "Your representative"}</span>
       {entry.at && <time dateTime={new Date(entry.at * 1000).toISOString()}>
         {new Date(entry.at * 1000).toLocaleTimeString("en-US", { timeZone: me.timezone, hour: "numeric", minute: "2-digit" })}
       </time>}
@@ -55,6 +56,17 @@ function Message({ entry, me, optimistic = false }) {
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
     {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.status || link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}
+  </article>;
+}
+
+function Introduction() {
+  return <article className="private-message incoming private-intro">
+    <div className="private-message-meta"><span>Your representative</span></div>
+    <div className="message-bubble"><p>
+      Ask here to read or change your <Link to="/calendar">calendar</Link>, <Link to="/notes">notes</Link> and <Link to="/rules">rules</Link>.
+      Group plans are checked against them, and only what your sharing settings allow is shared.
+      You approve every plan yourself.
+    </p></div>
   </article>;
 }
 
@@ -86,6 +98,8 @@ export function ChatPage() {
   const [starter] = useState(() => readStart(me.id, new URLSearchParams(window.location.search).get("start")));
   const [startAttempt, setStartAttempt] = useState(0);
   const pending = home?.confirmations ?? [];
+  const context = useStartContext(me.id);
+  const quick = chatSuggestions({ events: context.events, me });
   useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
   const load = useCallback(async () => {
     const sequence = ++loadSequence.current;
@@ -148,8 +162,8 @@ export function ChatPage() {
     composer.current.style.height = "auto";
     composer.current.style.height = `${Math.min(composer.current.scrollHeight, 160)}px`;
   }, [text]);
-  const send = async (retry = null) => {
-    const message = retry?.message ?? text.trim();
+  const send = async (retry = null, typed = text) => {
+    const message = retry?.message ?? typed.trim();
     if (!message || sendingNow.current || startNow.current || (sending && !retry)) return;
     sendingNow.current = true;
     follow.current = true;
@@ -199,8 +213,7 @@ export function ChatPage() {
   return <div className="private-chat-workspace">
     <section className="private-chat-room" aria-label="Private chat">
       <header className="private-chat-header">
-        <span className="private-chat-symbol"><Icon name="message-square" /></span>
-        <div className="grow"><h1>{me.name}'s representative</h1><span className="private-chat-label"><Icon name="lock" />Private chat</span></div>
+        <div className="grow"><h1>Chat</h1><span className="private-chat-label"><Icon name="lock" />Only you see this conversation</span></div>
         {pending.length > 0 && <Status status={{ text: `${pending.length} to confirm`, tone: "warn" }} />}
       </header>
       {loadError && <div role="alert" className="private-chat-error"><span>{loadError}</span><button className="btn" onClick={load}>Reload</button></div>}
@@ -211,8 +224,15 @@ export function ChatPage() {
         setAtBottom(bottom);
       }}>
         {!loaded && !loadError && <Status status={{ text: "Loading", tone: "" }} />}
-        {loaded && entries.length === 0 && !sending && <div className="private-chat-empty"><Icon name="message-square" /><h2>No messages</h2></div>}
+        {loaded && entries.length === 0 && !sending && <div className="private-chat-empty">
+          <h2>Ask about your week, or have something added to it.</h2>
+          <Introduction />
+          <div className="private-chat-ideas">{quick.map((question, i) => <button key={question} type="button" className={`private-chat-idea g${(i * 2 + 1) % 6}`} onClick={() => send(null, question)}>
+            <span>{question}</span><Icon name="arrow-up" />
+          </button>)}</div>
+        </div>}
         <div role="log" aria-label="Private conversation" aria-relevant="additions" className="private-messages">
+          {(entries.length > 0 || sending) && <Introduction />}
           {visible.map((entry, i) => <Fragment key={`${entry.at}-${i}`}>
             {entry.at && (!i || dayOf(entry.at) !== dayOf(visible[i - 1].at)) && <div className="private-chat-day">{dayOf(entry.at)}</div>}
             <Message entry={entry} me={me} />
@@ -229,8 +249,11 @@ export function ChatPage() {
         else if (sending && !sending.waiting) send(sending);
         else load();
       }}>Retry</button></div>}
+      {entries.length > 0 && !text && !sending && <div className="private-chat-quick" role="group" aria-label="Quick questions">
+        {quick.map((question) => <button key={question} type="button" className="chip" onClick={() => send(null, question)}>{question}</button>)}
+      </div>}
       <form className="private-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <textarea ref={composer} className="textarea" rows={1} maxLength={2000} placeholder="Message" aria-label="Message" value={text}
+        <textarea ref={composer} className="textarea" rows={1} maxLength={2000} placeholder={`Try "${quick[0]}"`} aria-label="Message" value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
           }} />
@@ -239,7 +262,7 @@ export function ChatPage() {
       </form>
     </section>
     <aside className="private-chat-aside">
-      <section className="private-chat-context"><h2>Your information</h2>
+      <section className="private-chat-context"><h2>What it can use</h2>
         {WORKSPACE.map(([path, label]) => <Link key={path} to={`/${path}`} className="private-workspace-link">
           <Icon name={KIND[path === "calendar" ? "event" : path === "notes" ? "note" : "rule"]} /><span>{label}</span><Icon name="chevron-right" />
         </Link>)}

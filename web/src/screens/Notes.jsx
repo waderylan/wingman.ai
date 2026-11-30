@@ -192,7 +192,7 @@ function Editor({ noteId, metadata, timeZone, onSaved, onNew }) {
     <div className="note-editor-toolbar">
       <Link to="/notes" className="btn ghost icon-only note-back" aria-label="Back to notes"><Icon name="chevron-left" /></Link>
       <span className="note-private"><Icon name="lock" />Private</span>
-      <span className={`note-save-state ${tone}`} role="status"><span className={`dot ${tone}`} />{status}</span>
+      <span className={`note-save-state ${tone}`} role="status">{status}</span>
       <button className="btn ghost icon-only note-new-mobile" aria-label="New note" onClick={onNew}><Icon name="plus" /></button>
       {note && <button className="btn ghost icon-only" aria-label="Delete note" disabled={loading || deleting || status === "Saving"} onClick={remove}><Icon name="trash" /></button>}
     </div>
@@ -310,10 +310,9 @@ export function NotesPage({ noteId }) {
           const draftStatus = draft ? draft.status || "Draft" : "";
           const draftTone = ["Not saved", "Changed elsewhere"].includes(draftStatus) ? "bad" : "warn";
           return <Link key={n.id} to={`/notes/${n.id}`} className="note-result" aria-current={String(n.id) === String(selectedId) ? "page" : undefined}>
-          <span className="note-result-icon"><Icon name="file-text" /></span>
           <span className="note-result-body"><strong>{n.title}</strong><span className="note-result-subline">
             <span>{n.category || new Date(n.modified * 1000).toLocaleDateString("en-US", { timeZone: me.timezone, month: "short", day: "numeric", year: "numeric" })}</span>
-            {draftStatus && <span className={`note-draft-state ${draftTone}`}><span className={`dot ${draftTone}`} />{draftStatus}</span>}
+            {draftStatus && <span className={`note-draft-state ${draftTone}`}>{draftStatus}</span>}
           </span></span>
           {!draftStatus && <time dateTime={new Date(n.modified * 1000).toISOString()}>{relativeTime(n.modified * 1000)}</time>}
         </Link>})}
@@ -324,7 +323,7 @@ export function NotesPage({ noteId }) {
       </div>
     </aside>
     {creating ? <section className="note-editor-pane note-create-preview" aria-label="New note">
-      <div className="note-editor-toolbar"><span className="note-save-state" role="status"><span className="dot" />{busy ? "Creating" : "Draft"}</span></div>
+      <div className="note-editor-toolbar"><span className="note-save-state" role="status">{busy ? "Creating" : "Draft"}</span></div>
       <div className="note-document-head"><h1>{title || "New note"}</h1></div>
     </section> : selectedId ? <Editor key={selectedId} noteId={selectedId} metadata={metadata} timeZone={me.timezone} onSaved={reload} onNew={beginCreate} />
       : <section className="note-editor-pane note-editor-empty"><Icon name="file-text" /><h2>{query ? "No matching notes" : "Notes"}</h2>

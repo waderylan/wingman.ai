@@ -7,6 +7,9 @@ export const humanize = (value) => {
 
 export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
+// One of the six pastel group colors, stable for a group id.
+export const groupTone = (id) => `g${[...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % 6}`;
+
 export function webSources(sources = []) {
   const seen = new Set();
   return (Array.isArray(sources) ? [...sources] : []).sort((a, b) => (Date.parse(b?.retrieved_at) || 0) - (Date.parse(a?.retrieved_at) || 0)).filter((source) => {
@@ -122,18 +125,18 @@ export function askedText(asked, fields) {
   return version ? `Check of version ${version[1]}` : asked;
 }
 
-// A group's status as a dot tone and a word or two, from its shared state.
+// A group's status as a tone and a few words, from its shared state.
 export function groupStatus(group, me) {
   const required = (group.members ?? []).length;
   switch (group.state) {
     case "Gathering": {
       const joined = (group.members ?? []).filter((m) => m.joined).length;
-      return { tone: "", text: `Joining · ${joined} of ${required}` };
+      return { tone: "", text: `${joined} of ${required} joined` };
     }
     case "Revising":
       return { tone: "", text: "Planning" };
     case "Evaluating":
-      return { tone: "", text: group.checked != null ? `Checking · ${group.checked} of ${required}` : "Checking" };
+      return { tone: "", text: group.checked != null ? `Checked ${group.checked} of ${required}` : "Checking" };
     case "AwaitingOwners":
       if (group.rechecking) return { tone: "", text: "Rechecking" };
       if (me?.waiting) return { tone: "accent", text: "Your turn" };
@@ -152,6 +155,18 @@ export function groupStatus(group, me) {
     default:
       return { tone: "", text: group.state };
   }
+}
+
+export const PLAN_STEPS = ["Invited", "Finding a time", "Waiting on approvals", "Locked in"];
+
+// Where a group is on PLAN_STEPS (index), or null once it is closed.
+export function planStep(group) {
+  if (group.state === "Closed") return null;
+  if (group.state === "Agreed") return 3;
+  if (group.state === "AwaitingOwners") return 2;
+  if (group.state === "Gathering" || group.state === "Draft") return 0;
+  if (group.state === "Blocked") return (group.members ?? []).every((m) => m.joined) ? 1 : 0;
+  return 1;
 }
 
 export function relativeTime(value) {

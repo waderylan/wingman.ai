@@ -26,13 +26,13 @@ export function SignIn({ onSignedIn }) {
     <div className="signin">
       <form onSubmit={submit}>
         <div className="wordmark">Groups</div>
-        <h1>{name}</h1>
+        <h1>{name ? `Welcome back, ${name}` : "Welcome back"}</h1>
         <input className={`input ${invalid ? "invalid" : ""}`} type="password" aria-label="Password" placeholder="Password"
           aria-invalid={invalid || undefined} aria-describedby={error ? "signin-error" : undefined}
           value={password} onChange={(e) => { setPassword(e.target.value); setError(""); setInvalid(false); }} autoComplete="current-password" autoFocus required />
         {error && <p className="small text-bad" role="alert" id="signin-error">{error}</p>}
         <button className="btn primary lg" disabled={busy || !password}>Sign in</button>
-        <span className="small faint" style={{ textAlign: "center", marginTop: 12 }}>Simulated data</span>
+        <span className="small faint signin-note">Simulated data</span>
       </form>
     </div>
   );

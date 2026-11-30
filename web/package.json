@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/format.test.js src/conversation.test.js src/intake.test.js src/chat.test.js src/start.test.js"
+    "test": "node --test src/format.test.js src/conversation.test.js src/intake.test.js src/chat.test.js src/start.test.js src/suggest.test.js src/plan.test.js"
   },
   "dependencies": {
     "@fullcalendar/core": "6.1.22",

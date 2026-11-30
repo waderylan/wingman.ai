@@ -5,7 +5,8 @@ import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows } from "../intake.js";
 import { useApp } from "../main.jsx";
 import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey } from "../start.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { homeSuggestions } from "../suggest.js";
+import { Avatar, Link, domainOf, navigate, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -104,14 +105,14 @@ function RequestField({ field, value, onChange, timeZone, error, dateOnly }) {
   } else {
     control = <input className={`input ${error ? "invalid" : ""}`} aria-label={field.label} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
   }
-  const unit = field.unit === "minutes" ? " · minutes" : "";
+  const unit = field.unit === "minutes" ? " (minutes)" : "";
   const zone = field.type === "datetime" && !dateOnly ? new Intl.DateTimeFormat("en-US", {
     timeZone, timeZoneName: "short",
   }).formatToParts(value ? new Date(value) : new Date()).find((part) => part.type === "timeZoneName")?.value : "";
   return (
     <div className="field" role={field.type === "list" ? "group" : undefined}
       aria-labelledby={field.type === "list" ? `request-${field.name}` : undefined}>
-      <span id={`request-${field.name}`}>{field.label}{unit}{zone && <span className="muted"> · {zone}</span>}{!field.required && <span className="faint" style={{ fontWeight: 400 }}> · optional</span>}</span>
+      <span id={`request-${field.name}`}>{field.label}{unit}{zone && <span className="muted"> ({zone})</span>}{!field.required && <span className="field-optional">Optional</span>}</span>
       {control}
       {error && <span className="error">{error}</span>}
     </div>
@@ -141,7 +142,7 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
             <RequestField key={f.name} field={f} value={form.values[f.name]} timeZone={me.timezone}
               error={errors[f.name]} onChange={(v) => setValue(f.name, v)} />
           ))}
-          <label className="field"><span>Details <span className="faint" style={{ fontWeight: 400 }}>· optional</span></span>
+          <label className="field"><span>Details<span className="field-optional">Optional</span></span>
             <textarea className="textarea" maxLength={1000} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} />
           </label>
           {!editing && (
@@ -192,6 +193,9 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
 }
 
 function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
+  const { home } = useApp();
+  const context = useStartContext(me.id);
+  const ideas = editId ? [] : homeSuggestions({ groups: home?.groups, users, events: context.events, me });
   const text = draft.composer ?? "";
   const setText = (value) => setDraft((current) => ({ ...current, composer: value }));
   const [working, setWorking] = useState(false);
@@ -252,8 +256,15 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
           </Preview>}
           <div ref={end} />
         </div>}
+        {!hasThread && <div className="intake-empty">
+          <h2>{editId ? "What should change?" : "What are you planning?"}</h2>
+          {ideas.length > 0 && <div className="intake-ideas">{ideas.map((idea, i) => <button key={idea.key} type="button" className={`intake-idea g${(i * 2 + 1) % 6}`}
+            onClick={() => send({ message: idea.message, operation_id: crypto.randomUUID() })}>
+            <span className="intake-idea-lead">{idea.lead}</span><span>{idea.title}</span>
+          </button>)}</div>}
+        </div>}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea className="textarea" rows={1} placeholder="Message" aria-label="Message" value={text}
+          <textarea className="textarea" rows={1} placeholder={ideas[0] ? `${ideas[0].message}…` : "Message"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
           <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || working || submitting}><Icon name="arrow-up" /></button>
         </form>
@@ -377,7 +388,7 @@ export function NewGroup() {
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-head" style={{ marginBottom: 0 }}>
         <button className="btn ghost icon-only" aria-label="Back" onClick={() => window.history.back()}><Icon name="chevron-left" /></button>
-        <h1 className="grow screen-title">{editId ? "Edit request" : "New group"}</h1>
+        <h1 className="grow screen-title">{editId ? "Edit request" : "New plan"}</h1>
         {(
           <div className="segmented" role="group" aria-label="Mode">
             <button aria-pressed={mode === "chat"} disabled={busy} onClick={() => setMode("chat")}>Chat</button>
@@ -387,7 +398,7 @@ export function NewGroup() {
       </div>
       {editId && form.title && <p className="small muted">{form.title}</p>}
       {creationPending && <div className="setup-recovery">
-        <p className="small" role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `Setup for ${draft.createOperation.request.title} may already be complete. Retry to open the original group.` : "Check your groups before trying again."}</p>
+        <p role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `Setup for ${draft.createOperation.request.title} may already be complete. Retry to open the original group.` : "Check your groups before trying again."}</p>
         <div className="setup-review-actions">
           {draft.createOperation.request ? <button className="btn primary lg" disabled={busy} onClick={() => submit()}>{busy ? "Checking setup…" : "Retry setup"}</button>
             : <Link to="/" className="btn primary lg">Check your groups</Link>}
@@ -398,7 +409,7 @@ export function NewGroup() {
       {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits remain in this draft.</p>}
       {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
-      {starting ? <p role="status" className="small muted">Opening…</p> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
+      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
         <>
           <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
