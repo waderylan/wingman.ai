@@ -27,7 +27,10 @@ export function memberLine(member, group, proposal, fields, viewerId) {
     const why = decision.reason && decision.reason !== "other" ? DECLINE_REASONS[decision.reason] : "Declined";
     return { text: why, tone: "text-bad" };
   }
-  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Couldn't check", tone: "text-bad" };
+  if (delivery?.status === "failed" || (delivery?.attempts > 0 && group.state === "Blocked")) {
+    return { text: "Couldn't check", tone: "text-bad" };
+  }
+  if (delivery?.status === "pending" && delivery.attempts > 0) return { text: "Checking again", tone: "muted", checking: true };
   if ((group.rechecking && delivery?.purpose === "recheck") || (!evaluation && group.state === "Evaluating")) return { text: "Checking…", tone: "muted", checking: true };
   if (!evaluation) return { text: "", tone: "muted" };
   if (evaluation.verdict === "unknown") {

@@ -3,13 +3,14 @@
 import asyncio
 import json
 import sqlite3
+from collections import Counter
 
 import pytest
 from a2a.helpers import get_data_parts
 from a2a.types import TaskState
 
 from representative.a2a_adapter.server import build_a2a_app
-from representative.a2a_adapter.worker import CoordinationWorker
+from representative.a2a_adapter.worker import NOTE_CHECKS_AT_ONCE, CoordinationWorker
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import Completion, ModelError, ToolCall
 from representative.tests.test_probing import send
@@ -59,9 +60,86 @@ def test_failed_model_work_releases_no_semantic_answer_or_owner_question(tmp_pat
     assert ledger.last_evaluation("g1") is None
     with sqlite3.connect(evidence_path) as db:
         errors = db.execute("SELECT saved FROM model_traces WHERE kind LIKE '%:failure'").fetchall()
-        assert len(errors) == 1 and "PRIVATE-FAILURE-CANARY" not in errors[0][0]
-        assert json.loads(json.loads(errors[0][0])[0]["content"])["retryable"] is True
-        assert db.execute("SELECT COUNT(*) FROM note_checks").fetchone()[0] == 0
+        assert len(errors) == 2 and all("PRIVATE-FAILURE-CANARY" not in error for error, in errors)
+        assert all(json.loads(json.loads(error)[0]["content"])["retryable"] is True for error, in errors)
+        # Only the main evaluation that finished before a note check failed is kept.
+        assert db.execute("SELECT COUNT(*) FROM finished_steps").fetchone()[0] == (phase == "note")
+
+
+class StepModel:
+    """Counts each step's model calls; `fail` lists the calls to a step that raise a provider failure."""
+
+    cache_identity = "model-a"
+
+    def __init__(self, fail=None):
+        self.fail, self.calls, self.active, self.most_active = fail or {}, Counter(), 0, 0
+
+    async def complete(self, messages, tools):
+        note = tools[-1]["function"]["name"] == "submit_note_check"
+        step = json.loads(messages[1]["content"])["note"]["id"] if note else "evaluation"
+        self.calls[step] += 1
+        self.active += note
+        self.most_active = max(self.most_active, self.active)
+        await asyncio.sleep(0.01)
+        self.active -= note
+        if self.calls[step] in self.fail.get(step, ()):
+            raise ModelError("all_routes_failed:test", retryable=True)
+        arguments = ({"comparison": "The note has no relevant requirement.", "passage_ids": [], "field": "",
+                      "owner_question": "", "status": "out_of_scope"} if note else
+                     {"verdict": "acceptable", "reasons": [], "spending_assessment": {"scope": "spending_required",
+                      "complete_total": True, "reason": "The fixture supplies the complete required total."}})
+        return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
+                          tool_calls=[ToolCall("finish", tools[-1]["function"]["name"], arguments)])
+
+
+def noted_source(tmp_path, count):
+    source = note_source(tmp_path)
+    for index in range(1, count):
+        (tmp_path / "notes" / f"note-{index}.md").write_text(f"Unrelated reminder {index}.", encoding="utf-8")
+    return source
+
+
+def test_a_failed_model_step_is_retried_once(tmp_path):
+    model = StepModel({"evaluation": [1], "food": [1]})
+    worker = CoordinationWorker(noted_source(tmp_path, 1), model, tmp_path / "private.sqlite")
+    assert asyncio.run(worker.evaluate(dinner_request()))["verdict"] == "acceptable"
+    assert model.calls == {"evaluation": 2, "food": 2}
+
+
+def test_a_retried_evaluation_repeats_only_unfinished_or_changed_steps(tmp_path):
+    source, path = noted_source(tmp_path, 3), tmp_path / "private.sqlite"
+    failing = StepModel({"note-1": [1, 2]})
+    with pytest.raises(ModelError):
+        asyncio.run(CoordinationWorker(source, failing, path).evaluate(dinner_request()))
+    assert failing.calls == {"evaluation": 1, "food": 1, "note-1": 2, "note-2": 1}
+
+    def calls(identity="model-a", request=None):
+        model = StepModel()
+        model.cache_identity = identity
+        worker = CoordinationWorker(source, model, path)
+        assert asyncio.run(worker.evaluate(request or dinner_request()))["verdict"] == "acceptable"
+        return dict(model.calls)
+
+    def reordered(value):
+        if isinstance(value, dict):
+            return {key: reordered(value[key]) for key in reversed(value)}
+        return [reordered(item) for item in value] if isinstance(value, list) else value
+
+    assert calls() == {"note-1": 1}
+    # The coordinator resends a stored message, whose object keys can come back in another order.
+    assert calls(request=reordered(dinner_request())) == {}
+    (tmp_path / "notes" / "note-2.md").write_text("A different reminder.", encoding="utf-8")
+    assert calls() == {"evaluation": 1, "note-2": 1}
+    (tmp_path / "preferences.json").write_text(json.dumps([{"id": "cap", "kind": "soft", "source": "explicit",
+        "text": "Prefer under $50", "field": "cost_per_person_usd", "op": "<=", "value": 50}]))
+    assert calls() == {"evaluation": 1}
+    assert calls("model-b") == {"evaluation": 1, "food": 1, "note-1": 1, "note-2": 1}
+
+
+def test_note_checks_run_together_within_the_bound(tmp_path):
+    model = StepModel()
+    asyncio.run(CoordinationWorker(noted_source(tmp_path, 7), model).evaluate(dinner_request()))
+    assert model.most_active == NOTE_CHECKS_AT_ONCE and len(model.calls) == 8
 
 
 def test_a_completed_missing_information_judgment_is_semantic_uncertainty(tmp_path):

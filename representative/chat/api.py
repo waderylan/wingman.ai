@@ -46,6 +46,9 @@ WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 MAX_CALENDAR_DAYS = 62
 SIGN_IN_LIMIT = 10
 SIGN_IN_WINDOW = 60
+# The coordinator's server (uvicorn) closes a connection idle for 5 s, which is also the poll interval. The
+# client drops its idle connections well before that, so no request goes out on a closing connection.
+IDLE_CONNECTION_SECONDS = 2.0
 
 
 def api_time(value: str, zone: ZoneInfo):
@@ -60,6 +63,8 @@ class CoordinatorOwnerAPI:
 
     def __init__(self, base_url: str, owner_token: str):
         self._http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=15.0,
+                                       limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
+                                                           keepalive_expiry=IDLE_CONNECTION_SECONDS),
                                        headers={"Authorization": f"Bearer {owner_token}"})
 
     async def _json(self, method: str, path: str, body: dict | None = None) -> dict:

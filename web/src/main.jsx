@@ -46,7 +46,9 @@ function needsYou(home) {
     + (home.lockouts?.length ?? 0) + (home.questions?.length ?? 0);
 }
 
-function Shell({ me, signOut }) {
+function Shell({ me: signedIn, signOut }) {
+  // The profile can change under an open tab, such as the timezone after the owner's app restarts.
+  const me = usePoll("/api/me", 30).data ?? signedIn;
   const path = usePath();
   const home = usePoll("/api/home", 3);
   const domains = usePoll("/api/domains", 0);

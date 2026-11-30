@@ -149,21 +149,24 @@ class ModelClient:
 
     @property
     def cache_identity(self) -> str:
-        settings = [{"model": model, "settings": MODELS[model],
+        settings = [{"model": model, "settings": MODELS[model], "provider": PROVIDERS[MODELS[model]["provider"]],
                      "base_url": os.environ.get(PROVIDERS[MODELS[model]["provider"]]["base_url_env"], "")}
                     for model in self.routes]
         return hashlib.sha256(json.dumps({"purpose": self.purpose, "routes": settings}, sort_keys=True).encode()).hexdigest()
 
     async def complete(self, messages: list[dict], tools: list[dict]) -> Completion:
         causes: list[str] = []
+        recoverable: list[str] = []  # providers that could answer a later call
         for model in self.routes:
             provider = MODELS[model]["provider"]
             if time.monotonic() < self._unavailable_until.get(provider, 0):
                 causes.append(f"{provider}:temporarily_unavailable")
+                recoverable.append(provider)
                 continue
             for attempt in range(2):
                 if not self.pacer.allow(provider):
                     causes.append(f"{provider}:paced")
+                    recoverable.append(provider)
                     break
                 started = time.monotonic()
                 attempt_id = str(uuid.uuid4())
@@ -173,6 +176,8 @@ class ModelClient:
                     completion = await self._call(model, messages, tools)
                 except ModelError as exc:
                     causes.append(f"{provider}:{exc.cause}")
+                    if exc.retryable:
+                        recoverable.append(provider)
                     self._record(model, exc.usage, time.monotonic() - started, exc.cause,
                                  attempt_id=attempt_id, event="outcome", outcome="failed",
                                  dispatched=exc.cause != "not_configured")
@@ -194,7 +199,9 @@ class ModelClient:
                 self._record(model, completion.usage, completion.seconds, ";".join(causes) or None,
                              attempt_id=attempt_id, event="outcome", outcome="completed", dispatched=True)
                 return completion
-        raise ModelError("all_routes_failed:" + ",".join(causes), retryable=True)
+        free_at = min((self._unavailable_until.get(provider, 0) for provider in recoverable), default=0)
+        raise ModelError("all_routes_failed:" + ",".join(causes), retryable=bool(recoverable),
+                         retry_after=max(0.0, free_at - time.monotonic()))
 
     async def _call(self, model: str, messages: list[dict], tools: list[dict]) -> Completion:
         spec = MODELS[model]
@@ -210,7 +217,7 @@ class ModelClient:
             if len(tools) == 1:
                 body["parallel_tool_calls"] = False
             body["tool_choice"] = ({"type": "function", "function": {"name": tools[0]["function"]["name"]}}
-                                   if len(tools) == 1 else "auto")
+                                   if len(tools) == 1 and provider["force_single_tool"] else "auto")
         started = time.monotonic()
         try:
             response = await self._http.post(f"{base_url}/chat/completions", json=body,

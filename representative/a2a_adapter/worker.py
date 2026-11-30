@@ -7,6 +7,8 @@ no owner credentials, and no network tools; its draft answer goes to the disclos
 import hashlib
 import asyncio
 import json
+import logging
+import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -25,7 +27,11 @@ from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key
 from schemas.preferences import (RuleAssessment, check_preferences as compare_preferences, judgment_key,
                                  needs_assessment, validate_assessments)
 
+log = logging.getLogger(__name__)
+
 FINISH_TOOL = "submit_evaluation"
+# Note checks run together up to this many, within the provider's request rate limit.
+NOTE_CHECKS_AT_ONCE = 3
 MAX_CALENDAR_WINDOW = timedelta(days=14)
 VERDICTS = schema("evaluation.schema.json")["properties"]["verdict"]["enum"]
 REASON_CATEGORIES = schema("evaluation.schema.json")["properties"]["reasons"]["items"]["properties"]["category"]["enum"]
@@ -105,6 +111,7 @@ class CoordinationWorker:
     def __init__(self, source: PersonaFiles | NextcloudContext, model: ModelClient, evidence_path=None):
         self.source = source
         self.model = model
+        self._note_slots = asyncio.Semaphore(NOTE_CHECKS_AT_ONCE)
         self.evidence = None
         if evidence_path is not None:
             from representative.agent.private_evidence import PrivateEvidence
@@ -168,6 +175,59 @@ class CoordinationWorker:
         if self.evidence:
             self.evidence.trace(request, phase + ":failure", [{"role": "diagnostic", "content": json.dumps({
                 "error_type": type(error).__name__, "retryable": bool(getattr(error, "retryable", True))})}])
+
+    def _model_identity(self):
+        return getattr(self.model, "cache_identity", getattr(self.model, "routes", []))
+
+    async def _model_step(self, request: dict, phase: str, tools, finish_tool: str, messages: list[dict],
+                          max_turns: int = 8) -> dict:
+        """Runs one tool loop to a valid result, retrying a failed attempt once. `tools` builds a fresh
+        tool list for each attempt."""
+        for attempt in (1, 2):
+            started = time.monotonic()
+            try:
+                loop = build_tool_loop(self.model, tools(), finish_tool, max_turns=max_turns)
+                state = await loop.ainvoke({"messages": messages})
+                if self.evidence:
+                    self.evidence.trace(request, phase, state["messages"])
+                if state.get("result") is None:
+                    raise RuntimeError(f"{phase} did not produce a valid result")
+            except Exception as exc:
+                self._record_failure(request, phase, exc)
+                log.warning("%s for group %s: attempt %d failed after %.1f s (%s)", phase, request["group_id"],
+                            attempt, time.monotonic() - started, type(exc).__name__)
+                if attempt == 2 or not getattr(exc, "retryable", True):
+                    raise
+                # The model client reports how long until one of its routes accepts a call again.
+                await asyncio.sleep(getattr(exc, "retry_after", 0))
+            else:
+                log.info("%s for group %s finished in %.1f s", phase, request["group_id"], time.monotonic() - started)
+                return state
+
+    async def _main_evaluation(self, request: dict, profile: dict) -> tuple[dict, list[dict]]:
+        """The model's judgment of the stored rules and calendar, with its trace. A finished judgment is reused
+        while the instructions, inputs, tools, model and owner context it was made from are unchanged."""
+        instructions = SYSTEM_PROMPT.format(name=profile["name"])
+        inputs = {"proposal_version": request["proposal_version"], "local_time": local_time(request, profile.get("timezone")),
+                  "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
+                  "owner_answers": await asyncio.to_thread(self.owner_answers, request)}
+        messages = [{"role": "system", "content": instructions}, {"role": "user", "content": json.dumps(inputs)}]
+        key = None
+        if self.evidence:
+            revision = await asyncio.to_thread(self.source.context_revision)
+            # Keyed on the values, not the message text: a redelivered request can order its object keys differently.
+            key = hashlib.sha256(json.dumps({"group": request["group_id"], "instructions": instructions,
+                "inputs": inputs, "tools": [tool.spec() for tool in self.tools(request)],
+                "models": self._model_identity(), "context": revision}, sort_keys=True).encode()).hexdigest()
+            saved = self.evidence.finished_step(key)
+            if saved:
+                log.info("evaluation for group %s reused its finished result", request["group_id"])
+                return saved, [{"reused": "evaluation"}]
+        state = await self._model_step(request, "evaluation", lambda: self.tools(request), FINISH_TOOL, messages)
+        # A judgment made while the owner's context changed is not kept.
+        if key and revision == await asyncio.to_thread(self.source.context_revision):
+            self.evidence.finished_step(key, state["result"])
+        return state["result"], state.get("trace", [])
 
     def tools(self, request: dict) -> list[Tool]:
         terms = request["terms"]
@@ -263,28 +323,13 @@ class CoordinationWorker:
         answer = {"verdict": "acceptable", "reasons": [], "_rule_assessments": [],
                   "_rule_judgment_key": judgment_key(preferences, request)}
         deterministic = await asyncio.to_thread(self._reconcile, request, answer, notes, persist=False)
-        state = {"trace": []}
+        evaluation_trace = []
         if deterministic["verdict"] == "objection":
             result = await asyncio.to_thread(self._reconcile, request,
                 {**answer, "verdict": "objection", "reasons": deterministic["reasons"]}, notes)
             return {**result, "trace": [{"deterministic": True, "verdict": "objection"}]}
         elif preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
-            loop = build_tool_loop(self.model, self.tools(request), FINISH_TOOL)
-            try:
-                state = await loop.ainvoke({"messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT.format(name=profile["name"])},
-                    {"role": "user", "content": json.dumps({"proposal_version": request["proposal_version"],
-                        "local_time": local_time(request, profile.get("timezone")),
-                        "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
-                        "owner_answers": self.owner_answers(request)})}]})
-                if self.evidence:
-                    self.evidence.trace(request, "evaluation", state["messages"])
-                answer = state.get("result")
-                if answer is None:
-                    raise RuntimeError("Evaluation did not produce a valid result")
-            except Exception as exc:
-                self._record_failure(request, "evaluation", exc)
-                raise
+            answer, evaluation_trace = await self._main_evaluation(request, profile)
         answer = await self._verify_note_evidence(request, answer, notes)
         reconciled = await asyncio.to_thread(self._reconcile, request, answer, notes)
         if reconciled.get("note_question"):
@@ -295,62 +340,65 @@ class CoordinationWorker:
             if question["status"] == "answered":
                 reconciled = await asyncio.to_thread(self._reconcile, request,
                     {**answer, "verdict": "unknown", "owner_question": ""}, notes)
-        trace = state.get("trace", []) + answer.get("_note_trace", []) + [{"model_verdict": answer["verdict"], "verdict": reconciled["verdict"],
-                                           "verdict_adjusted": answer["verdict"] != reconciled["verdict"]}]
+        trace = evaluation_trace + answer.get("_note_trace", []) + [{"model_verdict": answer["verdict"],
+            "verdict": reconciled["verdict"], "verdict_adjusted": answer["verdict"] != reconciled["verdict"]}]
         return {**reconciled, "trace": trace}
 
     async def _verify_note_evidence(self, request: dict, answer: dict, notes: list[dict]) -> dict:
         """Select source passages in the mandatory note checks; code attaches all evidence."""
         owner_answers = await asyncio.to_thread(self.owner_answers, request)
-        checks, trace = [], []
-        for note in notes:
-            cache_key = note_check_key(request, note, owner_answers,
-                                       getattr(self.model, "cache_identity", getattr(self.model, "routes", [])))
-            cached = self.evidence.note_check(cache_key) if self.evidence else None
-            check = None
-            if cached:
-                try:
-                    check = compile_note_check(note, request, cached["selection"], owner_answers)
-                except (KeyError, ValueError):
-                    pass
-            passages, complete = note_passages(note)
-            if not note["content"].strip():
-                check = compile_note_check(note, request, {"status": "out_of_scope", "comparison": "This note has no content", "passage_ids": [],
-                    "field": "", "owner_question": ""})
-            if check is None:
-                def finish(args):
-                    try:
-                        return compile_note_check(note, request, args, owner_answers)
-                    except ValueError as exc:
-                        raise ToolInputError(str(exc)) from None
-
-                tool = Tool("submit_note_check", "Compare this private note with the exact terms; select source passage IDs.",
-                            note_check_schema(request["fields"], passages), finish)
-                try:
-                    result = await build_tool_loop(self.model, [tool], tool.name, max_turns=2).ainvoke({"messages": [
-                        {"role": "system", "content": NOTE_CHECK_PROMPT},
-                        {"role": "user", "content": json.dumps({"group_purpose": request["group_purpose"],
-                            "fields": request["fields"], "terms": request["terms"],
-                            "note": {"id": str(note["id"]), "title": note["title"], "passages": passages,
-                                     "complete": complete}, "owner_answers": owner_answers})}]})
-                    check = result.get("result")
-                    if self.evidence:
-                        self.evidence.trace(request, f"note:{note['id']}", result["messages"])
-                    trace += result.get("trace", [])
-                    if check is None:
-                        raise RuntimeError("Private note check did not produce a valid result")
-                except Exception as exc:
-                    self._record_failure(request, f"note:{note['id']}", exc)
-                    raise
-            checks.append(check)
-            if self.evidence and check["status"] != "uncertain":
-                self.evidence.note_check(cache_key, check)
+        results = await asyncio.gather(*(self._check_note(request, note, owner_answers) for note in notes),
+                                       return_exceptions=True)
+        # Every check has ended, so those that finished are saved for a retry before a failure is raised.
+        failure = next((r for r in results if isinstance(r, BaseException)), None)
+        if failure:
+            raise failure
+        checks = [check for check, _ in results]
         question = next((c for c in checks if c.get("owner_question")), {})
         return {**answer, "owner_question": answer.get("owner_question") or question.get("owner_question", ""),
                 "question_field": answer.get("question_field") or question.get("field"),
                 "note_evidence": note_evidence(checks),
                 "_note_verification_incomplete": any(c["status"] == "uncertain" for c in checks),
-                "_note_checks": checks, "_note_trace": trace}
+                "_note_checks": checks, "_note_trace": [entry for _, trace in results for entry in trace]}
+
+    async def _check_note(self, request: dict, note: dict, owner_answers: list[dict]) -> tuple[dict, list[dict]]:
+        """One note's check against the exact terms, with its trace."""
+        if not note["content"].strip():
+            return compile_note_check(note, request, {"status": "out_of_scope", "comparison": "This note has no content",
+                "passage_ids": [], "field": "", "owner_question": ""}), []
+        phase = f"note:{note['id']}"
+        key = note_check_key(request, note, owner_answers, self._model_identity())
+        saved = self.evidence.finished_step(key) if self.evidence else None
+        if saved:
+            try:
+                check = compile_note_check(note, request, saved["selection"], owner_answers)
+            except (KeyError, ValueError):
+                pass
+            else:
+                log.info("%s for group %s reused its finished result", phase, request["group_id"])
+                return check, [{"reused": phase}]
+
+        def finish(args):
+            try:
+                return compile_note_check(note, request, args, owner_answers)
+            except ValueError as exc:
+                raise ToolInputError(str(exc)) from None
+
+        passages, complete = note_passages(note)
+        tool = Tool("submit_note_check", "Compare this private note with the exact terms; select source passage IDs.",
+                    note_check_schema(request["fields"], passages), finish)
+        messages = [
+            {"role": "system", "content": NOTE_CHECK_PROMPT},
+            {"role": "user", "content": json.dumps({"group_purpose": request["group_purpose"],
+                "fields": request["fields"], "terms": request["terms"],
+                "note": {"id": str(note["id"]), "title": note["title"], "passages": passages,
+                         "complete": complete}, "owner_answers": owner_answers})}]
+        async with self._note_slots:
+            state = await self._model_step(request, phase, lambda: [tool], tool.name, messages, max_turns=2)
+        # An unsure comparison is asked again on the next check.
+        if self.evidence and state["result"]["status"] != "uncertain":
+            self.evidence.finished_step(key, state["result"])
+        return state["result"], state.get("trace", [])
 
     def inputs_fingerprint(self, request: dict, *, include_answers=True) -> str:
         """Digest of the inputs that can change this request's verdict: each hard requirement's check

@@ -431,6 +431,6 @@ def test_note_pass_never_uses_an_unrecognized_passage(tmp_path):
     invalid = [("submit_note_check", {"status": "conflict", "owner_question": "",
                                        "comparison": "A claim without a genuine passage",
                                        "field": "option", "passage_ids": ["invented"]})]
-    model = ScriptedModel([invalid] * 2)
+    model = ScriptedModel([invalid] * 4)  # two turns in each of the step's two attempts
     with pytest.raises(RuntimeError, match="did not produce a valid result"):
         asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))

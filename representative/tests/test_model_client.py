@@ -148,6 +148,54 @@ def test_timeout_falls_back_and_temporarily_skips_the_unavailable_provider(monke
     assert sent == [PRIMARY, FALLBACK, FALLBACK, PRIMARY]
 
 
+@pytest.mark.parametrize("route,forced", [(PRIMARY, False), (FALLBACK, True)])
+def test_a_single_tool_is_forced_only_where_the_provider_answers_a_forced_choice(route, forced):
+    bodies = []
+
+    def response(request):
+        bodies.append(json.loads(request.content))
+        return reply()
+
+    async def exercise():
+        client = ModelClient([route], transport=httpx.MockTransport(response))
+        try:
+            await client.complete([{"role": "user", "content": "Check"}],
+                                  [{"type": "function", "function": {"name": "submit", "parameters": {}}}])
+        finally:
+            await client.close()
+
+    asyncio.run(exercise())
+    assert bodies[0]["tool_choice"] == ({"type": "function", "function": {"name": "submit"}} if forced else "auto")
+
+
+@pytest.mark.parametrize("status,retryable", [(401, False), (503, True)])
+def test_only_a_failure_that_could_clear_is_reported_as_retryable(status, retryable):
+    with pytest.raises(ModelError) as failure:
+        run(lambda req, n: httpx.Response(status, json={}, headers={"retry-after": "0"}))
+    assert failure.value.retryable is retryable and failure.value.retry_after == 0
+
+
+def test_when_every_route_is_skipped_the_error_reports_when_one_is_free(monkeypatch):
+    monkeypatch.setattr("representative.models.client.time.monotonic", lambda: 100.0)
+
+    def timeout(request, n):
+        raise httpx.ReadTimeout("provider did not respond", request=request)
+
+    with pytest.raises(ModelError) as failure:
+        run(timeout)
+    assert failure.value.retryable and failure.value.retry_after == 60
+
+    def refused_then_timeout(request, n):
+        if n == 1:
+            return httpx.Response(401, json={})
+        raise httpx.ReadTimeout("provider did not respond", request=request)
+
+    # The refused route cannot answer later, so the wait is the other route's cooldown.
+    with pytest.raises(ModelError) as failure:
+        run(refused_then_timeout)
+    assert failure.value.retryable and failure.value.retry_after == 60
+
+
 def test_malformed_tool_arguments_are_not_echoed_into_history():
     [bad, null, good] = normalize_tool_calls([
         {"id": "a", "function": {"name": "get_calendar", "arguments": "{start: 1"}},

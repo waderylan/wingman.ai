@@ -86,6 +86,26 @@ def test_repeated_terminal_conflicts_stop_at_the_existing_turn_limit_without_a_r
     assert result["stop"] == "turn_limit" and len(model.messages) == 2
 
 
+def test_a_plain_text_reply_is_corrected_into_the_finish_call():
+    finished = []
+    model = Model([], [ToolCall("a", "finish", {"status": "out_of_scope"})])
+    result = asyncio.run(build_tool_loop(model, tools(finished), "finish", max_turns=2).ainvoke({"messages": []}))
+    assert result["result"] == {"status": "out_of_scope"}
+    assert model.messages[1][-1] == {"role": "user", "content": "Call finish to give your answer."}
+
+
+def test_placeholder_text_is_empty_only_where_a_tool_accepts_nothing():
+    schema = {"type": "object", "additionalProperties": False, "required": ["status", "summary"], "properties": {
+        "status": {"type": "string", "enum": ["done"]}, "summary": {"type": "string"},
+        "field": {"type": "string", "enum": ["option"]}, "reason": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}
+    tool = Tool("finish", "Return one final judgment", schema, lambda arguments: arguments)
+    model = Model([ToolCall("a", "finish", {"status": "None", "summary": "None"})],
+                  [ToolCall("b", "finish", {"status": "done", "summary": "None", "field": "None", "reason": "null"})])
+    result = asyncio.run(build_tool_loop(model, [tool], "finish", max_turns=2).ainvoke({"messages": []}))
+    assert "status" in json.loads(model.messages[1][-1]["content"])["error"]
+    assert result["result"] == {"status": "done", "summary": "None", "reason": None}
+
+
 def test_nonterminal_owner_write_batches_keep_each_requested_operation():
     saved = []
 

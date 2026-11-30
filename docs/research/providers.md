@@ -108,6 +108,30 @@ The configured clients advance directly to the next route after a transport fail
 
 Effective model settings and endpoint identity participate in result-cache keys, so a reasoning/configuration or endpoint change cannot reuse a result based only on an unchanged model name. Sources: [representative cache identity](../../representative/models/client.py), [coordinator input identity](../../coordinator/app/model_client.py), [private-note key](../../schemas/notes.py). Application permissions, task budgets, replay and exact approval rules live in the [technical specification](../Agent_Coordination_Technical_Spec.md).
 
+## Tool choice on Nebius
+
+Measured November 30, 2026 with the representative's private-note request on fictional input (`schemas/notes.py`; its tool schema uses `minLength`, `maxLength`, `maxItems`, `uniqueItems` and `enum`), one offered tool, configured model settings and a 65-second read timeout. "Forced" names the tool in `tool_choice`; "auto" sends `tool_choice: "auto"`.
+
+| Route | Schema | Forced | Auto |
+| --- | --- | --- | --- |
+| Nebius `nvidia/Nemotron-3.5-Super-VL` | full | 0 of 4, all timeouts | 4 of 4, 30.5-30.9 s |
+| same | without `uniqueItems` | 0 of 4, all timeouts | not run |
+| same | without `maxItems` and `uniqueItems` | 0 of 2, all timeouts | 2 of 2, 31.4 and 35.4 s |
+| same | without `enum` | 0 of 2, all timeouts | 2 of 2, 4.1 and 33.3 s |
+| same | without `minLength` and `maxLength` | 2 of 2, 3.1 and 17.1 s | 2 of 2, 7.8 and 9.8 s |
+| Nebius `MiniMaxAI/MiniMax-M3.1-Flash` | full | 0 of 3, HTTP 400 | 3 of 3, 2.4-2.5 s |
+| Nebius `nvidia/Nemotron-3_5-Lightning` | full | 0 of 3: one timeout, two `finish_reason: length` after 38-51 s | 3 of 3, 1.7-8.5 s |
+| NVIDIA `nvidia/nemotron-3.5-super-vl-120b-a12b` | full | 3 of 3, 6.7-12.3 s | 3 of 3, 4.8-5.6 s |
+
+- The MiniMax HTTP 400 reads `Failed to compile structural_tag grammar` and requires `min_length == 0 && max_length == -1`.
+- Forced choice on Nebius Super VL answers a minimal one-number tool (3 of 3, 1.2-1.4 s) and the coordinator's planner schema (3 of 3, 3.3-4.3 s). The coordinator's local ledger holds 28 completed Nebius calls across planning, correction, consistency, research and conversation, with no failure. The coordinator client keeps forced choice.
+- The representative client sends "auto" on Nebius and names the tool on NVIDIA (`force_single_tool` in `representative/models/catalog.py`). Under "auto" a plain-text reply is possible; the tool loop asks for the finish call and validates the result in code.
+- The ADK plug-in sends no `tool_choice`.
+- In an isolated run the same day, 19 completed representative coordination calls on Nebius Super VL under "auto" take 1.4-4.7 s, with no timeout or plain-text reply.
+- Nine setup turns with a simulated owner on the Nebius MiniMax route alone under "auto" each produce a ready draft in 1.5-5.9 s (12 completed calls). One forced setup turn on that route also completes, so the HTTP 400 depends on the tool schema.
+
+These small samples show the behaviour of these requests on that date, not a reliability rate.
+
 ## Conversational latency measurements
 
 MiniMax M3.1 Flash is listed by both authenticated provider model APIs. The Nebius metadata reports the same prices and limits as its table row above; the NVIDIA endpoint lists `minimaxai/minimax-m3.1-flash`. Default tool calls execute without a model-specific reasoning override. Sources: [NVIDIA model card](https://build.nvidia.com/minimaxai/minimax-m3.1-flash/modelcard), authenticated metadata in `scratch/chat-speed/minimax-availability.json`.

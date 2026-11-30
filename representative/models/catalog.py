@@ -1,8 +1,11 @@
 """Providers and per-model capabilities. A model ID change is one line here."""
 
+# force_single_tool: name the tool in tool_choice when only one is offered; otherwise send "auto".
 PROVIDERS = {
-    "nebius": {"base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY", "requests_per_minute": None},
-    "nvidia": {"base_url_env": "NVIDIA_BASE_URL", "key_env": "NVIDIA_API_KEY", "requests_per_minute": 40},
+    "nebius": {"base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY", "requests_per_minute": None,
+               "force_single_tool": False},
+    "nvidia": {"base_url_env": "NVIDIA_BASE_URL", "key_env": "NVIDIA_API_KEY", "requests_per_minute": 40,
+               "force_single_tool": True},
 }
 
 NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}

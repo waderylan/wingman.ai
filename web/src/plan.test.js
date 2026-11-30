@@ -31,6 +31,12 @@ test("decisions and failed checks replace the check result", () => {
   assert.equal(memberLine(members[1], group("Evaluating"), failed, fields, "a").text, "Couldn't check");
 });
 
+test("a pending retry is not reported as a failed check until delivery gives up or the group stops", () => {
+  const retrying = proposal([], { deliveries: [{ owner_id: "b", purpose: "evaluate", status: "pending", attempts: 1 }] });
+  assert.deepEqual(memberLine(members[1], group("Evaluating"), retrying, fields, "a"), { text: "Checking again", tone: "muted", checking: true });
+  assert.deepEqual(memberLine(members[1], group("Blocked"), retrying, fields, "a"), { text: "Couldn't check", tone: "text-bad" });
+});
+
 test("a recheck in flight shows checking even after an earlier result", () => {
   const rechecking = proposal([check("b", "acceptable")], { deliveries: [{ owner_id: "b", purpose: "recheck", status: "pending", attempts: 0 }] });
   assert.equal(memberLine(members[1], group("AwaitingOwners", { rechecking: true }), rechecking, fields, "a").checking, true);

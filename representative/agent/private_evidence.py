@@ -55,7 +55,7 @@ class PrivateEvidence:
             db.execute("""CREATE TABLE IF NOT EXISTS private_evaluations (
                 id INTEGER PRIMARY KEY, group_id TEXT NOT NULL, proposal_id TEXT NOT NULL, saved TEXT NOT NULL)""")
             db.execute("CREATE TABLE IF NOT EXISTS owner_questions (id TEXT PRIMARY KEY, saved TEXT NOT NULL)")
-            db.execute("CREATE TABLE IF NOT EXISTS note_checks (id TEXT PRIMARY KEY, saved TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS finished_steps (id TEXT PRIMARY KEY, saved TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS model_traces (id INTEGER PRIMARY KEY, group_id TEXT, proposal_id TEXT, kind TEXT, saved TEXT)")
 
     def trace(self, request, kind, messages):
@@ -158,12 +158,13 @@ class PrivateEvidence:
                          if q["status"] == "answered")
         return hashlib.sha256(json.dumps(answers).encode()).hexdigest()[:16]
 
-    def note_check(self, key: str, result: dict | None = None) -> dict | None:
+    def finished_step(self, key: str, result: dict | None = None) -> dict | None:
+        """Saves or reads the result of a completed model step: the main evaluation or one note check."""
         with sqlite3.connect(self.path) as db:
             if result is not None:
-                db.execute("INSERT OR REPLACE INTO note_checks VALUES (?, ?)", (key, json.dumps(result)))
+                db.execute("INSERT OR REPLACE INTO finished_steps VALUES (?, ?)", (key, json.dumps(result)))
                 return result
-            row = db.execute("SELECT saved FROM note_checks WHERE id = ?", (key,)).fetchone()
+            row = db.execute("SELECT saved FROM finished_steps WHERE id = ?", (key,)).fetchone()
         return json.loads(row[0]) if row else None
 
     def get(self, group_id: str, proposal_id: str | None = None) -> dict | None:

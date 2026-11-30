@@ -16,6 +16,7 @@ from langgraph.graph import END, START, StateGraph
 from jsonschema import Draft202012Validator
 
 from representative.models.client import ModelClient
+from schemas.model_output import without_placeholders
 
 MAX_NUDGES = 2
 
@@ -64,8 +65,9 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
             return {"stop": "turn_limit", "pending": []}
         specs = [tool.spec() for tool in tools if tool_filter is None or tool_filter(tool.name)]
         completion = await model.complete(state["messages"], specs)
-        pending = [{"id": c.id, "name": c.name, "arguments": c.arguments, "parse_error": c.parse_error}
-                   for c in completion.tool_calls]
+        pending = [{"id": c.id, "name": c.name, "parse_error": c.parse_error,
+                    "arguments": without_placeholders(c.arguments, by_name[c.name].parameters)
+                    if c.name in by_name else c.arguments} for c in completion.tool_calls]
         entry = {"provider": completion.provider, "model": completion.model, "finish_reason": completion.finish_reason,
                  "seconds": round(completion.seconds, 3), "usage": completion.usage, "causes": completion.causes,
                  "tool_calls": [c["name"] for c in pending],
