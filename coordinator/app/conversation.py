@@ -6,7 +6,7 @@ import re
 
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
-from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, duration_from_quote, request_values_schema, request_duration, resolved_title, supplied_total_quote
+from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_duration, request_values_schema, request_duration, resolved_title, supplied_total_quote
 from schemas.research import RESEARCH_MODES, research_policy, public_sources
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo
@@ -65,6 +65,12 @@ def correction_errors(group: dict, candidate: dict, text: str, *, latest_text=""
                     latest_text, value, amount_expected=field["sets"] in (group.get("unknown_fields") or []))):
                 errors.append(f"supply the actual {field.get('label', key)}; a ceiling supplies no price")
     return errors
+
+
+def rejected_reply(errors: list[str], fallback: str) -> str:
+    """Price problems are written for the person; other validation errors only correct the model."""
+    prices = [e for e in errors if e.startswith(("supply the actual ", "supply the price for ", "keep the supplied price for "))]
+    return "I could not prepare the changed terms. " + "; ".join(prices[:2]) if prices else fallback
 
 
 def editable(group: dict, owner_id: str) -> bool:
@@ -195,27 +201,20 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
     clock_zone = explicit_zone(text) or zone
     updates = dict(output.get("values") or {})
     length = next((field for field in fields.values() if field.get("role") == "duration"), None)
-    quote = output.get("duration_quote")
-    if length and quote:
-        if not isinstance(quote, str) or quote not in text:
-            return candidate, ["Quote the current activity length and unit from this message"]
+    if length:
+        name = length["name"]
         try:
-            updates[length["name"]] = duration_from_quote(quote, length["unit"])
+            stated = quoted_duration(output.get("duration_quote"), text, length["unit"],
+                                     changed=updates.get(name) not in (None, previous["values"].get(name)))
         except ValueError as exc:
             return candidate, [str(exc)]
+        if stated is not None:
+            updates[name] = stated
     for name, value in updates.items():
         if value is None:
             continue
         if name not in fields:
             return candidate, [f"{name}: not a request field"]
-        if fields[name].get("role") == "duration" and value != previous["values"].get(name):
-            quote = output.get("duration_quote")
-            if not isinstance(quote, str) or not quote or quote not in text:
-                return candidate, ["Quote the current activity length and unit in duration_quote; availability bounds are not duration"]
-            try:
-                value = duration_from_quote(quote, fields[name]["unit"])
-            except ValueError as exc:
-                return candidate, [str(exc)]
         if fields[name]["type"] == "datetime":
             if "T" not in str(value):
                 return candidate, [f"{name}: preserve the clock time in a full date-time"]
@@ -354,7 +353,8 @@ async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=N
                 messages.extend([{"role": "assistant", "content": result.text}, {"role": "user", "content":
                     "The patch is invalid: " + ("; ".join(errors[:3]) if errors else "it changes no request values") +
                     ". Put the owner's requested changes into actual typed values. Keep immutable metadata out. Return a concrete corrected patch, or one question if an essential fact is missing."}])
-        return "I could not prepare the changed terms. " + ("; ".join(errors[:2]) if errors else "Which terms should change?"), None, []
+        return rejected_reply(errors, str(output.get("question") or "")[:400] or
+            "I couldn't make that change. Say what should be different, such as the day, time, length or price."), None, []
     except Exception:
         return fallback + " I could not answer that message.", None, []
 
@@ -401,7 +401,8 @@ async def research_answer(model, view, owner_id, text, allow_new=False, *, initi
         messages += [{"role": "assistant", "content": response_text}, {"role": "user", "content":
             "Correct the invalid patch: " + "; ".join(errors[:3]) + ". Retain supplied facts. Ask only for a fact that is actually missing."}]
     if errors:
-        return "I couldn't prepare the search criteria: " + "; ".join(errors[:2]), None, []
+        return rejected_reply(errors, str(output.get("question") or "")[:400] or
+            "I couldn't set up that search. Say what to look for and where."), None, []
     if output.get("question"):
         return str(output["question"])[:400], candidate if candidate != base else None, []
     candidate = prepare_research(domain, candidate)

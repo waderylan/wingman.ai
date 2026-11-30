@@ -5,12 +5,14 @@ import copy
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from coordinator.app.conversation import answer, compile_correction, correction_errors, full_request, model_context
+from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.proposals import domains
 from coordinator.tests.groups import request
-from schemas.requests import apply_context_edits, duration_from_quote, resolved_title
+from schemas.requests import apply_context_edits, duration_from_quote, quoted_duration, resolved_title
 
 
 def view():
@@ -156,6 +158,62 @@ def test_shared_correction_renames_only_when_explicitly_flagged():
     output["title"] = None
     _, errors = compile_correction(shared, "a", "Rename it", output)
     assert errors == ["Supply a name between 1 and 80 characters for the rename"]
+
+
+@pytest.mark.parametrize("message,output,reply,moved", [
+    ("i cna do 12/2", {"values": {}, "time_change": {"kind": "window", "start_time": "16:00", "end_time": "21:00"}},
+     "A revised request is ready.", True),
+    ("Could we pick another day?", {"question": "Which day would you like to move the dinner to?", "title": "None",
+      "rename_title": False, "values": {}, "time_change": {"kind": "none"}},
+     "Which day would you like to move the dinner to?", False),
+])
+def test_placeholder_text_in_an_empty_field_does_not_discard_the_answer(monkeypatch, message, output, reply, moved):
+    monkeypatch.setenv("NEBIUS_BASE_URL", "https://model.invalid/v1")
+    monkeypatch.setenv("NEBIUS_API_KEY", "test")
+    shared = view()
+    day = shared["group"]["request"]["values"]["latest"][:10]
+    if moved:
+        output["time_change"].update(date=day, end_date=day)
+    output["time_change"] = {**dict.fromkeys(("date", "start_time", "end_date", "end_time")), **output["time_change"]}
+    content = json.dumps({**output, "clear_fields": [], "context_edits": [], "duration_quote": "None",
+                          "intent": "change_request", "research_mode": "keep"})
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": content}}]})
+
+    async def run():
+        model = CoordinatorModel(["nvidia/Nemotron-3.5-Super-VL"], transport=httpx.MockTransport(respond))
+        try:
+            return await answer(model, shared, "b", message)
+        finally:
+            await model.close()
+
+    text, preview, _ = asyncio.run(run())
+    assert text == reply and len(calls) == 1
+    assert (preview["values"]["earliest"].startswith(f"{day}T16:00") if moved else preview is None)
+
+
+@pytest.mark.parametrize("question,reply", [
+    ("How long should it be?", "How long should it be?"),
+    (None, "I couldn't make that change. Say what should be different, such as the day, time, length or price."),
+])
+def test_rejected_correction_shows_the_model_question_and_no_validator_text(question, reply):
+    class InvalidModel:
+        async def complete_json(self, messages, schema, *args):
+            return SimpleNamespace(text=json.dumps({"values": {"duration_minutes": 30}, "context_edits": [],
+                "question": question, "intent": "change_request", "research_mode": "keep"}))
+
+    text, preview, _ = asyncio.run(answer(InvalidModel(), view(), "a", "Make it shorter"))
+    assert preview is None and text == reply
+
+
+@pytest.mark.parametrize("quote,message,changed", [("2 hours", "Make it two hours", False), (None, "Make it shorter", True)])
+def test_a_changed_length_needs_a_quote_from_the_message(quote, message, changed):
+    with pytest.raises(ValueError, match="duration_quote"):
+        quoted_duration(quote, message, "minutes", changed=changed)
+    assert quoted_duration("dinner", "Move dinner to Friday", "minutes", changed=False) is None
 
 
 def test_organizer_receives_validated_preview_without_changing_request_or_approvals():

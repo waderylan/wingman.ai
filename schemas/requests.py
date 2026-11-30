@@ -90,6 +90,16 @@ def _quantity(text: str) -> float:
     return total + value
 
 
+def quoted_duration(quote: str | None, text: str, unit: str, *, changed: bool) -> float | None:
+    """The activity length the message states, or None when the message and the patch change no length."""
+    if isinstance(quote, str) and quote in text and _DURATION.search(quote):
+        return duration_from_quote(quote, unit)
+    if changed or (quote and _DURATION.search(text)):
+        raise ValueError("A changed activity length needs duration_quote copied from this message with its number "
+                         "and unit. Availability bounds are not duration; omit duration when no length is stated.")
+    return None
+
+
 def duration_from_quote(quote: str, unit: str) -> float:
     factors = {"minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440, "night": 1440}
     matches = list(_DURATION.finditer(quote))

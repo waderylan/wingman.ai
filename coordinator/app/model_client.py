@@ -15,7 +15,7 @@ import os
 import time
 import uuid
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import httpx
 from jsonschema import Draft202012Validator
@@ -23,6 +23,7 @@ from jsonschema.exceptions import ValidationError
 from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.app.lifecycle import now
+from schemas.model_output import without_placeholders
 
 log = logging.getLogger(__name__)
 
@@ -108,10 +109,18 @@ class CoordinatorModel:
                     for route in self.routes]
         input_digest = hashlib.sha256(json.dumps({"messages": messages, "settings": settings}, sort_keys=True).encode()).hexdigest()
         validator = Draft202012Validator(schema)
+
+        def checked(text: str) -> str:
+            """The output callers receive; the ledger keeps what the model wrote."""
+            output = json.loads(text)
+            cleaned = without_placeholders(output, schema)
+            validator.validate(cleaned)
+            return text if cleaned == output else json.dumps(cleaned)
+
         saved = await self._completed_attempt(purpose, schema_digest, input_digest)
         if saved:
             try:
-                validator.validate(json.loads(saved["output"]))
+                usable = checked(saved["output"])
             except (ValueError, ValidationError):
                 saved = None
         if saved:
@@ -120,7 +129,7 @@ class CoordinatorModel:
                                                          "seconds": saved.get("seconds", 0)})
             await self.db.collection("model_calls").document(saved["id"]).set(
                 {"reused_at": now(), "reused_by_claim_generation": purpose.get("claim_generation")}, merge=True)
-            return Answer(saved["output"], saved["provider"], saved["model"], 0, saved.get("usage") or {})
+            return Answer(usable, saved["provider"], saved["model"], 0, saved.get("usage") or {})
         causes = []
         active_messages = list(messages)
         for model in self.routes:
@@ -157,7 +166,7 @@ class CoordinatorModel:
                 try:
                     answer = await self._call(model, sent_messages, schema, body=body)
                     try:
-                        validator.validate(json.loads(answer.text))
+                        usable = checked(answer.text)
                     except (ValueError, ValidationError) as exc:
                         location = exc.json_path if isinstance(exc, ValidationError) else "$"
                         expected = str(exc.validator_value)[:120] if isinstance(exc, ValidationError) else "JSON object"
@@ -196,7 +205,7 @@ class CoordinatorModel:
                 if accounted:
                     await self._finish_attempt(attempt_id, {"status": "completed", "usage": answer.usage,
                                                            "seconds": answer.seconds})
-                return answer
+                return replace(answer, text=usable)
         raise ModelError("all_routes_failed:" + ",".join(causes), retryable=True)
 
     async def _completed_attempt(self, purpose, schema_digest, input_digest):

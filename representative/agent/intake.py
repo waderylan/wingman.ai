@@ -17,9 +17,10 @@ from representative.agent.owner_chat import next_days
 from representative.models.structured import structured_result
 from representative.schemas import validation_errors
 from schemas.requests import (
-    CONTEXT_EDITS_SCHEMA, apply_context_edits, duration_from_quote, fixed_values, request_errors, request_values_schema, resolved_title,
+    CONTEXT_EDITS_SCHEMA, apply_context_edits, fixed_values, quoted_duration, request_errors, request_values_schema, resolved_title,
     supplied_price_quote, supplied_total_quote,
 )
+from schemas.model_output import without_placeholders
 from schemas.proposals import field_applies
 from schemas.timezones import explicit_zone
 from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, research_policy, RESEARCH_MODES, public_sources
@@ -577,6 +578,7 @@ class Intake:
         research_turn = {"requested": False}
 
         def update_draft(args: dict) -> dict:
+            args = without_placeholders(args, tool.parameters)
             mode = args.get("search_mode", "keep")
             research_turn["requested"] = mode in ("lookup", "discover")
             extracted = {}
@@ -593,14 +595,15 @@ class Intake:
                 extracted[name] = value
             args = {**args, "values": extracted}
             length = next((field for field in fields if field.get("role") == "duration"), None)
-            quote = args.get("duration_quote")
-            if length and (quote or (length["name"] in extracted and extracted[length["name"]] != request["values"].get(length["name"]))):
-                if not isinstance(quote, str) or not quote or quote not in text:
-                    raise ToolInputError("A changed activity length needs duration_quote copied from this message with its number and unit. Availability bounds are not duration; omit duration when no activity length is stated.")
+            if length:
+                name = length["name"]
                 try:
-                    extracted[length["name"]] = duration_from_quote(quote, length["unit"])
+                    stated = quoted_duration(args.get("duration_quote"), text, length["unit"],
+                                             changed=name in extracted and extracted[name] != request["values"].get(name))
                 except ValueError as exc:
                     raise ToolInputError(str(exc)) from exc
+                if stated is not None:
+                    extracted[name] = stated
             candidate, date_fields = self._patch(request, dates, args, text, owner_text, others, now, clock_zone,
                                                   expected_amount_fields=pending)
             try:

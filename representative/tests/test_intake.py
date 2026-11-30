@@ -205,6 +205,14 @@ def test_incidental_model_title_cannot_replace_a_custom_name(tmp_path):
     assert result["request"]["values"]["budget_cap_usd"] == 12
 
 
+def test_placeholder_text_in_an_empty_field_does_not_fail_setup(tmp_path):
+    model = Model({"title": "None", "duration_quote": "None",
+                   "values": {"activity": "Shared activity", "preferences": "null"}})
+    result = turn(chat(tmp_path, model), "Plan a shared activity")
+    assert result["request"]["title"] == "Shared activity" and len(model.calls) == 1
+    assert not {"duration_minutes", "preferences"} & set(result["request"]["values"])
+
+
 def test_automatic_name_follows_the_activity_without_a_model_rename(tmp_path):
     model = Model({"values": {"activity": "Shared activity"}}, {"values": {"activity": "Different activity"}})
     agent = chat(tmp_path, model)

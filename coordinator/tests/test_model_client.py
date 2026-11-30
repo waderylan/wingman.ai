@@ -43,6 +43,30 @@ def test_native_schema_keeps_canonical_validation_and_scopes_reasoning(monkeypat
     assert CoordinatorModel._body(route, [], schema, purpose="binding")["chat_template_kwargs"]["enable_thinking"] is True
 
 
+def test_placeholder_text_is_empty_only_where_the_schema_allows_nothing(monkeypatch):
+    monkeypatch.setenv("NEBIUS_BASE_URL", "https://model.invalid/v1")
+    monkeypatch.setenv("NEBIUS_API_KEY", "test")
+    nullable = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    schema = {"type": "object", "required": ["kind", "name", "rows"], "$defs": {"row": {"type": "object",
+              "properties": {"ask": {"type": "null"}, "note": {"type": "string"}}}}, "properties": {
+        "kind": {"type": "string", "enum": ["none", "window"]}, "name": {"type": "string"},
+        "question": nullable, "preferences": {"type": "string"},
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}}}
+    output = {"kind": "none", "name": "None", "question": "None", "preferences": "null",
+              "rows": [{"ask": "None", "note": "None of these"}]}
+    def response(request):
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {
+            "content": json.dumps(output)}}]})
+    async def run():
+        model = CoordinatorModel(["nvidia/Nemotron-3.5-Super-VL"], transport=httpx.MockTransport(response))
+        try:
+            return await model.complete_json([{"role": "user", "content": "Check"}], schema, {})
+        finally:
+            await model.close()
+    assert json.loads(asyncio.run(run()).text) == {"kind": "none", "name": "None", "question": None,
+        "rows": [{"ask": None, "note": "None of these"}]}
+
+
 def test_timeout_routes_the_next_step_away_from_a_temporarily_unavailable_provider(monkeypatch):
     clock = [100.0]
     monkeypatch.setattr("coordinator.app.model_client.time.monotonic", lambda: clock[0])
