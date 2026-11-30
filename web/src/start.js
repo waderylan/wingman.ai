@@ -32,14 +32,14 @@ export function readStart(owner, token) {
   } catch { return null; }
 }
 
-export function startFromHome(owner, intent, message = "") {
+export function startFromHome(owner, intent, message = "", webSearch = false) {
   if (!["plan", "ideas", "message", "check"].includes(intent)) throw new Error("Unknown start");
   const activeKey = `home-start-active:${owner}:${intent}`;
   const active = readStart(owner, sessionStorage.getItem(activeKey));
-  let value = active?.message === message && !active.completed ? active : null;
+  let value = active?.message === message && active.web_search === webSearch && !active.completed ? active : null;
   if (!value) {
     const token = crypto.randomUUID().replaceAll("-", "");
-    value = { owner, token, intent, message, operation_id: crypto.randomUUID(), at: Date.now() };
+    value = { owner, token, intent, message, web_search: webSearch, operation_id: crypto.randomUUID(), at: Date.now() };
     sessionStorage.setItem(transferKey(owner, token), JSON.stringify(value));
     sessionStorage.setItem(activeKey, token);
   }

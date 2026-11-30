@@ -41,7 +41,7 @@ def test_public_research_has_no_private_history_or_owner_tools_and_keeps_exact_p
     chat.coordinator, chat.search = Coordinator(), Search()
     chat._append({"role": "owner", "text": "PRIVATE_HISTORY_MARKER", "at": 1})
     before = prefs.read_bytes()
-    result = asyncio.run(chat.reply("Find Mexican restaurants in Pasadena", "public-research"))
+    result = asyncio.run(chat.reply("Find Mexican restaurants in Pasadena", "public-research", web_search=True))
     assert not result["changes"] and result["sources"][0]["quote"].startswith("Cafe Verde serves")
     assert prefs.read_bytes() == before
     assert chat.state.get("research:public-research")["trace"][-1]["refused_tools"] == ["delete_note"]
@@ -64,7 +64,7 @@ def test_failed_followup_cannot_claim_success_from_older_links(prefs, tmp_path):
     chat.coordinator, chat.search = Coordinator(), Search()
     old = {"url": "https://example.org/menu", "title": "Cafe Verde", "quote": "Mexican food", "retrieved_at": datetime.now(timezone.utc).isoformat()}
     chat.state.put("research", {"messages": ["Mexican in Pasadena"], "sources": [old], "answer": "Cafe Verde"})
-    result = asyncio.run(chat.reply("Thai instead", "failed-research"))
+    result = asyncio.run(chat.reply("Thai instead", "failed-research", web_search=True))
     assert "couldn't complete" in result["text"] and result["sources"] == []
     assert chat.state.get("research")["status"] == "failed" and chat.state.get("research")["sources"] == [old]
 
@@ -89,7 +89,7 @@ def test_useful_answer_is_saved_complete_without_cosmetic_rejection(prefs, tmp_p
                 "citations":[{"passage_id":source["passages"][0]["id"]}]*7}))
     chat=OwnerChat(Profile(),writes(prefs),Model(),tmp_path/"chat.jsonl")
     chat.coordinator,chat.search=Coordinator(),Search()
-    result=asyncio.run(chat.reply("Compare public options in Pasadena","complete-answer"))
+    result=asyncio.run(chat.reply("Compare public options in Pasadena","complete-answer", web_search=True))
     assert result["text"] == answer and not result["changes"]
     assert chat.state.get("research")["answer"] == answer
 
@@ -114,5 +114,5 @@ def test_exhausted_search_tools_leave_supported_answer_available(prefs, tmp_path
                 "citations":[{"passage_id":source["passages"][0]["id"]}]}))
     chat=OwnerChat(Profile(),writes(prefs),Model(),tmp_path/"chat.jsonl")
     chat.coordinator,chat.search=Coordinator(),Search()
-    result=asyncio.run(chat.reply("Find Mexican food in Pasadena","bounded-research"))
+    result=asyncio.run(chat.reply("Find Mexican food in Pasadena","bounded-research", web_search=True))
     assert result["sources"] and "Cafe Verde" in result["text"] and not result["changes"]

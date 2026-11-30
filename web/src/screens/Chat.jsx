@@ -7,7 +7,7 @@ import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { completeStart, readStart } from "../start.js";
 import { chatSuggestions } from "../suggest.js";
-import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
@@ -99,6 +99,9 @@ export function ChatPage() {
   const [startAttempt, setStartAttempt] = useState(0);
   const pending = home?.confirmations ?? [];
   const context = useStartContext(me.id);
+  const searchKey = `private-chat-search:${me.id}`;
+  const [webSearch, setWebSearch] = useState(() => sessionStorage.getItem(searchKey) === "on");
+  useEffect(() => { sessionStorage.setItem(searchKey, webSearch ? "on" : "off"); }, [searchKey, webSearch]);
   const quick = chatSuggestions({ events: context.events, me });
   useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
   const load = useCallback(async () => {
@@ -168,7 +171,7 @@ export function ChatPage() {
     sendingNow.current = true;
     follow.current = true;
     setAtBottom(true);
-    const operation = retry ?? { message, operation_id: crypto.randomUUID(), at: Date.now() / 1000 };
+    const operation = retry ?? { message, operation_id: crypto.randomUUID(), at: Date.now() / 1000, web_search: webSearch };
     sessionStorage.setItem(pendingKey, JSON.stringify(operation));
     activeOperation.current = operation.operation_id;
     const abort = new AbortController();
@@ -177,7 +180,8 @@ export function ChatPage() {
     setSendError("");
     setSending({ ...operation, role: "owner", text: message, waiting: true });
     try {
-      await api("/api/chat", { method: "POST", body: { message, operation_id: operation.operation_id }, signal: abort.signal, timeoutMs: 60000 });
+      await api("/api/chat", { method: "POST", body: { message, operation_id: operation.operation_id,
+        web_search: Boolean(operation.web_search) }, signal: abort.signal, timeoutMs: 60000 });
       if (activeOperation.current !== operation.operation_id) return;
       sessionStorage.removeItem(pendingKey);
       await load();
@@ -253,11 +257,12 @@ export function ChatPage() {
         {quick.map((question) => <button key={question} type="button" className="chip" onClick={() => send(null, question)}>{question}</button>)}
       </div>}
       <form className="private-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <textarea ref={composer} className="textarea" rows={1} maxLength={2000} placeholder={`Try "${quick[0]}"`} aria-label="Message" value={text}
+        <textarea ref={composer} className="textarea" rows={1} maxLength={2000} placeholder="Ask anything…" aria-label="Message" value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
           }} />
         {text.length > 1800 && <span className="small faint">{text.length}/2000</span>}
+        <WebSearchToggle on={webSearch} onChange={setWebSearch} />
         <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || Boolean(sending)}><Icon name="arrow-up" /></button>
       </form>
     </section>

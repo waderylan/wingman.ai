@@ -88,7 +88,7 @@ def instant(value, monday):
 def request_for(case, monday):
     """Use canonical values directly; only anchored clocks need conversion."""
     request = case["request"]
-    accepted = {"organizer", "members", "window", "values", "details", "title", "research"}
+    accepted = {"organizer", "members", "window", "values", "details", "title", "web_search"}
     if case["domain"] != "plan" or set(request) - accepted:
         raise SetupIncompatibility("Cases must use the canonical plan request")
     values = {**request["values"], "earliest": instant(request["window"][0], monday),
@@ -96,8 +96,8 @@ def request_for(case, monday):
     body = {"domain": "plan", "title": request.get("title", values["activity"]),
             "timezone": str(ZONE), "values": values, "details": request.get("details", ""),
             "invitees": [p for p in request["members"] if p != request["organizer"]]}
-    if "research" in request:
-        body["research"] = request["research"]
+    if "web_search" in request:
+        body["web_search"] = request["web_search"]
     from schemas.proposals import domains
     from schemas.requests import request_errors
     errors = request_errors(domains()["plan"], body)

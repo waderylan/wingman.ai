@@ -14,6 +14,10 @@
     "invitees"
   ],
   "properties": {
+    "web_search": {
+      "type": "boolean",
+      "description": "The organizer's web search switch, the only permission to search for this request; absent means off"
+    },
     "research": {
       "$ref": "research.schema.json"
     },

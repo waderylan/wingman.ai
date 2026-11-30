@@ -28,6 +28,13 @@ export function ResearchSources({ sources = [], timeZone }) {
   </details>;
 }
 
+// The one web search switch, beside every message box.
+export function WebSearchToggle({ on, onChange, disabled = false, hint }) {
+  const label = hint ?? (on ? "Web search is on" : "Web search is off");
+  return <button type="button" className="btn ghost icon-only search-toggle" aria-pressed={on} aria-label={label} title={label}
+    disabled={disabled} onClick={() => onChange(!on)}><Icon name="globe" /></button>;
+}
+
 export function OwnerQuestion({ question, onDone }) {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);

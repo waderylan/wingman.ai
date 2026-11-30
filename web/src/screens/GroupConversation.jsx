@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { groupConversation } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges } from "../intake.js";
-import { Plan, ResearchSources, WorkingIndicator, usePoll } from "../ui.jsx";
+import { Plan, ResearchSources, WebSearchToggle, WorkingIndicator, usePoll } from "../ui.jsx";
 import "./GroupConversation.css";
 
 export function Speaker({ actor, viewer, colors, small = false }) {
@@ -118,6 +118,22 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
   </section>;
 }
 
+function GroupSearchToggle({ group, me, onReload, onError }) {
+  const [busy, setBusy] = useState(false);
+  const organizer = group.members.find((m) => m.role === "organizer");
+  const mine = organizer.owner_id === me.id;
+  const on = Boolean(group.request.web_search);
+  const change = async (enabled) => {
+    setBusy(true); onError("");
+    try { await api(`/api/groups/${group.id}/web-search`, { method: "POST", body: { enabled } }); await onReload(); }
+    catch (err) { onError(err.message); }
+    finally { setBusy(false); }
+  };
+  const closed = group.state === "Closed" || (group.state === "Agreed" && !on);
+  return <WebSearchToggle on={on} onChange={change} disabled={!mine || busy || closed}
+    hint={mine ? undefined : `Web search is ${on ? "on" : "off"}. Only ${organizer.name} can change it.`} />;
+}
+
 function GroupComposer({ group, entries, me, onReload, working, onPending }) {
   const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
   const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
@@ -177,6 +193,7 @@ function GroupComposer({ group, entries, me, onReload, working, onPending }) {
     <form className="group-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <textarea className="textarea" rows={1} aria-label="Message group" placeholder="Message group" maxLength={2000} value={text} disabled={group.state === "Closed"}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+      <GroupSearchToggle group={group} me={me} onReload={onReload} onError={setError} />
       <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || Boolean(operation) || group.state === "Closed"}><Icon name="arrow-up" /></button>
     </form>
     {(busy || working) && <WorkingIndicator />}

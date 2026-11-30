@@ -82,7 +82,7 @@ def test_a_descriptive_alias_does_not_relax_literal_price_provenance():
 def test_price_provenance_and_changed_dates_preserve_owner_values_and_refresh_research():
     request = {"values": {"activity": "Find places for dinner", "area": "Pasadena", "preferences": "Mexican", "earliest": "2026-12-01T18:00:00-08:00",
                "options": [{"value": "Owner Choice", "price": 18}]},
-               "research": {"enabled": True, "allow_new_options": True, "sources": []}}
+               "web_search": True, "research": {"sources": []}}
     prepared = prepare_research(DOMAIN, request)
     prepared["values"]["options"].append({"value": "Found Choice", "price": 16})
     prepared["research"]["sources"] = [{"candidate": "Found Choice", "price": 16}]
@@ -91,9 +91,10 @@ def test_price_provenance_and_changed_dates_preserve_owner_values_and_refresh_re
     assert current["values"]["options"] == [{"value": "Owner Choice", "price": 18}]
     assert not current["research"]["sources"]
     assert merge_options([{"value": "Owner Choice", "price": 18}], [{"value": "Owner Choice", "price": 99}],
-                         allow_new=True, owner_prices=current["research"]["owner_prices"])[0]["price"] == 18
-    assert merge_options([{"value": "Found Choice", "price": 16}], [{"value": "Found Choice", "price": 17}],
-                         allow_new=True, owner_prices={})[0]["price"] == 17
+                         current["research"])[0]["price"] == 18
+    found = [{"value": "Found Choice", "price": 16}]
+    assert merge_options(found, [{"value": "Found Choice", "price": 17}], {})[0]["price"] == 17
+    assert merge_options(found, [{"value": "Another", "price": None}], {"supplied_options": ["found choice"]}) == found
 
 
 def test_query_projection_excludes_messages_members_and_disclosed_constraints():
@@ -104,10 +105,10 @@ def test_query_projection_excludes_messages_members_and_disclosed_constraints():
     assert criteria["area"] == "Pasadena" and criteria["budget_cap_usd"] == 20 and "PRIVATE" not in json.dumps(criteria)
 
 
-def test_discovery_identity_keeps_supplied_names_and_lookup_includes_found_options():
+def test_discovery_identity_keeps_supplied_names_and_ignores_found_options():
     current = {"values": {"activity": "Find places for dinner", "area": "Pasadena", "options": [
         {"value": "Owner Choice", "price": None}]},
-        "research": {"enabled": True, "allow_new_options": True, "sources": []}}
+        "web_search": True, "research": {"sources": []}}
     prepared = prepare_research(DOMAIN, current)
     original = research_criteria(DOMAIN, prepared)
     prepared["values"]["options"].append({"value": "Found Choice", "price": None})
@@ -116,14 +117,8 @@ def test_discovery_identity_keeps_supplied_names_and_lookup_includes_found_optio
     assert research_criteria(DOMAIN, prepared) == original
     assert original["named_options"] == ["Owner Choice"]
 
-    prepared["research"]["allow_new_options"] = False
-    assert research_criteria(DOMAIN, prepared)["named_options"] == ["Owner Choice", "Found Choice"]
-    prepared["values"]["options"] = prepared["values"]["options"][1:]
-    assert research_criteria(DOMAIN, prepared)["named_options"] == ["Found Choice"]
-
-    prepared["research"]["allow_new_options"] = True
     prepared["values"]["options"].append({"value": "New Owner Choice", "price": None})
-    assert research_criteria(DOMAIN, prepared)["named_options"] == ["New Owner Choice"]
+    assert research_criteria(DOMAIN, prepared)["named_options"] == ["Owner Choice", "New Owner Choice"]
 
 
 def test_generated_research_records_use_shared_citation_bounds():
@@ -321,15 +316,6 @@ def test_canceled_dispatch_retains_one_durable_unknown_attempt_before_restart(mo
     assert statuses == {"unknown", "complete"}
 
 
-def test_lookup_narrows_discovery_permission_without_erasing_sources():
-    from schemas.research import research_policy
-
-    original = {"enabled": True, "allow_new_options": True, "sources": [{"candidate": "Supplied place"}]}
-    lookup = research_policy(original, "lookup")
-    assert lookup["enabled"] and not lookup["allow_new_options"]
-    assert lookup["sources"] == original["sources"] and original["allow_new_options"]
-
-
 def test_public_source_projection_exposes_canonical_citations_without_diagnostic_fields():
     from schemas.research import public_sources
 
@@ -350,7 +336,7 @@ def test_shared_research_sources_are_per_turn_and_failures_never_reuse_old_citat
               "quote": "Public Resource is available.", "price": None, "price_quote": "", "retrieved_at": NOW}
     old = {**source, "url": "https://example.org/older", "quote": "An earlier result."}
     current = view()
-    current["group"]["request"]["research"] = {"enabled": True, "allow_new_options": False, "sources": [old]}
+    current["group"]["request"].update(web_search=True, research={"sources": [old]})
 
     class DB:
         def collection(self, *args): return self
@@ -402,7 +388,7 @@ def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through
     from coordinator.tests.test_conversation import view, patch
     from types import SimpleNamespace
     current = view()
-    current["group"]["request"]["research"] = {"enabled": True, "allow_new_options": False, "sources": []}
+    current["group"]["request"].update(web_search=True, research={"sources": []})
     before = copy.deepcopy(current)
     class Model:
         calls = 0
@@ -413,7 +399,7 @@ def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through
             changed["values"]["activity"] = "Databases"
             output = patch(changed)
             if "intent" in schema["properties"]:
-                output.update(intent="change_request", research_mode="lookup")
+                output.update(intent="change_request", search_requested=True)
             return SimpleNamespace(text=json.dumps(output))
     async def forbidden(*args):
         raise AssertionError("Unapplied research criteria reached the external tool")
@@ -487,7 +473,7 @@ def test_authorized_discovery_can_replace_required_choices_without_reasking_save
     current["group"]["request"]["values"] = {"activity": "Dinner together", "earliest": "2030-12-01T18:00:00-08:00", "latest": "2030-12-01T22:00:00-08:00",
         "duration_minutes":120, "budget_cap_usd":20, "area":"Pasadena, California", "preferences":"Mexican",
         "options":[{"value":"El Portal", "price":18}]}
-    current["group"]["request"]["research"] = {"enabled":True, "allow_new_options":True, "sources":[]}
+    current["group"]["request"].update(web_search=True, research={"sources": []})
     if pending:
         previous = copy.deepcopy(current["group"]["request"])
         previous.pop("research")
@@ -504,7 +490,7 @@ def test_authorized_discovery_can_replace_required_choices_without_reasking_save
     async def forbidden(*args):
         raise AssertionError("Changed criteria cannot dispatch before organizer apply")
     monkeypatch.setattr(Tavily,"search",forbidden)
-    reply, draft, sources = asyncio.run(research_answer(Model(), current, "b", "Find Thai restaurants instead, still in Pasadena", allow_new=True))
+    reply, draft, sources = asyncio.run(research_answer(Model(), current, "b", "Find Thai restaurants instead, still in Pasadena"))
     assert "Review" in reply and draft["values"]["area"] == "Pasadena, California"
     assert draft["values"]["preferences"] == "Thai" and not draft["values"].get("options")
-    assert draft["research"]["allow_new_options"] and draft["values"]["duration_minutes"] == (90 if pending else 120)
+    assert draft["web_search"] and draft["values"]["duration_minutes"] == (90 if pending else 120)

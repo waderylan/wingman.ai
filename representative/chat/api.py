@@ -120,6 +120,11 @@ class Message(BaseModel):
     operation_id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
     request: dict | None = None
     date_only: list[str] = Field(default_factory=list, max_length=10)
+    web_search: bool = False
+
+
+class WebSearch(BaseModel):
+    enabled: bool
 
 
 class Start(BaseModel):
@@ -414,19 +419,10 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         if body.draft_id and body.draft_id != seed["draft_id"]:
             raise HTTPException(409, "the request changed; review the latest request")
         result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"],
-            request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+            request=body.request, date_only=body.date_only, operation_id=body.operation_id,
+            web_search=body.web_search)
         if result.get("retryable"):
             raise HTTPException(503, result["reply"])
-        if (view["group"]["request"].get("research", {}).get("enabled")
-                and not result["request"].get("research", {}).get("enabled")):
-            stopped = await coordinator.action(group_id, "research/stop")
-            result["reply"] = result["reply"].replace("Public search stop requested.", "Public search stopped.", 1)
-            updated = await correction_view(group_id)
-            seed = intake.seed_group(updated)
-            intake._append(seed["draft_id"], {"role": "intake", "text": result["reply"], "request": result["request"],
-                "ready": result["ready"], "missing": result["missing"], "date_only": result["date_only"], "at": time.time()})
-            result["draft_id"] = seed["draft_id"]
-            seed["research_revision"] = stopped["research_revision"]
         return {**result, "request_revision": seed["request_revision"], "research_revision": seed["research_revision"]}
 
     @app.post("/api/groups/{group_id}/decide")
@@ -455,6 +451,12 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             return await answer_question(question_id, body.message.strip())
         except (ToolInputError, ValueError) as exc:
             raise HTTPException(409, str(exc))
+
+    @app.post("/api/groups/{group_id}/web-search")
+    async def group_web_search(group_id: str, body: WebSearch, request: Request):
+        owner(request)
+        active_group(group_id)
+        return await coordinator.action(group_id, "web-search", {"enabled": body.enabled})
 
     @app.post("/api/groups/{group_id}/{action}")
     async def group_action(group_id: str, action: str, request: Request):
@@ -626,7 +628,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         if not body.operation_id:
             raise HTTPException(422, "a message identifier is required")
         try:
-            return await chat.reply(body.message, body.operation_id)
+            return await chat.reply(body.message, body.operation_id, web_search=body.web_search)
         except ValueError as exc:
             raise HTTPException(409, str(exc))
         except (ToolInputError, httpx.HTTPError) as exc:
@@ -657,7 +659,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         owner(request)
         try:
             result = await intake.reply(body.draft_id, body.message, (await coordinator.users())["users"],
-                request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+                request=body.request, date_only=body.date_only, operation_id=body.operation_id,
+                web_search=body.web_search)
             if result.get("retryable"):
                 raise HTTPException(503, result["reply"])
             return result

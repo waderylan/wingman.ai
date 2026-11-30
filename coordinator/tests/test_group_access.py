@@ -280,7 +280,7 @@ def test_public_messages_are_shared_and_preview_requires_organizer_apply(client,
         async def complete_json(self, messages, schema, *args):
             assert "PRIVATE-" not in json.dumps(messages)
             return SimpleNamespace(text=json.dumps({"question": None,
-                "intent": "change_request", "research_mode": "keep", "context_edits": [],
+                "intent": "change_request", "search_requested": False, "context_edits": [],
                 "values": {"activity": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
 
     client.app.state.conversation_model = Model()
@@ -321,7 +321,7 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
 
     monkeypatch.setattr(conversation, "answer", answer)
     client.app.state.conversation_model = object()
-    public_request = {**request(), "research": {"enabled": False, "allow_new_options": False, "sources": [source]}}
+    public_request = {**request(), "research": {"sources": [source]}}
     group_id = client.post("/api/groups", headers=as_("a"), json=public_request).json()["id"]
     route = f"/api/groups/{group_id}"
     payload = {"message": "Check the public resource", "operation_id": "public-source-turn"}

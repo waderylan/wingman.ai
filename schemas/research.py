@@ -10,18 +10,11 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-RESEARCH_MODES = ("keep", "lookup", "discover", "stop")
-
-
-def research_policy(current, mode):
-    policy = copy.deepcopy(current or {"enabled": False, "allow_new_options": False, "sources": []})
-    if mode == "stop":
-        policy["enabled"] = False
-        policy["allow_new_options"] = False
-    elif mode in ("lookup", "discover"):
-        policy["enabled"] = True
-        policy["allow_new_options"] = mode == "discover"
-    return policy
+def search_off_reply(organizer: str | None = None) -> str:
+    """What every surface says when search is asked for while its switch is off."""
+    if organizer:
+        return f"Web search is off for this group. Only {organizer} can turn it on."
+    return "Web search is off. Turn it on with the globe button, then ask again."
 
 
 def research_schema():
@@ -50,9 +43,9 @@ def validate_result(result):
 
 def mark_owner_prices(domain, request, text):
     from schemas.requests import supplied_price_quote
-    if "research" not in request:
+    if not request.get("web_search"):
         return
-    prices = request["research"].setdefault("owner_prices", {})
+    prices = request.setdefault("research", {"sources": []}).setdefault("owner_prices", {})
     for field in domain["request_fields"]:
         if not field.get("prices"):
             continue
@@ -112,7 +105,7 @@ def supports_price(quote, name, price):
 def prepare_research(domain, request):
     request = copy.deepcopy(request)
     config = domain["research"]
-    research = request["research"]
+    research = request.setdefault("research", {"sources": []})
     field = config["choices_field"]
     choices = request["values"].get(field, []) if field else []
     sourced = {s["candidate"].casefold() for s in research.get("sources", [])}
@@ -146,11 +139,11 @@ def research_criteria(domain, request):
     names.update(f["name"] for f in domain["request_fields"] if f.get("role"))
     criteria = {name: values[name] for name in sorted(names - {None}) if values.get(name) is not None}
     choices = values.get(config["choices_field"], []) if config["choices_field"] else []
+    # Options this search added are results, not criteria, so saving them does not start another search.
     research = request.get("research", {})
-    if research.get("allow_new_options"):
-        supplied = set(research.get("supplied_options", []))
-        discovered = {source["candidate"].casefold() for source in research.get("sources", [])} - supplied
-        choices = [choice for choice in choices if choice["value"].casefold() not in discovered]
+    supplied = set(research.get("supplied_options", []))
+    discovered = {source["candidate"].casefold() for source in research.get("sources", [])} - supplied
+    choices = [choice for choice in choices if choice["value"].casefold() not in discovered]
     criteria["named_options"] = [c["value"] for c in choices]
     return criteria
 
@@ -186,14 +179,16 @@ def grounded_options(output, evidence):
     return choices, citations
 
 
-def merge_options(current, discovered, *, allow_new, owner_prices=None):
+def merge_options(current, discovered, research):
+    """New options are added only when the owner named none; supplied prices are never replaced."""
+    allow_new = not research.get("supplied_options")
+    owner_prices = research.get("owner_prices", {})
     result = [dict(c) for c in current]
     by_name = {c["value"].casefold(): c for c in result}
     for choice in discovered:
         old = by_name.get(choice["value"].casefold())
         if old:
-            protected = old["price"] is not None if owner_prices is None else owner_prices.get(old["value"].casefold()) is not None
-            if not protected:
+            if owner_prices.get(old["value"].casefold()) is None:
                 old["price"] = choice["price"]
         elif allow_new:
             result.append(choice)

@@ -47,12 +47,10 @@ test("date-only bounds display inclusive owner-local dates, not exclusive midnig
   assert.equal(noSpending.find((row) => row.key === "cost_per_person_usd"), undefined);
 });
 
-test("request review exposes removed requirements and search permission changes", () => {
-  const request = { ...requestBody(form, plan), title: "Ski practice", details: "Public workshop only",
-    research: { enabled: true, allow_new_options: true, sources: [] } };
+test("request review exposes removed requirements and the web search switch", () => {
+  const request = { ...requestBody(form, plan), title: "Ski practice", details: "Public workshop only", web_search: true };
   const group = { request, request_fields: plan.request_fields, proposal_fields: plan.proposal_fields };
-  const next = { ...request, details: "", values: { ...request.values },
-    research: { enabled: false, allow_new_options: false, sources: [] } };
+  const next = { ...request, details: "", values: { ...request.values }, web_search: false };
   delete next.values.budget_cap_usd;
   delete next.values.options;
   const changes = requestChanges(group, next, "America/Los_Angeles");
@@ -61,10 +59,9 @@ test("request review exposes removed requirements and search permission changes"
   });
   assert.equal(changes.find((row) => row.key === "options").value, "Removed");
   assert.equal(changes.find((row) => row.key === "details").before, "Public workshop only");
-  assert.equal(changes.find((row) => row.key === "research").before, "Find options");
-  assert.equal(changes.find((row) => row.key === "research").value, "Off");
-  const lookup = { ...request, research: { ...request.research, allow_new_options: false } };
-  assert.equal(requestChanges(group, lookup, "America/Los_Angeles").find((row) => row.key === "research").value, "Check sources");
+  assert.equal(changes.find((row) => row.key === "web_search").before, "On");
+  assert.equal(changes.find((row) => row.key === "web_search").value, "Off");
+  assert.equal(requestBody(form, plan).web_search, false);
   const rows = requestRows({ ...group, request: { ...request, values: { ...request.values, spending_scope: "no_required_spending", cost_per_person_usd: null } } }, "America/Los_Angeles");
   assert.equal(rows.find((row) => row.key === "spending_scope").value, "No required spending");
   assert.equal(rows.find((row) => row.key === "cost_per_person_usd"), undefined);

@@ -267,13 +267,13 @@ def request_errors(domain: dict, request: dict, *, partial: bool = False, now: d
         errors.append("timezone: not an IANA timezone")
     research = domain.get("research")
     needs_discovery = research and (not research["choices_field"] or not values.get(research["choices_field"]))
-    if needs_discovery and request.get("research", {}).get("enabled") and not partial and not values.get(research["context_field"]):
+    if needs_discovery and request.get("web_search") and not partial and not values.get(research["context_field"]):
         errors.append(f"{research['context_field']}: required for search")
     for rf in domain["request_fields"]:
         value = values.get(rf["name"])
         if value is None or value == []:
             unknown_money = rf["type"] == "number" and rf.get("unit") == "usd" and rf.get("sets")
-            discovery = (domain.get("research") or {}).get("choices_field") == rf["name"] and request.get("research", {}).get("enabled")
+            discovery = (domain.get("research") or {}).get("choices_field") == rf["name"] and request.get("web_search")
             if rf.get("required") and not partial and not discovery and not (unknown_money and rf["name"] in values):
                 errors.append(f"{rf['name']}: required")
             continue

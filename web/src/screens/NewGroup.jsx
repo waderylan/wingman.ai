@@ -6,7 +6,7 @@ import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupR
 import { useApp } from "../main.jsx";
 import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey } from "../start.js";
 import { homeSuggestions } from "../suggest.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, Link, domainOf, navigate, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -142,6 +142,9 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
             <RequestField key={f.name} field={f} value={form.values[f.name]} timeZone={me.timezone}
               error={errors[f.name]} onChange={(v) => setValue(f.name, v)} />
           ))}
+          <div className="toggle-row"><span className="grow">Web search</span>
+            <WebSearchToggle on={Boolean(form.web_search)} onChange={(web_search) => setForm({ ...form, web_search })} />
+          </div>
           <label className="field"><span>Details<span className="field-optional">Optional</span></span>
             <textarea className="textarea" maxLength={1000} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} />
           </label>
@@ -176,7 +179,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
       </ul>
       <dl className="setup-review-terms">
         {primaryRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
-        {request.research?.enabled && <div><dt>Public search</dt><dd>{request.research.allow_new_options ? "Find options" : "Check sources"}</dd></div>}
+        {request.web_search && <div><dt>Web search</dt><dd>On</dd></div>}
       </dl>
       {request.details && <p className={`setup-review-description ${longDetails ? "abbreviated" : ""}`}>{request.details}</p>}
       {(extraRows.length > 0 || longDetails) && <details className="setup-review-details">
@@ -203,7 +206,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
   const [error, setError] = useState("");
   const end = useRef(null);
   const hasThread = draft.turns.length > 0 || draft.ready || working || error;
-  const suggestion = draft.turns.some((t) => t.role === "owner") ? null : ideas[0];
+  const started = draft.turns.some((t) => t.role === "owner");
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working, draft.ready]);
   const send = async (initial) => {
     const message = initial?.message ?? text.trim();
@@ -214,7 +217,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
     const draftId = draft.id ?? crypto.randomUUID().replaceAll("-", "");
     const operation = draft.pending?.message === message ? draft.pending : initial ?? { message, operation_id: crypto.randomUUID() };
     const pending = Object.hasOwn(operation, "request") ? operation
-      : { ...operation, request: draft.request ?? null, date_only: draft.date_only ?? [] };
+      : { ...operation, request: draft.request ?? null, date_only: draft.date_only ?? [], web_search: Boolean(draft.web_search) };
     const turns = draft.turns.some((t) => t.role === "owner" && t.operation_id === pending.operation_id)
       ? draft.turns : [...draft.turns, { role: "owner", text: message, operation_id: pending.operation_id }];
     setDraft({ ...draft, id: draftId, pending, autosend: null, composer: "", turns });
@@ -246,7 +249,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
           </div>)}
           {working && <WorkingIndicator />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
-          {draft.ready && <Preview request={draft.request} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
+          {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
             {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
             {!creationPending && <div className="setup-review-actions">
               <button className="btn primary lg" disabled={working || submitting || Boolean(editId && draft.request_revision == null) || requestMissing(domainOf(domains, draft.request?.domain), draft.request, users)} onClick={() => onSubmit()}>
@@ -265,8 +268,10 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
           </button>)}</div>}
         </div>}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea className="textarea" rows={1} placeholder={suggestion ? `${suggestion.message}…` : "Message"} aria-label="Message" value={text}
+          <textarea className="textarea" rows={1} placeholder={started || editId ? "Message" : "Plan anything…"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+          <WebSearchToggle on={Boolean(draft.web_search)} disabled={working || submitting}
+            onChange={(web_search) => setDraft((current) => ({ ...current, web_search }))} />
           <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || working || submitting}><Icon name="arrow-up" /></button>
         </form>
       </div>
@@ -300,8 +305,8 @@ export function NewGroup() {
     setDraftState(value);
     return value;
   };
-  const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [] };
-  const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true,
+  const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [], web_search: Boolean(draft.web_search) };
+  const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true, web_search: next.web_search,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
   useEffect(() => {
     if (editId || start?.completed) return;
@@ -320,6 +325,7 @@ export function NewGroup() {
         const acknowledged = current.pending && reply.entries.some((entry) =>
           entry.role === "intake" && entry.operation_id === current.pending.operation_id) ? current.pending : null;
         return { ...mergeIntakeDraft(current, reply, acknowledged), turns: reply.entries,
+          web_search: current.web_search ?? Boolean(start.web_search),
           autosend: start.message && !answered ? { message: start.message, operation_id: start.operation_id } : null };
       });
       setStarting(false);
@@ -329,7 +335,7 @@ export function NewGroup() {
   useEffect(() => {
     api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
     if (editId) {
-      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision })).catch((e) => setErrors({ title: e.message }));
+      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ web_search: Boolean(reply.request.web_search), id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision })).catch((e) => setErrors({ title: e.message }));
     }
   }, [editId, me.id]);
   if (!domains) return null;
@@ -341,7 +347,8 @@ export function NewGroup() {
       setErrors({ title: "Check your groups before trying again. The original setup is unavailable in this browser." });
       return;
     }
-    const currentForm = { ...empty, ...snapshot.request, domain: domains[0]?.id ?? "", date_only: snapshot.date_only ?? [] };
+    const currentForm = { ...empty, ...snapshot.request, domain: domains[0]?.id ?? "", date_only: snapshot.date_only ?? [],
+      web_search: Boolean(snapshot.web_search) };
     const currentDomain = domainOf(domains, currentForm.domain);
     if ((!original && requestMissing(currentDomain, currentForm, users)) || (editId && snapshot.request_revision == null)) return;
     submitting.current = true;
@@ -359,7 +366,8 @@ export function NewGroup() {
         const created = await api("/api/groups", { method: "POST", body: { ...operation.request, operation_id: operation.operation_id } });
         try {
           const latest = draftRef.current;
-          const latestBody = requestBody({ ...empty, ...latest.request, domain: currentForm.domain }, currentDomain);
+          const latestBody = requestBody({ ...empty, ...latest.request, domain: currentForm.domain,
+          web_search: Boolean(latest.web_search) }, currentDomain);
           if (JSON.stringify(latestBody) !== JSON.stringify(operation.request)) {
             const saved = setDraft({ ...latest, createOperation: null, createdGroup: { id: created.id, title: operation.request.title } });
             sessionStorage.setItem(draftKey, JSON.stringify(saved));

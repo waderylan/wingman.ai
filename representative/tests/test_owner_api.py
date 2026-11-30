@@ -93,7 +93,7 @@ def test_private_status_outage_returns_a_recoverable_error(tmp_path, monkeypatch
     import httpx
     from representative.agent.loop import ToolInputError
 
-    async def unavailable(self, message, operation_id):
+    async def unavailable(self, message, operation_id, web_search=False):
         if failure == "store":
             raise ToolInputError("Current plans are unavailable")
         raise httpx.ConnectError("Current plans are unavailable")
@@ -162,70 +162,20 @@ def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path)
     assert client.post("/api/chat/start", headers=headers, json=body).status_code == 422
 
 
-def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_path):
-    import copy
-
-    from representative.agent.intake import Intake
-    from representative.models.client import Completion, ToolCall
-    from schemas.proposals import domains
-
-    class ResearchCoordinator(Coordinator):
-        def __init__(self):
-            super().__init__()
-            self.actions = []
-            self.current = {"id": "g1", "domain": "plan", "title": "Dinner", "state": "Revising",
-                "request_revision": 1, "research_revision": 0, "current_version": 0,
-                "members": [{"owner_id": "alice", "name": "Alice", "role": "organizer"},
-                            {"owner_id": "bob", "name": "Bob", "role": "participant"}],
-                "request": {"title": "Dinner", "timezone": "America/Los_Angeles", "details": "Original terms",
-                    "values": {"activity": "Dinner", "earliest": "2030-01-10T18:00:00-08:00",
-                               "latest": "2030-01-10T21:00:00-08:00"},
-                    "research": {"enabled": True, "allow_new_options": True, "sources": []}}}
-
-        async def group(self, group_id):
-            return {"group": copy.deepcopy(self.current)}
-
-        async def users(self):
-            return {"users": [{"id": "alice", "name": "Alice"}, {"id": "bob", "name": "Bob"}]}
+def test_the_group_search_switch_is_forwarded_with_the_owners_credential(tmp_path):
+    class SwitchCoordinator(Coordinator):
+        actions = []
 
         async def action(self, group_id, operation, body=None):
-            self.actions.append(operation)
-            assert operation == "research/stop"
-            self.current["request"]["research"].update(enabled=False, allow_new_options=False)
-            self.current["research_revision"] += 1
-            return {"research_revision": self.current["research_revision"]}
+            self.actions.append((group_id, operation, body))
+            return {"web_search": body["enabled"], "research_revision": 1}
 
-    class StopModel:
-        async def complete(self, messages, tools):
-            fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
-            arguments = {"values": dict.fromkeys(fields), "search_mode": "stop",
-                         "context_edits": [{"before": "Original terms", "after": "Bring a projector."}], "duration_quote": None, "rename_title": False,
-                         "people_changes": {"add": [], "remove": []},
-                         "action": "continue", "needs_clarification": False}
-            return Completion(content="", tool_calls=[ToolCall("stop", "update_draft", arguments)],
-                              finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
-
-    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
-    intake = Intake(profile, domains(), StopModel(), tmp_path / "intake")
-    coordinator = ResearchCoordinator()
-    client, _ = app_for("alice", tmp_path, coordinator=coordinator, intake=intake)
+    coordinator = SwitchCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator)
+    assert client.post("/api/groups/g1/web-search", json={"enabled": True}).status_code == 401
     csrf = signed_in(client, "alice")
-    original = client.get("/api/groups/g1/intake").json()
-    response = client.post("/api/groups/g1/intake", headers=csrf,
-        json={"message": "Stop public search and add that we should bring a projector.", "draft_id": original["draft_id"]})
-    assert response.status_code == 200
-    stopped = response.json()
-    assert "Public search stopped." in stopped["reply"]
-    assert coordinator.actions == ["research/stop"]
-    assert not coordinator.current["request"]["research"]["enabled"]
-    assert coordinator.current["request"]["details"] == "Original terms"
-    assert coordinator.current["request_revision"] == 1
-    assert stopped["request_revision"] == 1 and stopped["research_revision"] == 1
-    assert stopped["draft_id"] != original["draft_id"]
-    reloaded = client.get("/api/groups/g1/intake").json()
-    assert reloaded["draft_id"] == stopped["draft_id"]
-    assert reloaded["request"]["details"] == "Bring a projector."
-    assert not reloaded["request"]["research"]["enabled"]
+    assert client.post("/api/groups/g1/web-search", headers=csrf, json={"enabled": True}).status_code == 200
+    assert coordinator.actions == [("g1", "web-search", {"enabled": True})]
 
 
 def test_each_app_answers_its_own_owner_on_its_own_hostname(tmp_path):

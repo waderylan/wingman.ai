@@ -39,7 +39,7 @@ class Model:
         self.calls.append((messages, tools))
         patch = self.patches.pop(0)
         patch = {k: v for k, v in patch.items() if k not in ("reply", "domain")}
-        patch.setdefault("search_mode", "keep")
+        patch.setdefault("search_requested", False)
         saved = json.loads(messages[0]["content"].split("Current private setup task, including the exact pending question and fields it asks for:\n", 1)[1].split("\nRules:", 1)[0])["request"]
         invitees = patch.pop("invitees", None)
         patch.setdefault("people_changes", {"add": [i for i in invitees if i not in saved["invitees"]],
@@ -73,8 +73,8 @@ def chat(tmp_path, model):
     return Intake(PROFILE, DOMAINS, model, tmp_path)
 
 
-def turn(agent, text, draft=None):
-    return asyncio.run(agent.reply(draft, text, USERS))
+def turn(agent, text, draft=None, web_search=False):
+    return asyncio.run(agent.reply(draft, text, USERS, web_search=web_search))
 
 
 def test_starter_question_survives_restart_and_is_model_context(tmp_path):
@@ -612,25 +612,25 @@ def test_pending_activity_and_date_cannot_be_saved_only_as_details(tmp_path):
     assert len(model.calls) == 2
 
 
-def test_search_revocation_is_saved_without_discarding_other_facts(tmp_path):
-    agent = chat(tmp_path, Model({"values": {}, "search_mode": "stop", "details": "Use the borrowed equipment"}))
-    baseline = {"domain": "plan", "title": "Meet", "timezone": PROFILE["timezone"], "invitees": ["bob"],
-                "values": {"activity": "Practice together", "earliest": "2026-12-01T18:00:00-08:00", "latest": "2026-12-01T22:00:00-08:00"},
-                "details": "Use the borrowed equipment", "research": {"enabled": True, "allow_new_options": True, "sources": []}}
-    result = asyncio.run(agent.reply(None, "Stop public search", USERS, request=baseline))
-    assert not result["request"]["research"]["enabled"] and not result["request"]["research"]["allow_new_options"]
-    assert result["request"]["values"] == baseline["values"] and "stopped" in result["reply"]
+def test_a_search_request_with_the_switch_off_keeps_the_facts_and_says_how_to_turn_it_on(tmp_path, monkeypatch):
+    async def forbidden(*args):
+        raise AssertionError("Search is off")
+
+    monkeypatch.setattr(intake_module, "discover_options", forbidden)
+    model = Model({"invitees": ["bob"], "search_requested": True, "values": {
+        "activity": "Have a picnic", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"},
+        "question_answer": "I found three picnic spots."})
+    result = turn(chat(tmp_path, model), "Search for picnic spots with Bob December 1 noon to 4pm")
+    assert result["reply"].startswith("Web search is off. Turn it on with the globe button, then ask again.")
+    assert "I found" not in result["reply"] and result["sources"] == []
+    assert result["ready"] and result["request"]["web_search"] is False and "research" not in result["request"]
 
 
-def test_already_disabled_search_does_not_prefix_an_answer_or_bypass_progress(tmp_path):
-    answer = "The saved arrangement uses borrowed materials."
-    model = Model({"values": {}, "search_mode": "stop", "action": "continue"},
-                  {"values": {}, "search_mode": "stop", "action": "answer", "question_answer": answer})
-    baseline = {"domain": "plan", "title": "Meet", "timezone": PROFILE["timezone"], "invitees": ["bob"],
-        "values": {"activity": "Practice together", "earliest": "2026-12-01T18:00:00-08:00", "latest": "2026-12-01T22:00:00-08:00"},
-        "details": "Use borrowed materials", "research": {"enabled": False, "allow_new_options": False, "sources": []}}
-    result = asyncio.run(chat(tmp_path, model).reply(None, "Do we already have the materials?", USERS, request=baseline))
-    assert result["reply"] == answer and result["request"] == baseline and len(model.calls) == 2
+def test_planning_without_search_needs_no_location_or_options(tmp_path):
+    model = Model({"invitees": ["bob"], "values": {
+        "activity": "Pottery evening", "earliest": "2026-12-01T18:00", "latest": "2026-12-01T21:00"}})
+    result = turn(chat(tmp_path, model), "Pottery evening with Bob December 1 from 6pm to 9pm")
+    assert result["ready"] and result["request"]["web_search"] is False and "research" not in result["request"]
 
 
 @pytest.mark.parametrize("asks_question", [False, True])
@@ -667,22 +667,22 @@ def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_repla
                 "sources": [source], "question": "", "errors": []}
 
     monkeypatch.setattr(intake_module, "discover_options", discover)
-    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_mode": "discover", "values": {
+    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_requested": True, "values": {
         "activity": "Have a picnic", "area": "Pasadena", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"}},
         {"values": {}, "question_answer": "The request is ready to review."},
-        {"values": {}, "search_mode": "lookup"}))
+        {"values": {}, "search_requested": True}))
     first = asyncio.run(agent.reply(None, "Find picnic tables in Pasadena with Bob December 1 noon to 4pm", USERS,
-                                     operation_id="source-turn"))
+                                     operation_id="source-turn", web_search=True))
     assert first["sources"] == [source] and len(calls) == 1
     saved = agent.transcript(first["draft_id"])[-1]
     assert saved["sources"] == [source]
     replayed = asyncio.run(agent.reply(first["draft_id"], "Find picnic tables in Pasadena with Bob December 1 noon to 4pm", USERS,
-                                        operation_id="source-turn"))
+                                        operation_id="source-turn", web_search=True))
     assert replayed["sources"] == [source] and replayed["reply"] == first["reply"] and len(calls) == 1
 
-    status = turn(agent, "Is it ready?", first["draft_id"])
+    status = turn(agent, "Is it ready?", first["draft_id"], web_search=True)
     assert status["sources"] == [] and status["request"]["research"]["sources"] == [source]
-    failed = turn(agent, "Check those public details again", first["draft_id"])
+    failed = turn(agent, "Check those public details again", first["draft_id"], web_search=True)
     assert "couldn't complete" in failed["reply"] and failed["sources"] == []
     assert failed["request"]["research"]["sources"] == [source] and len(calls) == 2
 
@@ -709,7 +709,7 @@ def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_
             if tool["name"] == "update_draft":
                 values = dict.fromkeys(tool["parameters"]["properties"]["values"]["properties"])
                 values.update(activity="Study introductory statistics online", earliest="2026-12-01T18:00", latest="2026-12-01T20:00")
-                arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_mode": "discover", "context_edits": [], "duration_quote": None, "rename_title": False,
+                arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_requested": True, "context_edits": [], "duration_quote": None, "rename_title": False,
                              "action": "continue", "needs_clarification": False}
             elif "query" in tool["parameters"]["properties"]:
                 assert "area" not in json.loads(messages[1]["content"])
@@ -721,7 +721,7 @@ def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_
             return Completion(content="", tool_calls=[ToolCall("research", tool["name"], arguments)],
                               finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 
-    result = turn(chat(tmp_path, ResearchModel()), "Find online statistics guides for Bob and me December 1 from 6pm to 8pm")
+    result = turn(chat(tmp_path, ResearchModel()), "Find online statistics guides for Bob and me December 1 from 6pm to 8pm", web_search=True)
     assert result["ready"] and "area" not in result["request"]["values"]
     assert result["sources"][0]["candidate"] == "Stats Guide"
     assert dispatched == ["tavily_search", "tavily_extract"]
@@ -733,8 +733,8 @@ def test_legitimate_primary_setup_clarification_does_not_search_before_its_answe
 
     monkeypatch.setattr(intake_module, "discover_options", forbidden)
     question = "Which subject should these online resources cover?"
-    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_mode": "discover", "values": {
+    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_requested": True, "values": {
         "activity": "Study online learning resources", "earliest": "2026-12-01T18:00", "latest": "2026-12-01T20:00"},
         "question_answer": question, "question_fields": ["preferences"]}))
-    result = turn(agent, "Find good online resources for Bob and me December 1 from 6pm to 8pm")
+    result = turn(agent, "Find good online resources for Bob and me December 1 from 6pm to 8pm", web_search=True)
     assert result["reply"] == question and not result["ready"] and result["sources"] == []

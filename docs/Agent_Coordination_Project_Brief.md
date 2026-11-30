@@ -27,7 +27,7 @@ The intended deployment direction is a cloud coordinator on Cloud Run and indepe
 
 People describe a group's purpose, requirements and participants. One planning contract records the concrete timing, arrangements and spending scope for review, and every required member approves the exact terms. Supporting arbitrary topics does not mean automatically supporting every tool, external action, or activity-specific verification task.
 
-Groups evaluate participant-supplied options and public options found through web search. Search uses the organizer's stated criteria, retains sources and keeps estimates distinct from verified facts. Different proposal fields use the same coordination process.
+Groups evaluate participant-supplied options and, when web search is switched on, public options found through it. Web search is optional and off by default; planning works without it. Search uses the organizer's stated criteria, retains sources and keeps estimates distinct from verified facts. Different proposal fields use the same coordination process.
 
 ### A default personal agent
 
@@ -76,7 +76,7 @@ Compare the system with a shared preference form plus one planning AI. Give the 
 | A central store of everyone’s unrestricted raw personal records | Outside the intended information boundary. The coordinator receives authorized responses. |
 | Endless agent debate | Rejected. Rounds need a purpose and a stopping condition. |
 | Autonomous relaxation of firm requirements | Rejected without owner authorization. |
-| Public web research | Supported within the organizer's approved public criteria through the existing agents' Tavily MCP tools. Search finds options and checks sources; bookings, payments and unrestricted source access remain excluded. |
+| Public web research | Optional, off by default, switched on by a globe button beside each message box; in a group only the organizer switches it. Supported within the request's public criteria through the existing agents' Tavily MCP tools. Search finds options and checks sources; bookings, payments and unrestricted source access remain excluded. |
 | Purchases, bookings, payments, and signing agreements | Deferred. Proposal approval does not authorize these actions. |
 | Arbitrary third-party agent integrations | Deferred. Begin with the default representative; preserve a path to external agents. |
 | Discovery of strangers or a roommate marketplace | Outside the first workflow. Initial groups contain invited participants; this does not solve finding people in the first place. |

@@ -6,7 +6,7 @@ import { useApp } from "../main.jsx";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
 import { homeSuggestions } from "../suggest.js";
-import { Avatars, ConfirmCard, GroupMark, Link, navigate, PlanProgress, Status, useStartContext } from "../ui.jsx";
+import { Avatars, ConfirmCard, GroupMark, Link, navigate, PlanProgress, Status, WebSearchToggle, useStartContext } from "../ui.jsx";
 import "./Home.css";
 
 const startOf = (group) => {
@@ -60,6 +60,7 @@ export function Home() {
     catch { return ""; }
   });
   const [startError, setStartError] = useState("");
+  const [webSearch, setWebSearch] = useState(false);
   const [actionError, setActionError] = useState("");
   useEffect(() => {
     try { sessionStorage.setItem(composerKey, message); }
@@ -67,7 +68,7 @@ export function Home() {
   }, [composerKey, message]);
   const start = (intent, text = "") => {
     try {
-      const url = startFromHome(me.id, intent, text);
+      const url = startFromHome(me.id, intent, text, intent !== "check" && webSearch);
       if (intent === "message") sessionStorage.removeItem(composerKey);
       navigate(url);
     } catch {
@@ -130,7 +131,7 @@ export function Home() {
             <label className="sr" htmlFor="home-message">Describe a plan</label>
             <textarea id="home-message" name="message" rows={2} maxLength={2000} autoComplete="off"
               aria-describedby={startError ? "home-start-error" : undefined}
-              placeholder={ideas[0] ? `${ideas[0].message}…` : "Describe a plan…"} value={message}
+              placeholder="Plan anything…" value={message}
               onChange={(event) => setMessage(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -138,6 +139,7 @@ export function Home() {
                   if (message.trim()) start("message", message);
                 }
               }} />
+            <WebSearchToggle on={webSearch} onChange={setWebSearch} />
             <button className="btn primary home-submit" aria-label="Start" disabled={!message.trim()}><Icon name="arrow-up" /></button>
           </form>
           {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}

@@ -7,7 +7,7 @@ import re
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
 from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_duration, request_values_schema, request_duration, resolved_title, supplied_total_quote
-from schemas.research import RESEARCH_MODES, research_policy, public_sources
+from schemas.research import public_sources, search_off_reply
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo
 from datetime import date, datetime, timedelta
@@ -40,10 +40,6 @@ def correction_errors(group: dict, candidate: dict, text: str, *, latest_text=""
         if value == before.get(key):
             continue
         if value is None:
-            research = candidate.get("research", {})
-            config = domains()[group["domain"]].get("research", {}) if research.get("enabled") else {}
-            if research.get("enabled") and research.get("allow_new_options") and key == config.get("choices_field"):
-                continue
             continue
         if field.get("prices") and isinstance(value, list):
             old = {c["value"]: c.get("price") for c in before.get(key, [])}
@@ -116,15 +112,18 @@ def model_context(view: dict, owner_id: str, text: str) -> dict:
                              for e in view.get("conversation", [])[-16:]], "message": text}
 
 
-INTENT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["intent", "research_mode"],
+INTENT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["intent", "search_requested"],
                  "properties": {"intent": {"type": "string", "enum": ["change_request", "conversation", "status"]},
-                                "research_mode": {"type": "string", "enum": list(RESEARCH_MODES)}}}
+                                "search_requested": {"type": "boolean"}}}
 INTENT_SYSTEM = """Classify the current member message. Read it as a reply to the recent conversation and any
 open_suggestion; earlier assistant wording never changes what the member asked.
 A short reaction to an open suggestion, such as agreeing with it, supplies no new facts and is status.
-Choose research_mode discover for new alternatives, lookup for public checks, stop when further web research is revoked, or keep to retain existing permission.
-This mode is independent of whether the member also changes terms. Choose status ONLY for progress, approvals, current decisions or an approval statement that supplies or corrects no plan facts and gives no research instructions. Status always retains research permission.
-If a status question also supplies timing, amounts, arrangements, research instructions or other new context, choose change_request or conversation so those instructions are retained. Explicit research revocation is an action even when the same message asks for status. Chat never records an exact-term approval.
+Set search_requested true only when this message asks to search the web, or to find or check real places,
+options, prices or public facts. You cannot turn web search on or off; the organizer's switch decides it.
+Choose status ONLY for progress, approvals, current decisions or an approval statement that supplies or corrects
+no plan facts and asks for no search.
+If a status question also supplies timing, amounts, arrangements or other new context, choose change_request or
+conversation so those instructions are retained. Chat never records an exact-term approval.
 Return change_request when the member asks for or suggests different plan terms, including questions
 such as could we, can we, how about, instead, or a correction following an explanation request.
 A question phrased politely is still a requested change. Return conversation for explanations or facts
@@ -259,9 +258,8 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
         except (KeyError, TypeError, ValueError, StopIteration):
             return candidate, ["supply the requested local date and clock times"]
     for name in output.get("clear_fields") or []:
-        research = candidate.get("research", {})
         config = domains()[group["domain"]].get("research", {})
-        discovery = research.get("enabled") and research.get("allow_new_options") and name == config.get("choices_field")
+        discovery = candidate.get("web_search") and name == config.get("choices_field")
         if name not in fields or (fields[name].get("required") and not discovery):
             return candidate, ["required request fields cannot be removed"]
         candidate["values"].pop(name, None)
@@ -359,16 +357,16 @@ def status_reply(view: dict, zone: ZoneInfo) -> str:
     return " ".join(filter(None, [recorded, group.get("blocker") or suggestion or waiting]))
 
 
-async def answer(model, view: dict, owner_id: str, text: str, *, stop_research=None,
-                 speaker_zone: str | None = None) -> tuple[str, dict | None, list[dict]]:
+async def answer(model, view: dict, owner_id: str, text: str,
+                 *, speaker_zone: str | None = None) -> tuple[str, dict | None, list[dict]]:
     zone = ZoneInfo(speaker_zone or view["group"]["request"]["timezone"])
-    reply, revised, sources = await _answer(model, view, owner_id, text, zone, stop_research)
+    reply, revised, sources = await _answer(model, view, owner_id, text, zone)
     if revised:
         reply = " ".join(filter(None, [reply, next_step(view, owner_id, revised, zone)]))
     return reply, revised, sources
 
 
-async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo, stop_research):
+async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo):
     group = view["group"]
     fallback = group.get("blocker") or {
         "Gathering": "Some people have not joined yet.", "Revising": "A revised plan is being prepared.",
@@ -381,41 +379,39 @@ async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo, s
                  "open_suggestion": suggestion_note(view, zone)}
         context = {**model_context(view, owner_id, text), **extra}
         messages = [{"role": "system", "content": INTENT_SYSTEM + "\n" + CORRECTION_SYSTEM +
-                    "\nFor explicit lookup or discover research, put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices only when the member asks for different options."},
+                    "\nWhen search_requested, put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices only when the member asks for different options."},
                     {"role": "user", "content": json.dumps(context, default=str)}]
         result = await model.complete_json(messages, conversation_schema(group),
                                           {"group_id": group["id"], "purpose": "group_request_correction"})
         output = json.loads(result.text)
-        selected, mode = output["intent"], output["research_mode"]
-        if selected == "status":
-            mode = "keep"
-        stopped = False
-        organizer = any(m["owner_id"] == owner_id and m["role"] == "organizer" and not m.get("withdrawn") for m in group["members"])
-        if mode == "stop" and organizer and stop_research:
-            revision = await stop_research()
-            group["request"]["research"] = research_policy(group["request"].get("research"), "stop")
-            group["research_revision"] = revision
-            context = {**model_context(view, owner_id, text), **extra}
-            messages[1]["content"] = json.dumps(context, default=str)
-            stopped = True
-        if mode in ("lookup", "discover"):
-            return await research_answer(model, view, owner_id, text, zone, allow_new=mode == "discover",
-                                         initial_output=output)
+        selected, wanted = output["intent"], output["search_requested"]
+        searching = group["request"].get("web_search", False)
+        if wanted and searching:
+            return await research_answer(model, view, owner_id, text, zone, initial_output=output)
+        supplied = "\n".join(e["text"] for e in view.get("conversation", [])[-16:] if e.get("role") == "owner")
+        if wanted:
+            # Search stays off. Plan facts in the same message still become a suggestion; search criteria alone do not.
+            organizer = organizer_of(group)
+            off = search_off_reply(None if organizer["owner_id"] == owner_id else organizer["name"])
+            base = draft_request(view, owner_id)
+            candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text,
+                                                   base_request=base, speaker_zone=zone)
+            config = domains()[group["domain"]]["research"]
+            criteria = {config[key] for key in ("preferences_field", "location_field", "choices_field")}
+            planned = [{k: v for k, v in request["values"].items() if k not in criteria} for request in (base, candidate)]
+            changed = not errors and planned[0] != planned[1] and group["state"] not in ("Agreed", "Closed")
+            return off, candidate if changed else None, []
         for attempt in range(2):
             if attempt:
                 result = await model.complete_json(messages, conversation_schema(group),
                                                   {"group_id": group["id"], "purpose": "group_request_correction"})
                 output = json.loads(result.text)
                 selected = output.get("intent", selected)
-            supplied = "\n".join(e["text"] for e in view.get("conversation", [])[-16:]
-                                 if e.get("role") == "owner")
             base = draft_request(view, owner_id)
-            if mode == "stop":
-                base["research"] = research_policy(base.get("research"), "stop")
             candidate, errors = compile_correction(view, owner_id, text, output, supplied + "\n" + text, base_request=base,
                                                    speaker_zone=zone)
             if selected == "status" and not errors and candidate == base:
-                return ("Public search stopped. " if stopped else "") + status_reply(view, zone), None, []
+                return status_reply(view, zone), None, []
             status_rewrite = selected == "status" and candidate["values"] == base["values"] and candidate != base
             if status_rewrite:
                 if attempt:
@@ -425,10 +421,8 @@ async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo, s
             if not errors and not unchanged:
                 if group["state"] in ("Agreed", "Closed"):
                     return "The agreed request cannot change until the group is reopened.", None, []
-                return "Public search stopped." if stopped else "", candidate, []
+                return "", candidate, []
             if not errors and unchanged:
-                if mode == "stop":
-                    return ("Public search stopped." if stopped else "Only the organizer can stop public search."), None, []
                 if selected == "conversation":
                     return await explain(model, group, context), None, []
                 if output.get("question"):
@@ -455,16 +449,18 @@ async def explain(model, group, context):
     return str(json.loads(result.text)["reply"]).strip()[:800]
 
 
-async def research_answer(model, view, owner_id, text, zone=None, *, allow_new=False, initial_output=None):
+async def research_answer(model, view, owner_id, text, zone=None, *, initial_output=None):
     from web_search import Tavily, SearchUnavailable, discover_options
     from schemas.research import merge_options, prepare_research, validate_research
+    if not view["group"]["request"].get("web_search"):
+        organizer = organizer_of(view["group"])
+        return search_off_reply(None if organizer["owner_id"] == owner_id else organizer["name"]), None, []
     domain = domains()[view["group"]["domain"]]
     if not domain.get("research"):
         return "This group has no configured public search criteria.", None, []
     local = copy.deepcopy(view)
     approved = copy.deepcopy(view["group"]["request"])
     base = draft_request(view, owner_id)
-    base["research"] = research_policy(base.get("research"), "discover" if allow_new else "lookup")
     context = model_context(local, owner_id, text)
     context["request_preview"] = base
     context["requested_clock_timezone"] = (explicit_zone(text) or zone or ZoneInfo(base["timezone"])).key
@@ -492,9 +488,7 @@ async def research_answer(model, view, owner_id, text, zone=None, *, allow_new=F
     if output.get("question"):
         return str(output["question"])[:400], candidate if candidate != base else None, []
     candidate = prepare_research(domain, candidate)
-    if (candidate["values"] != approved["values"] or candidate.get("details") != approved.get("details")
-            or candidate.get("title") != approved.get("title") or not approved.get("research", {}).get("enabled")
-            or candidate["research"]["allow_new_options"] != approved["research"]["allow_new_options"]):
+    if any(candidate.get(key) != approved.get(key) for key in ("values", "details", "title")):
         if view["group"]["state"] in ("Agreed", "Closed"):
             return "Reopen the group before changing its research criteria.", None, []
         return "Review the search criteria before applying them.", candidate, []
@@ -521,8 +515,7 @@ async def research_answer(model, view, owner_id, text, zone=None, *, allow_new=F
         return "Public search permission changed; these results were not applied.", None, []
     field = domain["research"]["choices_field"]
     if field:
-        candidate["values"][field] = merge_options(candidate["values"].get(field, []), found["choices"],
-            allow_new=candidate["research"]["allow_new_options"], owner_prices=candidate["research"].get("owner_prices", {}))
+        candidate["values"][field] = merge_options(candidate["values"].get(field, []), found["choices"], candidate["research"])
     candidate["research"]["sources"] = (candidate["research"]["sources"] + found["sources"])[-30:]
     candidate["research"]["status"] = found["status"]
     validate_research(candidate["research"])

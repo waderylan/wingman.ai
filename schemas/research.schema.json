@@ -3,14 +3,12 @@
   "$id": "research.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["enabled", "allow_new_options", "sources"],
+  "required": ["sources"],
   "properties": {
     "supplied_options": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 80}},
     "owner_prices": {"type": "object", "maxProperties": 20, "additionalProperties": {"type": ["number", "null"], "minimum": 0}},
     "criteria": {"type": "object", "maxProperties": 20, "additionalProperties": {"type": ["string", "number", "array", "null"], "items": {"type": "string"}}},
-    "enabled": {"type": "boolean"},
     "status": {"enum": ["complete", "partial"]},
-    "allow_new_options": {"type": "boolean"},
     "sources": {"type": "array", "maxItems": 30, "items": {
       "type": "object", "additionalProperties": false,
       "required": ["candidate", "url", "title", "quote", "price", "price_quote", "retrieved_at"],

@@ -47,13 +47,13 @@ def test_stopping_search_preserves_exact_plan_spending_proof_and_final_checks():
         lifecycle, db = await new_store()
         group_id, draft = await joined(lifecycle)
         current = await group(lifecycle, group_id)
-        current["request"]["research"] = {"enabled": True, "allow_new_options": True, "sources": []}
+        current["request"].update(web_search=True, research={"sources": []})
         await lifecycle.group_ref(group_id).update({"request": current["request"]})
         await checked_draft(lifecycle, draft, {"action": "propose", "terms": terms(), "note": "first"})
         await all_evaluate(lifecycle, group_id, 1)
         await decide(lifecycle, group_id, "a", 1)
         before = await proposal(lifecycle, group_id, 1)
-        ops, revision = await lifecycle.stop_research(group_id, "a")
+        ops, revision = await lifecycle.set_web_search(group_id, "a", False)
         assert ops == [] and revision == 1
         checks = await decide(lifecycle, group_id, "b", 1)
         assert len(checks) == 2

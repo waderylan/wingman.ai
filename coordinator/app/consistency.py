@@ -13,10 +13,8 @@ def participant_facts(members):
 
 
 def check_key(definition, request, terms, *, members=()):
-    evidence = {k: v for k, v in request.get("research", {}).items() if k not in ("enabled", "allow_new_options")}
-    checked_request = {k: v for k, v in request.items() if k != "research"}
-    if evidence:
-        checked_request["research"] = evidence
+    # The search switch changes nothing about the terms, so it does not invalidate a saved check.
+    checked_request = {k: v for k, v in request.items() if k != "web_search"}
     return hashlib.sha256(json.dumps([definition, checked_request, terms, participant_facts(members), SPENDING_ASSESSMENT_SCHEMA], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 

@@ -16,7 +16,7 @@ def test_research_completion_survives_restart_is_idempotent_and_rejects_withdraw
     async def run():
         lifecycle, db = await new_store()
         rq = request()
-        rq["research"] = {"enabled": True, "allow_new_options": False, "sources": []}
+        rq.update(web_search=True, research={"sources": []})
         gid, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, rq,
             domains()["plan"], [{"id": "b", "name": "B", "agent_id": "rep-b"}])
         await lifecycle.join(gid, "a", SHARES)
@@ -50,7 +50,7 @@ def test_missing_local_area_stops_for_its_question_without_mcp_or_retries_and_re
     async def run():
         lifecycle, db = await new_store()
         rq = request(activity="Have a picnic", options=[], cost_per_person_usd=None)
-        rq["research"] = {"enabled": True, "allow_new_options": True, "sources": []}
+        rq.update(web_search=True, research={"sources": []})
         question = "Which city or neighborhood should I search for picnic tables?"
         dispatched = []
 
@@ -122,7 +122,7 @@ def test_restart_after_discovery_before_strategy_reuses_completed_research(monke
     async def run():
         lifecycle, db = await new_store()
         rq = request(options=[], cost_per_person_usd=None)
-        rq["research"] = {"enabled": True, "allow_new_options": True, "sources": []}
+        rq.update(web_search=True, research={"sources": []})
         gid, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, rq,
             domains()["plan"], [{"id": "b", "name": "B", "agent_id": "rep-b"}])
         await lifecycle.join(gid, "a", SHARES)

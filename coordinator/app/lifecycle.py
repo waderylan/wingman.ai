@@ -21,6 +21,7 @@ from schemas.proposals import unresolved_fields
 
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
 REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
+REQUEST_KEYS = ("title", "timezone", "values", "details", "web_search", "research")
 MAX_CONTEXT_REQUESTS_PER_HOUR = 10
 LIMITS = {"max_revision_rounds": 5, "max_delivery_attempts": 3, "max_request_retries": 3,
           "join_timeout_seconds": 300}
@@ -484,7 +485,7 @@ class Lifecycle:
                      "planning_limits": dict(PLANNING_LIMITS),
                      "domain_title": domain["title"], "icon": domain["icon"],
                      "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"],
-                     "request": {k: request[k] for k in ("title", "timezone", "values", "details", "research") if k in request},
+                     "request": {k: request[k] for k in REQUEST_KEYS if k in request},
                      "request_revision": 1, "research_revision": 0, "retries": 0, "members": members,
                      "member_owner_ids": [m["owner_id"] for m in members], "state": "Draft", "round": 0,
                      "current_version": 0, "current_proposal_id": None, "rechecking": False, "blocker": None,
@@ -1147,7 +1148,7 @@ class Lifecycle:
             if group.get("current_proposal_id"):
                 tx.update(self.group_ref(group_id).collection("proposals").document(group["current_proposal_id"]),
                           {"status": "superseded"})
-            group.update(request={k: request[k] for k in ("title", "timezone", "values", "details", "research") if k in request},
+            group.update(request={k: request[k] for k in REQUEST_KEYS if k in request},
                          pending_request_draft=None,
                          title=request["title"], request_revision=group["request_revision"] + 1,
                          retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None,
@@ -1168,22 +1169,22 @@ class Lifecycle:
             return ops
         return await run(self.db.transaction())
 
-    async def stop_research(self, group_id, owner_id):
-        """Revoke future web calls without changing reviewed proposal terms."""
-        from schemas.research import research_policy
+    async def set_web_search(self, group_id: str, owner_id: str, enabled: bool):
+        """The organizer's switch for this group. Turning it off fences late results; proposal terms stay."""
         @async_transactional
         async def run(tx):
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if member["role"] != "organizer":
-                raise Conflict("only the organizer can stop public search")
-            policy = group["request"].get("research", {})
+                raise Conflict("only the organizer can turn web search on or off")
+            if enabled and group["state"] in ("Agreed", "Closed"):
+                raise Conflict(f"group is {group['state']}; web search stays off")
             ops = []
-            if policy.get("enabled") or policy.get("allow_new_options"):
-                group["request"]["research"] = research_policy(policy, "stop")
+            if group["request"].get("web_search", False) != enabled:
+                group["request"]["web_search"] = enabled
                 group["research_revision"] = group.get("research_revision", 0) + 1
                 group["pending_request_draft"] = None
-                self._event(tx, group, f"{member['name']} stopped public search", "research")
+                self._event(tx, group, f"{member['name']} turned web search {'on' if enabled else 'off'}", "research")
                 if group["state"] == "Revising":
                     self._invalidate_planning(tx, group, {"type": "research_permission"})
                     group["pending_asks"] = []
@@ -1197,7 +1198,7 @@ class Lifecycle:
         if not snap.exists:
             return False
         group = snap.to_dict()
-        if not group["request"].get("research", {}).get("enabled") or group["state"] in ("Agreed", "Closed"):
+        if not group["request"].get("web_search") or group["state"] in ("Agreed", "Closed"):
             return False
         if owner_id is not None and not any(m["owner_id"] == owner_id and not m.get("withdrawn") for m in group["members"]):
             return False
@@ -1274,9 +1275,8 @@ class Lifecycle:
             group, *_ = await self._load(tx, op["group_id"])
             if not self._fenced(op, generation) or not self._planning_current(group, op) or group["state"] != "Revising":
                 raise Conflict("Research no longer belongs to the current request")
-            research = group["request"].get("research", {})
-            if not research.get("enabled"):
-                raise Conflict("This request does not authorize research")
+            if not group["request"].get("web_search"):
+                raise Conflict("Web search is off for this request")
             if key in group.get("research_keys", []):
                 return group
             config = domains()[group["domain"]]["research"]
@@ -1284,8 +1284,7 @@ class Lifecycle:
             research = group["request"]["research"]
             if config["choices_field"]:
                 current = group["request"]["values"].get(config["choices_field"], [])
-                group["request"]["values"][config["choices_field"]] = merge_options(current, result["choices"],
-                    allow_new=research["allow_new_options"], owner_prices=research.get("owner_prices", {}))
+                group["request"]["values"][config["choices_field"]] = merge_options(current, result["choices"], research)
             research["sources"] = (research.get("sources", []) + result["sources"])[-30:]
             research["status"] = result["status"]
             validate_research(research)

@@ -23,7 +23,7 @@ from schemas.requests import (
 from schemas.model_output import without_placeholders
 from schemas.proposals import field_applies
 from schemas.timezones import explicit_zone
-from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, research_policy, RESEARCH_MODES, public_sources
+from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, public_sources, search_off_reply
 from web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
@@ -54,7 +54,8 @@ Rules:
 - Call update_draft once every turn, including when information is incomplete. Patch only facts the owner supplied or clear interpretations of their words. Omitted fields retain their prior values; use clear_fields only when the owner removes a fact. Never select people merely because they appear in the directory.
 - Return typed values only for facts added or corrected by this message, interpreting short replies using the conversation and pending question. Omit unchanged fields; the saved draft preserves them. The canonical draft is authoritative when older conversation contains superseded facts.
 - A short answer fills the pending fields. Put an activity or subject in its configured decision field, not only in details. A single date without a clock fills both window bounds with that same inclusive YYYY-MM-DD value.
-- Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area. search_mode is discover for finding alternatives, lookup for public checks, keep to retain the current permission, and stop to revoke further web research. Stopping must change the saved permission, not only the prose.
+- Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area.
+- Web search is {search} for this setup. Only the owner's web search switch changes it; you cannot. Set search_requested true when this message asks to search the web, or to find or check real places, options, prices or public facts. Search is optional: while it is off, plan from what the owner says, keep suggestions general, never claim to search or name unverified venues, and do not require a location or named options.
 - Distinguish the place an activity happens from the timezone used for its clocks. A city used only to specify a clock timezone does not supply a search area. Ask for an area only when local discovery needs one; online or global resources need none. Never infer a destination from the profile timezone.
 - Keep money per person when its field says per person. A budget is a ceiling, never a destination's cost. Priced choices are {{"value": name, "price": null}} unless the owner actually supplies an estimated price for that choice. Never invent a zero, optional cap, fee, price, duration or time.
 - When supplying a known choice price, put an exact owner quote mentioning that choice and amount in price_quotes, keyed by the choice name. Leave unknown prices null. Required fixed fees not stated by the owner are null too; they do not need another setup question.
@@ -502,21 +503,23 @@ class Intake:
         return request, dates
 
     async def reply(self, draft_id: str | None, text: str, users: list[dict], *, request: dict | None = None,
-                    date_only: list[str] = (), operation_id: str | None = None) -> dict:
+                    date_only: list[str] = (), operation_id: str | None = None, web_search: bool = False) -> dict:
         draft_id = draft_id if draft_id and draft_id.isalnum() and len(draft_id) <= 64 else uuid.uuid4().hex[:12]
         async with self._lock:
             try:
-                return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only, operation_id), TURN_SECONDS)
+                return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
+                                                          operation_id, web_search), TURN_SECONDS)
             except TimeoutError:
                 saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
-                result = {"request": saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []},
+                kept = saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []}
+                result = {"request": {**kept, "web_search": web_search},
                           "date_only": saved.get("date_only", []), "ready": False, "missing": ["Request details"], "action": "continue", "sources": [], "retryable": True}
                 reply = "The reply took too long; your saved setup is retained. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
 
     async def _reply(self, draft_id: str | None, text: str, users: list[dict], baseline=None,
-                     baseline_dates=(), operation_id=None) -> dict:
+                     baseline_dates=(), operation_id=None, web_search=False) -> dict:
         history = self.transcript(draft_id)
         # An existing group keeps its own timezone, even when the owner's profile zone differs.
         edited = history[0]["request"] if history and history[0].get("source_group_id") else None
@@ -540,6 +543,7 @@ class Intake:
             normalized = {k: copy.deepcopy(baseline.get(k, default)) for k, default in
                           (("domain", None), ("title", ""), ("values", {}), ("details", ""), ("invitees", []))}
             normalized["timezone"] = zone.key
+            normalized["web_search"] = web_search
             if "research" in baseline:
                 normalized["research"] = copy.deepcopy(baseline["research"])
             problems = request_errors(domain, normalized, partial=True, now=now)
@@ -556,8 +560,11 @@ class Intake:
                 history = self.transcript(draft_id)
         clock_zone = explicit_zone(text) or ZoneInfo(next((e["clock_timezone"] for e in reversed(history)
                                                           if e.get("clock_timezone")), zone.key))
-        request = self.latest(draft_id) or {"domain": None, "title": "", "timezone": zone.key,
-                                          "values": {}, "details": "", "invitees": []}
+        saved_request = self.latest(draft_id) or {"domain": None, "title": "", "timezone": zone.key,
+                                                  "values": {}, "details": "", "invitees": []}
+        switched_on = web_search and not saved_request.get("web_search")
+        # The owner's switch for this message; the model has no way to change it.
+        request = {**saved_request, "web_search": web_search}
         dates = set(next((e.get("date_only", []) for e in reversed(history) if e.get("request")), []))
         if not prior_owner:
             self._append(draft_id, {"role": "owner", "text": text, "at": time.time(), "operation_id": operation_id})
@@ -577,12 +584,13 @@ class Intake:
             values_schema["properties"] = {k: {"anyOf": [v, {"type": "null"}]}
                 for k, v in values_schema["properties"].items()}
 
-        research_turn = {"requested": False}
+        research_turn = {"requested": False, "refused": False}
 
         def update_draft(args: dict) -> dict:
             args = without_placeholders(args, tool.parameters)
-            mode = args.get("search_mode", "keep")
-            research_turn["requested"] = mode in ("lookup", "discover")
+            wanted = bool(args.get("search_requested"))
+            research_turn["requested"] = wanted and web_search
+            research_turn["refused"] = wanted and not web_search
             extracted = {}
             day = relative_day(text, now)
             explicit_bounds = (_date_bounds(text, now) or ((day, day) if day else None)) if not CLOCK.search(text) else None
@@ -613,18 +621,7 @@ class Intake:
                     args.get("rename_title", False), self.domains[selected]["title"])
             except ValueError as exc:
                 raise ToolInputError(str(exc)) from exc
-            config = self.domains[selected].get("research")
-            was_researching = any(request.get("research", {}).get(key) for key in ("enabled", "allow_new_options"))
-            if config:
-                no_choices = config["choices_field"] and not candidate["values"].get(config["choices_field"])
-                required_choices = any(f["name"] == config["choices_field"] and f.get("required") for f in fields)
-                enable = research_turn["requested"] or (required_choices and no_choices and self.search.available)
-                if enable:
-                    candidate["research"] = research_policy(candidate.get("research"), "discover" if no_choices and required_choices else mode)
-                elif mode == "stop" and was_researching:
-                    candidate["research"] = research_policy(candidate.get("research"), mode)
-                if enable or config["choices_field"] in extracted:
-                    mark_owner_prices(self.domains[selected], candidate, text)
+            mark_owner_prices(self.domains[selected], candidate, text)
             if previous.get("ready") and args.get("action") == "submit" and candidate != request:
                 raise ToolInputError("If the owner changed facts, choose continue and save the updated review. Otherwise omit all typed/context mutations and submit the exact reviewed request.")
             if history and history[0].get("source_group_id") and any(
@@ -644,26 +641,29 @@ class Intake:
                 explanation = ""
             research_turn["clarification"] = bool(args.get("needs_clarification"))
             research_turn["action"] = args.get("action", "continue")
-            if needs_ideas and not explanation and not research_turn["requested"]:
+            asked_search = research_turn["requested"] or research_turn["refused"]
+            if needs_ideas and not explanation and not asked_search:
                 raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
                     "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
                     "Preserve the supplied facts and keep suggestions separate from selected commitments and verified prices.")
             ready = ready and not research_turn["clarification"]
             progressed = any(candidate.get(key) != request.get(key)
-                             for key in ("values", "invitees", "title", "details", "research"))
-            if previous and not progressed and args.get("action") == "continue" and not explanation and not research_turn["requested"]:
+                             for key in ("values", "invitees", "title", "details"))
+            if previous and not progressed and args.get("action") == "continue" and not explanation and not asked_search and not switched_on:
                 raise ToolInputError("This turn makes no conversational progress. Answer the owner's actual question or give a necessary clarification in question_answer. For an acknowledgment, give a brief reply; for a request to see the setup, use action review. Do not substitute a saved-draft summary for an informational answer.")
             misplaced = candidate.get("details") != request.get("details") and any(
                 f["name"] in pending and f["type"] == "string" and not candidate["values"].get(f["name"]) for f in fields)
-            if previous and pending and not research_turn["requested"] and (not progressed or misplaced) and not explanation:
+            if previous and pending and not asked_search and not switched_on and (not progressed or misplaced) and not explanation:
                 raise ToolInputError("No requested fact was incorporated. Interpret the owner's answer to "
                     + json.dumps({"question": previous.get("text"), "pending_fields": pending})
                     + ". Put supplied subjects and dates in values. If no fact is supplied, answer the owner's question or ask a specific clarification in question_answer.")
             answer = explanation or (
                 _summary(candidate, self.domains[candidate["domain"]], date_fields, others) if ready
                 else _question(missing, self.domains.get(candidate.get("domain"))))
-            if mode == "stop" and was_researching:
-                answer = ("Public search stop requested. " if history and history[0].get("source_group_id") else "Public search stopped. ") + answer
+            if research_turn["refused"]:
+                # Code owns this reply: the model cannot claim a search that did not run.
+                answer = search_off_reply() + " " + (_summary(candidate, self.domains[candidate["domain"]], date_fields, others)
+                    if ready else _question(missing, self.domains.get(candidate.get("domain"))))
             submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer)
             submitted["question_fields"] = args.get("question_fields", []) if research_turn["clarification"] else []
             research_turn["answer_provided"] = bool(explanation and not research_turn["clarification"])
@@ -671,10 +671,10 @@ class Intake:
 
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
                     {"type": "object", "additionalProperties": False,
-                     "required": ["values", "search_mode", "context_edits", "duration_quote", "people_changes", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
+                     "required": ["values", "search_requested", "context_edits", "duration_quote", "people_changes", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
                         "action": {"type": "string", "enum": ["continue", "answer", "review", "submit"], "description": "continue saves facts with no prose acknowledgment; answer supplies an actual informational answer (possibly alongside facts) or brief acknowledgment; review shows setup; submit only confirms the unchanged ready setup."},
                         "needs_clarification": {"type": "boolean", "description": "True only if ambiguity needs an answer before setup can proceed; false for optional questions or offering the next action."},
-                        "search_mode": {"type": "string", "enum": list(RESEARCH_MODES)},
+                        "search_requested": {"type": "boolean", "description": "True only when this message asks to search the web or to find or check real places, options, prices or public facts."},
                         "values": values_schema,
                         "rename_title": {"type": "boolean", "description": "True only when the owner explicitly asks to name or rename the plan; false for date, time, budget, detail or activity corrections."},
                         "title": {"type": ["string", "null"], "description": "The owner's requested name when rename_title is true; otherwise null. The application generates an automatic name from activity."},
@@ -699,6 +699,7 @@ class Intake:
                     at -= timedelta(microseconds=1)
                 interpreted_request["values"][f["name"]] = at.date().isoformat()
         system = SYSTEM_PROMPT.format(name=self.profile["name"], now=now, days=next_days(now), zone=zone.key,
+                                      search="on" if web_search else "off",
                                       relative_date=relative_day(text, now.astimezone(explicit_zone(text) or zone)),
                                       clock_zone=clock_zone.key,
                                       types=describe_contract(configurations), users=json.dumps(others),
@@ -733,9 +734,9 @@ class Intake:
         candidate = submitted["request"]
         submitted["sources"] = []
         domain = self.domains.get(candidate.get("domain"), {})
-        research = candidate.get("research", {})
         config = domain.get("research")
-        if config and research.get("enabled") and not research_turn.get("clarification") and not submitted.get("retryable"):
+        if config and web_search and not research_turn.get("clarification") and not submitted.get("retryable"):
+            unsearched = "criteria" not in candidate.get("research", {})
             candidate = prepare_research(domain, candidate)
             submitted["request"] = candidate
             research = candidate["research"]
@@ -744,7 +745,7 @@ class Intake:
             if not context and needs_discovery:
                 field = next(f for f in domain["request_fields"] if f["name"] == config["context_field"])
                 submitted.update(ready=False, reply=_question([field["label"]], domain), missing=[field["label"]])
-            elif context and (candidate["values"] != request["values"] or research_turn["requested"]):
+            elif context and (candidate["values"] != request["values"] or research_turn["requested"] or unsearched):
                 async def complete_json(messages, schema):
                     tool = Tool("research_options", "Extract source-grounded options", schema, lambda x: x)
                     result = await build_tool_loop(self.model, [tool], tool.name, max_turns=3).ainvoke({"messages": messages})
@@ -756,8 +757,7 @@ class Intake:
                     found = await discover_options(self.search, domain, candidate, complete_json)
                     if config["choices_field"]:
                         current = candidate["values"].get(config["choices_field"], [])
-                        candidate["values"][config["choices_field"]] = merge_options(current, found["choices"],
-                            allow_new=research["allow_new_options"], owner_prices=research.get("owner_prices", {}))
+                        candidate["values"][config["choices_field"]] = merge_options(current, found["choices"], research)
                     research["sources"] = (research.get("sources", []) + found["sources"])[-30:]
                     research["status"] = found["status"]
                     validate_research(research)
@@ -776,12 +776,13 @@ class Intake:
         submitted["action"] = "continue"
         if submitted["ready"]:
             unchanged_review = previous.get("ready") and submitted["request"] == request and not research_turn["requested"]
+            unchanged_review = unchanged_review and not research_turn["refused"]
             submitted["action"] = "submit" if research_turn.get("action") == "submit" and unchanged_review else "review"
         current_domain = self.domains.get(submitted["request"].get("domain"))
         pending_fields = [f["name"] for f in (current_domain or {}).get("request_fields", [])
                           if f.get("label") in submitted["missing"] or
                           (f.get("required") and f["name"] not in submitted["request"]["values"]
-                           and not submitted["request"].get("research", {}).get("enabled"))]
+                           and not submitted["request"].get("web_search"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
                                 "action": submitted["action"],

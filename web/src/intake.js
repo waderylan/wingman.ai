@@ -29,7 +29,7 @@ export function requestBody(form, domain) {
   }
   const research = form.research;
   return { domain: form.domain, title: form.title.trim(), values, details: form.details ?? "", invitees: form.invitees,
-    ...(research ? { research } : {}) };
+    web_search: Boolean(form.web_search), ...(research ? { research } : {}) };
 }
 
 export function choiceText(choice, money) {
@@ -89,8 +89,7 @@ export function requestChanges(group, request, timeZone) {
     { key: "title", label: "Title", value: value.title },
     ...requestRows({ ...group, request: value }, timeZone),
     ...(value.details ? [{ key: "details", label: "Details", value: value.details }] : []),
-    { key: "research", label: "Public search", value: !value.research?.enabled ? "Off"
-      : value.research.allow_new_options ? "Find options" : "Check sources" },
+    { key: "web_search", label: "Web search", value: value.web_search ? "On" : "Off" },
   ];
   const before = new Map(rows(group.request).map((row) => [row.key, row]));
   const after = rows(request).map((row) => ({ ...row, before: before.get(row.key)?.value !== row.value ? before.get(row.key)?.value : null }));

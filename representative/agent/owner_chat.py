@@ -28,7 +28,7 @@ from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 from schemas.timezones import explicit_zone
 from web_search import Tavily, SearchUnavailable
-from schemas.research import source_passages
+from schemas.research import search_off_reply, source_passages
 
 MAX_MESSAGE_CHARS = 2000
 HISTORY_ENTRIES = 12
@@ -222,7 +222,10 @@ class OwnerChat:
         self.state.put("research", public_task)
         self.task.update(intent="research", statement=text, pending_question=answer if answer.rstrip().endswith("?") else "")
         self.state.put("private", self.task)
-        entry = {"role": "representative", "text": plain(answer), "sources": shown, "operation_id": turn_id,
+        return self._finish_reply(turn_id, plain(answer), shown)
+
+    def _finish_reply(self, turn_id: str, text: str, sources: list[dict]) -> dict:
+        entry = {"role": "representative", "text": text, "sources": sources, "operation_id": turn_id,
                  "changes": [], "notices": [], "links": [], "at": time.time()}
         self._append(entry)
         self.state.finish(turn_id, entry)
@@ -488,7 +491,8 @@ class OwnerChat:
                                  "revision": {"type": "integer"}}}, set_rule),
         ]
 
-    async def reply(self, text: str, operation_id: str | None = None, *, read_only: bool = False) -> dict:
+    async def reply(self, text: str, operation_id: str | None = None, *, read_only: bool = False,
+                    web_search: bool = False) -> dict:
         """Runs one owner turn: returns the transcript entry with the reply and every write attempted."""
         text = text.strip()[:MAX_MESSAGE_CHARS]
         async with self._lock:
@@ -548,6 +552,8 @@ class OwnerChat:
                 rule_scope = "\n".join(part for part in (previous, text) if part)
             access = route.get("access", "owner_write")
             if access == "research":
+                if not web_search:
+                    return self._finish_reply(turn_id, search_off_reply(), [])
                 return await self.research_reply(text, turn_id)
             if route["intent"] == "group_status":
                 status = {"group_ids": route.get("group_ids") or None,

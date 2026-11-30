@@ -277,7 +277,7 @@ class Dispatcher:
 
     async def _draft(self, op_id: str, group: dict, op: dict | None = None):
         op = op or (await self.db.collection("outbox").document(op_id).get()).to_dict()
-        if group["request"].get("research", {}).get("enabled") and op.get("stage") != "binding":
+        if group["request"].get("web_search") and op.get("stage") != "binding":
             try:
                 group = await self._research(op_id, group, op)
             except (SearchUnavailable, ModelError, ValueError):

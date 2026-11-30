@@ -92,14 +92,14 @@ class PriceAnswerModel:
         values = dict.fromkeys(properties)
         if self.turns == 1:
             values.update(activity="Dinner", earliest="2030-01-10T18:00", latest="2030-01-10T21:00")
-            arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_mode": "keep",
+            arguments = {"values": values, "people_changes": {"add": ["bob"], "remove": []}, "search_requested": False,
                          "question_answer": "What is the total per person?" if self.question_field == "cost_per_person_usd" else "What is your budget per person?",
                          "question_fields": [self.question_field]}
         else:
             values["cost_per_person_usd"] = 50
             if self.question_field == "budget_cap_usd":
                 values["budget_cap_usd"] = 50
-            arguments = {"values": values, "search_mode": "keep"}
+            arguments = {"values": values, "search_requested": False}
         arguments["context_edits"] = []
         arguments["duration_quote"] = None
         arguments.setdefault("people_changes", {"add": [], "remove": []})

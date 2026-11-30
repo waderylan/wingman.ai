@@ -101,6 +101,10 @@ class GroupMessageBody(BaseModel):
     timezone: str | None = Field(default=None, max_length=64)
 
 
+class WebSearchBody(BaseModel):
+    enabled: bool
+
+
 class ReopenBody(BaseModel):
     reopen: bool
 
@@ -420,13 +424,10 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
                 "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}]
     entries[0] = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
-    async def stop_research():
-        _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
-        return revision
     try:
         reply, revised, sources = await asyncio.wait_for(
             conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
-                                stop_research=stop_research, speaker_zone=body.timezone),
+                                speaker_zone=body.timezone),
             timeout=GROUP_MESSAGE_SECONDS)
     except TimeoutError:
         raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
@@ -463,11 +464,12 @@ async def resume_group(group_id: str, request: Request):
     return {"resumed": group_id}
 
 
-@app.post("/api/groups/{group_id}/research/stop")
-async def stop_group_research(group_id: str, request: Request):
+@app.post("/api/groups/{group_id}/web-search")
+async def set_web_search(group_id: str, body: WebSearchBody, request: Request):
     owner = await owner_from(request, request.app.state.db)
-    _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
-    return {"research_revision": revision}
+    _, revision = await run_lifecycle(request, request.app.state.lifecycle.set_web_search, group_id, owner["id"],
+                                      body.enabled)
+    return {"web_search": body.enabled, "research_revision": revision}
 
 
 @app.post("/api/groups/{group_id}/close")
