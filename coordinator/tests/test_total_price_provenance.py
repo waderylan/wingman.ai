@@ -97,6 +97,8 @@ class PriceAnswerModel:
             if self.question_field == "budget_cap_usd":
                 values["budget_cap_usd"] = 50
             arguments = {"values": values, "search_mode": "keep"}
+        arguments["details"] = None
+        arguments["rename_title"] = False
         return Completion(content="", tool_calls=[ToolCall("draft", "update_draft", arguments)],
                           finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 

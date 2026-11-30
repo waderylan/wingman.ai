@@ -10,6 +10,7 @@ import pytest
 from coordinator.app.conversation import answer, compile_correction, correction_errors, full_request, model_context
 from coordinator.app.proposals import domains
 from coordinator.tests.groups import request
+from schemas.requests import context_update_errors, resolved_title
 
 
 def view():
@@ -51,6 +52,66 @@ def test_group_context_is_shared_only_and_has_no_private_evidence():
     assert "PRIVATE-" not in json.dumps(context)
     assert context["request_preview"] == full_request(shared["group"], "a")
     assert context["may_revise"]
+
+
+@pytest.mark.parametrize("old_values,new_values,old_details,new_details,requires_refresh", [
+    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "Bring pencils; cap is $18.", None, True),
+    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "Bring pencils; cap is $18.", "Bring pencils; cap is $12.", False),
+    ({"budget_cap_usd": 18}, {"budget_cap_usd": 18}, "Bring pencils.", None, False),
+    ({"budget_cap_usd": 18}, {"budget_cap_usd": 12}, "", None, False),
+    ({"budget_cap_usd": 18}, {}, "Keep pencils.", None, True),
+])
+def test_context_refresh_follows_typed_changes_and_existing_context(old_values, new_values, old_details, new_details, requires_refresh):
+    errors = context_update_errors({"values": old_values, "details": old_details}, {"values": new_values}, new_details)
+    assert bool(errors) is requires_refresh
+
+
+def test_correction_requires_updated_public_context_with_changed_budget():
+    shared = view()
+    shared["group"]["request"]["details"] = "Bring pencils; cap is $18 per person."
+    shared["group"]["request"]["values"]["budget_cap_usd"] = 18
+    output = {"values": {"budget_cap_usd": 12}, "details": None}
+    _, errors = compile_correction(shared, "a", "Reduce the cap to $12; keep the pencils.", output)
+    assert errors == ["Return the current details, removing superseded facts and preserving unrelated requirements"]
+    output["details"] = "Bring pencils; cap is $12 per person."
+    corrected, errors = compile_correction(shared, "a", "Reduce the cap to $12; keep the pencils.", output)
+    assert not errors
+    assert corrected["values"]["budget_cap_usd"] == 12
+    assert corrected["details"] == output["details"]
+
+
+@pytest.mark.parametrize("previous,activity,proposed,rename,expected", [
+    ("Our observatory evening", "Telescope assembly", "Unrelated generated name", False, "Our observatory evening"),
+    ("Plan", "Telescope assembly", "Unrelated generated name", False, "Telescope assembly"),
+    ("", "Telescope assembly", None, False, "Telescope assembly"),
+    ("Old activity", "Telescope assembly", None, False, "Telescope assembly"),
+    ("Plan", "Old activity", "None", False, "Plan"),
+    ("Old activity", "Old activity", "None", False, "Old activity"),
+    ("Our observatory evening", "Telescope assembly", " Mirror workshop ", True, "Mirror workshop"),
+])
+def test_shared_title_policy_preserves_custom_names_and_derives_automatic_names(previous, activity, proposed, rename, expected):
+    before = {"title": previous, "values": {"activity": "Old activity"}}
+    assert resolved_title(before, {"values": {"activity": activity}}, proposed, rename, "Plan") == expected
+
+
+@pytest.mark.parametrize("title", [None, "", "  ", "x" * 81])
+def test_explicit_rename_requires_a_valid_name(title):
+    with pytest.raises(ValueError, match="between 1 and 80"):
+        resolved_title({"title": "Custom", "values": {}}, {"values": {}}, title, True, "Plan")
+
+
+def test_shared_correction_renames_only_when_explicitly_flagged():
+    shared = view()
+    shared["group"]["request"]["title"] = "Our observatory evening"
+    output = {"values": {}, "details": None, "title": "Generated replacement"}
+    corrected, errors = compile_correction(shared, "a", "What is the current status?", output)
+    assert not errors and corrected["title"] == "Our observatory evening"
+    output["rename_title"] = True
+    corrected, errors = compile_correction(shared, "a", "Name it Generated replacement", output)
+    assert not errors and corrected["title"] == "Generated replacement"
+    output["title"] = None
+    _, errors = compile_correction(shared, "a", "Rename it", output)
+    assert errors == ["Supply a name between 1 and 80 characters for the rename"]
 
 
 def test_organizer_receives_validated_preview_without_changing_request_or_approvals():

@@ -10,6 +10,27 @@ MAX_WINDOW = timedelta(days=14)
 MAX_CHOICES = 20
 
 
+def resolved_title(before: dict, candidate: dict, title: str | None, rename_title: bool, default_title: str) -> str:
+    if rename_title:
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 80:
+            raise ValueError("Supply a name between 1 and 80 characters for the rename")
+        return title.strip()
+    previous = before.get("title") or ""
+    old_activity = before.get("values", {}).get("activity") or ""
+    if previous not in ("", default_title, old_activity[:80]):
+        return previous
+    activity = candidate.get("values", {}).get("activity") or ""
+    if previous and activity == old_activity:
+        return previous
+    return activity[:80] or default_title
+
+
+def context_update_errors(before: dict, candidate: dict, details: str | None) -> list[str]:
+    if candidate["values"] != before["values"] and before.get("details") and details is None:
+        return ["Return the current details, removing superseded facts and preserving unrelated requirements"]
+    return []
+
+
 def choice_price(domain: dict, values: dict, field: dict, choice: dict):
     total = next((values[f["name"]] for f in domain["request_fields"]
                   if f.get("sets") == field.get("prices") and values.get(f["name"]) is not None), None)

@@ -68,6 +68,8 @@ h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: upp
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon { width: 16px; height: 16px; flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.skip-link { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 10px 14px; border-radius: var(--control); background: var(--accent); color: var(--accent-text); transform: translateY(-150%); }
+.skip-link:focus { transform: translateY(0); outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* Shell */
 .shell { display: grid; grid-template-columns: 220px 1fr; height: 100%; }

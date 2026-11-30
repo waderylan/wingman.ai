@@ -315,6 +315,49 @@ def test_private_group_tools_are_member_scoped_read_only_and_return_links(prefs)
         asyncio.run(tools["read_group"]({"group_id": "someone-elses"}))
 
 
+def test_check_plans_reads_current_groups_without_model_writes_or_changing_pending_task(prefs, tmp_path):
+    from representative.agent.intake import STARTERS
+    class Coordinator:
+        def __init__(self): self.reads = []
+        async def home(self):
+            self.reads.append("home")
+            return {"groups": [{"id": "mine", "title": "Workshop"}]}
+        async def group(self, gid):
+            self.reads.append(gid)
+            return {"group": {"id": gid, "title": "Workshop", "state": "AwaitingOwners", "current_proposal_id": "p1",
+                "members": [{"owner_id": "alice", "name": "Alice"}, {"owner_id": "bob", "name": "Bob"}]},
+                "proposals": [{"id": "p1", "terms": {}, "decisions": [{"owner_id": "alice", "decision": "approve"}]}]}
+    chat = OwnerChat(Profile(), writes(prefs), None, tmp_path / "private.jsonl")
+    chat.coordinator = coordinator = Coordinator()
+    pending = {"pending_rule": {"thread_id": "confirm-1"}, "pending_question": "Confirm this rule?", "statement": "Keep my existing rule"}
+    chat.task = pending.copy()
+    chat.state.put("private", pending)
+    chat.tools = lambda *args: pytest.fail("Check plans cannot construct write tools")
+    chat.writes.after = lambda *args: pytest.fail("Check plans cannot invoke write notifications")
+    result = asyncio.run(chat.reply(STARTERS["check"], "check-plans-01", read_only=True))
+    assert coordinator.reads == ["home", "mine"]
+    assert "waiting for Bob to approve" in result["text"]
+    assert result["changes"] == [] and result["links"] == [{"group_id": "mine", "title": "Workshop"}]
+    assert chat.task == pending and chat.state.get("private") == pending
+    assert asyncio.run(chat.reply(STARTERS["check"], "check-plans-01", read_only=True)) == result
+    assert coordinator.reads == ["home", "mine"]
+    with pytest.raises(ValueError):
+        asyncio.run(chat.reply(STARTERS["check"], "check-plans-01"))
+
+
+def test_check_plans_does_not_claim_empty_groups_when_coordinator_is_unavailable(prefs, tmp_path):
+    class Coordinator:
+        async def home(self): raise RuntimeError("offline")
+    chat = OwnerChat(Profile(), writes(prefs), None, tmp_path / "private.jsonl")
+    chat.coordinator = Coordinator()
+    with pytest.raises(ToolInputError, match="unavailable"):
+        asyncio.run(chat.reply("Check my plans", "check-offline-01", read_only=True))
+    asyncio.run(chat.recover_pending())
+    assert chat.state.pending_turns() == ["check-offline-01"]
+    assert len(chat.transcript()) == 1
+    assert all(e["role"] == "owner" for e in chat.transcript())
+
+
 def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_claims(prefs, tmp_path):
     from representative.models.client import Completion, ToolCall
 

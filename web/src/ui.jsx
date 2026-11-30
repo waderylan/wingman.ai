@@ -53,15 +53,15 @@ export function OwnerQuestion({ question, onDone }) {
 
 // Routing: the path is the state; links push history entries.
 export function navigate(path) {
-  if (path === window.location.pathname) return;
+  if (path === window.location.pathname + window.location.search) return;
   window.history.pushState(null, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
 export function usePath() {
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(() => window.location.pathname + window.location.search);
   useEffect(() => {
-    const update = () => setPath(window.location.pathname);
+    const update = () => setPath(window.location.pathname + window.location.search);
     window.addEventListener("popstate", update);
     return () => window.removeEventListener("popstate", update);
   }, []);

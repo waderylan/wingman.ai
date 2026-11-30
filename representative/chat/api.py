@@ -28,7 +28,7 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from representative.agent.approval import DECISIONS, build_approval_graph, thread_id
-from representative.agent.intake import Intake
+from representative.agent.intake import Intake, STARTERS
 from representative.agent.loop import ToolInputError
 from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat, owner_time
@@ -119,6 +119,12 @@ class Message(BaseModel):
     operation_id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
     request: dict | None = None
     date_only: list[str] = Field(default_factory=list, max_length=10)
+
+
+class Start(BaseModel):
+    starter: str = Field(pattern="^(plan|ideas|message|check)$")
+    draft_id: str = Field(pattern="^[A-Za-z0-9]{8,32}$")
+    operation_id: str = Field(pattern="^[A-Za-z0-9-]{8,64}$")
 
 
 class Decision(BaseModel):
@@ -329,6 +335,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             data["pending"] = [item for item in data["pending"] if not grants.get(item["group_id"], {}).get("withdrawn")]
         titles = {g["id"]: g["title"] for g in (data or {}).get("groups", [])}
         return {**(data or {"groups": [], "pending": [], "reopen": [], "approvals": []}), "offline": data is None,
+                "starters": [{"id": key, "question": question} for key, question in STARTERS.items()],
                 "questions": [public_question(q) for q in questions() if any(
                     g["id"] == q["group_id"] and g["current_proposal_id"] == q["proposal_id"]
                     for g in (data or {}).get("groups", []))],
@@ -612,6 +619,26 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             return await chat.reply(body.message, body.operation_id)
         except ValueError as exc:
             raise HTTPException(409, str(exc))
+
+    @app.post("/api/intake/start")
+    async def intake_start(body: Start, request: Request):
+        owner(request)
+        try:
+            return await intake.start(body.draft_id, body.starter)
+        except ToolInputError as exc:
+            raise HTTPException(422, str(exc))
+
+    @app.post("/api/chat/start")
+    async def chat_start(body: Start, request: Request):
+        owner(request)
+        if body.starter != "check":
+            raise HTTPException(422, "Choose a valid chat start.")
+        try:
+            return await chat.reply(STARTERS["check"], body.operation_id, read_only=True)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
+        except (ToolInputError, httpx.HTTPError) as exc:
+            raise HTTPException(503, "Current plans are unavailable. Try again.") from exc
 
     @app.post("/api/intake")
     async def intake_turn(body: Message, request: Request):

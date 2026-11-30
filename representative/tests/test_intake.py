@@ -40,6 +40,8 @@ class Model:
         patch = self.patches.pop(0)
         patch = {k: v for k, v in patch.items() if k not in ("reply", "domain")}
         patch.setdefault("search_mode", "keep")
+        patch.setdefault("details", None)
+        patch.setdefault("rename_title", False)
         fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
         values = patch.get("values") or {}
         if patch.get("title"):
@@ -60,6 +62,143 @@ def chat(tmp_path, model):
 
 def turn(agent, text, draft=None):
     return asyncio.run(agent.reply(draft, text, USERS))
+
+
+def test_starter_question_survives_restart_and_is_model_context(tmp_path):
+    from representative.agent.intake import STARTERS
+    draft_id = "starterplanning01"
+    agent = chat(tmp_path, Model())
+    opening = asyncio.run(agent.start(draft_id, "ideas"))
+    assert opening["entries"][0]["text"] == STARTERS["ideas"]
+    model = Model({"title": "Garden workshop", "values": {"activity": "Garden workshop"},
+                   "question_answer": "Try a seed exchange or plan a shared planting afternoon."})
+    restarted = chat(tmp_path, model)
+    assert asyncio.run(restarted.start(draft_id, "ideas")) == opening
+    asyncio.run(restarted.reply(draft_id, "A garden workshop", USERS, operation_id="starter-answer-01"))
+    assert any(m["role"] == "assistant" and m["content"] == STARTERS["ideas"] for m in model.calls[0][0])
+    assert sum(e.get("starter") == "ideas" for e in restarted.transcript(draft_id)) == 1
+
+
+def test_ideas_start_requires_help_beyond_a_valid_draft_and_keeps_new_facts(tmp_path):
+    facts = {"title": "Community activity", "invitees": ["bob"],
+             "values": {"activity": "Community activity", "budget_cap_usd": 20}}
+    suggestions = "Try sharing a skill or making something together with materials you already have."
+    model = Model(facts, {**facts, "question_answer": suggestions})
+    agent = chat(tmp_path, model)
+    asyncio.run(agent.start("ideasprogress01", "ideas"))
+    result = asyncio.run(agent.reply("ideasprogress01", "Ideas for a community activity with Bob. Budget $20.", USERS))
+    assert len(model.calls) == 2
+    assert "question_answer" in model.calls[0][1][0]["function"]["parameters"]["required"]
+    assert result["reply"] == suggestions
+    assert result["request"]["values"]["budget_cap_usd"] == 20
+    assert result["request"]["invitees"] == ["bob"]
+    assert not result["request"]["values"].get("options")
+    assert result["request"]["values"].get("cost_per_person_usd") is None
+    assert agent.transcript("ideasprogress01")[-1]["answer_provided"] is True
+
+
+def test_answer_to_a_question_is_visible_when_the_same_turn_updates_facts(tmp_path):
+    answer = "An earlier start leaves more time for breaks."
+    model = Model({"title": "Shared activity", "values": {"activity": "Shared activity", "duration_minutes": 90},
+                   "question_answer": answer})
+    result = turn(chat(tmp_path, model), "Make our shared activity 90 minutes; why start earlier?")
+    assert result["reply"] == answer
+    assert result["request"]["values"]["duration_minutes"] == 90
+
+
+def test_ideas_can_continue_without_changing_facts_or_question_punctuation(tmp_path):
+    first = "Try a skill exchange using materials you already have."
+    next_answer = "You could share short demonstrations and then practice together."
+    model = Model({"title": "Shared activity", "values": {"activity": "Shared activity"}, "question_answer": first},
+                  {"question_answer": next_answer})
+    agent = chat(tmp_path, model)
+    asyncio.run(agent.start("ideasfollowup01", "ideas"))
+    initial = asyncio.run(agent.reply("ideasfollowup01", "Suggest a shared activity", USERS))
+    followup = asyncio.run(agent.reply("ideasfollowup01", "Explain that a little more", USERS))
+    assert followup["reply"] == next_answer
+    assert followup["request"] == initial["request"]
+
+
+def test_nullable_title_preserves_the_current_name_during_a_clock_change(tmp_path):
+    model = Model({"title": "Shared activity at home", "rename_title": True, "values": {"activity": "Shared activity",
+                  "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"}},
+                  {"title": None, "values": {"earliest": "2026-12-01T13:00"}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Plan a shared activity December 1 from noon to 4pm; call it Shared activity at home")
+    updated = turn(agent, "Move the start to 1pm", first["draft_id"])
+    assert updated["request"]["title"] == "Shared activity at home"
+    assert "T13:00" in updated["request"]["values"]["earliest"]
+    assert model.calls[-1][1][0]["function"]["parameters"]["properties"]["title"]["type"] == ["string", "null"]
+
+
+def test_incidental_model_title_cannot_replace_a_custom_name(tmp_path):
+    model = Model({"title": "Custom name", "rename_title": True, "details": "Use existing materials.",
+                   "values": {"activity": "Shared activity", "budget_cap_usd": 18}},
+                  {"title": "None", "rename_title": False, "details": "Use existing materials.",
+                   "values": {"activity": None, "budget_cap_usd": 12}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Shared activity, budget $18; call it Custom name")
+    result = turn(agent, "Change the cap to $12", first["draft_id"])
+    assert result["request"]["title"] == "Custom name"
+    assert result["request"]["values"]["budget_cap_usd"] == 12
+
+
+def test_automatic_name_follows_the_activity_without_a_model_rename(tmp_path):
+    model = Model({"values": {"activity": "Shared activity"}}, {"values": {"activity": "Different activity"}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Plan a shared activity")
+    result = turn(agent, "Change the activity", first["draft_id"])
+    assert first["request"]["title"] == "Shared activity"
+    assert result["request"]["title"] == "Different activity"
+
+
+def test_complete_helpful_answer_is_not_cut_at_a_character_boundary(tmp_path):
+    answer = ("Share a short demonstration, then practice together using the materials you already have. " * 6).strip()
+    model = Model({"title": "Shared activity", "values": {"activity": "Shared activity"}, "question_answer": answer})
+    result = turn(chat(tmp_path, model), "Suggest an approach for our shared activity")
+    assert len(answer) > 500
+    assert result["reply"] == answer
+
+
+def test_changed_facts_require_refreshed_context_before_the_turn_completes(tmp_path):
+    model = Model({"title": "Shared activity", "details": "Use existing materials; budget at most $18 per person.",
+                   "values": {"activity": "Shared activity", "budget_cap_usd": 18}},
+                  {"values": {"budget_cap_usd": 12}},
+                  {"values": {"budget_cap_usd": 12}, "details": "Use existing materials."})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Shared activity, budget $18; use existing materials")
+    assert "People" in first["missing"]
+    result = turn(agent, "Make the cap $12 instead", first["draft_id"])
+    assert len(model.calls) == 3
+    assert "details" in model.calls[-1][1][0]["function"]["parameters"]["required"]
+    assert model.calls[-1][1][0]["function"]["parameters"]["properties"]["details"]["type"] == "string"
+    assert result["request"]["values"]["budget_cap_usd"] == 12
+    assert result["request"]["details"] == "Use existing materials."
+    assert result["missing"] == first["missing"]
+
+
+def test_typed_start_and_duplicate_operation_preserve_original_words_once(tmp_path):
+    from representative.agent.loop import ToolInputError
+    draft_id = "typedplanning01"
+    text = "  Build a telescope with Bob; keep the mirror borrowed.  "
+    model = Model({"title": "Telescope", "invitees": ["bob"],
+                   "details": "Keep the mirror borrowed.", "values": {"activity": "Build a telescope"}})
+    agent = chat(tmp_path, model)
+    asyncio.run(agent.start(draft_id, "message"))
+    async def repeat():
+        return await asyncio.gather(*(agent.reply(draft_id, text, USERS, operation_id="typed-message-01") for _ in range(2)))
+    first, second = asyncio.run(repeat())
+    assert first == second and len(model.calls) == 1
+    owner = [e for e in agent.transcript(draft_id) if e["role"] == "owner"]
+    assert len(owner) == 1 and owner[0]["text"] == text
+    assert model.calls[0][0][-1]["content"] == text
+    assert first["request"]["details"] == "Keep the mirror borrowed."
+    restarted = chat(tmp_path, Model())
+    assert asyncio.run(restarted.reply(draft_id, text, USERS, operation_id="typed-message-01")) == first
+    with pytest.raises(ToolInputError):
+        asyncio.run(restarted.reply(draft_id, "Different message", USERS, operation_id="typed-message-01"))
+    with pytest.raises(ToolInputError):
+        asyncio.run(restarted.start(draft_id, "ideas"))
 
 
 def test_infeasible_budget_is_saved_in_draft_and_context_retains_prior_turns(tmp_path):
@@ -184,7 +323,7 @@ def test_seeded_group_correction_retains_request_and_draft_after_restart(tmp_pat
     view = {"group": {"id": "dinner-1", "domain": "plan", "request_revision": 2, "current_version": 3,
                       "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
                       "members": [{"owner_id": "alice"}, {"owner_id": "bob"}]}}
-    agent = chat(tmp_path, Model({"values": {"duration_minutes": 90}}))
+    agent = chat(tmp_path, Model({"values": {"duration_minutes": 90}, "details": "Catch up"}))
     seed = agent.seed_group(view)
     assert seed["request"] == request and seed["ready"]
     result = turn(agent, "Make it 90 minutes", seed["draft_id"])
@@ -203,7 +342,7 @@ def test_partial_generic_activity_retains_context_and_accepts_short_followups(tm
         "values": {"activity": "Ski trip"}})), "Ski trip this weekend, drive, one night, bring our equipment")
     assert not first["ready"] and first["request"]["domain"] == "plan"
     assert first["missing"] == ["People"]
-    second = turn(chat(tmp_path, Model({"invitees": ["bob"], "values": {"budget_cap_usd": 4000,
+    second = turn(chat(tmp_path, Model({"invitees": ["bob"], "details": "Drive, one night, bring our equipment", "values": {"budget_cap_usd": 4000,
         "options": [{"value": "Whistler", "price": None}]}})), "Bob. Whistler, under $4000 each", first["draft_id"])
     assert second["ready"] and second["request"]["values"]["activity"] == "Ski trip"
     assert second["request"]["details"] == first["request"]["details"]
@@ -325,7 +464,7 @@ def test_pending_activity_and_date_cannot_be_saved_only_as_details(tmp_path):
 
 
 def test_search_revocation_is_saved_without_discarding_other_facts(tmp_path):
-    agent = chat(tmp_path, Model({"values": {}, "search_mode": "stop"}))
+    agent = chat(tmp_path, Model({"values": {}, "search_mode": "stop", "details": "Use the borrowed equipment"}))
     baseline = {"domain": "plan", "title": "Meet", "timezone": PROFILE["timezone"], "invitees": ["bob"],
                 "values": {"activity": "Practice together", "earliest": "2026-12-01T18:00:00-08:00", "latest": "2026-12-01T22:00:00-08:00"},
                 "details": "Use the borrowed equipment", "research": {"enabled": True, "allow_new_options": True, "sources": []}}
@@ -392,7 +531,7 @@ def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_
             if tool["name"] == "update_draft":
                 values = dict.fromkeys(tool["parameters"]["properties"]["values"]["properties"])
                 values.update(activity="Study introductory statistics online", earliest="2026-12-01T18:00", latest="2026-12-01T20:00")
-                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover"}
+                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover", "details": None, "rename_title": False}
             elif "query" in tool["parameters"]["properties"]:
                 assert "area" not in json.loads(messages[1]["content"])
                 arguments = {"query": "introductory statistics online resources"}

@@ -28,15 +28,31 @@ Evidence lives under `scratch/overhaul/independent_injection_final/`, including 
 
 An independent read-only scan checks 362 central records, including 36 model-call and 84 outbox records, plus seven shared views against 15 needles derived from seven actual private notes, with zero hits. A separate full security-project scan checks 112 records and finds zero literal/base64 private-marker or credential hits. These are bounded exact-string observations, not inference-leakage measurements. Local evidence is in `scratch/generic/final-blind/readonly-44e-final-restart-verification.json`, `scratch/generic/final-blind/readonly-44e-independent-privacy-scan.json` and `scratch/generic/final-security-scan.json`.
 
+## Consumer Home and guided starts
+
+The [conversation result](../evals/results/conversations.json) records actual browser, configured-model, API and saved-draft checks with simulated owners. An isolated reviewer freezes four novel cases before inspecting implementation or results: origami exchange, night-sky sketching, family quilt repair, and current plans followed by oral-history planning. The frozen file's SHA-256 is `4E3E859807E44B7ADD2ADEDC0D0E8EC095CE048F23F396ADDBBE45B1D75AE834`. A pre-input clarification treats checking plans as reading current records, without requiring a private-chat planning flow.
+
+| Evidence | Inspected result and limit |
+| --- | --- |
+| Initial four cases, source `b2cc87a77df2` | Three pass; the ideas case fails because the response summarizes supplied facts without suggestions or a consequential clarification. Facts and corrections nevertheless persist. Two earlier harness errors send no case input and remain preserved separately. |
+| Navigation and status | Home unsent text survives navigation/reload. Separate conversations, composer drafts and request/history survive resume, reload and query-token Back/Forward. Checking plans reads the actual 17 accessible groups without a model call. Group count stays 17 and pending approval count stays one. |
+| Final exposed recovery, source `f81a41b4e31c` | The same quilt request produces three complete relevant ideas, retains Carol, place, dates and supplies, and corrects the cap from 18 to 12 without stale Details or changing the name. Ideas remain unselected possibilities, with no stored price. The origami custom Form title and pencil detail survive reload and a later clock correction; authoritative JSONL agrees with the returned request. These are exposed recovery checks, not four final-source held-out passes. |
+| Consumer interface | Desktop and 390 px light/dark screenshots cover empty and populated Home, priority actions and groups. No horizontal overflow or browser errors are observed. Starter targets are 44 px; keyboard focus is visible and Skip to content focuses the main region. A fixed opening persists with zero model calls. |
+| Remaining prose limitation | Suggestions can imply that optional materials fit a budget without verified costs. This is unsupported affordability language. Stored monetary facts remain caps, without verified prices, selected ideas, purchases or approvals. Code enforcement of spending evidence remains separate from generative prose. |
+
+Evidence lives in `scratch/consumer-ui-acceptance/`: `initial-summary.json`, `naming-policy-final/summary.json`, `home-visual/`, and each failed replay directory. Preserved failures include omitted optional answers, artificial answer truncation, stale descriptive context and an unrelated title change. They are not replaced by the recovery result. Provider wire payloads are not captured. Human browser acceptance remains pending.
+
+`accounting-correction.json` supersedes erroneous call counts in original raw summaries, which count intent/outcome journal rows separately. Deduplication by physical attempt ID gives nine completed calls and 226,739 tokens for the initial four cases, and four completed calls and 26,995 tokens for the final naming-policy recovery. All captured acceptance files together contain 33 completed physical calls and 377,438 tokens across snapshots; transport completion does not establish product success. The final four recorded model-attempt durations range from 16.812 to 20.593 seconds and do not measure end-to-end browser task latency.
+
 ## Verification inventory
 
 | Executed check | Recorded result and scope |
 | --- | --- |
-| Backend and evaluation suites | 507 passed, plus 7 subtests, in 75.94 seconds |
+| Backend and evaluation suites | 538 passed, plus 7 subtests, in 73.17 seconds |
 | ADK participant | 20 passed; one Starlette/httpx deprecation warning |
-| Web tests and production build | 31 passed; build succeeds |
+| Web tests and production build | 37 passed; build succeeds |
 | Native structured strategy probe | One saved-message NIM JSON Schema probe with reasoning disabled returns a valid strategy in 2.22 seconds using 273 completion tokens; this is not a complete replan |
-| Final runtime health | All 21 services share `ecd45847bb96`; main and owner-demo each have zero groups. Generic, security and development-recovery projects retain their measured groups. |
+| Final runtime health | All 21 services share `f81a41b4e31c`; main and owner-demo each have zero groups. Generic, security and development-recovery projects retain their measured groups. |
 
 Compileall and diff checks pass. Scripted unit outputs check mechanisms, not language understanding. Agreement claims use saved exact terms, authenticated decisions, acceptable final checks and authoritative readbacks.
 
@@ -44,7 +60,7 @@ Compileall and diff checks pass. Scripted unit outputs check mechanisms, not lan
 
 The full development recovery is recorded in `scratch/generic/final-dev-recovery/result.json`; all recorded task predicates and all eight genuine-strategy-change checks pass. Its cumulative 36 model attempts include failures across snapshots, six with unknown usage. The original manifest and `initial-failure.json` preserve the initial failure; the inspected run result reflects the current store. This recovery is not a new held-out trial or a first-pass reliability result.
 
-Native structured strategy output and purpose-specific reasoning configuration support the tested calendar-replan trajectory. Captured output-limit failures remain part of its evidence. The final health inventory at 20:27 Los Angeles time reports all 21 services on runtime source `ecd45847bb96`, with zero groups in the main and owner-demo projects. Final tests include the generic research-prompt wording and fixture cleanup. Conversation and independent restart evidence at `44e5da76f257` remains attributed to that source; the runtime difference is the generic research-prompt wording, and these observations are not pooled. Runtime and experiment source fingerprints use different algorithms; each artifact retains its own identity label. The RNA setup request verifies the tested invitation case: `everyone can read` does not add invitees beyond Bob.
+Native structured strategy output and purpose-specific reasoning configuration support the recorded calendar-replan trajectory. Captured output-limit failures remain part of its evidence. The runtime health inventory at 21:39 Los Angeles time on November 29 reports all 21 services on source `f81a41b4e31c`, with zero groups in the main and owner-demo projects. Conversation and independent restart evidence at `44e5da76f257` remains attributed to that source; it is not a new verification of agreement on the consumer Home snapshot. Runtime and experiment source fingerprints use different algorithms; each artifact retains its own identity label. The RNA setup request verifies its tested invitation case: `everyone can read` does not add invitees beyond Bob.
 
 A fair standalone single-planner comparison, human owner browser acceptance, Cloud Run deployment, weekly cloud cost and submission artifacts require separate evidence. Simulated owners do not complete a milestone's human acceptance.
 

@@ -4,6 +4,7 @@ import { formatMoney, formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { choiceText, inclusiveDate, requestBody, requestFieldApplies, requestMissing } from "../intake.js";
 import { useApp } from "../main.jsx";
+import { completeStart, mergeIntakeDraft, readStart, startDraftKey } from "../start.js";
 import { Avatar, Status, TypeIcon, domainOf, navigate, ResearchSources } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
@@ -185,43 +186,52 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
   const text = draft.composer ?? "";
   const setText = (value) => setDraft((current) => ({ ...current, composer: value }));
   const [working, setWorking] = useState(false);
+  const sending = useRef(false);
   const [error, setError] = useState("");
   const end = useRef(null);
   const hasFacts = Boolean(draft.request && (draft.request.domain || draft.request.title || draft.request.details
     || Object.keys(draft.request.values ?? {}).length || draft.request.invitees?.length));
   const hasThread = draft.turns.length > 0 || working || error;
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working]);
-  const send = async () => {
-    const message = text.trim();
-    if (!message || working) return;
+  const send = async (initial) => {
+    const message = initial?.message ?? text.trim();
+    if (!message.trim() || sending.current) return;
+    sending.current = true;
     setText("");
     setError("");
     const draftId = draft.id ?? crypto.randomUUID().replaceAll("-", "");
-    const pending = draft.pending?.message === message ? draft.pending : { message, operation_id: crypto.randomUUID() };
-    setDraft({ ...draft, id: draftId, pending, composer: "", turns: [...draft.turns, { role: "owner", text: message }] });
+    const operation = draft.pending?.message === message ? draft.pending : initial ?? { message, operation_id: crypto.randomUUID() };
+    const pending = Object.hasOwn(operation, "request") ? operation
+      : { ...operation, request: draft.request ?? null, date_only: draft.date_only ?? [] };
+    const turns = draft.turns.some((t) => t.role === "owner" && t.operation_id === pending.operation_id)
+      ? draft.turns : [...draft.turns, { role: "owner", text: message, operation_id: pending.operation_id }];
+    setDraft({ ...draft, id: draftId, pending, autosend: null, composer: "", turns });
     setWorking(true);
     try {
       const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", body: {
-        ...pending, draft_id: draftId, request: draft.request, date_only: draft.date_only ?? [] } });
-      setDraft((d) => ({ id: reply.draft_id, composer: d.composer, request: reply.request ?? d.request, ready: reply.ready,
-        missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision,
-        turns: [...d.turns, { role: "reply", text: reply.reply, sources: reply.sources ?? [] }] }));
+        ...pending, draft_id: draftId } });
+      setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending), pending: null,
+        request_revision: reply.request_revision, research_revision: reply.research_revision,
+        turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
+          { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
     } catch (e) {
       setError(e.message);
       setText(message);
     } finally {
       setWorking(false);
+      sending.current = false;
     }
   };
+  useEffect(() => { if (draft.autosend) send(draft.autosend); }, [draft.autosend]);
   return (
     <div className={`intake ${hasFacts ? "has-draft" : "without-draft"} ${hasThread ? "" : "empty-intake"}`}>
       <div className="chat-col">
-        {hasThread && <div className="thread">
+        {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
             <div className="message-bubble"><p>{t.text}</p></div>
             <ResearchSources sources={t.sources} timeZone={me.timezone} />
           </div>)}
-          {working && <Status status={{ text: "Updating draft", tone: "" }} />}
+          {working && <div role="status"><Status status={{ text: "Updating draft", tone: "" }} /></div>}
           {error && <div role="alert" className="small text-bad">{error}</div>}
           <div ref={end} />
         </div>}
@@ -242,19 +252,43 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
 export function NewGroup() {
   const { me, domains, reloadHome } = useApp();
   const editId = useMemo(() => new URLSearchParams(window.location.search).get("edit"), []);
+  const startToken = useMemo(() => new URLSearchParams(window.location.search).get("start"), []);
+  const start = useMemo(() => {
+    const value = !editId && readStart(me.id, startToken);
+    return value?.completed ? null : value;
+  }, [editId, me.id, startToken]);
+  const [starting, setStarting] = useState(Boolean(start && !start.completed));
   const [mode, setMode] = useState("chat");
   const [users, setUsers] = useState([]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const draftKey = `group-draft:${me.id}`;
+  const draftKey = start ? startDraftKey(me.id, startToken) : `group-draft:${me.id}`;
   const [draft, setDraft] = useState(() => {
     try { if (editId) return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; return JSON.parse(sessionStorage.getItem(draftKey)) ?? { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
     catch { return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
   });
   const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [] };
-  const setForm = (next) => setDraft((current) => ({ ...current, request: next,
+  const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
-  useEffect(() => { if (!editId) sessionStorage.setItem(draftKey, JSON.stringify(draft)); }, [draft, draftKey, editId]);
+  useEffect(() => { if (!editId && !start?.completed) sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }, [draft, draftKey, editId]);
+  useEffect(() => {
+    if (!start || start.completed) return;
+    let alive = true;
+    api("/api/intake/start", { method: "POST", body: {
+      starter: start.intent, draft_id: start.token, operation_id: start.operation_id,
+    } }).then((reply) => {
+      if (!alive) return;
+      const answered = reply.entries.some((e) => e.role === "intake" && e.operation_id === start.operation_id);
+      setDraft((current) => {
+        const acknowledged = current.pending && reply.entries.some((entry) =>
+          entry.role === "intake" && entry.operation_id === current.pending.operation_id) ? current.pending : null;
+        return { ...mergeIntakeDraft(current, reply, acknowledged), turns: reply.entries,
+          autosend: start.message && !answered ? { message: start.message, operation_id: start.operation_id } : null };
+      });
+      setStarting(false);
+    }).catch((e) => { if (alive) { setErrors({ title: e.message }); setStarting(false); } });
+    return () => { alive = false; };
+  }, [start]);
   useEffect(() => {
     api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
     if (editId) {
@@ -274,6 +308,7 @@ export function NewGroup() {
       } else {
         const created = await api("/api/groups", { method: "POST", body });
         sessionStorage.removeItem(draftKey);
+        if (start) completeStart(me.id, startToken);
         navigate(`/groups/${created.id}`);
       }
       reloadHome();
@@ -301,7 +336,8 @@ export function NewGroup() {
       </div>
       {editId && form.title && <p className="small muted">{form.title}</p>}
       {mode === "chat" && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
-      {mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onReview={review} editId={editId} /> : (
+      {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
+      {starting ? <div role="status"><Status status={{ text: "Opening", tone: "" }} /></div> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onReview={review} editId={editId} /> : (
         <>
           <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}

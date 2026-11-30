@@ -6,7 +6,7 @@ import re
 
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
-from schemas.requests import request_values_schema, request_duration, supplied_total_quote
+from schemas.requests import context_update_errors, request_values_schema, request_duration, resolved_title, supplied_total_quote
 from schemas.research import RESEARCH_MODES, research_policy, public_sources
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo
@@ -124,10 +124,12 @@ or null when no facts change. A typed fact change requires refreshed context whe
 When facts change, remove superseded uncertainty or contradictory statements from details. Canonical
 typed facts are authoritative; do not preserve an obsolete unknown amount after its total is supplied.
 For a message without new facts, return details null; do not paraphrase the saved context.
-Code owns all
-immutable group metadata; never generate domain, timezone or invitees. Only proposed terms change.
+Code owns immutable group metadata; never generate domain, timezone or invitees.
+Every change is a request preview for owner review.
 Return only changed values; omit unchanged fields. Edit request_preview, not the current proposed interval.
-values contains request fields only. details, title, time_change, clear_fields and question are top-level siblings of values.
+values contains request fields only. details, title, rename_title, time_change, clear_fields and question are top-level siblings of values.
+Return rename_title true and the exact title only when the owner explicitly names or renames the plan.
+Otherwise return rename_title false and title null; code derives automatic names and preserves custom names.
 Unrelated corrections must preserve the full requested time window. For a changed
 list, return the complete desired list with canonical value/price keys. Keep supplied prices; unknown
 prices remain null. A budget never supplies a price. When the owner requests one specific choice
@@ -162,7 +164,11 @@ def correction_schema(group: dict) -> dict:
     time_props = {"kind": {"type": "string", "enum": ["none", "start", "window"]},
                   "date": nullable_date, "start_time": nullable_clock, "end_date": nullable_date,
                   "end_time": nullable_clock}
-    props = {"question": nullable_text, "title": nullable_text, "values": values,
+    props = {"question": nullable_text,
+             "title": {**nullable_text, "description": "The exact name explicitly requested by the owner; otherwise null. Do not generate a title."},
+             "rename_title": {"type": "boolean", "default": False,
+                              "description": "True only when the owner explicitly supplies a name or asks to rename the plan."},
+             "values": values,
              "time_change": {"type": "object", "additionalProperties": False,
                              "required": list(time_props), "properties": time_props},
              "clear_fields": {"type": "array", "items": {"type": "string", "enum": list(values["properties"])}},
@@ -218,13 +224,18 @@ def compile_correction(view: dict, owner_id: str, text: str, output: dict, evide
         if name not in fields or (fields[name].get("required") and not discovery):
             return candidate, ["required request fields cannot be removed"]
         candidate["values"].pop(name, None)
-    for key in ("title", "details"):
-        if output.get(key) is not None:
-            candidate[key] = output[key]
+    try:
+        candidate["title"] = resolved_title(previous, candidate, output.get("title"), output.get("rename_title", False),
+                                            domains()[group["domain"]]["title"])
+    except ValueError as exc:
+        return candidate, [str(exc)]
+    if output.get("details") is not None:
+        candidate["details"] = output["details"]
     if candidate == previous:
         return candidate, []
-    if candidate["values"] != previous["values"] and previous.get("details") and output.get("details") is None:
-        return candidate, ["Return the current details, removing superseded facts and preserving unrelated requirements"]
+    errors = context_update_errors(previous, candidate, output.get("details"))
+    if errors:
+        return candidate, errors
     errors = validation_errors("group-request.schema.json", candidate)
     errors = errors or request_errors(domains()[group["domain"]], candidate)
     errors = errors or correction_errors({**group, "request": previous}, candidate, evidence_text or text,

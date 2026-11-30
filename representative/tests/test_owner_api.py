@@ -88,6 +88,25 @@ def signed_in(client: TestClient, password: str) -> dict:
     return {"X-CSRF-Token": client.get("/api/me").json()["csrf"]}
 
 
+def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path):
+    from representative.agent.intake import Intake, STARTERS
+    from schemas.proposals import domains
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), None, tmp_path / "intake")
+    client, _ = app_for("alice", tmp_path, intake=intake)
+    body = {"starter": "ideas", "draft_id": "starter0123456789", "operation_id": "start-operation-01"}
+    assert client.post("/api/intake/start", json=body).status_code == 401
+    headers = signed_in(client, "alice")
+    assert client.post("/api/intake/start", json=body).status_code == 403
+    first = client.post("/api/intake/start", headers=headers, json=body)
+    assert first.status_code == 200
+    assert first.json()["entries"][0]["text"] == STARTERS["ideas"]
+    assert client.post("/api/intake/start", headers=headers, json=body).json() == first.json()
+    assert len(intake.transcript(body["draft_id"])) == 1
+    assert client.post("/api/intake/start", headers=headers, json={**body, "starter": "check"}).status_code == 422
+    assert client.post("/api/chat/start", headers=headers, json=body).status_code == 422
+
+
 def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_path):
     import copy
 
@@ -125,7 +144,7 @@ def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_p
         async def complete(self, messages, tools):
             fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
             arguments = {"values": dict.fromkeys(fields), "search_mode": "stop",
-                         "details": "Bring a projector."}
+                         "details": "Bring a projector.", "rename_title": False}
             return Completion(content="", tool_calls=[ToolCall("stop", "update_draft", arguments)],
                               finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
 

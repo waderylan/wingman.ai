@@ -16,13 +16,21 @@ from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.owner_chat import next_days
 from representative.models.structured import structured_result
 from representative.schemas import validation_errors
-from schemas.requests import request_errors, request_values_schema, supplied_price_quote, supplied_total_quote, fixed_values
+from schemas.requests import (
+    context_update_errors, fixed_values, request_errors, request_values_schema, resolved_title,
+    supplied_price_quote, supplied_total_quote,
+)
 from schemas.proposals import field_applies
 from schemas.timezones import explicit_zone
 from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, research_policy, RESEARCH_MODES, public_sources
 from web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
+STARTERS = {
+    "plan": "What would you like to plan, and who's joining?",
+    "ideas": "What would you like ideas for?",
+    "check": "Check my plans and tell me their current status.",
+}
 CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight)\b|\b(?:at|between|from)\s+\d{1,2}(?::\d{2})?(?![\d/])\b", re.I)
 DATE_RANGE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*(?:-|\u2013|\u2014|to)\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b")
 EXPLICIT_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{4})?\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b", re.I)
@@ -52,8 +60,9 @@ Rules:
 - A request's spending scope records an actual owner-fixed instruction, not an interpretation to freeze. Store no_required_spending when the owner excludes paid commitments, without inventing a zero price; ordinary existing-resource plans need no price question. Omit a scope the owner has not fixed. The concrete proposal declares required spending or unresolved applicability. Keep unknown mandatory fees in context; a budget never supplies a price. Update dependent facts when new information resolves them.
 - Resolve relative days from the calendar above. For dates without a chosen time, write YYYY-MM-DD and list that field in date_only. The latest date is inclusive. Internal exact times are wall-clock values in {zone}; the application supplies the offset. Never ask the owner for ISO timestamps or timezone syntax.
 - Interpret membership from the complete invitation request, including any exclusions. Statements about an audience or accessibility do not invite people. Omit invitees when membership is unchanged; an explicit empty list clears the invitees. Keep the owner's intended subset and use only directory IDs.
-- title is a short name for the requested plan. details preserves every supplied requirement and useful public context that has no typed field. Merge corrections into that context without dropping unrelated facts. It is not a transcript or a place to hide facts that have a typed field.
-- The application generates its short question or summary from the validated draft. Do not generate prose; call update_draft with the owner's facts.
+- The application names a plan from its activity. Set rename_title true and supply title only when the owner explicitly asks to name or rename it; otherwise rename_title is false and title is null. The current custom title is authoritative and unrelated corrections preserve it. Write details after applying values: preserve only surviving arrangements and requirements outside typed fields, remove superseded facts and uncertainty, and retain unrelated requirements. A typed change with existing context requires refreshed details; null means no refresh is needed. Do not duplicate canonical dates, people, amounts or activity in details.
+- The current task's starter records the owner's initial goal, not a fixed activity or script. For ideas, put two or three brief, complete suggestions in question_answer, or ask one consequential clarification when there is not enough context. Begin directly with the approaches; omit a preamble and concluding assurances. Suggestions remain possibilities until the owner selects them; do not record them as owner-supplied choices, prices or fixed commitments. Discuss cost only when the owner supplies a total or clearly label it as an unverified estimate; a cap alone cannot establish that a suggestion fits the budget.
+- The application generates draft summaries from validated facts. Put useful answers and suggestions in question_answer, alongside any supplied facts, and call update_draft. Never return standalone prose instead of the tool result.
 - If the owner asks a question, return its concise answer in question_answer while retaining the draft. If their answer is ambiguous, ask a specific clarification there. Do not use question_answer to avoid applying facts they supplied.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
@@ -298,6 +307,23 @@ class Intake:
         with (self.dir / f"{draft_id}.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry) + "\n")
 
+    async def start(self, draft_id: str, starter: str) -> dict:
+        if not draft_id.isalnum() or len(draft_id) > 32 or starter not in (*STARTERS, "message") or starter == "check":
+            raise ToolInputError("Choose a valid planning start.")
+        async with self._lock:
+            history = self.transcript(draft_id)
+            if history and history[0].get("starter") != starter:
+                raise ToolInputError("This draft already belongs to another conversation.")
+            if not history:
+                opening = STARTERS.get(starter, "")
+                self._append(draft_id, {"role": "intake" if opening else "start", "text": opening,
+                    "starter": starter, "at": time.time()})
+                history = self.transcript(draft_id)
+            last = next((e for e in reversed(history) if e.get("request")), {})
+            return {"draft_id": draft_id, "request": last.get("request"), "ready": last.get("ready", False),
+                    "missing": last.get("missing", []), "date_only": last.get("date_only", []),
+                    "entries": [e for e in history if e["role"] in ("owner", "intake")]}
+
     def seed_group(self, view: dict) -> dict:
         """Resume the private correction draft for this request revision without changing the group."""
         group = view["group"]
@@ -334,8 +360,6 @@ class Intake:
         for name in args.get("clear_fields") or []:
             request["values"].pop(name, None)
             dates.discard(name)
-        if args.get("title") is not None:
-            request["title"] = str(args["title"]).strip()
         if args.get("details") is not None:
             request["details"] = str(args["details"]).strip()
         if "invitees" in args:
@@ -476,11 +500,18 @@ class Intake:
         zone = ZoneInfo(self.profile["timezone"])
         now = current_time(zone)
         history = self.transcript(draft_id)
+        starter = next((e["starter"] for e in history if e.get("starter")), None)
+        needs_ideas = starter == "ideas" and not any(e.get("answer_provided") for e in history)
+        prior_owner = next((e for e in history if operation_id and e.get("operation_id") == operation_id
+                            and e["role"] == "owner"), None)
+        if prior_owner and prior_owner["text"] != text:
+            raise ToolInputError("This message identifier already belongs to another message.")
         existing = next((e for e in reversed(history) if operation_id and e.get("operation_id") == operation_id
                          and e["role"] == "intake"), None)
         if existing:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
                     "reply": existing["text"], "sources": public_sources(existing.get("sources", []))}
+        history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
             domain = self.domains[baseline["domain"]]
             normalized = {k: copy.deepcopy(baseline.get(k, default)) for k, default in
@@ -505,7 +536,8 @@ class Intake:
         request = self.latest(draft_id) or {"domain": None, "title": "", "timezone": zone.key,
                                           "values": {}, "details": "", "invitees": []}
         dates = set(next((e.get("date_only", []) for e in reversed(history) if e.get("request")), []))
-        self._append(draft_id, {"role": "owner", "text": text, "at": time.time()})
+        if not prior_owner:
+            self._append(draft_id, {"role": "owner", "text": text, "at": time.time(), "operation_id": operation_id})
         others = [u for u in users if u["id"] != self.profile["id"]]
         owner_text = "\n".join([*(e["text"] for e in history if e["role"] == "owner"), text])
         submitted = {}
@@ -543,8 +575,14 @@ class Intake:
             args = {**args, "values": extracted}
             candidate, date_fields = self._patch(request, dates, args, text, owner_text, others, now, clock_zone,
                                                   expected_amount_fields=pending)
-            if candidate["title"] == self.domains[selected]["title"] and candidate["values"].get("activity"):
-                candidate["title"] = candidate["values"]["activity"][:80]
+            try:
+                candidate["title"] = resolved_title(request, candidate, args.get("title"),
+                    args.get("rename_title", False), self.domains[selected]["title"])
+            except ValueError as exc:
+                raise ToolInputError(str(exc)) from exc
+            context_errors = context_update_errors(request, candidate, args.get("details"))
+            if context_errors:
+                raise ToolInputError("; ".join(context_errors))
             config = self.domains[selected].get("research")
             if config:
                 no_choices = config["choices_field"] and not candidate["values"].get(config["choices_field"])
@@ -561,35 +599,40 @@ class Intake:
             problems = request_problems(candidate, self.domains, {u["id"] for u in others}, now)
             missing = _missing(candidate, self.domains.get(candidate.get("domain")), problems)
             ready = not problems
-            explanation = str(args.get("question_answer") or "").strip()[:500]
+            explanation = str(args.get("question_answer") or "").strip()
             research_turn["clarification"] = explanation.endswith("?")
+            if needs_ideas and not explanation and not research_turn["requested"]:
+                raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
+                    "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
+                    "Preserve the supplied facts and keep suggestions separate from selected commitments and verified prices.")
             ready = ready and not research_turn["clarification"]
-            changed = any(candidate.get(k) != request.get(k) for k in ("domain", "values", "invitees", "title", "details", "research"))
-            if not changed and explanation and not research_turn["requested"] and not ("?" in text or explanation.endswith("?")):
-                raise ToolInputError("An acknowledgment is not an answer to the pending setup question. Apply supplied facts or ask a specific clarification.")
-            addressed = (candidate["invitees"] != request["invitees"] or any(
-                candidate["values"].get(name) != request["values"].get(name) for name in pending))
+            progressed = any(candidate.get(key) != request.get(key)
+                             for key in ("values", "invitees", "title", "details", "research"))
             misplaced = candidate.get("details") != request.get("details") and any(
                 f["name"] in pending and f["type"] == "string" and not candidate["values"].get(f["name"]) for f in fields)
-            if previous and pending and not research_turn["requested"] and mode != "stop" and (not addressed or misplaced) and not explanation:
+            if previous and pending and not research_turn["requested"] and mode != "stop" and (not progressed or misplaced) and not explanation:
                 raise ToolInputError("No requested fact was incorporated. Interpret the owner's answer to "
                     + json.dumps({"question": previous.get("text"), "pending_fields": pending})
                     + ". Put supplied subjects and dates in values. If no fact is supplied, answer the owner's question or ask a specific clarification in question_answer.")
-            answer = (explanation if not changed or research_turn["clarification"] else "") or (
+            answer = explanation or (
                 _summary(candidate, self.domains[candidate["domain"]], date_fields, others) if ready
                 else _question(missing, self.domains.get(candidate.get("domain"))))
             if mode == "stop":
                 answer = ("Public search stop requested. " if history and history[0].get("source_group_id") else "Public search stopped. ") + answer
             submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer)
             submitted["question_fields"] = args.get("question_fields", []) if research_turn["clarification"] else []
+            research_turn["answer_provided"] = bool(explanation and not research_turn["clarification"])
             return submitted
 
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
-                    {"type": "object", "additionalProperties": False, "required": ["values", "search_mode"], "properties": {
+                    {"type": "object", "additionalProperties": False,
+                     "required": ["values", "search_mode", "details", "rename_title"] + (["question_answer"] if needs_ideas else []), "properties": {
                         "search_mode": {"type": "string", "enum": list(RESEARCH_MODES)},
-                        "title": {"type": "string"}, "details": {"type": "string"},
                         "values": values_schema,
-                        "question_answer": {"type": "string", "description": "An answer to the owner's setup question or a specific clarification when their meaning is ambiguous. Supplied facts must still be applied."},
+                        "rename_title": {"type": "boolean", "description": "True only when the owner explicitly asks to name or rename the plan; false for date, time, budget, detail or activity corrections."},
+                        "title": {"type": ["string", "null"], "description": "The owner's requested name when rename_title is true; otherwise null. The application generates an automatic name from activity."},
+                        "details": {"type": "string" if request.get("details") else ["string", "null"], "maxLength": 1000, "description": "Write AFTER applying values. Return the surviving arrangements and requirements outside typed fields, removing superseded statements and uncertainty while preserving unrelated requirements. Do not duplicate canonical dates, people, amounts or activity. Existing context requires a string, unchanged when still correct or empty when entirely superseded."},
+                        "question_answer": {"type": "string", "description": "A brief, complete answer, concrete suggestions for an ideas request, or a necessary clarification. Apply supplied facts in the same turn. Suggestions are not selected commitments or verified prices."},
                         "question_fields": {"type": "array", "items": {"type": "string", "enum": [f["name"] for f in fields]}},
                         "invitees": {"type": "array", "maxItems": 10, "uniqueItems": True,
                                      "description": "Complete invitee list when changing membership; omit to retain it, or use [] to clear it.",
@@ -610,7 +653,8 @@ class Intake:
                                       relative_date=relative_day(text, now.astimezone(explicit_zone(text) or zone)),
                                       clock_zone=clock_zone.key,
                                       types=describe_contract(configurations), users=json.dumps(others),
-                                      draft=json.dumps({"request": interpreted_request, "date_only": sorted(dates),
+                                      draft=json.dumps({"starter": starter, "ideas_pending": needs_ideas,
+                                                        "request": interpreted_request, "date_only": sorted(dates),
                                                         "pending_question": previous.get("text"), "pending_fields": pending}))
         messages = [{"role": "system", "content": system}]
         messages += [{"role": "user" if e["role"] == "owner" else "assistant", "content": e["text"]}
@@ -631,6 +675,7 @@ class Intake:
         except Exception:
             submitted = {}
         if not submitted:
+            research_turn["answer_provided"] = False
             problems = request_problems(request, self.domains, {u["id"] for u in others}, now)
             submitted = {"request": request, "date_only": sorted(dates), "ready": False,
                          "missing": _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
@@ -674,7 +719,9 @@ class Intake:
                                (" Some source pages couldn't be checked." if found["status"] == "partial" else "") if ready else
                                found["question"] or _question(_missing(candidate, domain, problems), domain) or
                                "I couldn't find matching options. Which area or preference should change?"))
+                    research_turn["answer_provided"] = bool(found["choices"])
                 except (SearchUnavailable, ValueError):
+                    research_turn["answer_provided"] = False
                     submitted.update(ready=False, sources=[], reply="I couldn't complete the search. Your details are saved; try again or name a place.")
         current_domain = self.domains.get(submitted["request"].get("domain"))
         pending_fields = [f["name"] for f in (current_domain or {}).get("request_fields", [])
@@ -684,6 +731,7 @@ class Intake:
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
                                 "sources": submitted["sources"],
+                                "answer_provided": research_turn.get("answer_provided", False),
                                 "operation_id": operation_id,
                                 "pending_fields": pending_fields,
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],

@@ -27,14 +27,15 @@ const TABS = [
   { to: "/chat", label: "Chat", icon: "message-square" },
 ];
 
-function route(path) {
+function route(location) {
+  const path = location.split("?")[0];
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
   if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", title: "Group", wide: true };
-  if (path === "/new") return { screen: <NewGroup />, tab: "/", title: new URLSearchParams(window.location.search).has("edit") ? "Edit request" : "New group" };
+  if (path === "/new") return { screen: <NewGroup key={location} />, tab: "/", title: new URLSearchParams(window.location.search).has("edit") ? "Edit request" : "New group" };
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", title: "Calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", title: "Notes", bare: true };
-  if (path === "/chat") return { screen: <ChatPage />, tab: "/chat", title: "Chat", bare: true };
+  if (path === "/chat") return { screen: <ChatPage key={location} />, tab: "/chat", title: "Chat", bare: true };
   if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", title: "Rules", wide: true };
   return { screen: <Home />, tab: "/", title: "Home" };
 }
@@ -59,6 +60,7 @@ function Shell({ me, signOut }) {
   return (
     <AppContext.Provider value={{ me, home: home.data, reloadHome: home.reload, domains: domains.data?.domains }}>
       <div className="shell">
+        <a className="skip-link" href="#main-content">Skip to content</a>
         <aside className="sidebar">
           <div className="wordmark">Groups</div>
           {TABS.map(nav)}
@@ -79,7 +81,7 @@ function Shell({ me, signOut }) {
           <Link to="/rules" className="btn ghost icon-only" aria-label="Rules"><Icon name="list-checks" /></Link>
           <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>
         </header>
-        <main className="main">
+        <main id="main-content" className="main" tabIndex={-1}>
           {bare ? screen : <div className={`content ${wide ? "wide" : ""}`}>{screen}</div>}
         </main>
         <nav className="tabbar">

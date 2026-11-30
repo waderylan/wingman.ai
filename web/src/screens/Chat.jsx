@@ -5,6 +5,7 @@ import { groupTitle } from "../conversation.js";
 import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
+import { completeStart, readStart } from "../start.js";
 import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
@@ -52,7 +53,7 @@ function Message({ entry, me, optimistic = false }) {
     {entry.text && <div className="message-bubble"><p>{entry.text}</p></div>}
     <ResearchSources sources={entry.sources} timeZone={me.timezone} />
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
-    {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.title}<Icon name="chevron-right" /></Link>)}
+    {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.status || link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}
   </article>;
 }
@@ -74,6 +75,9 @@ export function ChatPage() {
   const loadSequence = useRef(0);
   const alive = useRef(true);
   const sendingNow = useRef(false);
+  const startNow = useRef(false);
+  const [starter] = useState(() => readStart(me.id, new URLSearchParams(window.location.search).get("start")));
+  const [startAttempt, setStartAttempt] = useState(0);
   const pending = home?.confirmations ?? [];
   useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
   const load = useCallback(async () => {
@@ -98,6 +102,22 @@ export function ChatPage() {
     return () => { alive.current = false; clearInterval(timer); };
   }, [load]);
   useEffect(() => {
+    if (starter?.intent !== "check" || starter.completed || startNow.current) return;
+    startNow.current = true;
+    setSending({ role: "owner", text: "", start: entries.length });
+    setSendError("");
+    api("/api/chat/start", { method: "POST", body: {
+      starter: "check", draft_id: starter.token, operation_id: starter.operation_id,
+    } }).then(async () => {
+      completeStart(me.id, starter.token);
+      await load();
+    }).catch((e) => setSendError(e.message || "Plans unavailable. Try again.")).finally(() => {
+      setSending(null);
+      startNow.current = false;
+      reloadHome();
+    });
+  }, [starter, startAttempt]);
+  useEffect(() => {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [entries.length, sending, pending.length]);
   useEffect(() => {
@@ -107,7 +127,7 @@ export function ChatPage() {
   }, [text]);
   const send = async () => {
     const message = text.trim();
-    if (!message || sendingNow.current) return;
+    if (!message || sendingNow.current || startNow.current) return;
     sendingNow.current = true;
     follow.current = true;
     setAtBottom(true);
@@ -138,7 +158,7 @@ export function ChatPage() {
       composer.current?.focus();
     }
   };
-  const optimistic = sending && !entries.slice(sending.start).some((e) => e.role === "owner" && e.text === sending.text);
+  const optimistic = sending?.text && !entries.slice(sending.start).some((e) => e.role === "owner" && e.text === sending.text);
   const recent = entries.flatMap((e) => (e.changes ?? []).filter((c) => c.saved && !c.pending)).slice(-5).reverse();
   const visible = entries.filter(visibleChatEntry);
   const dayOf = (at) => new Date(at * 1000).toLocaleDateString("en-US", { timeZone: me.timezone, weekday: "short", month: "short", day: "numeric" });
@@ -175,7 +195,10 @@ export function ChatPage() {
         </div>
       </div>
       {!atBottom && <div className="private-chat-latest"><button className="btn" onClick={latest}>Latest<Icon name="chevron-right" /></button></div>}
-      {sendError && <div role="alert" className="private-chat-error"><span>{sendError}</span><button className="btn" onClick={load}>Refresh</button></div>}
+      {sendError && <div role="alert" className="private-chat-error"><span>{sendError}</span><button className="btn" onClick={() => {
+        if (starter?.intent === "check" && !readStart(me.id, starter.token)?.completed) setStartAttempt((n) => n + 1);
+        else load();
+      }}>Retry</button></div>}
       <form className="private-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea ref={composer} className="textarea" rows={1} maxLength={2000} placeholder="Message" aria-label="Message" value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {

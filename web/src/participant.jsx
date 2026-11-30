@@ -10,7 +10,7 @@ import { SignIn } from "./screens/SignIn.jsx";
 import "./styles.css";
 
 function Groups({ me, onSignOut }) {
-  const path = usePath();
+  const path = usePath().split("?")[0];
   const groupId = path.match(/^\/groups\/([^/]+)$/)?.[1];
   const home = usePoll("/api/home", 3);
   const group = usePoll(groupId ? `/api/groups/${groupId}` : null, 2);

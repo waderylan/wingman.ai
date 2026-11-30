@@ -1,0 +1,113 @@
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  padding-top: clamp(28px, 6vh, 68px);
+}
+
+.home-page.home-has-decisions { padding-top: 4px; gap: 36px; }
+.home-start { display: flex; flex-direction: column; gap: 24px; }
+.home-start h1 {
+  max-width: 720px;
+  font-size: clamp(32px, 3.4vw, 44px);
+  font-weight: 550;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.home-composer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 172px;
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  transition: border-color 120ms;
+}
+
+.home-composer:focus-within { border-color: var(--accent); outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.home-composer textarea {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 80px;
+  max-height: 300px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.home-composer textarea:focus { outline: none; }
+.home-composer textarea::placeholder { color: var(--muted); opacity: 1; }
+.home-composer-actions { display: flex; justify-content: flex-end; padding-top: 12px; }
+.home-submit.btn { height: 40px; gap: 16px; padding: 0 14px; }
+.home-starters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -10px; }
+.home-starters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--control);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.home-starters button .icon { color: var(--muted); }
+.home-starters button:hover { background: var(--panel); border-color: var(--border-strong); }
+.home-starters button:active { background: var(--accent-soft); border-color: var(--accent); }
+.home-resume { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; margin-top: -10px; border-radius: var(--control); font-size: 13px; }
+.home-resume > .icon, .home-resume-label { flex: none; color: var(--muted); }
+.home-draft-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-resume:hover .home-draft-title { color: var(--accent); }
+.home-page :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.home-section-heading { display: flex; align-items: baseline; gap: 10px; }
+.home-groups { gap: 14px; }
+.home-groups h2, .home-decisions h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.home-decisions { gap: 12px; }
+.home-decisions h2 { display: flex; align-items: center; gap: 8px; }
+.home-decisions .item { min-height: 64px; }
+.home-decisions .item .grow { overflow-wrap: anywhere; }
+.home-decisions .btn { min-height: 40px; }
+.home-empty { padding: 22px 0; border-top: 1px solid var(--border); color: var(--muted); }
+.home-group-list > .home-group { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto 40px; gap: 14px; min-height: 92px; padding: 16px; }
+.home-group > .type-icon { width: 32px; height: 32px; align-self: start; margin-top: 2px; }
+.home-group-title { font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.home-group .group-summary { margin-top: 4px; }
+.home-group-status { min-width: 0; }
+.home-group-time { text-align: right; }
+
+@media (max-width: 760px) {
+  .home-page { gap: 36px; padding-top: 32px; }
+  .home-page.home-has-decisions { gap: 32px; padding-top: 0; }
+  .home-start { gap: 22px; }
+  .home-start h1 { max-width: 330px; font-size: 34px; line-height: 1.15; letter-spacing: -0.04em; }
+  .home-composer { min-height: 184px; padding: 16px; }
+  .home-composer textarea { min-height: 96px; font-size: 16px; }
+  .home-submit.btn { height: 44px; }
+  .home-starters { gap: 8px; }
+  .home-starters button { padding-right: 12px; padding-left: 12px; }
+  .home-group-list > .home-group { grid-template-columns: 28px minmax(0, 1fr); gap: 8px 12px; padding: 16px 14px; }
+  .home-group > .type-icon { grid-row: 1 / 3; width: 28px; height: 28px; }
+  .home-group-status { grid-column: 2; }
+  .home-decisions .item { flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .home-decisions .item .grow { min-width: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-composer, .home-starters button { transition: none; }
+}

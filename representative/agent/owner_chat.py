@@ -228,10 +228,12 @@ class OwnerChat:
         self.state.finish(turn_id, entry)
         return entry
 
-    async def group_tools(self, links: list[dict], read_views: list[dict] | None = None) -> list[Tool]:
+    async def group_tools(self, links: list[dict], read_views: list[dict] | None = None, *, require_current=False) -> list[Tool]:
         """List group identities; read a selected group's sources only when requested."""
         self._group_views = {}
         if self.coordinator is None:
+            if require_current:
+                raise ToolInputError("Current plans are unavailable. Try again.")
             return []
         try:
             home = await self.coordinator.home()
@@ -239,6 +241,8 @@ class OwnerChat:
             views = {g["id"]: {"group": g, "proposals": [{"id": g.get("current_proposal_id"),
                       "terms": g.get("terms")}]} for g in groups}
         except Exception:
+            if require_current:
+                raise ToolInputError("Current plans are unavailable. Try again.")
             groups, views = [], {}
         self._group_views = views
         selected = set()
@@ -488,11 +492,17 @@ class OwnerChat:
                                  "revision": {"type": "integer"}}}, set_rule),
         ]
 
-    async def reply(self, text: str, operation_id: str | None = None) -> dict:
+    async def reply(self, text: str, operation_id: str | None = None, *, read_only: bool = False) -> dict:
         """Runs one owner turn: returns the transcript entry with the reply and every write attempted."""
         text = text.strip()[:MAX_MESSAGE_CHARS]
         async with self._lock:
             turn_id = operation_id or uuid.uuid4().hex
+            mode = self.state.get(f"mode:{turn_id}")
+            if mode and mode["read_only"] != read_only:
+                raise ValueError("This message identifier already belongs to another action")
+            if not mode and read_only and self.state.turn_text(turn_id) is not None:
+                raise ValueError("This message identifier already belongs to another action")
+            self.state.put(f"mode:{turn_id}", {"read_only": read_only})
             fresh, completed = self.state.begin(turn_id, text)
             if completed:
                 return completed
@@ -507,6 +517,8 @@ class OwnerChat:
             if not any(e.get("operation_id") == turn_id and e["role"] == "owner" for e in earlier):
                 self.state.put(f"input:{turn_id}", {"text": text})
                 self._append({"role": "owner", "text": text, "at": time.time(), "operation_id": turn_id})
+            if read_only:
+                return await self.check_plans_reply(turn_id)
             name = self.context.profile()["name"]
             changes: list[dict] = self.state.get(f"turn:{turn_id}").get("changes", [])
             links: list[dict] = []
@@ -657,11 +669,37 @@ class OwnerChat:
             self.state.finish(turn_id, entry)
             return entry
 
+    async def check_plans_reply(self, turn_id: str) -> dict:
+        links, views = [], []
+        task = dict(self.task)
+        try:
+            tools = {t.name: t.run for t in await self.group_tools(links, views, require_current=True)}
+            for group in tools["list_groups"]({})["groups"]:
+                await tools["read_group"]({"group_id": group["id"]})
+        except Exception as exc:
+            raise ToolInputError("Current plans are unavailable. Try again.") from exc
+        finally:
+            self.task = task
+        summaries = [group_reply(view, self.context.profile()["id"], self.zone) for view in views]
+        if len(views) > 1:
+            links = [{**link, "status": summary} for link, summary in zip(links, summaries)]
+        answer = summaries[0] if len(views) == 1 else f"{len(views)} plans." if views else "You have no plans yet."
+        entry = {"role": "representative", "text": answer,
+                 "operation_id": turn_id, "changes": [], "notices": [], "links": links, "at": time.time()}
+        self._append(entry)
+        self.state.finish(turn_id, entry)
+        return entry
+
     async def recover_pending(self):
         for turn_id in self.state.pending_turns():
             text = self.state.turn_text(turn_id) or self.state.get(f"input:{turn_id}").get("text")
             if text:
-                await self.reply(text, turn_id)
+                read_only = self.state.get(f"mode:{turn_id}").get("read_only", False)
+                try:
+                    await self.reply(text, turn_id, read_only=read_only)
+                except ToolInputError:
+                    if not read_only:
+                        raise
         for operation_id, value in self.writes.operations.pending_operations():
             if value.get("kind") != "note" or value.get("action"):
                 continue
