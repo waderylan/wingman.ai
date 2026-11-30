@@ -7,3 +7,4 @@ google-cloud-tasks==2.26.0
 google-auth==2.62.2
 requests==2.34.2
 jsonschema==4.26.0
+mcp==1.30.0

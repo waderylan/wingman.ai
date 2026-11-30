@@ -32,6 +32,7 @@ from representative.disclosure.probing import RequestLedger
 from representative.models.client import ModelClient
 from representative.tools.nextcloud import CalendarReader, CalendarWriter, NextcloudAccount, Notes, NotesReader
 from representative.tools.personal_context import NextcloudContext
+from schemas.proposals import domains as load_domains
 
 ROOT = Path(__file__).resolve().parents[1]
 RETRY_SECONDS = 30
@@ -43,10 +44,6 @@ def load_config(path: Path) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
     config["data_dir"] = ROOT / config["data_dir"]
     return config
-
-
-def load_domains() -> dict[str, dict]:
-    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "domains").glob("*.json"))}
 
 
 async def every(seconds: float, step):

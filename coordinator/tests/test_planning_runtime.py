@@ -27,12 +27,14 @@ class ScriptedModel:
 
     async def complete_json(self, messages, schema, purpose):
         self.purposes.append(purpose)
+        if purpose["purpose"] == "public_consistency":
+            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": ""}))
         return SimpleNamespace(text=json.dumps(self.outputs.pop(0)))
 
 
 async def setup(outputs=()):
     _, db = await new_store()
-    lifecycle = Lifecycle(db, planning_mode="strategy")
+    lifecycle = Lifecycle(db)
     gid, _ = await created(lifecycle)
     await lifecycle.join(gid, "a", SHARES)
     [draft] = await lifecycle.join(gid, "b", SHARES)
@@ -57,7 +59,7 @@ async def installed():
 def test_saved_strategy_controls_binding_and_one_observation_barrier_before_review():
     async def run():
         lifecycle, db, gid, draft, dispatcher, model, queued = await installed()
-        assert [p["purpose"] for p in model.purposes] == ["synthesis", "binding"]
+        assert [p["purpose"] for p in model.purposes] == ["synthesis", "binding", "public_consistency"]
         assert (await group(lifecycle, gid))["state"] == "Evaluating"
         assert len(queued) == 2
         verify = []
@@ -82,14 +84,14 @@ def test_external_mismatch_atomically_creates_replacement_and_preserves_evidence
         verify = []
         for i, op in enumerate(queued):
             verdict = "objection" if i else "acceptable"
-            reasons = [{"category": "hard_requirement", "field": "format"}] if i else []
+            reasons = [{"category": "hard_requirement", "field": "option"}] if i else []
             verify += await lifecycle.record_evaluation(op, evaluation(op, verdict, reasons=reasons), "task", "context")
         await dispatcher.run(verify[0])
         current = await group(lifecycle, gid)
         assert current["state"] == "Revising" and current["round"] == 1
         assert current["active_strategy_id"] is None
         assert current["planning_trigger"]["type"] == "verification"
-        assert current["planning_trigger"]["new_objections"][0]["field"] == "format"
+        assert current["planning_trigger"]["new_objections"][0]["field"] == "option"
         assert current["previous_strategy_id"]
         assert len(await lifecycle.group_ref(gid).collection("strategies").get()) == 1
     asyncio.run(run())
@@ -186,14 +188,14 @@ async def revising():
     verify = []
     for i, op in enumerate(ops):
         verify += await lifecycle.record_evaluation(op, evaluation(op, "objection" if i else "acceptable",
-            reasons=[{"category": "hard_requirement", "field": "format"}] if i else []), "task", "context")
+            reasons=[{"category": "hard_requirement", "field": "option"}] if i else []), "task", "context")
     await dispatcher.run(verify[0])
     return result
 
 
 def with_ask():
-    return strategy(base=1, preserve=["start", "end"], change=["format"],
-        targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "format"}],
+    return strategy(base=1, preserve=["start", "end"], change=["option"],
+        targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "option"}],
         asks=[{"member": "b", "item": "availability", "field": None}], source="answered_busy",
         references=[{"source": "step", "id": "0"}])
 
@@ -201,7 +203,7 @@ def with_ask():
 def test_optional_ask_executes_saved_dependency_and_keeps_payload_after_uncertain_send():
     async def run():
         lifecycle, db, gid, _, dispatcher, model, queued = await revising()
-        model.outputs += [with_ask(), {"action": "propose", "terms": terms(format="in_person"), "note": ""}]
+        model.outputs += [with_ask(), {"action": "propose", "terms": terms(option="in_person"), "note": ""}]
         await dispatcher.run(queued.pop())
         ask_id = queued.pop()
         participant = ContextParticipant(uncertain=1)
@@ -222,7 +224,7 @@ def test_optional_ask_executes_saved_dependency_and_keeps_payload_after_uncertai
         await dispatcher.run(binding_id)
         assert (await group(lifecycle, gid))["current_version"] == 2
         assert len(queued) == 2
-        assert model.purposes[-1]["purpose"] == "binding"
+        assert [p["purpose"] for p in model.purposes if p["purpose"] != "public_consistency"][-1] == "binding"
     asyncio.run(run())
 
 
@@ -244,11 +246,11 @@ def test_refused_or_unmatched_answer_cannot_execute_dependent_binding(participan
         assert (await db.collection("outbox").document(replacement).get()).get("stage") == "synthesis"
         saved = (await lifecycle.group_ref(gid).collection("planner_context").document(ask_id).get()).to_dict()
         assert saved["status"] == status and "busy" not in saved
-        assert len(model.purposes) == 3
+        assert len([p for p in model.purposes if p["purpose"] != "public_consistency"]) == 3
         if status == "refused":
-            model.outputs += [strategy(base=1, preserve=["start", "end"], change=["format"], source="retain",
-                targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "format"}]),
-                {"action": "propose", "terms": terms(format="in_person"), "note": ""}]
+            model.outputs += [strategy(base=1, preserve=["start", "end"], change=["option"], source="retain",
+                targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "option"}]),
+                {"action": "propose", "terms": terms(option="in_person"), "note": ""}]
             queued.clear()
             await dispatcher.run(replacement)
             binding_id = queued.pop()
@@ -259,29 +261,25 @@ def test_refused_or_unmatched_answer_cannot_execute_dependent_binding(participan
     asyncio.run(run())
 
 
-def test_pre_feature_group_and_outbox_resume_as_single_step_after_restart():
+def test_saved_strategy_and_pending_binding_resume_after_restart():
     async def run():
-        from coordinator.tests.groups import joined
-        lifecycle, db = await new_store()
-        gid, draft = await joined(lifecycle)
-        group_ref = lifecycle.group_ref(gid)
+        lifecycle, db, gid, draft, dispatcher, model, queued = await setup([
+            strategy(), {"action": "propose", "terms": terms(), "note": ""}])
+        await dispatcher.run(draft)
+        [binding_id] = queued
         saved = await group(lifecycle, gid)
-        await group_ref.set({k: v for k, v in saved.items() if not k.startswith("planning_")})
-        op_ref = db.collection("outbox").document(draft)
-        saved_op = (await op_ref.get()).to_dict()
-        await op_ref.set({k: v for k, v in saved_op.items() if k not in
-                          ("planning_revision", "claim_generation", "request_revision", "outbound_message", "stage")})
-        model = ScriptedModel([{"action": "propose", "terms": terms(), "note": ""}])
-        restarted = Dispatcher(db, Lifecycle(db, planning_mode="strategy"), None, model)
+        strategy_id = saved["active_strategy_id"]
+        restarted = Dispatcher(db, Lifecycle(db), None, model)
         async def enqueue(op, delay):
             pass
         restarted.enqueue = enqueue
-        await restarted.run(draft)
+        await restarted.run(binding_id)
         current = await group(lifecycle, gid)
         assert current["state"] == "Evaluating" and current["current_version"] == 1
-        assert current.get("planning_mode", "single_step") == "single_step"
-        assert model.purposes[0]["purpose"] == "draft"
-        assert len(await group_ref.collection("strategies").get()) == 0
+        assert current["active_strategy_id"] == strategy_id
+        assert [p["purpose"] for p in model.purposes] == ["synthesis", "binding", "public_consistency"]
+        assert len(await lifecycle.group_ref(gid).collection("strategies").get()) == 1
+        assert len(await lifecycle.group_ref(gid).collection("public_checks").get()) == 1
     asyncio.run(run())
 
 

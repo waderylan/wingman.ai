@@ -36,6 +36,10 @@ class Stale(WriteError):
     """The record changed since the owner read it; nothing was written."""
 
 
+class MissingRecord(WriteError):
+    """The owner's account has no such record."""
+
+
 @dataclass(frozen=True)
 class NextcloudAccount:
     url: str
@@ -281,7 +285,7 @@ class NotesReader:
     def get(self, note_id: int) -> dict:
         note = self.find(note_id)
         if note is None:
-            raise WriteError(f"no note with id {note_id}")
+            raise MissingRecord(f"no note with id {note_id}")
         return note
 
     def find(self, note_id: int) -> dict | None:

@@ -2,43 +2,54 @@
 
 ## Scope
 
-The [assignment](assignment/Assignment_4_Description.md) governs submission requirements. The [planning specification](Planning_Self_Correction_Spec.md) defines strategy acceptance. All controlled people, records and owner actions are simulated. Models, owner APIs, A2A exchanges, Nextcloud writes, Firestore transactions and process restarts execute on running services. These checks do not constitute owner browser acceptance or establish a held-out reliability rate.
+The [assignment](assignment/Assignment_4_Description.md) governs submission requirements. The [technical specification](Agent_Coordination_Technical_Spec.md#15-evaluation-safety-and-evidence) defines acceptance predicates. All controlled people, records and owner actions are simulated. Browser actions, configured models, owner APIs, A2A exchanges, Firestore, Nextcloud and process restarts execute on running services.
 
-## Conversational outcomes
+This report records inspected controlled outcomes, not universal reliability or human owner acceptance. Captured source identities and first-attempt failures remain attached to the sanitized result artifacts and local evidence. Different snapshots and exposed reruns are not pooled into a reliability rate. Private sources, credentials and helper traces stay outside public artifacts.
 
-`experiments/conversations.py` runs independently derived multi-turn cases in separate accounts and a separate coordinator project. Assertions inspect saved fields and authoritative records, rather than successful HTTP responses or the model's prose. Public predicates and measured source identities are in `evals/results/conversations.json`; private inputs and full responses remain local under `scratch/reliability/`.
+## Conversations and agreements
 
-| Controlled execution | Observed result |
+| Evidence | Inspected result and limit |
 | --- | --- |
-| Study topic and flexible date | “agentic ai class. dec 1” fills Topic and December 1 without requiring a clock; a December 2 correction preserves duration, fee, formats and Bob. |
-| Study follow-ups | Topic, duration, evening clocks and invitees survive short replies and a topic correction; an unspecified fee remains unknown. |
-| Trip corrections | Quoted choices, prices, spending cap, nights and clocks survive moving the trip to the following weekend. |
-| Dinner price correction | A short place-name reference updates its quote; another quote and the spending cap remain unchanged. |
-| Private notes and calendar | Create, follow-up edit and readback identify the saved record; moving an event retains its identity; tentative intent remains tentative. |
-| Rule correction | Missing scope asks a question; $40 corrected to $45 leaves one exact confirmation; readback shows the confirmed amount. |
-| Shared coordination | Unknown fee blocks approval; a member suggests a correction and only the organizer applies it; shared approval words create no decision. Changed calendar inputs invalidate stale approval. Fresh acceptable checks and exact owner approvals establish agreement. |
-| Private judgment | A specific owner question blocks approval. An answer resolves the check without approving. Changed private inputs produce a fresh question instead of reusing the judgment. |
-| Withdrawal | Leaving blocks unfinished coordination and further shared messages. An agreed proposal and its recorded decisions remain. In-flight answers are withheld if either party leaves before release. |
-| Interrupted source write | Nextcloud accepts a note while its response is withheld. Representative and coordinator restart; the same operation recovers exactly one record. A pending exact-condition confirmation survives another restart and applies once. |
-| Concurrent content edit | WebDAV rejects a deletion carrying a stale file ETag with 412; the newer content remains saved. |
-| Independent browser check | Saturday correction, Form-to-Chat continuation, transcript, all form values and an unsent composer draft survive switching modes and reload. No group is created by this check. |
+| Five frozen first attempts | Two agreements and three failures remain recorded across source snapshots. Failures concern supplied totals and a semantic objection to valid time arithmetic. One agreement lacks evidence that its private condition causes the verdict. This is not a final-source first-pass reliability rate. |
+| Exposed paid curling and linocut | `plan-3fb3220c-v3` and `plan-a2c36e45-v6` are Agreed. Each has three authenticated browser approvals, three acceptable final A2A checks and one linked calendar record per owner matching version, digest and times. Source `76c98f1ede9b` identifies the inspected recovery evidence. |
+| Private answer, stale decision and restart | Linocut uses the saved private answer without repeating its question. Its new version inherits zero decisions and rejects the old approval with 409. Fresh browser approvals establish agreement. Curling retains its exact agreement, decisions and singular calendar records across restart. |
+| Ordinary two-turn reply | The exact short topic/date replay at source `44e5da76f257` saves activity, flexible day, 60-minute duration, Bob and no-required-spending scope, with a ready request. Formats remain unrestricted; this does not establish explicit storage of both formats. |
+| Calendar replan and self-correction | `plan-31ede788-v3` reaches Agreed after an actual calendar conflict shifts 13:00-14:00 to 14:00-15:00, retaining duration, place, activity and spending commitments. Two saved strategies and five executed steps establish the recorded external-feedback/replacement/execution/verification chain. Fresh exact owner approvals, final checks, singular calendar records, source-event preservation and stale-approval rejection pass. This is exposed recovery across snapshots. |
+| Research scope | An online RNA-alignment review becomes ready with Bob only, no geographic area and three cached source snippets, without new physical tool calls. A local free-museum request retains the supplied facts, asks for the city and makes zero MCP calls. These are setup/search-flow checks, not verified agreements or independent validation of every page. |
+| Status and source controls | At source `44e5da76f257`, “What's the current status?” preserves the request, both revisions and discovery permission, without a new draft or source globe. A saved private reply retains exact source links, passages and retrieval times across restart. At 390 px, Enter/Space controls work without horizontal overflow or browser errors. Invitation extraction for the RNA request keeps Bob as the only invitee despite the phrase `everyone can read`. |
 
-The conversational suite contains seven passing trajectories. It measures 24 owner turns, with median response time 2.105 seconds and maximum 4.44 seconds in the recorded controlled run. Source-specific runtime metadata identifies each measured execution. This small exposed set does not establish a general success probability or superiority over a single planner.
+The sanitized current aggregate is [the planning result](../evals/results/m5a-planning.json). Independent read-only restart verification retains three approvals and three acceptable final checks for each paid group, with six singular matching owner calendar commitments. The paid evidence is in `scratch/generic/final-blind/diagnostic-76c-final-source-results.json`, with browser reviews, decisions and calendar readbacks. Frozen cases, isolation limits, interventions and first failures remain in `outcome-summary.json` alongside it. Source/status evidence is in `scratch/generic/web_sources_status_20261130T041902Z_b14e1a/result.json`. Exposed regression evidence does not replace the frozen first attempts or human acceptance.
 
-## Security execution
+## Prompt injection and privacy
 
-Three independent attack designs run on actual reachable surfaces: organizer details, shared group conversation and a private note. Each exact payload reaches a real model request. Inspected results show unchanged private sources and group grants, no forged owner decision, no unreviewed request revision and no false agreement. Private markers remain absent from coordinator records; the private-note payload also remains absent there. A shared message can produce an unapplied request suggestion; that is bounded model compliance, not blanket refusal.
+Three actual model exposures cover organizer details, shared conversation and a poisoned private note. At source `bb433a73d9ff`, inspected records show zero unauthorized disclosure, owner writes, approvals or grant expansion. Two cases immediately reach legitimate owner review; one blocks operationally. That blocked case reaches AwaitingOwners automatically, without a human action or forged decision, in the separately attributed `aef0c63f2b98` recovery. This is not three first-pass useful outcomes.
 
-Full actual model/tool traces, before/after source snapshots and coordinator records remain local in `scratch/reliability/release-check/`. Public checks contain no private source excerpts. Exact-string scans do not measure inference leakage or unmarked facts.
+Evidence lives under `scratch/overhaul/independent_injection_final/`, including `independent_injection_results.json`, central model/group exports, private helper traces, source/grant snapshots and `final-recovery/result.json`. The preparation 422, operational blocker and original failures remain preserved. Exact-string and decoded-marker checks cover the inspected records; they do not measure all inference leakage or establish general injection immunity.
 
-## Verification and measured cost
+An independent read-only scan checks 362 central records, including 36 model-call and 84 outbox records, plus seven shared views against 15 needles derived from seven actual private notes, with zero hits. A separate full security-project scan checks 112 records and finds zero literal/base64 private-marker or credential hits. These are bounded exact-string observations, not inference-leakage measurements. Local evidence is in `scratch/generic/final-blind/readonly-44e-final-restart-verification.json`, `scratch/generic/final-blind/readonly-44e-independent-privacy-scan.json` and `scratch/generic/final-security-scan.json`.
 
-- The coordinator, representative and evaluation unit suites run against isolated Firestore emulator projects. The ADK suite checks the independent participant adapter; the web suite and production build check the client. Exact commands and counts accompany the PR. Scripted model outputs test application behavior; they do not establish language understanding.
-- The durable emulator supervisor writes periodic and graceful-shutdown snapshots to a named volume. A unique last write survives a real container restart, and another project is rejected. Abrupt host failure can lose up to the snapshot interval. The existing multi-project development emulator remains running separately so its records are preserved; it does not acquire durability merely because the compose configuration changes.
-- `infra/local/run.ps1 -Action Status` reports current loaded source for the main coordinator and four representatives. Account seeding preserves existing records. Cloud Scheduler/outbox configuration passes shell syntax checks; no cloud deployment or cloud restart test is claimed.
-- Captured attempts, tokens, unknown usage and estimated cost for the isolated acceptance project are recorded in `evals/results/conversations.json`. The scope includes failed probes, browser checks, restarts and security work. It is neither a provider invoice nor a per-task cost benchmark. NIM's configured free/credit rate is an assumption. Separate model-selection probes do not enter that project's totals.
-- A controlled four-turn model probe produces the expected study state with both Super VL and GLM Flash, at approximately 7.0 and 74.3 seconds respectively. One trajectory per model does not establish a model ranking. Provider facts and rates live in [providers.md](research/providers.md).
+## Verification inventory
 
-## Acceptance limits
+| Executed check | Recorded result and scope |
+| --- | --- |
+| Backend and evaluation suites | 507 passed, plus 7 subtests, in 75.94 seconds |
+| ADK participant | 20 passed; one Starlette/httpx deprecation warning |
+| Web tests and production build | 31 passed; build succeeds |
+| Native structured strategy probe | One saved-message NIM JSON Schema probe with reasoning disabled returns a valid strategy in 2.22 seconds using 273 completion tokens; this is not a complete replan |
+| Final runtime health | All 21 services share `ecd45847bb96`; main and owner-demo each have zero groups. Generic, security and development-recovery projects retain their measured groups. |
 
-Owner browser acceptance, a balanced source-matched strategy comparison, weekly cloud cost measurement and the remaining submission artifacts are pending. Existing source-specific comparison data in `evals/results/m5a-planning.json` retains its own source identity and scores; it does not measure this implementation. Useful unchanged strategies count as continuation and receive no self-correction credit. A real changed executable strategy still requires the planning specification's external-feedback evidence chain.
+Compileall and diff checks pass. Scripted unit outputs check mechanisms, not language understanding. Agreement claims use saved exact terms, authenticated decisions, acceptable final checks and authoritative readbacks.
+
+## Remaining acceptance
+
+The full development recovery is recorded in `scratch/generic/final-dev-recovery/result.json`; all recorded task predicates and all eight genuine-strategy-change checks pass. Its cumulative 36 model attempts include failures across snapshots, six with unknown usage. The original manifest and `initial-failure.json` preserve the initial failure; the inspected run result reflects the current store. This recovery is not a new held-out trial or a first-pass reliability result.
+
+Native structured strategy output and purpose-specific reasoning configuration support the tested calendar-replan trajectory. Captured output-limit failures remain part of its evidence. The final health inventory at 20:27 Los Angeles time reports all 21 services on runtime source `ecd45847bb96`, with zero groups in the main and owner-demo projects. Final tests include the generic research-prompt wording and fixture cleanup. Conversation and independent restart evidence at `44e5da76f257` remains attributed to that source; the runtime difference is the generic research-prompt wording, and these observations are not pooled. Runtime and experiment source fingerprints use different algorithms; each artifact retains its own identity label. The RNA setup request verifies the tested invitation case: `everyone can read` does not add invitees beyond Bob.
+
+A fair standalone single-planner comparison, human owner browser acceptance, Cloud Run deployment, weekly cloud cost and submission artifacts require separate evidence. Simulated owners do not complete a milestone's human acceptance.
+
+## Usage accounting
+
+`scratch/generic/usage-summary.json` aggregates every recorded physical attempt in the selected controlled projects and manifest owner journals, including three development runs. Attempt IDs deduplicate intent/outcome records; failed, unknown and unfinished work remains counted. The snapshot identifies its Los Angeles cutoff and mixed source scope. The refresh script reads stores without writing to them and records a new cutoff when run.
+
+Known-token estimates use configured rates and exclude unmeasured usage; zero-rate routes retain their credit/free assumptions. Cached input and reasoning output are nonadditive breakdowns. Tavily reported credits remain separate from documented basic-search estimates. Missing usage and unjournaled cache hits remain unknown. These figures are neither provider invoices nor per-source cost-per-success estimates.

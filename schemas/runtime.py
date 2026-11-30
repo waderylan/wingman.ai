@@ -10,6 +10,10 @@ import subprocess
 def source_identity() -> dict:
     root = Path(__file__).resolve().parents[1]
     digest = hashlib.sha256()
+    search = root / "web_search.py"
+    if search.is_file():
+        digest.update(b"web_search.py")
+        digest.update(search.read_bytes())
     for directory in ("coordinator/app", "representative", "representative/agent", "representative/chat", "representative/models",
                       "representative/a2a_adapter", "representative/disclosure", "representative/tools", "plugins/adk-agent", "schemas", "schemas/messages", "domains"):
         for path in sorted((root / directory).glob("*")):

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
-from schemas.proposals import unknown_money_fields
+from schemas.proposals import unresolved_fields
 
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
 REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
@@ -118,7 +118,7 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
 
 def missing_information(group: dict, state: str) -> Plan:
     labels = {f["name"]: f.get("label", f["name"]) for f in group["proposal_fields"]}
-    text = ", ".join(labels[name] for name in group["unknown_fields"]) + " is unknown. Add the missing amount to continue."
+    text = ", ".join(labels[name] for name in group["unknown_fields"]) + " needs clarification before approval."
     return Plan(transitions=[(state, "Blocked", text)], blocker=("information", text))
 
 
@@ -146,11 +146,8 @@ def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
 
 
 class Lifecycle:
-    def __init__(self, db: AsyncClient, planning_mode: str = "single_step"):
+    def __init__(self, db: AsyncClient):
         self.db = db
-        if planning_mode not in ("single_step", "strategy"):
-            raise ValueError("invalid planning mode")
-        self.planning_mode = planning_mode
 
     def group_ref(self, group_id: str):
         return self.db.collection("groups").document(group_id)
@@ -168,7 +165,7 @@ class Lifecycle:
                 (not op.get("strategy_id") or op["strategy_id"] == group.get("active_strategy_id")))
 
     def _invalidate_planning(self, tx, group, trigger):
-        if group.get("planning_mode") == "strategy" and trigger.get("type") != "request_change":
+        if trigger.get("type") != "request_change":
             used = group.get("strategy_replacements", 0)
             if used >= group.get("planning_limits", PLANNING_LIMITS)["replacements"]:
                 self._blocked(tx, group, "Strategy replacement limit reached")
@@ -283,7 +280,7 @@ class Lifecycle:
         if proposal_id:
             proposal = (await self.group_ref(group_id).collection("proposals").document(proposal_id)
                         .get(transaction=tx)).to_dict()
-            group["unknown_fields"] = unknown_money_fields(group["proposal_fields"], proposal["terms"])
+            group["unknown_fields"] = unresolved_fields(group["proposal_fields"], proposal["terms"])
             where = FieldFilter("proposal_id", "==", proposal_id)
             for snap in await self.group_ref(group_id).collection("evaluations").where(filter=where).get(transaction=tx):
                 record = snap.to_dict()
@@ -323,7 +320,7 @@ class Lifecycle:
                 "predecessor_id": old_id, "status": "current", "created_at": now(),
                 "strategy_id": group.get("active_strategy_id")})
             group.update(current_proposal_id=proposal_id, current_version=version, rechecking=False, blocker=None,
-                         blocker_kind=None, unknown_fields=unknown_money_fields(group["proposal_fields"], terms))
+                         blocker_kind=None, unknown_fields=unresolved_fields(group["proposal_fields"], terms))
             ops += self._evaluate_ops(tx, group, "evaluate")
         if plan.draft:
             group["asks_this_round"] = 0
@@ -361,7 +358,7 @@ class Lifecycle:
     def _draft_op(self, tx: AsyncTransaction, group: dict, retry: dict | None = None) -> str:
         group["draft_seq"] = group.get("draft_seq", 0) + 1
         group["draft_key"] = f"r{group['request_revision']}.d{group['draft_seq']}"
-        parameters = {"stage": "synthesis" if group.get("planning_mode") == "strategy" else "draft"}
+        parameters = {"stage": "synthesis"}
         if retry and retry.get("strategy_id") == group.get("active_strategy_id") and retry.get("stage") == "binding":
             parameters.update(retry)
         return self._op(tx, f"{group['id']}.{group['draft_key']}.draft", group, "draft", "coordinator", "Planner",
@@ -442,12 +439,12 @@ class Lifecycle:
                         "role": "organizer" if p is organizer else "participant", "required": True,
                         "joined": False, "shares": []} for p in [organizer, *invitees]]
             group = {"id": group_id, "title": request["title"], "domain": domain["id"],
-                     "planning_mode": self.planning_mode, "planning_revision": 0,
+                     "planning_revision": 0,
                      "planning_limits": dict(PLANNING_LIMITS),
                      "domain_title": domain["title"], "icon": domain["icon"],
                      "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"],
-                     "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
-                     "request_revision": 1, "retries": 0, "members": members,
+                     "request": {k: request[k] for k in ("title", "timezone", "values", "details", "research") if k in request},
+                     "request_revision": 1, "research_revision": 0, "retries": 0, "members": members,
                      "member_owner_ids": [m["owner_id"] for m in members], "state": "Draft", "round": 0,
                      "current_version": 0, "current_proposal_id": None, "rechecking": False, "blocker": None,
                      "blocker_kind": None, "limits": dict(LIMITS), "agreement_rule": "unanimous",
@@ -665,6 +662,21 @@ class Lifecycle:
             return ops
         return await run(self.db.transaction())
 
+    async def record_public_check(self, op_id, generation, terms, result):
+        from coordinator.app.consistency import check_key
+        from schemas.proposals import domains
+        @async_transactional
+        async def run(tx):
+            op = (await self.db.collection("outbox").document(op_id).get(transaction=tx)).to_dict()
+            group, *_ = await self._load(tx, op["group_id"])
+            if not self._fenced(op, generation) or not self._planning_current(group, op) or group["state"] != "Revising":
+                raise Conflict("The public check no longer belongs to current planning")
+            key = check_key(domains()[group["domain"]], group["request"], terms, members=group["members"])
+            tx.set(self.group_ref(group["id"]).collection("public_checks").document(key), {
+                **result, "id": key, "request_revision": group["request_revision"],
+                "terms_digest": terms_digest(terms), "op_id": op_id, "at": now()})
+        await run(self.db.transaction())
+
     async def record_draft(self, op_id: str, result: dict, claim_generation: int | None = None) -> list[str]:
         """Applies one planner step: a validated proposal, asks for shared context, or a stop."""
         @async_transactional
@@ -674,6 +686,17 @@ class Lifecycle:
             if not self._fenced(op, claim_generation):
                 return []
             group, *_ = await self._load(tx, op["group_id"])
+            if result["action"] == "propose" and self._planning_current(group, op) and group["state"] == "Revising":
+                from coordinator.app.consistency import allows_proposal, check_key
+                from coordinator.app.proposals import bound_errors
+                from schemas.proposals import domains
+                errors = bound_errors(group, group["request"], result["terms"])
+                if errors:
+                    raise Conflict("Invalid proposal: " + "; ".join(errors))
+                key = check_key(domains()[group["domain"]], group["request"], result["terms"], members=group["members"])
+                check = (await self.group_ref(group["id"]).collection("public_checks").document(key).get(transaction=tx)).to_dict()
+                if not check or not allows_proposal(check, group["proposal_fields"], result["terms"]) or check["request_revision"] != group["request_revision"]:
+                    raise Conflict("A current public requirement check is required")
             tx.update(op_ref, {"status": "done", "lease_until": None})
             if (group["state"] != "Revising" or op["draft_key"] != group.get("draft_key") or
                     not self._planning_current(group, op)):
@@ -704,10 +727,9 @@ class Lifecycle:
                                         ask=ask, draft_key=group["draft_key"]))
                     self._event(tx, group, f"Requested {member['name']}'s shared "
                                            f"{ask['item']}{' on ' + ask['field'] if ask.get('field') else ''}", "ask")
-                    if group.get("planning_mode") == "strategy":
-                        tx.set(self.group_ref(group["id"]).collection("planning_steps").document(f"{op_id}.ask{i}"),
-                               {"id": f"{op_id}.ask{i}", "action": "ask", "mandatory": True, "status": "pending",
-                                "request_revision": group["request_revision"], "parameters": ask, "created_at": now()})
+                    tx.set(self.group_ref(group["id"]).collection("planning_steps").document(f"{op_id}.ask{i}"),
+                           {"id": f"{op_id}.ask{i}", "action": "ask", "mandatory": True, "status": "pending",
+                            "request_revision": group["request_revision"], "parameters": ask, "created_at": now()})
                 group["asks_this_round"] = group.get("asks_this_round", 0) + len(ops)
                 group["pending_asks"] = ops
             elif action == "invalid":
@@ -716,6 +738,8 @@ class Lifecycle:
                 self._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("planner", text)))
             else:
                 text = result.get("reason") or "No plan fits the request"
+                if "unknown_fields" in result:
+                    group["unknown_fields"] = result["unknown_fields"]
                 self._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("no_plan", text)))
             self._save_group(tx, group)
             return ops
@@ -772,7 +796,7 @@ class Lifecycle:
                     ops.append(self._draft_op(tx, group))
             elif group["state"] == "Revising" and op["draft_key"] == group.get("draft_key") and not group["pending_asks"]:
                 ops.append(self._draft_op(tx, group))
-            if group.get("planning_mode") == "strategy" and not strategy:
+            if not strategy:
                 tx.update(self.group_ref(group["id"]).collection("planning_steps").document(op_id),
                           {"status": "done", "context_id": op_id, "completed_at": now(), "result": outcome,
                            "claim_generation": op.get("claim_generation", 0)})
@@ -845,7 +869,7 @@ class Lifecycle:
             proposal = (await self.group_ref(group_id).collection("proposals")
                         .document(body["proposal_id"]).get(transaction=tx)).to_dict() or {}
             evaluation = evaluations.get(member["agent_id"])
-            if body["decision"] == "approve" and unknown_money_fields(group["proposal_fields"], proposal.get("terms", {})):
+            if body["decision"] == "approve" and unresolved_fields(group["proposal_fields"], proposal.get("terms", {})):
                 raise Conflict("the monetary amount is unknown; the organizer must add it before approval")
             if body["decision"] == "approve" and evaluation and evaluation["verdict"] != "acceptable":
                 raise Conflict("the current check needs information before approval")
@@ -898,7 +922,7 @@ class Lifecycle:
                 blocker = ("planner", "Planner unavailable")
             else:
                 current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] in ("Evaluating", "AwaitingOwners")
-                blocker = ("offline", f"{op['name']} is offline")
+                blocker = ("offline", f"{op['name']}'s check is unavailable")
             if gave_up and current:
                 if op["purpose"] == "draft":
                     group["planner_retry"] = self._planner_retry(op)
@@ -914,7 +938,7 @@ class Lifecycle:
         async def run(tx: AsyncTransaction):
             group, evaluations, rechecks, _ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
-            if group["state"] == "Revising" and group.get("planning_mode") == "strategy":
+            if group["state"] == "Revising":
                 if body["proposal_id"] != group.get("current_proposal_id"):
                     return [], "No current planning inputs are affected."
                 revisions = group.setdefault("member_context_revisions", {})
@@ -952,8 +976,7 @@ class Lifecycle:
             return [], text
         proposal = (await self.group_ref(group["id"]).collection("proposals")
                     .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
-        if group.get("planning_mode") == "strategy":
-            self._invalidate_planning(tx, group, {"type": "context_change", "proposal_id": group["current_proposal_id"]})
+        self._invalidate_planning(tx, group, {"type": "context_change", "proposal_id": group["current_proposal_id"]})
         ops = self._apply(tx, group, reevaluate(group, proposal, cause))
         self._save_group(tx, group)
         return ops, f"Re-checking as version {group['current_version']}." if ops else f"No plan: {group['blocker']}"
@@ -1031,15 +1054,17 @@ class Lifecycle:
             entry["proposal_version"] = group["current_version"]
             group["conversation_at"] = at
             draft = entry.get("request_draft")
-            if draft and draft["request_revision"] == group["request_revision"] and draft["proposal_version"] == group["current_version"]:
+            if (draft and draft["request_revision"] == group["request_revision"]
+                    and draft.get("research_revision", 0) == group.get("research_revision", 0)):
                 group["pending_request_draft"] = {"id": entry["id"], "request_revision": group["request_revision"],
+                                                   "research_revision": group.get("research_revision", 0),
                                                    "proposal_version": group["current_version"]}
             tx.set(self.group_ref(group_id).collection("conversation").document(entry["id"]), entry)
             self._save_group(tx, group)
         await run(self.db.transaction())
 
     async def retry(self, group_id: str, owner_id: str, request: dict,
-                    request_revision: int | None = None, proposal_version: int | None = None) -> list[str]:
+                    request_revision: int | None = None, research_revision: int | None = None) -> list[str]:
         """Apply an organizer-reviewed request, retaining limits and invalidating earlier decisions."""
         @async_transactional
         async def run(tx: AsyncTransaction):
@@ -1053,8 +1078,8 @@ class Lifecycle:
                 raise Conflict(f"group is {group['state']}; the agreed request cannot be edited")
             if request_revision is not None and request_revision != group["request_revision"]:
                 raise Conflict("the request changed; review the latest request before applying")
-            if proposal_version is not None and proposal_version != group["current_version"]:
-                raise Conflict("the plan changed; review the latest plan before applying")
+            if research_revision is not None and research_revision != group.get("research_revision", 0):
+                raise Conflict("search permission changed; review the latest request before applying")
             invitees = {m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id}
             if request.get("domain") != group["domain"] or set(request.get("invitees", [])) != invitees:
                 raise Conflict("the group type and people cannot change")
@@ -1065,7 +1090,7 @@ class Lifecycle:
             if group.get("current_proposal_id"):
                 tx.update(self.group_ref(group_id).collection("proposals").document(group["current_proposal_id"]),
                           {"status": "superseded"})
-            group.update(request={k: request[k] for k in ("title", "timezone", "values", "details")},
+            group.update(request={k: request[k] for k in ("title", "timezone", "values", "details", "research") if k in request},
                          pending_request_draft=None,
                          title=request["title"], request_revision=group["request_revision"] + 1,
                          retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None,
@@ -1085,6 +1110,45 @@ class Lifecycle:
             self._save_group(tx, group)
             return ops
         return await run(self.db.transaction())
+
+    async def stop_research(self, group_id, owner_id):
+        """Revoke future web calls without changing reviewed proposal terms."""
+        from schemas.research import research_policy
+        @async_transactional
+        async def run(tx):
+            group, *_ = await self._load(tx, group_id)
+            member = self._member(group, owner_id)
+            if member["role"] != "organizer":
+                raise Conflict("only the organizer can stop public search")
+            policy = group["request"].get("research", {})
+            ops = []
+            if policy.get("enabled") or policy.get("allow_new_options"):
+                group["request"]["research"] = research_policy(policy, "stop")
+                group["research_revision"] = group.get("research_revision", 0) + 1
+                group["pending_request_draft"] = None
+                self._event(tx, group, f"{member['name']} stopped public search", "research")
+                if group["state"] == "Revising":
+                    self._invalidate_planning(tx, group, {"type": "research_permission"})
+                    group["pending_asks"] = []
+                    ops.append(self._draft_op(tx, group))
+                self._save_group(tx, group)
+            return ops, group.get("research_revision", 0)
+        return await run(self.db.transaction())
+
+    async def research_authorized(self, group_id, *, op=None, owner_id=None):
+        snap = await self.group_ref(group_id).get()
+        if not snap.exists:
+            return False
+        group = snap.to_dict()
+        if not group["request"].get("research", {}).get("enabled") or group["state"] in ("Agreed", "Closed"):
+            return False
+        if owner_id is not None and not any(m["owner_id"] == owner_id and not m.get("withdrawn") for m in group["members"]):
+            return False
+        if op is not None:
+            current = (await self.db.collection("outbox").document(op["id"]).get()).to_dict()
+            return (current is not None and self._fenced(current, op.get("claim_generation"))
+                    and self._planning_current(group, current) and group["state"] == "Revising")
+        return True
 
     async def close(self, group_id: str, owner_id: str):
         @async_transactional
@@ -1141,4 +1205,39 @@ class Lifecycle:
                         "context_request")
             self._save_group(tx, group)
             return {"status": released_status, "answer": released_answer, "reason": released_reason}
+        return await run(self.db.transaction())
+
+    async def record_research(self, op_id, generation, key, result):
+        from schemas.proposals import domains
+        from schemas.research import merge_options, prepare_research, validate_result, validate_research, public_sources
+        validate_result(result)
+        @async_transactional
+        async def run(tx):
+            op = (await self.db.collection("outbox").document(op_id).get(transaction=tx)).to_dict()
+            group, *_ = await self._load(tx, op["group_id"])
+            if not self._fenced(op, generation) or not self._planning_current(group, op) or group["state"] != "Revising":
+                raise Conflict("Research no longer belongs to the current request")
+            research = group["request"].get("research", {})
+            if not research.get("enabled"):
+                raise Conflict("This request does not authorize research")
+            if key in group.get("research_keys", []):
+                return group
+            config = domains()[group["domain"]]["research"]
+            group["request"] = prepare_research(domains()[group["domain"]], group["request"])
+            research = group["request"]["research"]
+            if config["choices_field"]:
+                current = group["request"]["values"].get(config["choices_field"], [])
+                group["request"]["values"][config["choices_field"]] = merge_options(current, result["choices"],
+                    allow_new=research["allow_new_options"], owner_prices=research.get("owner_prices", {}))
+            research["sources"] = (research.get("sources", []) + result["sources"])[-30:]
+            research["status"] = result["status"]
+            validate_research(research)
+            if result["status"] == "complete" or (result["choices"] and result["sources"]):
+                group["research_keys"] = (group.get("research_keys", []) + [key])[-30:]
+            tx.set(self.group_ref(group["id"]).collection("research").document(key), {**result, "at": now(),
+                   "request_revision": group["request_revision"], "op_id": op_id})
+            self._event(tx, group, "Checked public sources" if result["sources"] else "No supported options found", "research",
+                        sources=public_sources(result["sources"]))
+            self._save_group(tx, group)
+            return group
         return await run(self.db.transaction())

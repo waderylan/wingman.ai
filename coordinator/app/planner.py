@@ -29,9 +29,10 @@ Output exactly one JSON object:
 - {{"action": "ask", "asks": [{{"member": "<id>", "item": "availability"}} or {{"member": "<id>", "item": "limit", "field": "<proposal field>"}}]}} to ask up to {max_asks} members for information they share;
 - {{"action": "stop", "reason": "<= 120 chars"}} when no plan within the request can work.
 Rules:
-- Times: choose start and end inside the request's earliest and latest times, with exactly the requested length. Write them as ISO 8601 with the offset of the request's timezone ({timezone}).
+- Times: choose start and end inside the request's earliest and latest times. Honor a supplied length; otherwise propose a reasonable duration for the actual activity. Write ISO 8601 with the request timezone offset ({timezone}).
 - A window bounded by midnight can express flexible dates, not a requested midnight departure. Prefer reasonable daytime start/end times when the request does not specify a time of day, while respecting shared availability and duration.
-- Text, places, and prices come only from the request: copy fixed values exactly, choose places from the organizer's list with that choice's price, and stay within caps. A null price or fixed monetary amount is unknown: copy null exactly, never replace it with zero, a budget cap, or an invented estimate. Unknown amounts cannot establish budget compliance or be approved.
+- Copy fixed values exactly. For generated descriptive terms, reason about a concrete useful plan from the goal, shared requirements and evidence. Unfamiliar activities need no template. Include relevant meeting arrangements, resources and commitments; do not invent verified external facts. When named options exist, choose from them with the selected option's price.
+- Respect the reviewed spending scope. No required spending excludes purchases, paid admission and rentals; it never asserts a zero market price. A paid or ambiguous commitment needs a reviewed scope change. Required unknown amounts and unresolved applicability cannot establish affordability or approval. Never replace an unknown with a cap, zero or an invented estimate.
 - Never propose terms already tried. After an objection, change what the objection names: a busy member needs another time, a must-have on a field needs another value for that field.
 - With no versions yet, propose a plan; do not ask. After a schedule conflict, ask that member for availability if they share it (every round), then choose a time from open_times. Ask only after an objection, only for an item in that member's "askable" list ("availability", or "limit:<field>" asked as item "limit" with that field), and never twice for the same item. If nothing useful is shared, propose a different plan instead.
 - Busy times you receive are the only calendar facts you will get. "open_times" lists windows of the requested length that are clear of every busy time shared so far and were not tried; prefer them. Do not stop while open_times is not empty.
@@ -43,13 +44,14 @@ Now: {now}."""
 def planner_input(group: dict, versions: list[dict], context: list[dict], now: datetime) -> dict:
     """Everything the planner sees. Each key is copied from the group by name; nothing else is read."""
     request = group["request"]
-    keep = ("name", "label", "type", "values", "unit", "role", "sets", "choices_for", "prices", "constrains")
+    keep = ("name", "label", "type", "description", "values", "unit", "role", "sets", "choices_for", "prices", "constrains",
+            "required", "generated", "maxLength", "applicable_when", "unresolved_values")
     return {
         "now": now.isoformat(),
         "group_type": group["domain_title"],
         "proposal_fields": [{k: f[k] for k in keep if k in f} for f in group["proposal_fields"]],
         "request_fields": [{k: f[k] for k in keep if k in f} for f in group["request_fields"]],
-        "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
+        "request": {k: request[k] for k in ("title", "timezone", "values", "details") if k in request},
         "members": [{"id": m["owner_id"], "name": m["name"],
                      "askable": [s for s in m.get("shares", []) if s == "availability" or s.startswith("limit:")]}
                     for m in group["members"]],
@@ -74,9 +76,14 @@ def output_schema(group: dict) -> dict:
     terms = {}
     nullable = lambda s: {"anyOf": [s, {"type": "null"}]}
     for f in group["proposal_fields"]:
+        if f.get("required") is False and not choices.get(f["name"]) and not any(
+                rf.get("sets") == f["name"] and rf["name"] in group["request"]["values"] for rf in group["request_fields"]):
+            continue
         allowed = choices.get(f["name"]) or f.get("values")
         terms[f["name"]] = ({"type": "string", "enum": allowed} if allowed
                             else {"type": "number"} if f["type"] == "number" else {"type": "string"})
+        if f["type"] == "string":
+            terms[f["name"]]["maxLength"] = f.get("maxLength", 200)
         if f["type"] == "number" and f.get("unit") == "usd":
             terms[f["name"]] = nullable(terms[f["name"]])
     ask = {"type": "object", "additionalProperties": False, "required": ["member", "item", "field"],
@@ -92,12 +99,6 @@ def output_schema(group: dict) -> dict:
                 "note": nullable({"type": "string"}),
                 "asks": nullable({"type": "array", "items": ask}),
                 "reason": nullable({"type": "string"})}}
-
-
-def messages(group: dict, versions: list[dict], context: list[dict], now: datetime) -> list[dict]:
-    system = SYSTEM.format(max_asks=MAX_ASKS, timezone=group["request"]["timezone"], now=now.isoformat())
-    return [{"role": "system", "content": system},
-            {"role": "user", "content": json.dumps(planner_input(group, versions, context, now))}]
 
 
 def parse(text: str) -> tuple[dict | None, list[str]]:
@@ -117,10 +118,19 @@ def open_times(group: dict, versions: list[dict], context: list[dict]) -> list[d
     roles = {f.get("role"): f for f in group["request_fields"] if f.get("role")}
     window = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
     values = group["request"]["values"]
-    if not availability or "duration" not in roles:
+    if not availability:
         return []
-    amount = values[roles["duration"]["name"]]
-    length = timedelta(days=amount) if roles["duration"].get("unit") == "nights" else timedelta(minutes=amount)
+    amount = values.get(roles.get("duration", {}).get("name"))
+    if amount:
+        length = timedelta(days=amount) if roles["duration"].get("unit") == "nights" else timedelta(minutes=amount)
+    elif versions:
+        terms = versions[-1]["terms"]
+        length = (datetime.fromisoformat(terms[window["window_end"]])
+                  - datetime.fromisoformat(terms[window["window_start"]]))
+    else:
+        return []
+    if length <= timedelta(0):
+        return []
     earliest = datetime.fromisoformat(values[roles["window_earliest"]["name"]])
     latest = datetime.fromisoformat(values[roles["window_latest"]["name"]])
     tried = {datetime.fromisoformat(v["terms"][window["window_start"]]) for v in versions}

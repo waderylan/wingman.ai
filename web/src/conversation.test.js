@@ -152,7 +152,7 @@ test("Agreed and proposed calendar entries remain distinct; replaced and closed 
 });
 
 test("public messages retain their person and shared correction without copying private evidence", () => {
-  const request = { domain: "dinner", title: "Earlier dinner", values: {}, invitees: ["bob"] };
+  const request = { domain: "plan", title: "Earlier dinner", values: {}, invitees: ["bob"] };
   const publicEntry = { id: "question", role: "owner", owner_id: "bob", text: "Could we start earlier?", at: p.created_at };
   const reply = { id: "reply", role: "coordinator", text: "Review this earlier window.", at: p.created_at,
     request_draft: { id: "draft1", request, request_revision: 2, proposal_version: 1 } };
@@ -160,6 +160,19 @@ test("public messages retain their person and shared correction without copying 
   assert.equal(entries[0].actor.key, "person:bob");
   assert.deepEqual(entries[1].requestDraft.request, request);
   assert.ok(!JSON.stringify(entries).includes("Private calendar title"));
+});
+
+test("web evidence stays attached to the reply or research event that used it", () => {
+  const source = { url: "https://example.org/park", title: "Park access", quote: "The park opens daily.", source_kind: "page" };
+  const entries = groupConversation({ group: { ...group, request: { research: { sources: [{ ...source, title: "Request-wide evidence" }] } } },
+    conversation: [
+      { id: "answer", role: "coordinator", text: "The park opens daily.", at: p.created_at, sources: [source] },
+      { id: "plain", role: "coordinator", text: "Waiting for Bob to join.", at: p.created_at },
+    ], events: [{ seq: 1, kind: "research", text: "Checked public sources", at: p.created_at, sources: [source] }] });
+  assert.deepEqual(entries.find((entry) => entry.id === "message:answer").sources, [source]);
+  assert.deepEqual(entries.find((entry) => entry.id === "event:1").sources, [source]);
+  assert.equal(entries.find((entry) => entry.id === "message:plain").sources, undefined);
+  assert.ok(!JSON.stringify(entries).includes("Request-wide evidence"));
 });
 
 test("calendar keeps a new proposed plan when a previous agreement exists, and suppresses a duplicate agreement", () => {

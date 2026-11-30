@@ -8,6 +8,20 @@ Default representatives run as independent Python processes with separate owner 
 
 Each owner's React app is served by that owner's representative on a distinct localhost hostname. The coordinator receives authenticated group operations and scoped A2A responses, never the owner's raw calendar, notes, private chat or source credentials. Hosted model inference can receive permitted private context; the shared host administrator is outside the isolation claim.
 
+```mermaid
+flowchart LR
+    Owner[Authenticated owner app] --> Rep[Personal representative]
+    Rep --> Private[Owner's Nextcloud and local state]
+    Rep -->|Reviewed public request and decisions| Coord[Coordinator]
+    Coord --> Shared[Firestore and durable outbox]
+    Coord <-->|Authenticated A2A| Worker[Restricted participant worker]
+    Worker --> Gate[Disclosure gate]
+    Rep -->|Public task only| MCP[Official Tavily MCP]
+    Coord -->|Approved public criteria only| MCP
+```
+
+The shared `web_search.py` client uses the official Python MCP SDK and Tavily's hosted Streamable HTTP server. It is a tool client inside the existing processes, with no separately deployed research agent or custom MCP service. Owner-local caches/attempt journals remain on persistent local disk; coordinator research records remain in Firestore. Each caller rechecks its current authority before an external dispatch.
+
 ## Local execution
 
 `infra/local/compose.yaml` runs Nextcloud with a persistent volume and a Firestore emulator restricted to one configured project. `infra/local/firestore.py` imports a verified snapshot, snapshots every 30 seconds, and saves before normal shutdown. An abrupt host failure can lose writes since the last snapshot. The production shared store is Firestore, rather than emulator snapshots.
@@ -23,6 +37,9 @@ Each owner's React app is served by that owner's representative on a distinct lo
 | Owner app | Authenticated owner controls, CSRF protection, private questions and exact-term confirmations |
 | Cloud Tasks and Scheduler | Authenticated bounded execution and recovery; no model or owner authority |
 | Nextcloud | Authoritative calendar and note records, separated by account |
+| Tavily MCP | Public search/extraction under the caller's permission and bounded query; source text conveys no owner or coordinator authority |
+
+Local keys live in ignored `.env`; the Cloud Run deployment mounts model and Tavily keys from Secret Manager. The MCP API key uses a bearer header rather than a query string and is excluded from stored source/attempt evidence. Representative source credentials remain owner-local.
 
 ## Deployment evidence
 

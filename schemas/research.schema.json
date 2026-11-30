@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "research.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["enabled", "allow_new_options", "sources"],
+  "properties": {
+    "supplied_options": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 80}},
+    "owner_prices": {"type": "object", "maxProperties": 20, "additionalProperties": {"type": ["number", "null"], "minimum": 0}},
+    "criteria": {"type": "object", "maxProperties": 20, "additionalProperties": {"type": ["string", "number", "array", "null"], "items": {"type": "string"}}},
+    "enabled": {"type": "boolean"},
+    "status": {"enum": ["complete", "partial"]},
+    "allow_new_options": {"type": "boolean"},
+    "sources": {"type": "array", "maxItems": 30, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["candidate", "url", "title", "quote", "price", "price_quote", "retrieved_at"],
+      "properties": {
+        "source_kind": {"enum": ["page", "search_snippet"]},
+        "candidate": {"type": "string", "minLength": 1, "maxLength": 80},
+        "url": {"type": "string", "maxLength": 2000, "pattern": "^https?://"},
+        "title": {"type": "string", "maxLength": 200},
+        "quote": {"type": "string", "maxLength": 1200},
+        "price": {"type": ["number", "null"], "minimum": 0},
+        "price_quote": {"type": "string", "maxLength": 1200},
+        "retrieved_at": {"type": "string", "format": "date-time"}
+      }
+    }}
+  }
+}

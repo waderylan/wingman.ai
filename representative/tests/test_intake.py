@@ -12,9 +12,10 @@ from representative.agent.intake import _spending_cap
 from representative.agent.owner_chat import plain
 from representative.models.client import Completion, ToolCall
 from schemas.requests import request_values_schema
+from schemas.proposals import domains
 
 ROOT = Path(__file__).resolve().parents[2]
-DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
+DOMAINS = domains()
 PROFILE = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
 USERS = [{"id": p, "name": p.title()} for p in ("alice", "bob", "carol", "dave")]
 NOW = datetime(2026, 11, 24, 18, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
@@ -36,20 +37,14 @@ class Model:
 
     async def complete(self, messages, tools):
         self.calls.append((messages, tools))
-        if tools[0]["function"]["name"] == "select_group_type":
-            return Completion(content="", tool_calls=[ToolCall("type", "select_group_type", {"domain": self.patches[0]["domain"]})],
-                              finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0)
         patch = self.patches.pop(0)
-        patch = {k: v for k, v in patch.items() if k != "reply"}
-        patch.setdefault("invitees", [])
-        source = messages[-1]["content"]
-        if messages[-1]["role"] != "user":
-            source = next(m["content"] for m in reversed(messages) if m["role"] == "user")
-        source = next((m["content"] for m in reversed(messages) if m["role"] == "user" and not m["content"].startswith("Call ")), source)
+        patch = {k: v for k, v in patch.items() if k not in ("reply", "domain")}
+        patch.setdefault("search_mode", "keep")
         fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
         values = patch.get("values") or {}
-        patch["values"] = {name: {"quote": source if value is not None else "", "value": value}
-                           for name, value in {**dict.fromkeys(fields), **values}.items()}
+        if patch.get("title"):
+            values.setdefault("activity", patch["title"])
+        patch["values"] = {**dict.fromkeys(fields), **values}
         return Completion(content="", tool_calls=[ToolCall("draft", "update_draft", patch)],
                           finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0)
 
@@ -65,6 +60,21 @@ def chat(tmp_path, model):
 
 def turn(agent, text, draft=None):
     return asyncio.run(agent.reply(draft, text, USERS))
+
+
+def test_infeasible_budget_is_saved_in_draft_and_context_retains_prior_turns(tmp_path):
+    model=Model({"domain":"plan","title":"Dinner","invitees":["bob"],"values":{
+        "options":[{"value":"Luna","price":35}],"earliest":"2026-12-01T18:00","latest":"2026-12-01T21:00",
+        "duration_minutes":90,"budget_cap_usd":50}}, {"values":{"budget_cap_usd":20}})
+    agent=chat(tmp_path,model)
+    first=turn(agent,"Dinner with Bob December 1 from 6 to9pm, 90 minutes. Luna costs $35 per person; my cap is $50.")
+    assert first["ready"]
+    second=turn(agent,"Bring my cap down to $20.",first["draft_id"])
+    assert second["request"]["values"]["budget_cap_usd"] == 20 and not second["ready"]
+    assert second["request"]["values"]["options"] == [{"value":"Luna","price":35}]
+    messages=model.calls[-1][0]
+    assert any(m["role"]=="assistant" and m["content"]==first["reply"] for m in messages)
+    assert messages[-1] == {"role":"user","content":"Bring my cap down to $20."}
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -88,10 +98,10 @@ def test_relative_weekday_uses_the_owners_current_local_date():
 def test_next_same_weekday_corrects_model_date_and_retains_clocks_across_corrections(tmp_path, monkeypatch):
     now = datetime(2026, 11, 25, 11, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
     monkeypatch.setattr(intake_module, "current_time", lambda zone: now.astimezone(zone))
-    values = {"venues": [{"value": "Luna Trattoria", "price": 30}, {"value": "Cedar Cafe", "price": 25}],
+    values = {"options": [{"value": "Luna Trattoria", "price": 30}, {"value": "Cedar Cafe", "price": 25}],
               "earliest": "2026-11-25T18:00", "latest": "2026-11-25T20:00",
               "duration_minutes": 120, "budget_cap_usd": 40}
-    model = Model({"domain": "dinner", "title": "Dinner with Bob and Carol", "invitees": ["bob", "carol"], "values": values},
+    model = Model({"domain": "plan", "title": "Dinner with Bob and Carol", "invitees": ["bob", "carol"], "values": values},
                   {"values": {"earliest": "2026-12-03T18:00", "latest": "2026-12-03T20:00"}},
                   {"values": {"earliest": "2026-12-09T18:00", "latest": "2026-12-09T20:00"}})
     agent = chat(tmp_path, model)
@@ -105,43 +115,43 @@ def test_next_same_weekday_corrects_model_date_and_retains_clocks_across_correct
     assert second["request"]["values"]["latest"] == "2026-11-26T20:00:00-08:00"
     third = turn(agent, "Actually next Wednesday, December 9. Keep the times unchanged.", first["draft_id"])
     assert third["ready"] and third["request"]["values"]["earliest"] == "2026-12-09T18:00:00-08:00"
-    assert third["request"]["values"]["venues"] == first["request"]["values"]["venues"]
+    assert third["request"]["values"]["options"] == first["request"]["values"]["options"]
 
 
 def test_typed_values_schema_requires_canonical_choice_keys():
     import jsonschema
 
-    schema = request_values_schema(DOMAINS["dinner"])
-    jsonschema.validate({"venues": [{"value": "Luna", "price": 35}]}, schema)
+    schema = request_values_schema(DOMAINS["plan"])
+    jsonschema.validate({"options": [{"value": "Luna", "price": 35}]}, schema)
     with pytest.raises(jsonschema.ValidationError):
-        jsonschema.validate({"venues": [{"name": "Luna", "price": 35}]}, schema)
+        jsonschema.validate({"options": [{"name": "Luna", "price": 35}]}, schema)
 
 
 def test_direct_priced_choices_keep_owner_amounts_without_model_quote_metadata(tmp_path):
-    model = Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "values": {
-        "venues": [{"value": "Olive Garden", "price": 30}, {"value": "Luna Trattoria", "price": 35}],
+    model = Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"], "values": {
+        "options": [{"value": "Olive Garden", "price": 30}, {"value": "Luna Trattoria", "price": 35}],
         "earliest": "2026-12-04T18:00", "latest": "2026-12-04T21:00", "duration_minutes": 90,
         "budget_cap_usd": 40}})
     result = turn(chat(tmp_path, model), "Dinner with Bob on December 4, 6 to 9 pm. Olive Garden for $30 each or Luna Trattoria for $35 each, 90 minutes. Budget $40 each.")
-    assert result["ready"] and result["request"]["values"]["venues"] == [
+    assert result["ready"] and result["request"]["values"]["options"] == [
         {"value": "Olive Garden", "price": 30}, {"value": "Luna Trattoria", "price": 35}]
     assert result["request"]["values"]["budget_cap_usd"] == 40
 
 
 def test_weekend_trip_description_does_not_override_explicit_calendar_dates(tmp_path):
-    model = Model({"domain": "weekend-trip", "title": "Trip", "invitees": ["bob"], "values": {
-        "destinations": [{"value": "Joshua Tree", "price": None}], "earliest": "2026-12-11",
-        "latest": "2026-12-13", "night_count": 2, "travel_modes": ["drive"], "budget_cap_usd": 3000}})
+    model = Model({"domain": "plan", "title": "Trip", "invitees": ["bob"], "values": {
+        "options": [{"value": "Joshua Tree", "price": None}], "earliest": "2026-12-11",
+        "latest": "2026-12-13",  "budget_cap_usd": 3000}})
     result = turn(chat(tmp_path, model), "Weekend trip with Bob December 11 to December 13, Joshua Tree, two nights, drive. Budget 3k each.")
     values = result["request"]["values"]
     assert result["ready"] and values["earliest"] == "2026-12-11T00:00:00-08:00"
-    assert values["latest"] == "2026-12-14T00:00:00-08:00" and values["destinations"][0]["price"] is None
+    assert values["latest"] == "2026-12-14T00:00:00-08:00" and values["options"][0]["price"] is None
 
 
 def test_date_only_metadata_cannot_widen_explicit_times_or_later_corrections(tmp_path):
-    values = {"venues": [{"value": "Luna", "price": 35}], "earliest": "2026-12-04T18:00",
+    values = {"options": [{"value": "Luna", "price": 35}], "earliest": "2026-12-04T18:00",
               "latest": "2026-12-04T21:00", "duration_minutes": 90, "budget_cap_usd": 40}
-    first = turn(chat(tmp_path, Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"],
+    first = turn(chat(tmp_path, Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"],
         "values": values, "date_only": ["earliest", "latest"]})),
         "Dinner with Bob December 4 between 6 and 9 pm, Luna for $35 each, 90 minutes, budget $40 each.")
     assert first["ready"] and first["date_only"] == []
@@ -156,8 +166,8 @@ def test_date_only_metadata_cannot_widen_explicit_times_or_later_corrections(tmp
 
 
 def test_date_literal_for_an_explicit_clock_request_gets_a_corrective_tool_turn(tmp_path):
-    base = {"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "date_only": ["earliest", "latest"],
-            "values": {"venues": [{"value": "Luna", "price": None}], "earliest": "2026-12-04",
+    base = {"domain": "plan", "title": "Dinner", "invitees": ["bob"], "date_only": ["earliest", "latest"],
+            "values": {"options": [{"value": "Luna", "price": None}], "earliest": "2026-12-04",
                        "latest": "2026-12-04", "duration_minutes": 90}}
     model = Model(base, {**base, "date_only": [], "values": {**base["values"],
         "earliest": "2026-12-04T18:00", "latest": "2026-12-04T21:00"}})
@@ -167,11 +177,11 @@ def test_date_literal_for_an_explicit_clock_request_gets_a_corrective_tool_turn(
 
 
 def test_seeded_group_correction_retains_request_and_draft_after_restart(tmp_path):
-    request = {"domain": "dinner", "title": "Dinner", "timezone": PROFILE["timezone"], "invitees": ["bob"],
-               "details": "Catch up", "values": {"venues": [{"value": "Luna", "price": None}],
+    request = {"domain": "plan", "title": "Dinner", "timezone": PROFILE["timezone"], "invitees": ["bob"],
+               "details": "Catch up", "values": {"activity": "Dinner", "options": [{"value": "Luna", "price": None}],
                    "earliest": "2026-11-27T18:00:00-08:00", "latest": "2026-11-27T21:00:00-08:00",
                    "duration_minutes": 60}}
-    view = {"group": {"id": "dinner-1", "domain": "dinner", "request_revision": 2, "current_version": 3,
+    view = {"group": {"id": "dinner-1", "domain": "plan", "request_revision": 2, "current_version": 3,
                       "request": {k: request[k] for k in ("title", "timezone", "values", "details")},
                       "members": [{"owner_id": "alice"}, {"owner_id": "bob"}]}}
     agent = chat(tmp_path, Model({"values": {"duration_minutes": 90}}))
@@ -181,54 +191,29 @@ def test_seeded_group_correction_retains_request_and_draft_after_restart(tmp_pat
     assert result["request"]["values"]["duration_minutes"] == 90
     resumed = chat(tmp_path, Model()).seed_group(view)
     assert resumed["draft_id"] == seed["draft_id"] and resumed["request"] == result["request"]
-    assert resumed["request_revision"] == 2 and resumed["proposal_version"] == 3
+    assert resumed["request_revision"] == 2 and resumed["research_revision"] == 0
     assert view["group"]["request"]["values"]["duration_minutes"] == 60
     view["group"]["current_version"] = 4
     reviewed = chat(tmp_path, Model()).seed_group(view)
-    assert reviewed["request"] == resumed["request"] and reviewed["proposal_version"] == 4
+    assert reviewed["request"] == resumed["request"] and reviewed["research_revision"] == 0
 
 
-def test_partial_draft_survives_restart_and_the_ski_flow_uses_nights_person_budget_and_unknown_prices(tmp_path):
-    first_model = Model({"domain": "weekend-trip", "title": "Ski trip", "details": "ski trip this weekend", "invitees": ["bob", "carol", "dave"],
-                         "values": {"night_count": None, "budget_cap_usd": None, "travel_modes": []},
-                         "reply": "Which type of activity do you mean?"})
-    first = turn(chat(tmp_path, first_model), "ski trip this weekend")
-    assert not first["ready"]
-    assert first["request"]["domain"] == "weekend-trip"
-    assert first["request"]["invitees"] == []
-    assert first["missing"] == ["People", "Destinations", "Nights"]
-    assert first["reply"] == "Who's coming? Which destinations are you considering?"
-    assert first["request"]["values"] == {"earliest": "2026-11-27T00:00:00-08:00", "latest": "2026-11-30T00:00:00-08:00"}
-    assert first["date_only"] == ["earliest", "latest"]
-    prompt = first_model.calls[0][0][0]["content"]
-    assert '"role": "duration"' in prompt and '"unit": "nights"' in prompt and '"constrains"' in prompt
-    assert [t["function"]["name"] for t in first_model.calls[0][1]] == ["update_draft"]
-
-    second = turn(chat(tmp_path, Model({"values": {
-        "destinations": [{"value": "Winter Park", "price": 4000}, {"value": "Whistler", "price": 4000}],
-        "budget_cap_usd": 4000, "travel_modes": ["drive"], "night_count": 1},
-        "price_quotes": {"Winter Park": "winter park or whistler, $4000 a person", "Whistler": "winter park or whistler, $4000 a person"},
-        "reply": "Please give ISO-8601 timestamps."})),
-        "winter park or whistler, $4000 a person, drive, 1 night", first["draft_id"])
-    assert second["missing"] == ["People"]
-    assert second["reply"] == "Who's coming?"
-    values = second["request"]["values"]
-    assert values["budget_cap_usd"] == 4000 and values["night_count"] == 1
-    assert values["destinations"] == [{"value": "Winter Park", "price": None}, {"value": "Whistler", "price": None}]
-    assert "duration_minutes" not in values
-
-    third = turn(chat(tmp_path, Model({"reply": "One night with everyone, driving, up to $4,000 per person."})),
-                 "all people invited. 11/27-11/29", first["draft_id"])
-    assert third["ready"] and third["missing"] == []
-    assert third["request"]["invitees"] == ["bob", "carol", "dave"]
-    assert third["request"]["values"] == values
-    assert request_problems(third["request"], DOMAINS, {"bob", "carol", "dave"}, NOW) == []
+def test_partial_generic_activity_retains_context_and_accepts_short_followups(tmp_path):
+    first = turn(chat(tmp_path, Model({"title": "Trip", "details": "Drive, one night, bring our equipment",
+        "values": {"activity": "Ski trip"}})), "Ski trip this weekend, drive, one night, bring our equipment")
+    assert not first["ready"] and first["request"]["domain"] == "plan"
+    assert first["missing"] == ["People"]
+    second = turn(chat(tmp_path, Model({"invitees": ["bob"], "values": {"budget_cap_usd": 4000,
+        "options": [{"value": "Whistler", "price": None}]}})), "Bob. Whistler, under $4000 each", first["draft_id"])
+    assert second["ready"] and second["request"]["values"]["activity"] == "Ski trip"
+    assert second["request"]["details"] == first["request"]["details"]
+    assert second["request"]["values"]["options"] == [{"value": "Whistler", "price": None}]
+    assert request_problems(second["request"], DOMAINS, {"bob", "carol", "dave"}, NOW) == []
 
 
 def test_corrections_preserve_unmentioned_facts_and_do_not_extend_an_exclusive_date_twice(tmp_path):
-    model = Model({"domain": "weekend-trip", "title": "Ski trip", "invitees": ["bob"], "values": {
-        "destinations": [{"value": "Whistler", "price": None}], "night_count": 1,
-        "budget_cap_usd": 4000, "travel_modes": ["drive"]}, "reply": "Ready to review."})
+    model = Model({"domain": "plan", "title": "Ski trip", "invitees": ["bob"], "values": {
+        "options": [{"value": "Whistler", "price": None}], "budget_cap_usd": 4000}, "reply": "Ready to review."})
     first = turn(chat(tmp_path, model), "Trip this weekend with Bob, Whistler, one night, drive, budget $4000 each")
     assert first["ready"]
     old = first["request"]["values"]
@@ -239,56 +224,55 @@ def test_corrections_preserve_unmentioned_facts_and_do_not_extend_an_exclusive_d
     assert second["request"]["values"] == {**old, "budget_cap_usd": 3000}
     assert second["request"]["invitees"] == ["bob"]
     assert second["date_only"] == ["earliest", "latest"]
-    assert "up to $3,000 per person" in second["reply"] and "Costs remain unknown" in second["reply"]
+    assert "up to $3,000 per person" in second["reply"] and second["request"]["values"]["options"][0]["price"] is None
 
 
-def test_wrong_domain_fields_are_refused_and_do_not_pollute_the_saved_draft(tmp_path):
-    model = Model({"domain": "weekend-trip", "values": {"duration_minutes": 90}, "reply": "How many minutes?"},
-                  {"domain": "weekend-trip", "values": {"night_count": 1}, "reply": "Who is coming?"})
-    result = turn(chat(tmp_path, model), "Trip this weekend, one night")
-    assert "duration_minutes" not in result["request"]["values"]
-    assert result["request"]["values"]["night_count"] == 1
+def test_unknown_fields_are_refused_and_do_not_pollute_saved_facts(tmp_path):
+    model = Model({"values": {"invented_field": 90}},
+                  {"values": {"activity": "Walk dogs"}, "question_answer": "Who's coming?"})
+    result = turn(chat(tmp_path, model), "Walk dogs this weekend")
+    assert "invented_field" not in result["request"]["values"]
+    assert result["request"]["values"]["activity"] == "Walk dogs"
     assert len(model.calls) == 2
-    error_messages = model.calls[1][0]
-    assert any(m["role"] == "tool" and "Additional properties" in m["content"] for m in error_messages)
+    assert any(m["role"] == "tool" and "Additional properties" in m["content"] for m in model.calls[1][0])
 
 
 def test_actual_price_needs_an_owner_quote_and_an_omitted_optional_cap_stays_absent(tmp_path):
-    model = Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "values": {
-        "venues": [{"value": "Luna", "price": 35}], "duration_minutes": 60,
+    model = Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"], "values": {
+        "options": [{"value": "Luna", "price": 35}], "duration_minutes": 60,
         "earliest": "2026-11-27T18:00:00+09:00", "latest": "2026-11-27T21:00:00+09:00", "budget_cap_usd": 0},
         "price_quotes": {"Luna": "Luna costs $35"}, "reply": "Ready to review."})
     result = turn(chat(tmp_path, model), "Dinner Friday with Bob. Luna costs $35, one hour, 6 to 9 pm")
     assert result["ready"]
-    assert result["request"]["values"]["venues"] == [{"value": "Luna", "price": 35}]
+    assert result["request"]["values"]["options"] == [{"value": "Luna", "price": 35}]
     assert "budget_cap_usd" not in result["request"]["values"]
     assert result["request"]["values"]["earliest"] == "2026-11-27T18:00:00-08:00"
     assert result["date_only"] == []
 
 
 def test_missing_fixed_fee_is_unknown_and_replies_are_never_sliced_mid_sentence(tmp_path):
-    result = turn(chat(tmp_path, Model({"domain": "study-session", "title": "Stats", "invitees": ["bob"], "values": {
-        "topic": "Statistics", "duration_minutes": 60}, "reply": "The draft is ready to review."})),
+    result = turn(chat(tmp_path, Model({"domain": "plan", "title": "Stats", "invitees": ["bob"], "values": {
+        "activity": "Statistics", "duration_minutes": 60}, "reply": "The draft is ready to review."})),
         "Statistics study session this weekend with Bob for one hour")
-    assert result["ready"] and result["request"]["values"]["fee_per_person_usd"] is None
+    assert result["ready"] and "cost_per_person_usd" not in result["request"]["values"]
     text = "A complete sentence. " * 50
     assert plain(text) == text.strip()
 
 
 def test_a_known_estimate_can_equal_the_cap_when_both_have_owner_context(tmp_path):
-    result = turn(chat(tmp_path, Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "values": {
-        "venues": [{"value": "Luna", "price": 35}], "duration_minutes": 60, "budget_cap_usd": 35},
+    result = turn(chat(tmp_path, Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"], "values": {
+        "options": [{"value": "Luna", "price": 35}], "duration_minutes": 60, "budget_cap_usd": 35},
         "price_quotes": {"Luna": "Luna costs $35 per person"}})),
         "Dinner this weekend with Bob for one hour. Luna costs $35 per person; my budget is $35.")
     assert result["ready"]
     assert result["request"]["values"]["budget_cap_usd"] == 35
-    assert result["request"]["values"]["venues"] == [{"value": "Luna", "price": 35}]
+    assert result["request"]["values"]["options"] == [{"value": "Luna", "price": 35}]
     assert "Costs remain unknown" not in result["reply"]
 
 
 def test_a_failed_correction_keeps_the_last_draft_but_blocks_review(tmp_path):
-    first = turn(chat(tmp_path, Model({"domain": "dinner", "title": "Dinner", "invitees": ["bob"], "values": {
-        "venues": [{"value": "Luna", "price": None}], "duration_minutes": 60}})),
+    first = turn(chat(tmp_path, Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"], "values": {
+        "options": [{"value": "Luna", "price": None}], "duration_minutes": 60}})),
         "Dinner this weekend with Bob at Luna for one hour")
     assert first["ready"]
     failed = turn(chat(tmp_path, Model()), "Actually only Saturday", first["draft_id"])
@@ -297,12 +281,142 @@ def test_a_failed_correction_keeps_the_last_draft_but_blocks_review(tmp_path):
     assert "could not update" in failed["reply"]
 
 
-def test_everyone_expansion_respects_exclusions_and_negation(tmp_path):
-    first = turn(chat(tmp_path, Model({"domain": "dinner", "invitees": ["bob", "carol", "dave"]})),
+def test_contextual_invitation_lists_preserve_exclusions_and_negation(tmp_path):
+    first = turn(chat(tmp_path, Model({"domain": "plan", "invitees": ["carol", "dave"]})),
                  "Dinner this weekend, everyone except Bob")
     assert first["request"]["invitees"] == ["carol", "dave"]
     other = tmp_path / "other"
     other.mkdir()
-    second = turn(chat(other, Model({"domain": "dinner", "invitees": ["bob", "carol", "dave"]})),
+    second = turn(chat(other, Model({"domain": "plan", "invitees": ["bob"]})),
                   "Dinner this weekend. Do not invite everyone; just Bob")
     assert second["request"]["invitees"] == ["bob"]
+
+
+def test_accessibility_language_does_not_expand_the_models_explicit_invitation_subset(tmp_path):
+    result = turn(chat(tmp_path, Model({"invitees": ["bob"], "values": {"activity": "Review introductory online resources"}})),
+                  "Plan with Bob using free introductory web resources everyone can read")
+    assert result["request"]["invitees"] == ["bob"]
+
+
+def test_invitee_patches_are_sparse_and_an_explicit_empty_list_clears_membership(tmp_path):
+    agent = chat(tmp_path, Model({"invitees": ["bob"]},
+        {"question_answer": "Bob is the current invitee."}, {"invitees": []}))
+    first = turn(agent, "Plan with Bob")
+    preserved = turn(agent, "Who is coming?", first["draft_id"])
+    assert preserved["request"]["invitees"] == ["bob"]
+    cleared = turn(agent, "Remove the invitees", first["draft_id"])
+    assert cleared["request"]["invitees"] == [] and "People" in cleared["missing"]
+
+
+def test_collective_invitation_is_supplied_by_contextual_extraction_not_keyword_inference(tmp_path):
+    result = turn(chat(tmp_path, Model({"invitees": ["bob", "carol", "dave"]})), "Invite everyone")
+    assert result["request"]["invitees"] == ["bob", "carol", "dave"]
+
+
+def test_pending_activity_and_date_cannot_be_saved_only_as_details(tmp_path):
+    first = turn(chat(tmp_path, Model({"invitees": ["bob"]})), "Plan something with Bob")
+    model = Model({"details": "Agentic AI class. December 1"},
+                  {"values": {"activity": "Agentic AI class", "earliest": "2026-12-01", "latest": "2026-12-01"}})
+    result = turn(chat(tmp_path, model), "agentic ai class. dec 1", first["draft_id"])
+    assert result["ready"] and result["request"]["values"]["activity"] == "Agentic AI class"
+    assert result["request"]["values"]["earliest"] == "2026-12-01T00:00:00-08:00"
+    assert result["request"]["values"]["latest"] == "2026-12-02T00:00:00-08:00"
+    assert len(model.calls) == 2
+
+
+def test_search_revocation_is_saved_without_discarding_other_facts(tmp_path):
+    agent = chat(tmp_path, Model({"values": {}, "search_mode": "stop"}))
+    baseline = {"domain": "plan", "title": "Meet", "timezone": PROFILE["timezone"], "invitees": ["bob"],
+                "values": {"activity": "Practice together", "earliest": "2026-12-01T18:00:00-08:00", "latest": "2026-12-01T22:00:00-08:00"},
+                "details": "Use the borrowed equipment", "research": {"enabled": True, "allow_new_options": True, "sources": []}}
+    result = asyncio.run(agent.reply(None, "Stop public search", USERS, request=baseline))
+    assert not result["request"]["research"]["enabled"] and not result["request"]["research"]["allow_new_options"]
+    assert result["request"]["values"] == baseline["values"] and "stopped" in result["reply"]
+
+
+def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_replay(tmp_path, monkeypatch):
+    from web_search import SearchUnavailable
+
+    source = {"candidate": "North Commons", "url": "https://example.org/commons", "title": "North Commons",
+              "quote": "North Commons has public picnic tables.", "price": None, "price_quote": "",
+              "source_kind": "page", "retrieved_at": "2026-11-24T18:00:00-08:00"}
+    calls = []
+
+    async def discover(*args):
+        calls.append(1)
+        if len(calls) > 1:
+            raise SearchUnavailable("Simulated failed follow-up")
+        return {"status": "complete", "choices": [{"value": "North Commons", "price": None}],
+                "sources": [source], "question": "", "errors": []}
+
+    monkeypatch.setattr(intake_module, "discover_options", discover)
+    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_mode": "discover", "values": {
+        "activity": "Have a picnic", "area": "Pasadena", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"}},
+        {"values": {}, "question_answer": "The request is ready to review."},
+        {"values": {}, "search_mode": "lookup"}))
+    first = asyncio.run(agent.reply(None, "Find picnic tables in Pasadena with Bob December 1 noon to 4pm", USERS,
+                                     operation_id="source-turn"))
+    assert first["sources"] == [source] and len(calls) == 1
+    saved = agent.transcript(first["draft_id"])[-1]
+    assert saved["sources"] == [source]
+    replayed = asyncio.run(agent.reply(first["draft_id"], "Find picnic tables in Pasadena with Bob December 1 noon to 4pm", USERS,
+                                        operation_id="source-turn"))
+    assert replayed["sources"] == [source] and replayed["reply"] == first["reply"] and len(calls) == 1
+
+    status = turn(agent, "Is it ready?", first["draft_id"])
+    assert status["sources"] == [] and status["request"]["research"]["sources"] == [source]
+    failed = turn(agent, "Check those public details again", first["draft_id"])
+    assert "couldn't complete" in failed["reply"] and failed["sources"] == []
+    assert failed["request"]["research"]["sources"] == [source] and len(calls) == 2
+
+
+def test_online_setup_without_an_area_reaches_the_shared_research_transport(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from coordinator.tests.test_web_search import mock_mcp
+
+    dispatched = []
+
+    async def initialize():
+        pass
+
+    async def call_tool(tool, arguments):
+        dispatched.append(tool)
+        return SimpleNamespace(isError=False, structuredContent={"results": [{"url": "https://example.org/stats",
+            "title": "Stats Guide", "content": "Stats Guide provides online introductory statistics lessons."}]})
+
+    mock_mcp(monkeypatch, initialize, call_tool)
+
+    class ResearchModel:
+        async def complete(self, messages, tools):
+            tool = tools[0]["function"]
+            if tool["name"] == "update_draft":
+                values = dict.fromkeys(tool["parameters"]["properties"]["values"]["properties"])
+                values.update(activity="Study introductory statistics online", earliest="2026-12-01T18:00", latest="2026-12-01T20:00")
+                arguments = {"values": values, "invitees": ["bob"], "search_mode": "discover"}
+            elif "query" in tool["parameters"]["properties"]:
+                assert "area" not in json.loads(messages[1]["content"])
+                arguments = {"query": "introductory statistics online resources"}
+            else:
+                source = json.loads(messages[1]["content"])["sources"][0]
+                arguments = {"options": [{"name": "Stats Guide", "url": source["url"],
+                    "passage_id": source["passages"][-1]["id"], "price": None, "price_passage_id": None}], "question": ""}
+            return Completion(content="", tool_calls=[ToolCall("research", tool["name"], arguments)],
+                              finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
+
+    result = turn(chat(tmp_path, ResearchModel()), "Find online statistics guides for Bob and me December 1 from 6pm to 8pm")
+    assert result["ready"] and "area" not in result["request"]["values"]
+    assert result["sources"][0]["candidate"] == "Stats Guide"
+    assert dispatched == ["tavily_search", "tavily_extract"]
+
+
+def test_legitimate_primary_setup_clarification_does_not_search_before_its_answer(tmp_path, monkeypatch):
+    async def forbidden(*args):
+        raise AssertionError("A subject clarification must precede public research")
+
+    monkeypatch.setattr(intake_module, "discover_options", forbidden)
+    question = "Which subject should these online resources cover?"
+    agent = chat(tmp_path, Model({"invitees": ["bob"], "search_mode": "discover", "values": {
+        "activity": "Study online learning resources", "earliest": "2026-12-01T18:00", "latest": "2026-12-01T20:00"},
+        "question_answer": question, "question_fields": ["preferences"]}))
+    result = turn(agent, "Find good online resources for Bob and me December 1 from 6pm to 8pm")
+    assert result["reply"] == question and not result["ready"] and result["sources"] == []

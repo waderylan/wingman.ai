@@ -62,7 +62,7 @@ def answer(task):
 
 def test_repeated_refusal_is_one_request_while_distinct_ids_still_lock_out(tmp_path):
     grants, worker, ledger, app = setup(tmp_path)
-    payload = context("limit", "destination")
+    payload = context("limit", "activity")
     for _ in range(3):
         task = asyncio.run(send(app, payload))
         assert task.status.state == TaskState.TASK_STATE_REJECTED
@@ -72,7 +72,7 @@ def test_repeated_refusal_is_one_request_while_distinct_ids_still_lock_out(tmp_p
     restarted = build_a2a_app("Alice", "http://rep.test", Worker(), grants, reopened, "token")
     assert asyncio.run(send(restarted, payload)).status.state == TaskState.TASK_STATE_REJECTED
     assert len(reopened.refused()) == 1
-    changed = {**payload, "field": "travel_mode"}
+    changed = {**payload, "field": "option"}
     assert asyncio.run(send(restarted, changed)).status.state == TaskState.TASK_STATE_REJECTED
     assert len(reopened.refused()) == 1
     for index in (2, 3):
@@ -126,7 +126,7 @@ def test_same_message_id_cannot_change_payload_or_group(tmp_path, payload):
     assert worker.calls == 1
 
 
-@pytest.mark.parametrize("payload", [proposal(), context("limit", "travel_mode")])
+@pytest.mark.parametrize("payload", [proposal(), context("limit", "option")])
 def test_changed_context_fails_old_message_but_allows_fresh_work(tmp_path, payload):
     _, worker, ledger, app = setup(tmp_path)
     first = answer(asyncio.run(send(app, payload)))
@@ -142,7 +142,7 @@ def test_changed_context_fails_old_message_but_allows_fresh_work(tmp_path, paylo
 def test_transient_failure_does_not_cache_or_consume_disclosure_count(tmp_path):
     _, worker, ledger, app = setup(tmp_path)
     worker.source.offline = True
-    payload = context("limit", "travel_mode")
+    payload = context("limit", "option")
     failed = asyncio.run(send(app, payload))
     assert failed.status.state == TaskState.TASK_STATE_FAILED
     assert ledger.db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 0

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "research-result.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["status", "choices", "sources", "question", "errors"],
+  "properties": {
+    "status": {"enum": ["complete", "partial"]},
+    "choices": {"type": "array", "maxItems": 3, "items": {
+      "type": "object", "additionalProperties": false, "required": ["value", "price"],
+      "properties": {"value": {"type": "string", "minLength": 1, "maxLength": 80}, "price": {"type": ["number", "null"], "minimum": 0}}
+    }},
+    "sources": {"type": "array", "maxItems": 3, "items": {"$ref": "research.schema.json#/properties/sources/items"}},
+    "question": {"type": "string", "maxLength": 500},
+    "errors": {"type": "array", "maxItems": 3, "items": {
+      "type": "object", "additionalProperties": false, "required": ["tool", "reason"],
+      "properties": {"tool": {"enum": ["tavily_search", "tavily_extract"]}, "reason": {"type": "string", "maxLength": 200}}
+    }}
+  }
+}

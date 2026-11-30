@@ -5,7 +5,7 @@ import { groupTitle } from "../conversation.js";
 import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { ConfirmCard, Link, OwnerQuestion, Status } from "../ui.jsx";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
@@ -50,6 +50,7 @@ function Message({ entry, me, optimistic = false }) {
       {optimistic && <span>Sending</span>}
     </div>
     {entry.text && <div className="message-bubble"><p>{entry.text}</p></div>}
+    <ResearchSources sources={entry.sources} timeZone={me.timezone} />
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
     {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}

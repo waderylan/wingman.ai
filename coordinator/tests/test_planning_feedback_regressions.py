@@ -61,7 +61,7 @@ def test_legacy_trigger_drops_unsupported_reason_without_rewriting_saved_history
 
 
 def test_trigger_retains_a_genuinely_shared_current_typed_reason():
-    reason = {"member": "alice", "category": "hard_requirement", "field": "format"}
+    reason = {"member": "alice", "category": "hard_requirement", "field": "option"}
     trigger = {"type": "verification", "id": "current-check", "status": "mismatch", "new_objections": [reason]}
     stored = deepcopy(trigger)
     payload = json.loads(planning.strategy_messages(
@@ -82,7 +82,7 @@ def test_strategy_prompt_projects_latest_base_terms_without_changing_unknown_or_
     versions = history()
     latest = deepcopy(versions[0])
     latest.update(version=2)
-    latest["terms"].update(fee_per_person_usd=amount, private_annotation="PRIVATE-BASE-ANNOTATION")
+    latest["terms"].update(cost_per_person_usd=amount, private_annotation="PRIVATE-BASE-ANNOTATION")
     versions.append(latest)
     stored = deepcopy(versions)
     payload = json.loads(planning.strategy_messages(current, versions, [], SOON)[1]["content"])
@@ -91,7 +91,7 @@ def test_strategy_prompt_projects_latest_base_terms_without_changing_unknown_or_
     assert payload["base_proposal"] == {"version": 2,
         "terms": {key: value for key, value in latest["terms"].items() if key in allowed}}
     assert "private_annotation" not in payload["base_proposal"]["terms"]
-    observed = payload["base_proposal"]["terms"]["fee_per_person_usd"]
+    observed = payload["base_proposal"]["terms"]["cost_per_person_usd"]
     if amount is None:
         assert observed is None
     else:
@@ -108,7 +108,7 @@ def test_replacement_prompt_omits_initial_only_no_base_and_empty_change_instruct
 
 
 def ask_after_bare_objection():
-    return strategy(base=1, change=["format"],
+    return strategy(base=1, change=["option"],
         asks=[{"member": "alice", "item": "availability", "field": None}],
         source="answered_busy", references=[{"source": "step", "id": "0"}])
 
@@ -218,22 +218,22 @@ def test_zero_price_is_known_and_can_prove_a_supplied_pair_conflict():
 
 
 def test_no_finite_choice_price_relation_produces_no_conflict_proof():
-    assert planning.binding_conflicts(configured(), strategy(base=1, change=["format"]), history()) == []
+    assert planning.binding_conflicts(configured(), strategy(base=1, change=["option"]), history()) == []
 
 
 @pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs Firestore emulator")
 def test_proven_binding_conflict_saves_unmet_expectation_and_replaces_without_calling_binding_model():
     async def run():
         _, db = await new_store()
-        lifecycle = Lifecycle(db, planning_mode="strategy")
-        request = {"domain": "dinner", "title": "Simulated dinner", "timezone": "UTC", "details": "",
-            "invitees": ["b"], "values": {"venues": [{"value": "A", "price": 18}, {"value": "B", "price": 22}],
+        lifecycle = Lifecycle(db)
+        request = {"domain": "plan", "title": "Simulated dinner", "timezone": "UTC", "details": "",
+            "invitees": ["b"], "values": {"activity": "Dinner", "options": [{"value": "A", "price": 18}, {"value": "B", "price": 22}],
             "earliest": iso(0), "latest": iso(5), "duration_minutes": 60, "budget_cap_usd": 30}}
         gid, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, request,
-            domains()["dinner"], [{"id": "b", "name": "B", "agent_id": "rep-b"}])
+            domains()["plan"], [{"id": "b", "name": "B", "agent_id": "rep-b"}])
         await lifecycle.join(gid, "a", SHARES)
         [draft] = await lifecycle.join(gid, "b", SHARES)
-        initial_terms = {"venue": "A", "cost_per_person_usd": 18, "start": iso(1), "end": iso(2)}
+        initial_terms = {"activity": "Dinner", "plan": "Eat together at A.", "spending_scope": "spending_required", "option": "A", "cost_per_person_usd": 18, "start": iso(1), "end": iso(2)}
         bound = {"action": "propose", "terms": initial_terms, "note": ""}
         model = ScriptedModel([strategy(), bound])
         worker = Dispatcher(db, lifecycle, None, model)
@@ -251,13 +251,13 @@ def test_proven_binding_conflict_saves_unmet_expectation_and_replaces_without_ca
             is_b = op_id.endswith("rep-b")
             verification += await lifecycle.record_evaluation(op_id, evaluation(op_id,
                 "objection" if is_b else "acceptable",
-                reasons=[{"category": "hard_requirement", "field": "venue"}] if is_b else []), "task", "context")
+                reasons=[{"category": "hard_requirement", "field": "option"}] if is_b else []), "task", "context")
         queued.clear()
         await worker.run(verification[0])
-        replacement = strategy(base=1, preserve=["start", "end", "cost_per_person_usd"], change=["venue"],
-            source="retain", targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "venue"}])
+        replacement = strategy(base=1, preserve=["start", "end", "cost_per_person_usd"], change=["option"],
+            source="retain", targets=[{"version": 1, "member": "b", "category": "hard_requirement", "field": "option"}])
         # Unexpected binding calls consume these answers and violate the saved policy.
-        invalid_binding = {**bound, "terms": {**initial_terms, "venue": "B", "cost_per_person_usd": 22}}
+        invalid_binding = {**bound, "terms": {**initial_terms, "option": "B", "cost_per_person_usd": 22}}
         model.outputs += [replacement, invalid_binding, invalid_binding]
         await worker.run(queued.pop())
         [binding_id] = queued
@@ -280,7 +280,7 @@ def test_proven_binding_conflict_saves_unmet_expectation_and_replaces_without_ca
         trigger = current["planning_trigger"]
         assert trigger["type"] == "binding_mismatch" and trigger["id"] == binding_id
         [proof] = trigger["conflicts"]
-        assert (proof["field"], proof["price_field"]) == ("venue", "cost_per_person_usd")
+        assert (proof["field"], proof["price_field"]) == ("option", "cost_per_person_usd")
         assert [(r["value"], r["price"]) for r in proof["rejected"]] == [("A", 18), ("B", 22)]
         assert all(r["reasons"] and all(isinstance(reason, str) for reason in r["reasons"])
                    for r in proof["rejected"])

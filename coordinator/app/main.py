@@ -29,6 +29,7 @@ from coordinator.app.schemas import validation_errors
 from coordinator.app.settings import load_settings
 from coordinator.app.tasks import CloudTasksQueue, LocalTaskQueue
 from schemas.runtime import source_identity
+from schemas.research import public_sources
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -41,7 +42,7 @@ IDLE_SECONDS = DRAFT_SECONDS + 60
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = AsyncClient(project=settings.project, database=settings.database)
-    lifecycle = Lifecycle(db, planning_mode=settings.planning_mode)
+    lifecycle = Lifecycle(db)
     model = CoordinatorModel.from_env(db)
     dispatcher = Dispatcher(db, lifecycle, A2AParticipantClient(), model)
     queue = LocalTaskQueue(dispatcher.run) if settings.task_queue == "local" else CloudTasksQueue(settings)
@@ -198,7 +199,7 @@ async def group_view(group_id: str, request: Request):
                               "task_sent": bool(o["task_id"])})
     events = [{k: value for k, value in s.to_dict().items()
                if k in ("seq", "at", "kind", "text", "from_state", "to_state", "strategy_id", "outcome",
-                        "proposal_id", "step_id")}
+                        "proposal_id", "step_id", "sources")}
               for s in await group_ref.collection("events").order_by("seq").get()]
     answers = {s.id: s.to_dict() for s in await group_ref.collection("planner_context").get()}
     asks = []
@@ -215,21 +216,21 @@ async def group_view(group_id: str, request: Request):
     asks.sort(key=lambda a: a["requested_at"])
     requests = sorted((s.to_dict() for s in await group_ref.collection("context_requests").get()), key=lambda r: r["at"])
     public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
-              "request_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
-              "current_version", "rechecking", "limits", "created_at", "updated_at")
+              "request_revision", "research_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
+              "current_version", "unknown_fields", "rechecking", "limits", "created_at", "updated_at")
     planning_view = None
-    if group.get("planning_mode") == "strategy":
-        strategies = [snap.to_dict() for snap in await group_ref.collection("strategies").get()]
-        steps = [snap.to_dict() for snap in await group_ref.collection("planning_steps").get()]
-        planning_view = public_planning(group, strategies, steps)
-        events = public_planning_events(group, events, strategies, steps)
+    strategies = [snap.to_dict() for snap in await group_ref.collection("strategies").get()]
+    steps = [snap.to_dict() for snap in await group_ref.collection("planning_steps").get()]
+    planning_view = public_planning(group, strategies, steps)
+    events = public_planning_events(group, events, strategies, steps)
     view = {"viewer": owner["id"], "group": {**{k: group.get(k) for k in public},
+                                             "research_revision": group.get("research_revision", 0),
                                              "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "required",
                                                                                 "joined", "shares", "withdrawn")}
                                                          for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events, "planning": planning_view,
-            "conversation": [{k: v for k, v in s.to_dict().items() if k in
-                              ("id", "role", "owner_id", "name", "text", "at", "request_draft", "request_revision", "proposal_version")}
+            "conversation": [{k: public_sources(v) if k == "sources" else v for k, v in s.to_dict().items() if k in
+                              ("id", "role", "owner_id", "name", "text", "at", "sources", "request_draft", "request_revision", "proposal_version")}
                              for s in await group_ref.collection("conversation").order_by("at").get()],
             "planner_asks": asks,
             "context_requests": [{**{k: r.get(k) for k in ("id", "asker_id", "asker", "member", "item", "field",
@@ -298,7 +299,7 @@ async def owner_home(request: Request):
                        "terms": current["terms"] if current else None,
                        "suggested_request": bool(member["role"] == "organizer" and group.get("pending_request_draft")
                             and group["pending_request_draft"]["request_revision"] == group["request_revision"]
-                            and group["pending_request_draft"]["proposal_version"] == group["current_version"]
+                            and group["pending_request_draft"].get("research_revision", 0) == group.get("research_revision", 0)
                             and group["state"] not in ("Agreed", "Closed")),
                        "evaluations": shared_evaluations, "decisions": shared_decisions, "waiting_on": waiting,
                        "left": bool(member.get("withdrawn")),
@@ -360,14 +361,14 @@ async def retry_group(group_id: str, request: Request):
     """The organizer applies a reviewed request before agreement and starts fresh checks."""
     owner = await owner_from(request, request.app.state.db)
     payload = await request.json()
-    if "request" in payload and any(type(payload.get(k)) is not int for k in ("request_revision", "proposal_version")):
+    if "request" in payload and any(type(payload.get(k)) is not int for k in ("request_revision", "research_revision")):
         raise HTTPException(422, "review the current request and plan before applying")
     body, domain = checked_request(payload.get("request", payload))
     group = await member_view(request.app.state.db, group_id, owner["id"])
     if domain["id"] != group["domain"]:
         raise HTTPException(422, {"errors": ["domain: the group type cannot change"]})
     await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body,
-                        payload.get("request_revision"), payload.get("proposal_version"))
+                        payload.get("request_revision"), payload.get("research_revision"))
     return {"retried": group_id}
 
 
@@ -387,16 +388,22 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
         raise HTTPException(409, "this message identifier already belongs to another message")
     if response_snap.exists:
         response = response_snap.to_dict()
+        response["sources"] = public_sources(response.get("sources", []))
         return {"entries": [recorded.to_dict(), response], "request_draft": response.get("request_draft")}
     entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
                 "name": member["name"], "text": body.message.strip()}]
     await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
-    reply, revised = await conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message)
+    async def stop_research():
+        _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
+        return revision
+    reply, revised, sources = await conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
+                                               stop_research=stop_research)
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
-                "name": "Coordinator", "text": reply}
+                "name": "Coordinator", "text": reply, "sources": public_sources(sources)}
     if revised:
         response["request_draft"] = {"id": response["id"], "request": revised,
                                      "request_revision": view["group"]["request_revision"],
+                                     "research_revision": view["group"].get("research_revision", 0),
                                      "proposal_version": view["group"]["current_version"]}
     await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
     entries.append(response)
@@ -413,7 +420,7 @@ async def apply_request_draft(group_id: str, draft_id: str, request: Request):
         raise HTTPException(404, "no revised request")
     body, _ = checked_request(draft["request"])
     await run_lifecycle(request, request.app.state.lifecycle.retry, group_id, owner["id"], body,
-                        draft["request_revision"], draft["proposal_version"])
+                        draft["request_revision"], draft.get("research_revision", 0))
     return {"retried": group_id}
 
 
@@ -422,6 +429,13 @@ async def resume_group(group_id: str, request: Request):
     owner = await owner_from(request, request.app.state.db)
     await run_lifecycle(request, request.app.state.lifecycle.resume, group_id, owner["id"])
     return {"resumed": group_id}
+
+
+@app.post("/api/groups/{group_id}/research/stop")
+async def stop_group_research(group_id: str, request: Request):
+    owner = await owner_from(request, request.app.state.db)
+    _, revision = await run_lifecycle(request, request.app.state.lifecycle.stop_research, group_id, owner["id"])
+    return {"research_revision": revision}
 
 
 @app.post("/api/groups/{group_id}/close")

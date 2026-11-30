@@ -12,7 +12,7 @@ from coordinator.tests.test_planner import CANARY, SOON, group, iso, study_reque
 
 
 def configured():
-    value = group(study_request(formats=["in_person", "video_call"]))
+    value = group(study_request(options=[{"value": "in_person", "price": 0}, {"value": "video_call", "price": 0}]))
     value.update(request_revision=1)
     return value
 
@@ -28,12 +28,12 @@ def strategy(*, base=None, preserve=(), change=(), priority=(), source="request_
     return {"action": "strategy", "steps": steps, "targets": list(targets), "reason": "Check the supplied options."}
 
 
-def history(category="hard_requirement", field="format"):
-    return [{"version": 1, "terms": terms(format="in_person"), "outcome": "superseded", "declined_by": [],
+def history(category="hard_requirement", field="option"):
+    return [{"version": 1, "terms": terms(option="in_person"), "outcome": "superseded", "declined_by": [],
              "evaluations": [{"member": "alice", "verdict": "objection", "reasons": [{"category": category, "field": field}]}]}]
 
 
-def target(category="hard_requirement", field="format"):
+def target(category="hard_requirement", field="option"):
     return {"version": 1, "member": "alice", "category": category, "field": field}
 
 
@@ -75,7 +75,7 @@ def test_generated_strategy_has_two_to_four_typed_steps_and_no_model_record_ids(
 def test_initial_provider_schema_excludes_actions_and_parameters_without_existing_evidence():
     schema = planning.strategy_schema(configured(), [], [])
     assert list(Draft202012Validator(schema).iter_errors(strategy())) == []
-    for value in (strategy(preserve=["topic"]), strategy(change=["start"]),
+    for value in (strategy(preserve=["activity"]), strategy(change=["start"]),
                   strategy(asks=[{"member": "alice", "item": "availability", "field": None}]),
                   strategy(priority=[{"field": "start", "values": [iso(0)]}])):
         assert list(Draft202012Validator(schema).iter_errors(value))
@@ -84,7 +84,7 @@ def test_initial_provider_schema_excludes_actions_and_parameters_without_existin
 def test_replacement_provider_schema_excludes_a_stale_base_proposal():
     versions = history() + [{**history()[0], "version": 2}]
     validate = Draft202012Validator(planning.strategy_schema(configured(), versions, []))
-    value = strategy(base=2, change=["format"], targets=[{**target(), "version": 2}])
+    value = strategy(base=2, change=["option"], targets=[{**target(), "version": 2}])
     assert list(validate.iter_errors(value)) == []
     value["steps"][0]["proposal"]["base_version"] = 1
     assert list(validate.iter_errors(value))
@@ -102,14 +102,14 @@ def test_initial_strategy_cannot_ask_and_replacement_cannot_ask_unshared_items()
     value = strategy(asks=[{"member": "alice", "item": "availability", "field": None}])
     assert any("initial" in e for e in planning.strategy_errors(g, value, [], []))
     for ask in ({"member": "carol", "item": "availability", "field": None},
-                {"member": "alice", "item": "limit", "field": "fee_per_person_usd"}):
-        value = strategy(base=1, change=["format"], targets=[target()], asks=[ask])
+                {"member": "alice", "item": "limit", "field": "cost_per_person_usd"}):
+        value = strategy(base=1, change=["option"], targets=[target()], asks=[ask])
         assert any("does not share" in e for e in planning.strategy_errors(g, value, history(), []))
 
 
 def test_refused_questions_and_exhausted_ask_allowance_are_enforced():
     ask = {"member": "alice", "item": "availability", "field": None}
-    value = strategy(base=1, change=["format"], targets=[target()], asks=[ask])
+    value = strategy(base=1, change=["option"], targets=[target()], asks=[ask])
     assert planning.strategy_errors(configured(), value, history(), [busy(status="refused", draft_round=-1)])
     assert planning.strategy_errors(configured(), value, history(), [busy(), busy(id="ctx-2")])
 
@@ -118,7 +118,7 @@ def test_targets_must_name_current_objections_and_change_a_relevant_field():
     g = configured()
     assert planning.strategy_errors(g, strategy(base=1), history(), [])
     assert planning.strategy_errors(g, strategy(base=1, change=["start"], targets=[target()]), history(), [])
-    value = strategy(base=1, change=["format"], targets=[target()])
+    value = strategy(base=1, change=["option"], targets=[target()])
     assert planning.strategy_errors(g, value, history(), []) == []
     value["targets"][0]["member"] = "carol"
     assert planning.strategy_errors(g, value, history(), [])
@@ -144,9 +144,9 @@ def test_target_provider_schema_preserves_complete_recorded_tuples_for_multiple_
     g = configured()
     versions = history("schedule_conflict", None)
     versions[0]["evaluations"].append({"member": "carol", "verdict": "objection",
-                                      "reasons": [{"category": "hard_requirement", "field": "format"}]})
+                                      "reasons": [{"category": "hard_requirement", "field": "option"}]})
     targets = [target("schedule_conflict", None), {**target(), "member": "carol"}]
-    value = strategy(base=1, change=["start", "end", "format"], targets=targets)
+    value = strategy(base=1, change=["start", "end", "option"], targets=targets)
     validate = Draft202012Validator(planning.strategy_schema(g, versions, []))
     assert list(validate.iter_errors(value)) == []
     changed = deepcopy(value)
@@ -158,8 +158,8 @@ def test_target_provider_schema_preserves_complete_recorded_tuples_for_multiple_
 
 
 def test_strategy_cannot_change_fixed_fields_or_invent_choices():
-    assert planning.strategy_errors(configured(), strategy(base=1, change=["topic"], targets=[target()]), history(), [])
-    value = strategy(priority=[{"field": "format", "values": ["boat"]}])
+    assert planning.strategy_errors(configured(), strategy(base=1, change=["activity"], targets=[target()]), history(), [])
+    value = strategy(priority=[{"field": "option", "values": ["boat"]}])
     assert planning.strategy_errors(configured(), value, [], [])
 
 
@@ -179,20 +179,20 @@ def test_step_binding_requires_prior_matching_ask_and_dependency():
 
 def test_binding_rechecks_request_repeat_and_preserved_changed_fields():
     g, versions = configured(), history()
-    value = strategy(base=1, preserve=["start", "end"], change=["format"], targets=[target()])
+    value = strategy(base=1, preserve=["start", "end"], change=["option"], targets=[target()])
     assert planning.binding_errors(g, binding(), value, versions, []) == []
-    assert planning.binding_errors(g, binding(format="in_person"), value, versions, [])
+    assert planning.binding_errors(g, binding(option="in_person"), value, versions, [])
     assert planning.binding_errors(g, binding(start=iso(5), end=iso(6.5)), value, versions, [])
-    assert planning.binding_errors(g, binding(topic="Other"), value, versions, [])
+    assert planning.binding_errors(g, binding(activity="Other"), value, versions, [])
     assert planning.binding_errors(g, {**binding(), "terms": None}, value, versions, [])
 
 
 def test_binding_must_follow_the_highest_valid_supplied_choice():
-    value = strategy(priority=[{"field": "format", "values": ["in_person", "video_call"]}])
+    value = strategy(priority=[{"field": "option", "values": ["in_person", "video_call"]}])
     assert any("earlier" in e for e in planning.binding_errors(configured(), binding(), value, [], []))
-    assert planning.binding_errors(configured(), binding(format="in_person"), value, [], []) == []
-    value = strategy(base=1, change=["format"], targets=[target()],
-                     priority=[{"field": "format", "values": ["in_person", "video_call"]}])
+    assert planning.binding_errors(configured(), binding(option="in_person"), value, [], []) == []
+    value = strategy(base=1, change=["option"], targets=[target()],
+                     priority=[{"field": "option", "values": ["in_person", "video_call"]}])
     assert planning.binding_errors(configured(), binding(), value, history(), []) == []
     skips = planning.binding_choice_skips(configured(), binding(), value, history(), [])
     assert skips and skips[0]["value"] == "in_person" and skips[0]["reasons"]
@@ -219,10 +219,10 @@ def test_empty_busy_answer_is_valid_but_its_window_and_shared_busy_intervals_con
 
 def test_cited_shared_limits_constrain_binding_without_inventing_a_private_value():
     g = configured()
-    g["members"][0]["shares"].append("limit:fee_per_person_usd")
+    g["members"][0]["shares"].append("limit:cost_per_person_usd")
     value = strategy()
-    value["steps"][0]["proposal"]["limit_sources"] = [{"field": "fee_per_person_usd", "reference": {"source": "context", "id": "limit"}}]
-    record = {"id": "limit", "member": "alice", "item": "limit", "field": "fee_per_person_usd", "status": "answered",
+    value["steps"][0]["proposal"]["limit_sources"] = [{"field": "cost_per_person_usd", "reference": {"source": "context", "id": "limit"}}]
+    record = {"id": "limit", "member": "alice", "item": "limit", "field": "cost_per_person_usd", "status": "answered",
               "limits": [{"op": "<=", "value": -1}]}
     assert any("shared limit" in e for e in planning.binding_errors(g, binding(), value, [], [record]))
     record["limits"][0]["value"] = 0
@@ -242,7 +242,7 @@ def test_strategy_change_ignores_wording_ids_binding_terms_and_evidence_id_churn
 
 def test_continuation_requires_external_trigger_and_does_not_count_as_strategy_change():
     g, versions = configured(), history()
-    first = strategy(base=1, change=["format"], targets=[target()])
+    first = strategy(base=1, change=["option"], targets=[target()])
     assert planning.strategy_errors(g, first, versions, [], previous=first, trigger={"id": "verification"}) == []
     assert not planning.strategy_changed(g, first, first)
     changed = deepcopy(first)
@@ -282,7 +282,7 @@ def test_verification_uses_authenticated_current_records_and_never_prose_accepta
 
 
 def test_target_clears_only_on_acceptable_and_records_changed_and_new_objections():
-    value = strategy(base=1, change=["format"], targets=[target()])
+    value = strategy(base=1, change=["option"], targets=[target()])
     saved = evaluations("objection", [{"category": "schedule_conflict", "field": "start"}])
     result = planning.verify_strategy(configured(), value, proposal(), saved, [])
     assert result["status"] == "mismatch" and result["targets"][0]["status"] == "changed"
@@ -292,18 +292,18 @@ def test_target_clears_only_on_acceptable_and_records_changed_and_new_objections
 
 
 def test_verification_rechecks_dependencies_and_unknown_money():
-    value = strategy(base=1, change=["format"], targets=[target()], source="answered_busy",
+    value = strategy(base=1, change=["option"], targets=[target()], source="answered_busy",
                      references=[{"source": "context", "id": "ctx-1"}])
     result = planning.verify_strategy(configured(), value, proposal(), evaluations(), [busy(status="refused")])
     assert result["status"] == "mismatch" and result["errors"]
     g = configured()
-    g["request"]["values"]["fee_per_person_usd"] = None
-    result = planning.verify_strategy(g, strategy(), proposal(terms=terms(fee_per_person_usd=None)), evaluations(), [])
+    g["request"]["values"]["cost_per_person_usd"] = None
+    result = planning.verify_strategy(g, strategy(), proposal(terms=terms(cost_per_person_usd=None)), evaluations(), [])
     assert result["status"] == "mismatch" and not result["ready_for_owner_review"]
 
 
 def test_owner_rejection_target_requires_authenticated_exact_term_approval():
-    value = strategy(base=1, change=["format"], targets=[target("owner_rejection", None)])
+    value = strategy(base=1, change=["option"], targets=[target("owner_rejection", None)])
     result = planning.verify_strategy(configured(), value, proposal(), evaluations(), [])
     assert result["status"] == "unresolved" and result["targets"][0]["status"] == "unresolved"
     decision = {"owner_id": "alice", "proposal_id": "g-v2", "terms_digest": terms_digest(terms()),

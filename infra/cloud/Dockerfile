@@ -9,5 +9,6 @@ RUN pip install --no-cache-dir -r coordinator/requirements.txt
 COPY schemas ./schemas
 COPY domains ./domains
 COPY coordinator ./coordinator
+COPY web_search.py ./web_search.py
 ENV TASK_QUEUE=cloud PORT=8080 PYTHONUNBUFFERED=1
 CMD ["sh", "-c", "exec uvicorn coordinator.app.main:app --host 0.0.0.0 --port ${PORT}"]

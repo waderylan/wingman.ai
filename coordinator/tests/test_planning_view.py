@@ -6,14 +6,14 @@ from copy import deepcopy
 from coordinator.app.planning_view import public_planning, public_planning_events
 
 
-GROUP = {"planning_mode": "strategy", "strategy_revision": 2, "active_strategy_id": "s2",
+GROUP = {"strategy_revision": 2, "active_strategy_id": "s2",
          "proposal_fields": [{"name": "start", "label": "Start time", "role": "window_start"},
                              {"name": "end", "label": "End time", "role": "window_end"},
-                             {"name": "format", "label": "Format", "values": ["video", "room"]}],
+                             {"name": "option", "label": "Option", "values": ["video", "room"]}],
          "request_fields": []}
 STRATEGY = {"id": "s2", "reason": "PRIVATE MODEL REASON", "steps": [
     {"action": "propose", "proposal": {"base_version": 1, "preserve": ["start", "end"],
-                                       "change": ["format"], "choice_priority": [],
+                                       "change": ["option"], "choice_priority": [],
                                        "time_source": {"kind": "retain"}}}]}
 STEP = {"id": "s2.s0", "strategy_id": "s2", "action": "propose", "status": "done", "proposal_id": "p2",
         "parameters": {"secret": "PRIVATE STEP PARAMETERS"}, "result": {"reason": "PRIVATE RESULT"}}
@@ -27,19 +27,30 @@ def event(outcome="generated", strategy_id="s2"):
 def test_public_projection_excludes_model_prose_parameters_and_unapproved_result_fields():
     view = public_planning(GROUP, [STRATEGY], [STEP])
     events = public_planning_events(GROUP, [event()], [STRATEGY], [STEP])
-    assert events[0]["text"] == "Keep the time; try another format."
+    assert events[0]["text"] == "Keep the time; try another option."
     assert events[0]["proposal_id"] == "p2"
     assert "PRIVATE" not in json.dumps([view, events])
     assert view["steps"][0] == {key: STEP[key] for key in ("id", "strategy_id", "action", "status", "proposal_id")}
-    assert public_planning({}, [STRATEGY], [STEP]) is None
+    assert public_planning({}, [STRATEGY], [STEP])["mode"] == "strategy"
+
+
+def test_research_event_sources_keep_only_canonical_public_evidence():
+    source = {"candidate": "Public Resource", "url": "https://example.org/resource", "title": "Public Resource",
+              "quote": "Public Resource is available.", "price": None, "price_quote": "",
+              "retrieved_at": "2026-11-29T12:00:00-08:00"}
+    raw = {"seq": 1, "kind": "research", "text": "Checked public sources", "sources": [
+        {**source, "raw_content": "PRIVATE PAGE DUMP", "trace": "PRIVATE TRACE"}], "credentials": "PRIVATE KEY"}
+    [projected] = public_planning_events(GROUP, [raw], [], [])
+    assert projected["sources"] == [source] and "PRIVATE" not in json.dumps(projected)
+    assert "sources" not in public_planning_events(GROUP, [event()], [], [])[0]
 
 
 def test_revision_text_uses_its_recorded_strategy_and_requires_durable_admission():
     newer = deepcopy(STRATEGY)
     newer.update(id="s3")
-    newer["steps"][0]["proposal"].update(preserve=["format"], change=["start", "end"])
+    newer["steps"][0]["proposal"].update(preserve=["option"], change=["start", "end"])
     old = public_planning_events({**GROUP, "active_strategy_id": "s3"}, [event()], [STRATEGY, newer], [STEP])[0]
-    assert old["text"] == "Keep the time; try another format."
+    assert old["text"] == "Keep the time; try another option."
     for strategies, steps in (([], [STEP]), ([STRATEGY], []), ([STRATEGY], [{**STEP, "strategy_id": "s3"}])):
         absent = public_planning_events(GROUP, [event()], strategies, steps)[0]
         assert absent["conversation_hidden"]

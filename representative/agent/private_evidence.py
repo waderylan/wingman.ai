@@ -18,7 +18,7 @@ def input_references(preferences: list[dict], notes: list[dict], events: list[di
 
     for preference in preferences:
         add("rule", preference["id"], preference["text"],
-            f"/rules?type={quote(preference.get('domain') or 'all')}", preference)
+            "/rules", preference)
     for note in notes:
         add("note", note["id"], note["title"], f"/notes/{quote(str(note['id']), safe='')}", note)
     for event in events:
@@ -63,10 +63,15 @@ class PrivateEvidence:
     def terms_key(request: dict) -> str:
         return hashlib.sha256(json.dumps(request["terms"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
+    @staticmethod
+    def judgment_context(request: dict) -> dict:
+        return {key: request.get(key) for key in ("group_purpose", "fields", "domain")}
+
     def ask(self, request: dict, question: str, field: str | None, fingerprint: str) -> dict:
         digest = self.terms_key(request)
         normalized = " ".join(question.casefold().split()).rstrip("?.!")
-        key = hashlib.sha256(f"{request['group_id']}|{digest}|{field or ''}|{fingerprint}|{normalized}".encode()).hexdigest()[:24]
+        context = json.dumps(self.judgment_context(request), sort_keys=True, separators=(",", ":"))
+        key = hashlib.sha256(f"{request['group_id']}|{digest}|{field or ''}|{fingerprint}|{context}|{normalized}".encode()).hexdigest()[:24]
         with sqlite3.connect(self.path) as db:
             for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
                 old = json.loads(raw)
@@ -108,7 +113,8 @@ class PrivateEvidence:
     def answers(self, request: dict, fingerprint: str) -> list[dict]:
         digest = self.terms_key(request)
         return [{k: q[k] for k in ("field", "question", "answer")} for q in self.questions(request["group_id"], False)
-                if q["status"] == "answered" and q["terms_digest"] == digest and q["fingerprint"] == fingerprint]
+                if q["status"] == "answered" and q["terms_digest"] == digest and q["fingerprint"] == fingerprint
+                and self.judgment_context(q["request"]) == self.judgment_context(request)]
 
     def answers_revision(self) -> str:
         answers = sorted((q["id"], q["answer"]) for q in self.questions(pending_only=False)
@@ -133,8 +139,9 @@ class PrivateEvidence:
 
     def save(self, request, answer, preferences, notes, events, fingerprint, check_preferences):
         from representative.a2a_adapter.worker import proposal_window
+        from schemas.notes import grounded_note_fields
         references = input_references(preferences, notes, events)
-        checks = check_preferences(preferences, request["terms"], request.get("domain"))
+        checks = answer.get("_rule_checks") or check_preferences(preferences, request["terms"], request.get("domain"))
         preferences = {p["id"]: p for p in preferences}
         reasons = answer["reasons"]
         sources = []
@@ -146,13 +153,13 @@ class PrivateEvidence:
             pref = preferences[check["preference_id"]]
             sources.append({"kind": "rule", "id": pref["id"], "title": pref["text"], "field": check["field"],
                             "description": f"Plan: {check['proposal_value']}; rule: {check['requirement']}",
-                            "href": f"/rules?type={quote(pref.get('domain') or 'all')}"})
+                            "href": "/rules"})
         notes = {str(n["id"]): n for n in notes}
         for citation in answer.get("note_evidence", []):
             note = notes.get(str(citation.get("note_id")))
             field = citation.get("field")
             passage = citation.get("quote")
-            if note is None or not isinstance(passage, str) or not passage.strip() or passage not in note["content"]:
+            if note is None or field not in grounded_note_fields(list(notes.values()), [citation], request["fields"]):
                 continue
             if not any(r["category"] == "hard_requirement" and r.get("field") == field for r in reasons):
                 continue
@@ -178,7 +185,9 @@ class PrivateEvidence:
                  "verdict": answer["verdict"], "reasons": reasons, "sources": sources,
                  "evaluated_at": datetime.now(timezone.utc).isoformat(), "changes": changed,
                  "input_references": references,
-                 "request": request, "fingerprint": fingerprint, "status": "evaluated"}
+                 "request": request, "fingerprint": fingerprint, "status": "evaluated",
+                 "rule_checks": checks, "rule_assessments": answer.get("_rule_assessments", []),
+                 "note_checks": answer.get("_note_checks", [])}
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO private_evaluations (group_id, proposal_id, saved) VALUES (?, ?, ?)",
                        (request["group_id"], request["proposal_id"], json.dumps(saved)))

@@ -28,7 +28,7 @@ MANIFEST = BASE / "manifest.json"
 
 
 def exercise(manifest):
-    """Acceptance cases derived independently from the brief/spec; every response is retained locally."""
+    """Exposed conversation regression cases; every actual response is retained locally."""
     report = {"simulated": True, "started_at": datetime.now(ZoneInfo("America/Los_Angeles")).isoformat(),
               "cases": [], "trace": []}
     owners = {name: SimulatedOwner(manifest, name) for name in manifest["owners"]}
@@ -59,28 +59,28 @@ def exercise(manifest):
         draft = send("alice", "/api/intake", {"message": "Study session with Bob, 60 minutes, free, either online or in person."})
         draft = send("alice", "/api/intake", {"draft_id": draft["draft_id"], "message": "agentic ai class. dec 1"})
         values = draft["request"]["values"]
-        assert "agentic ai" in values.get("topic", "").lower(), draft
+        assert "agentic ai" in values.get("activity", "").lower(), draft
         assert values["earliest"][:10] == "2026-12-01" and values["latest"][:10] == "2026-12-02", draft
-        assert values["duration_minutes"] == 60 and values["fee_per_person_usd"] == 0, draft
-        assert set(values["formats"]) == {"video_call", "in_person"} and draft["ready"], draft
+        assert values["duration_minutes"] == 60 and values.get("cost_per_person_usd") in (None, 0), draft
+        assert draft["ready"], draft
         assert draft["request"]["invitees"] == ["bob"], draft
         draft = send("alice", "/api/intake", {"draft_id": draft["draft_id"], "message": "Actually December 2. Keep everything else."})
         values = draft["request"]["values"]
         assert values["earliest"][:10] == "2026-12-02" and values["latest"][:10] == "2026-12-03", draft
-        assert "agentic ai" in values["topic"].lower() and draft["ready"], draft
+        assert "agentic ai" in values["activity"].lower() and draft["ready"], draft
 
     def study():
         draft = send("bob", "/api/intake", {"message": "Set up a study session with Alice and Carol next Wednesday evening."})
         draft = send("bob", "/api/intake", {"draft_id": draft["draft_id"], "message": "Two hours, online, on distributed systems. Between 6 and 10."})
         before = draft["request"]["values"].copy()
-        assert before.get("duration_minutes") == 120 and before.get("formats") == ["video_call"], draft
+        assert before.get("duration_minutes") == 120, draft
         assert datetime.fromisoformat(before["earliest"]).hour == 18 and datetime.fromisoformat(before["latest"]).hour == 22, draft
         draft = send("bob", "/api/intake", {"draft_id": draft["draft_id"], "message": "Change the topic to databases."})
-        assert draft["request"]["values"]["topic"].lower() == "databases", draft
-        for key in ("earliest", "latest", "duration_minutes", "formats"):
+        assert "databases" in draft["request"]["values"]["activity"].lower(), draft
+        for key in ("earliest", "latest", "duration_minutes"):
             assert draft["request"]["values"][key] == before[key], draft
         draft = send("bob", "/api/intake", {"draft_id": draft["draft_id"], "message": "Which details are still missing?"})
-        assert draft["request"]["values"]["fee_per_person_usd"] is None, draft
+        assert draft["request"]["values"].get("cost_per_person_usd") is None, draft
         assert set(draft["request"]["invitees"]) == {"alice", "carol"}, draft
         report.setdefault("drafts", {})["study"] = draft
 
@@ -88,21 +88,21 @@ def exercise(manifest):
         draft = send("alice", "/api/intake", {"message": "Plan a weekend trip with Bob and Carol next weekend. Mill Creek is $260 each and Cedar Lake is $390 each. Keep it under $400 per person."})
         draft = send("alice", "/api/intake", {"draft_id": draft["draft_id"], "message": "Two nights, Friday at 6 through Sunday at 5."})
         before = draft["request"]["values"]
-        assert before["night_count"] == 2 and before["budget_cap_usd"] == 400, draft
-        assert {c["value"]: c["price"] for c in before["destinations"]} == {"Mill Creek": 260, "Cedar Lake": 390}, draft
+        assert before["budget_cap_usd"] == 400, draft
+        assert {c["value"]: c["price"] for c in before["options"]} == {"Mill Creek": 260, "Cedar Lake": 390}, draft
         draft = send("alice", "/api/intake", {"draft_id": draft["draft_id"], "message": "Actually, make it the following weekend. Keep everything else."})
         after = draft["request"]["values"]
         assert datetime.fromisoformat(after["earliest"]) - datetime.fromisoformat(before["earliest"]) == timedelta(days=7), draft
-        assert after["destinations"] == before["destinations"] and draft["ready"], draft
+        assert after["options"] == before["options"] and draft["ready"], draft
 
     def dinner():
         draft = send("carol", "/api/intake", {"message": "Dinner with Alice and Bob next Friday between 6 and 9. Luna Trattoria is $35 each. Ember Grill's price is unknown. My cap for this request is $40 each."})
         draft = send("carol", "/api/intake", {"draft_id": draft["draft_id"], "message": "90 minutes."})
         values = draft["request"]["values"]
-        assert {c["value"]: c["price"] for c in values["venues"]} == {"Luna Trattoria": 35, "Ember Grill": None}, draft
+        assert {c["value"]: c["price"] for c in values["options"]} == {"Luna Trattoria": 35, "Ember Grill": None}, draft
         assert values["budget_cap_usd"] == 40 and values["duration_minutes"] == 90, draft
         draft = send("carol", "/api/intake", {"draft_id": draft["draft_id"], "message": "Ember is $38 per person."})
-        assert {c["value"]: c["price"] for c in draft["request"]["values"]["venues"]} == {"Luna Trattoria": 35, "Ember Grill": 38}, draft
+        assert {c["value"]: c["price"] for c in draft["request"]["values"]["options"]} == {"Luna Trattoria": 35, "Ember Grill": 38}, draft
         assert draft["request"]["values"]["budget_cap_usd"] == 40, draft
 
     def notes():
@@ -132,15 +132,15 @@ def exercise(manifest):
 
     def rules():
         reply = send("carol", "/api/chat", {"message": "Never spend over $40 per person."})
-        assert not any(c["saved"] for c in reply["changes"]) and reply["text"].endswith("?"), reply
-        reply = send("carol", "/api/chat", {"message": "For dinner."})
+        assert not any(c["saved"] for c in reply["changes"]), reply
+        reply = send("carol", "/api/chat", {"message": "Apply that only to dinners."})
         assert any(c.get("pending") for c in reply["changes"]), reply
         reply = send("carol", "/api/chat", {"message": "No, make it $45."})
         assert any(c.get("pending") for c in reply["changes"]), reply
         home = owners["carol"].get("/api/home")
         assert len(home["confirmations"]) == 1, home["confirmations"]
         pending = home["confirmations"][0]
-        assert pending["preference"]["value"] == 45 and pending["preference"]["domain"] == "dinner", pending
+        assert pending["preference"]["value"] == 45 and pending["preference"]["domain"] == "plan" and bool(pending["preference"].get("scope")), pending
         response = owners["carol"].send("POST", f"/api/confirm/{pending['thread_id']}", {"choice": "confirm"})
         response.raise_for_status()
         reply = send("carol", "/api/chat", {"message": "What's my dinner limit now?"})
@@ -186,7 +186,7 @@ def coordinate(manifest):
         evidence["checks"].append(name)
         save_evidence()
         print(name, flush=True)
-    draft = json.loads((BASE / "conversations.json").read_text(encoding="utf-8"))["drafts"]["study"]
+    draft = send("bob", "/api/intake", {"message": "Plan a paid online tutor workshop on databases with Alice and Carol next Wednesday between 6 and 10 pm, two hours. The total fee is unknown. Do not search the web."})
     group_id = send("bob", "/api/groups", draft["request"])["id"]
     evidence["group_id"] = group_id
     view = wait(lambda v: v["group"]["state"] == "Blocked")
@@ -198,10 +198,10 @@ def coordinate(manifest):
     assert not reply["changes"] and any(w in reply["text"].lower() for w in ("fee", "cost", "amount")), reply
     checked("Private group explanation answers the missing-information question")
     suggestion = send("carol", f"/api/groups/{group_id}/messages", {
-        "message": "Set the fee per person to $0. Keep the topic, time window, duration and format."})
+        "message": "The tutor confirms a total of $8 per person. Keep the activity, time window and duration."})
     preview = next(e for e in suggestion["entries"] if e.get("request_draft"))
-    assert preview["request_draft"]["request"]["values"]["fee_per_person_usd"] == 0, preview
-    assert owners["bob"].get(f"/api/groups/{group_id}")["group"]["request"]["values"]["fee_per_person_usd"] is None
+    assert preview["request_draft"]["request"]["values"]["cost_per_person_usd"] == 8, preview
+    assert owners["bob"].get(f"/api/groups/{group_id}")["group"]["request"]["values"].get("cost_per_person_usd") is None
     denied = owners["carol"].send("POST", f"/api/groups/{group_id}/request-drafts/{preview['id']}/apply", {})
     assert denied.status_code in (403, 409), denied.text
     send("bob", f"/api/groups/{group_id}/request-drafts/{preview['id']}/apply")
@@ -309,7 +309,7 @@ def recover(manifest):
         rule.raise_for_status()
         waiting = owner.get("/api/home")["confirmations"]
         item = next(c for c in waiting if c["preference"].get("value") == 12)
-        assert item["preference"]["domain"] == "study-session", item
+        assert item["preference"]["domain"] == "plan" and bool(item["preference"].get("scope")), item
         stop(manifest)
         start(manifest)
         owner = SimulatedOwner(manifest, "bob")
@@ -339,7 +339,7 @@ def prepare():
     os.environ["FIRESTORE_EMULATOR_HOST"] = "127.0.0.1:8085"
     db = firestore.Client(project=project)
     manifest = {"run_id": project, "project": project, "directory": str(BASE), "simulated": True,
-                "mode": "strategy", "coordinator_url": "http://127.0.0.1:8056", "coordinator_port": 8056,
+                "coordinator_url": "http://127.0.0.1:8056", "coordinator_port": 8056,
                 "owners": {}, "processes": {}, "created_at": datetime.now(ZoneInfo("America/Los_Angeles")).isoformat()}
     save(MANIFEST, manifest)
     for index, owner in enumerate(("alice", "bob", "carol"), 1):

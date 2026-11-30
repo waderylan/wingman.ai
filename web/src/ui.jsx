@@ -1,7 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { avatarHue, changedRows, ruleText } from "./format.js";
+import { avatarHue, changedRows, ruleText, webSources } from "./format.js";
 import { Icon } from "./icons.jsx";
+
+export function ResearchSources({ sources = [], timeZone }) {
+  const safe = webSources(sources);
+  if (!safe.length) return null;
+  return <details className="research-sources" onToggle={(event) => {
+    if (event.currentTarget.open) event.currentTarget.querySelector(".research-source-list")?.scrollIntoView({ block: "nearest" });
+  }}>
+    <summary aria-label="Web sources" title="Web sources"><Icon name="globe" /></summary>
+    <div className="research-source-list">
+      {safe.map((source, i) => <article key={i} className="research-source">
+        <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title || source.candidate || new URL(source.url).hostname}</a>
+        {source.candidate && source.candidate !== source.title && <span className="small">{source.candidate}</span>}
+        <div className="research-source-meta">
+          <span>{new URL(source.url).hostname}</span>
+          <span>{source.source_kind === "page" ? "Page excerpt" : source.source_kind === "search_snippet" ? "Search result" : "Source"}</span>
+          {Number.isFinite(Date.parse(source.retrieved_at)) && <time dateTime={source.retrieved_at}>
+            {new Date(source.retrieved_at).toLocaleString("en-US", { timeZone, dateStyle: "medium", timeStyle: "short" })}
+          </time>}
+        </div>
+        {source.quote && <blockquote>{source.quote}</blockquote>}
+        {source.price_quote && source.price_quote !== source.quote && <blockquote>{source.price_quote}</blockquote>}
+      </article>)}
+    </div>
+  </details>;
+}
 
 export function OwnerQuestion({ question, onDone }) {
   const [answer, setAnswer] = useState("");
@@ -116,7 +141,7 @@ export function domainOf(domains, id) {
   return domains?.find((d) => d.id === id);
 }
 
-// A must-have change waiting for the owner: the exact rule and its group type, then Confirm or Cancel.
+// The exact must-have change waiting for owner confirmation.
 export function RuleReview({ preference, before, fields, conditionClass = "rule-line", beforeClass = "small faint" }) {
   const condition = ruleText(preference ?? before, fields);
   const oldCondition = preference && before ? ruleText(before, fields) : null;
@@ -131,8 +156,7 @@ export function RuleReview({ preference, before, fields, conditionClass = "rule-
 export function ConfirmCard({ item, domains, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const rule = item.preference ?? item.before;
-  const domain = domainOf(domains, rule.domain);
+  const domain = domains?.[0];
   const priorityChanged = item.preference && item.before && item.preference.kind !== item.before.kind;
   const verb = !item.preference ? "Remove must-have" : priorityChanged
     ? item.preference.kind === "hard" ? "Make must-have" : "Make preference"

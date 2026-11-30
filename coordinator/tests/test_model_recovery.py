@@ -67,8 +67,9 @@ def test_final_admitted_response_recovers_before_semantic_commit_without_attempt
             assert saved[0]["reused_by_claim_generation"] == claimed["claim_generation"]
             assert len(calls) == 1
             # A repair turn and a changed semantic snapshot cannot reuse the original output.
-            assert await model._completed_attempt({**purpose, "correction_turn": 1}, saved[0]["schema_digest"]) is None
-            assert await model._completed_attempt({**purpose, "planning_revision": 99}, saved[0]["schema_digest"]) is None
+            assert await model._completed_attempt({**purpose, "correction_turn": 1}, saved[0]["schema_digest"], saved[0]["input_digest"]) is None
+            assert await model._completed_attempt({**purpose, "planning_revision": 99}, saved[0]["schema_digest"], saved[0]["input_digest"]) is None
+            assert await model._completed_attempt(purpose, saved[0]["schema_digest"], "different-model-input") is None
         finally:
             await model.close()
             db.close()

@@ -25,7 +25,7 @@ gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" --member="serviceAccoun
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" --member="serviceAccount:$RUN_SA" --role=roles/cloudtasks.enqueuer --condition=None
 gcloud iam service-accounts add-iam-policy-binding "$TASKS_SA" --member="serviceAccount:$RUN_SA" --role=roles/iam.serviceAccountUser
 
-: "${NEBIUS_API_KEY:?set NEBIUS_API_KEY in .env for the planner}" "${NVIDIA_API_KEY:?set NVIDIA_API_KEY in .env for the fallback}"
+: "${NEBIUS_API_KEY:?set NEBIUS_API_KEY in .env for the planner}" "${NVIDIA_API_KEY:?set NVIDIA_API_KEY in .env for the fallback}" "${TAVILY_API_KEY:?set TAVILY_API_KEY in .env for public search}"
 gcloud secrets describe planner-nebius-key >/dev/null 2>&1 \
   || gcloud secrets create planner-nebius-key --replication-policy=automatic
 printf '%s' "$NEBIUS_API_KEY" | gcloud secrets versions add planner-nebius-key --data-file=-
@@ -35,6 +35,12 @@ gcloud secrets describe planner-nvidia-key >/dev/null 2>&1 \
   || gcloud secrets create planner-nvidia-key --replication-policy=automatic
 printf '%s' "$NVIDIA_API_KEY" | gcloud secrets versions add planner-nvidia-key --data-file=-
 gcloud secrets add-iam-policy-binding planner-nvidia-key --member="serviceAccount:$RUN_SA" \
+  --role=roles/secretmanager.secretAccessor >/dev/null
+
+gcloud secrets describe tavily-key >/dev/null 2>&1 \
+  || gcloud secrets create tavily-key --replication-policy=automatic
+printf '%s' "$TAVILY_API_KEY" | gcloud secrets versions add tavily-key --data-file=-
+gcloud secrets add-iam-policy-binding tavily-key --member="serviceAccount:$RUN_SA" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 
 gcloud tasks queues describe "$QUEUE" --location="$GCP_REGION" >/dev/null 2>&1 \
@@ -51,7 +57,7 @@ ENV_VARS="^|^TASK_QUEUE=cloud|GCP_PROJECT_ID=${GCP_PROJECT_ID}|GCP_REGION=${GCP_
 ENV_VARS="${ENV_VARS}|NEBIUS_BASE_URL=${NEBIUS_BASE_URL}|NVIDIA_BASE_URL=${NVIDIA_BASE_URL}|COORDINATOR_MODELS=${COORDINATOR_MODELS:-nvidia/Nemotron-3.5-Super-VL,nvidia/nemotron-3.5-super-vl-120b-a12b}"
 gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$GCP_REGION" --service-account="$RUN_SA" \
   --no-invoker-iam-check --timeout=600 --set-env-vars="$ENV_VARS" \
-  --set-secrets="NEBIUS_API_KEY=planner-nebius-key:latest,NVIDIA_API_KEY=planner-nvidia-key:latest"
+  --set-secrets="NEBIUS_API_KEY=planner-nebius-key:latest,NVIDIA_API_KEY=planner-nvidia-key:latest,TAVILY_API_KEY=tavily-key:latest"
 URL="$(gcloud run services describe "$SERVICE" --region="$GCP_REGION" --format='value(status.url)')"
 gcloud run services update "$SERVICE" --region="$GCP_REGION" --update-env-vars="COORDINATOR_URL=${URL}"
 

@@ -62,7 +62,8 @@ export function groupConversation(data) {
   const byName = (name) => group.members.find((m) => m.name === name);
   const add = (id, at, actor, text, extra = {}) => entries.push({ id, at, actor, text, ...extra });
   for (const message of data.conversation ?? []) {
-    add(`message:${message.id}`, message.at, message.role === "owner" ? speaker(byOwner(message.owner_id), "person") : coordinator, message.text, { requestDraft: message.request_draft });
+    add(`message:${message.id}`, message.at, message.role === "owner" ? speaker(byOwner(message.owner_id), "person") : coordinator, message.text,
+      { requestDraft: message.request_draft, sources: message.sources });
   }
   for (const event of events) {
     if (event.kind === "planning" && event.conversation_hidden) continue;
@@ -103,7 +104,7 @@ export function groupConversation(data) {
           steps: (data.planning?.steps ?? []).filter((step) => step.strategy_id === event.strategy_id
             && (!event.proposal_id || !step.proposal_id || step.proposal_id === event.proposal_id)) }
       : {};
-    add(`event:${event.seq}`, event.at, actor, text, { details: { event: event.kind, ...event, ...planning } });
+    add(`event:${event.seq}`, event.at, actor, text, { sources: event.sources, details: { event: event.kind, ...event, ...planning } });
   }
   for (const p of proposals) {
     const strategyIds = new Set((data.planning?.steps ?? [])

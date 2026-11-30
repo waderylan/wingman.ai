@@ -9,7 +9,7 @@ from coordinator.app import planner
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors
 from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
-from schemas.proposals import aware_time, same_value, unknown_money_fields
+from schemas.proposals import aware_time, same_value, unresolved_fields
 from schemas.requests import choice_sets, fixed_fields, fixed_values
 
 
@@ -584,7 +584,7 @@ def verify_strategy(group, strategy, proposal, evaluations, context, decisions=(
                                   [{"version": _proposal(strategy)["base_version"], "terms": proposal.get("base_terms", {})}]
                                   if proposal.get("base_terms") is not None else [], context,
                                   check_base=proposal.get("base_terms") is not None)
-    unknown = unknown_money_fields(group["proposal_fields"], proposal["terms"])
+    unknown = unresolved_fields(group["proposal_fields"], proposal["terms"])
     if unknown:
         errors.append("unknown monetary amounts: " + ", ".join(unknown))
     decision_records = list(decisions.values() if isinstance(decisions, dict) else decisions)

@@ -30,7 +30,7 @@ def test_usage_metadata_records_observed_events_and_unknown_usage(tmp_path, monk
                                                            total_token_count=7),
                 types.GenerateContentResponseUsageMetadata(prompt_token_count=3),
             ]):
-                yield SimpleNamespace(author="study_agent", id=f"event-{index}", usage_metadata=usage,
+                yield SimpleNamespace(author="personal_agent", id=f"event-{index}", usage_metadata=usage,
                                       content="PRIVATE MODEL CONTENT")
             if fail:
                 raise RuntimeError("PRIVATE EXCEPTION")
@@ -41,12 +41,13 @@ def test_usage_metadata_records_observed_events_and_unknown_usage(tmp_path, monk
     monkeypatch.setattr(evaluator, "InMemoryRunner", Runner)
     monkeypatch.setattr(evaluator, "reconcile", lambda *args: {"verdict": "acceptable", "reasons": []})
     instance = evaluator.Evaluator.__new__(evaluator.Evaluator)
-    instance.records = SimpleNamespace(dir=tmp_path)
+    instance.records = SimpleNamespace(dir=tmp_path, notes=lambda: [], preferences=lambda domain: [
+        {"id": "fee", "kind": "soft", "source": "explicit", "text": "Prefer under $40", "field": "cost_per_person_usd", "op": "<=", "value": 40}])
     instance.model_name = "configured/model"
-    instance.agent = lambda *args: None
+    instance.agent = lambda request, submitted: submitted.update(verdict="acceptable", reasons=[])
     instance.evidence = SimpleNamespace(save=lambda *args: None)
     request = {"group_id": "group", "message_id": "message", "type": "EvaluateProposal",
-               "proposal_version": 1, "fields": [], "terms": {"private": "PRIVATE REQUEST"}}
+               "proposal_version": 1, "group_purpose": "Test", "fields": [], "terms": {"private": "PRIVATE REQUEST"}}
     if fail:
         with pytest.raises(RuntimeError):
             asyncio.run(instance.evaluate(request))

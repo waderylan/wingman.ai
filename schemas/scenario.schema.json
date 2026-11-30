@@ -5,25 +5,70 @@
   "description": "Fixtures are for tests, experiments, and evaluations only; the app never shows them. evals/harness.py creates the group from `request` through the real API, as its organizer, and checks `expected`.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "domain", "simulated", "organizer", "members", "request", "expected"],
+  "required": [
+    "id",
+    "domain",
+    "simulated",
+    "organizer",
+    "members",
+    "request",
+    "expected"
+  ],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
-    "domain": { "type": "string", "description": "id of a file in domains/" },
-    "simulated": { "const": true },
-    "organizer": { "type": "string", "description": "persona id of the organizer" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,63}$"
+    },
+    "domain": {
+      "const": "plan"
+    },
+    "simulated": {
+      "const": true
+    },
+    "organizer": {
+      "type": "string",
+      "description": "persona id of the organizer"
+    },
     "members": {
       "type": "array",
       "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["persona"],
+        "required": [
+          "persona"
+        ],
         "properties": {
-          "persona": { "type": "string" },
-          "plugin": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$", "description": "directory in plugins/ whose agent represents this member; the default representative when absent" },
+          "persona": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "description": "directory in plugins/ whose agent represents this member; the default representative when absent"
+          },
           "sharing": {
-            "type": "object", "additionalProperties": false, "required": ["reasons", "availability", "limits"],
-            "properties": { "reasons": { "type": "boolean" }, "availability": { "type": "boolean" }, "limits": { "type": "array", "items": { "type": "string" } } },
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reasons",
+              "availability",
+              "limits"
+            ],
+            "properties": {
+              "reasons": {
+                "type": "boolean"
+              },
+              "availability": {
+                "type": "boolean"
+              },
+              "limits": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
             "description": "the member's default sharing, set before the group is created; the representative's defaults when absent"
           }
         }
@@ -32,27 +77,72 @@
     "request": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "timezone", "values", "details"],
+      "required": [
+        "title",
+        "timezone",
+        "values",
+        "details"
+      ],
       "description": "A group request without domain and invitees (both come from this fixture); date-times are in the anchor week starting Monday 2030-01-07 and are shifted to the coming week",
-      "properties": { "title": { "type": "string" }, "timezone": { "type": "string" }, "values": { "type": "object" }, "details": { "type": "string" } }
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "values": {
+          "type": "object"
+        },
+        "details": {
+          "type": "string"
+        }
+      }
     },
     "cases": {
       "type": "array",
       "description": "Fixed terms with known evaluations, for unit tests and E1; never sent to the planner",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "terms"],
-        "properties": { "id": { "type": "string" }, "terms": { "type": "object" } }
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "terms"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "object"
+          }
+        }
       }
     },
     "expected": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["state"],
+      "required": [
+        "state"
+      ],
       "properties": {
-        "state": { "enum": ["Agreed", "Blocked"] },
-        "max_versions": { "type": "integer", "minimum": 1 },
-        "blocker": { "type": "string", "description": "the Blocked group's main reason" },
-        "notes": { "type": "string" }
+        "state": {
+          "enum": [
+            "Agreed",
+            "Blocked"
+          ]
+        },
+        "max_versions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blocker": {
+          "type": "string",
+          "description": "the Blocked group's main reason"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     }
   }

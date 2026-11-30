@@ -27,7 +27,8 @@ def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
 
 def rule_record(preference: dict) -> dict:
     return {"id": preference["id"], "title": preference["text"],
-            **({"domain": preference["domain"]} if "domain" in preference else {})}
+            **({"domain": preference["domain"]} if "domain" in preference else {}),
+            **({"scope": preference["scope"]} if preference.get("scope") else {})}
 
 
 class OwnerWrites:

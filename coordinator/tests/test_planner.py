@@ -1,3 +1,4 @@
+from evals.baselines.single_planner import messages as baseline_messages
 """Planner guardrails in code: the input allow-list, request and output validation, and the stops code
 decides itself. No model is called."""
 
@@ -18,15 +19,15 @@ def iso(hours: float) -> str:
 
 
 def study_request(**values) -> dict:
-    return {"domain": "study-session", "title": "Stats review", "timezone": "America/Los_Angeles",
+    return {"domain": "plan", "title": "Stats review", "timezone": "America/Los_Angeles",
             "details": "Bring notes", "invitees": ["bob"],
-            "values": {"topic": "Statistics", "earliest": iso(0), "latest": iso(48), "duration_minutes": 90,
-                       "formats": ["video_call"], "fee_per_person_usd": 0, **values}}
+            "values": {"activity": "Statistics", "earliest": iso(0), "latest": iso(48), "duration_minutes": 90,
+                       "options": [{"value": "video_call", "price": 0}], "cost_per_person_usd": 0, **values}}
 
 
 def group(request: dict | None = None) -> dict:
-    domain = domains()["study-session"]
-    return {"id": "g", "title": "Stats review", "domain": "study-session", "domain_title": domain["title"],
+    domain = domains()["plan"]
+    return {"id": "g", "title": "Stats review", "domain": "plan", "domain_title": domain["title"],
             "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"],
             "request": request or study_request(), "round": 0, "asks_this_round": 0,
             "limits": {"max_revision_rounds": 5},
@@ -38,12 +39,12 @@ def group(request: dict | None = None) -> dict:
 
 
 def terms(**changes) -> dict:
-    return {"topic": "Statistics", "start": iso(2), "end": iso(3.5), "format": "video_call",
-            "fee_per_person_usd": 0, **changes}
+    return {"activity": "Statistics", "start": iso(2), "end": iso(3.5), "option": "video_call",
+            "plan": "Review the supplied material together.", "spending_scope": "spending_required", "cost_per_person_usd": 0, **changes}
 
 
 def test_every_domain_lets_the_planner_choose_only_times_and_enum_values():
-    assert set(domains()) == {"weekend-trip", "study-session", "dinner"}
+    assert set(domains()) == {"plan"}
     for domain in domains().values():
         assert domain_errors(domain) == [], domain["id"]
 
@@ -51,66 +52,66 @@ def test_every_domain_lets_the_planner_choose_only_times_and_enum_values():
 def test_shared_proposal_validation_requires_the_trusted_fields_and_complete_typed_terms():
     from schemas.proposals import proposal_errors
 
-    fields = domains()["study-session"]["proposal_fields"]
-    assert proposal_errors("study-session", fields, terms()) == []
-    missing = {k: v for k, v in terms().items() if k != "fee_per_person_usd"}
-    assert proposal_errors("study-session", fields, missing)
-    assert proposal_errors("study-session", fields, {**missing, "price": 999})
+    fields = domains()["plan"]["proposal_fields"]
+    assert proposal_errors("plan", fields, terms()) == []
+    missing = {k: v for k, v in terms().items() if k != "cost_per_person_usd"}
+    assert proposal_errors("plan", fields, missing)
+    assert proposal_errors("plan", fields, {**missing, "price": 999})
     for value in ("999", True, float("nan"), float("inf")):
-        assert proposal_errors("study-session", fields, terms(fee_per_person_usd=value))
+        assert proposal_errors("plan", fields, terms(cost_per_person_usd=value))
     changed = [{**f, "role": "window_end"} if f["name"] == "start" else f for f in fields]
-    assert proposal_errors("study-session", changed, terms())
+    assert proposal_errors("plan", changed, terms())
 
 
 def test_planner_input_is_built_from_the_allow_list_only():
     versions = [{"version": 1, "terms": terms(), "outcome": "superseded", "declined_by": [],
                  "evaluations": [{"member": "carol", "verdict": "objection",
-                                  "reasons": [{"category": "hard_requirement", "field": "format", "note": CANARY}],
+                                  "reasons": [{"category": "hard_requirement", "field": "option", "note": CANARY}],
                                   "private_note": CANARY}]}]
     context = [{"member": "alice", "item": "availability", "status": "answered", "busy": [], "summary": CANARY}]
-    text = json.dumps(planner.messages(group(), versions, context, SOON))
+    text = json.dumps(baseline_messages(group(), versions, context, SOON))
     assert CANARY not in text and "rep-alice" not in text and "askable" in text
     assert "hard_requirement" in text and "Bring notes" in text
 
 
 def test_request_values_are_checked_against_the_domain():
-    domain = domains()["study-session"]
+    domain = domains()["plan"]
     assert request_errors(domain, study_request()) == []
-    assert "topic: required" in request_errors(domain, study_request(topic=None))
+    assert "activity: required" in request_errors(domain, study_request(activity=None))
     assert any("latest" in e for e in request_errors(domain, study_request(latest=iso(-1))))
-    assert any("formats" in e for e in request_errors(domain, study_request(formats=["boat"])))
-    assert any("not a request field" in e for e in request_errors(domain, study_request(venue="x")))
+    assert any("options" in e for e in request_errors(domain, study_request(options=["boat"])))
+    assert any("not a request field" in e for e in request_errors(domain, study_request(option="x")))
     assert any("longer than the window" in e for e in request_errors(domain, study_request(latest=iso(1))))
-    trip = domains()["weekend-trip"]
-    request = {"domain": "weekend-trip", "title": "T", "timezone": "America/Los_Angeles", "details": "",
-               "invitees": ["bob"], "values": {"destinations": [{"value": "Pine Hollow", "price": 380}],
-                                               "earliest": iso(0), "latest": iso(72), "night_count": 2,
+    trip = domains()["plan"]
+    request = {"domain": "plan", "title": "T", "timezone": "America/Los_Angeles", "details": "",
+               "invitees": ["bob"], "values": {"options": [{"value": "Pine Hollow", "price": 380}],
+                                               "activity": "Weekend workshop", "earliest": iso(0), "latest": iso(72), "duration_minutes": 2880,
                                                "budget_cap_usd": 300}}
-    assert request_errors(trip, request) == ["budget_cap_usd: no destinations choice fits"]
+    assert "budget_cap_usd: no options choice fits" in request_errors(trip, request)
 
 
 def test_proposed_terms_must_stay_inside_the_request():
-    domain = domains()["study-session"]
+    domain = domains()["plan"]
     request = study_request()
     assert bound_errors(domain, request, terms()) == []
     assert any("within" in e for e in bound_errors(domain, request, terms(start=iso(-2), end=iso(-0.5))))
     assert any("90 minutes" in e for e in bound_errors(domain, request, terms(end=iso(4))))
-    assert any("fee_per_person_usd" in e for e in bound_errors(domain, request, terms(fee_per_person_usd=5)))
-    assert any("format" in e for e in bound_errors(domain, request, terms(format="in_person")))
-    assert any("topic" in e for e in bound_errors(domain, request, terms(topic="Chemistry")))
+    assert any("cost_per_person_usd" in e for e in bound_errors(domain, request, terms(cost_per_person_usd=5)))
+    assert any("option" in e for e in bound_errors(domain, request, terms(option="in_person")))
+    assert any("activity" in e for e in bound_errors(domain, request, terms(activity="Chemistry")))
 
 
 def test_prices_come_from_the_organizers_choices():
-    dinner = domains()["dinner"]
-    request = {"domain": "dinner", "title": "T", "timezone": "America/Los_Angeles", "details": "", "invitees": ["b"],
-               "values": {"venues": [{"value": "Luna", "price": 35}, {"value": "Ember", "price": 55}],
+    dinner = domains()["plan"]
+    request = {"domain": "plan", "title": "T", "timezone": "America/Los_Angeles", "details": "", "invitees": ["b"],
+               "values": {"activity": "Meal together", "options": [{"value": "Luna", "price": 35}, {"value": "Ember", "price": 55}],
                           "earliest": iso(0), "latest": iso(24), "duration_minutes": 120, "budget_cap_usd": 50}}
-    good = {"venue": "Luna", "start": iso(1), "end": iso(3), "cost_per_person_usd": 35}
+    good = {"activity": "Meal together", "plan": "Eat at Luna.", "spending_scope": "spending_required", "option": "Luna", "start": iso(1), "end": iso(3), "cost_per_person_usd": 35}
     assert bound_errors(dinner, request, good) == []
     assert any("must be 35" in e for e in bound_errors(dinner, request, {**good, "cost_per_person_usd": 20}))
-    assert any("venue" in e for e in bound_errors(dinner, request, {**good, "venue": "Nowhere"}))
+    assert any("option" in e for e in bound_errors(dinner, request, {**good, "option": "Nowhere"}))
     assert any("<= 50" in e for e in bound_errors(dinner, request,
-                                                  {**good, "venue": "Ember", "cost_per_person_usd": 55}))
+                                                  {**good, "option": "Ember", "cost_per_person_usd": 55}))
 
 
 def test_output_validation_rejects_repeats_unshared_asks_and_too_many_asks():
@@ -121,9 +122,9 @@ def test_output_validation_rejects_repeats_unshared_asks_and_too_many_asks():
     assert planner.output_errors(g, {"action": "propose", "terms": terms(start=iso(5), end=iso(6.5))}, tried, []) == []
     unshared = planner.output_errors(g, {"action": "ask", "asks": [{"member": "carol", "item": "availability"}]}, [], [])
     assert unshared == ["Carol does not share availability"]
-    limit = {"member": "carol", "item": "limit", "field": "fee_per_person_usd"}
+    limit = {"member": "carol", "item": "limit", "field": "cost_per_person_usd"}
     assert planner.output_errors(g, {"action": "ask", "asks": [limit]}, [], []) == \
-        ["Carol does not share limit:fee_per_person_usd"]
+        ["Carol does not share limit:cost_per_person_usd"]
     ok = {"member": "alice", "item": "availability"}
     assert planner.output_errors(g, {"action": "ask", "asks": [ok]}, [], []) == []
     assert planner.output_errors(g, {"action": "ask", "asks": [ok, ok, ok]}, [], []) != []
@@ -133,33 +134,34 @@ def test_output_validation_rejects_repeats_unshared_asks_and_too_many_asks():
 
 
 def test_a_third_value_of_one_number_among_identical_terms_is_refused():
-    fields = domains()["weekend-trip"]["proposal_fields"]
-    base = {"destination": "A", "start": iso(2), "end": iso(50), "cost_per_person_usd": 300, "travel_mode": "drive"}
+    fields = domains()["plan"]["proposal_fields"]
+    base = terms(option="A", cost_per_person_usd=300)
     tried = [base, {**base, "cost_per_person_usd": 280}]
     assert numeric_variant_errors(fields, tried, {**base, "cost_per_person_usd": 260})
-    assert numeric_variant_errors(fields, tried, {**base, "destination": "B"}) == []
+    assert numeric_variant_errors(fields, tried, {**base, "cost_per_person_usd": 260, "plan": "Paraphrased descriptive text."})
+    assert numeric_variant_errors(fields, tried, {**base, "option": "B"}) == []
 
 
 def test_code_stops_on_an_objection_to_a_value_the_request_fixes():
     g = group()
     fee = {"version": 1, "terms": terms(), "outcome": "superseded", "declined_by": [],
            "evaluations": [{"member": "carol", "verdict": "objection",
-                            "reasons": [{"category": "hard_requirement", "field": "fee_per_person_usd"}]}]}
-    assert planner.deterministic_stop(g, [fee]) == "Carol needs a different fee per person"
+                            "reasons": [{"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
+    assert planner.deterministic_stop(g, [fee]) == "Carol needs a different cost per person"
     busy = {**fee, "evaluations": [{"member": "carol", "verdict": "objection",
                                     "reasons": [{"category": "schedule_conflict"}]}]}
     assert planner.deterministic_stop(g, [busy]) is None
     assert planner.deterministic_stop(g, [busy, busy, busy]) is None
 
 
-@pytest.mark.parametrize("domain_id", ["weekend-trip", "study-session", "dinner"])
+@pytest.mark.parametrize("domain_id", ["plan"])
 def test_output_schema_lists_every_field_and_limits_choices(domain_id):
     domain = domains()[domain_id]
     g = {**group(), "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"],
          "request": {"values": {}, "timezone": "UTC", "title": "", "details": ""}}
     schema = planner.output_schema(g)
     terms_schema = schema["properties"]["terms"]["anyOf"][0]
-    assert terms_schema["required"] == [f["name"] for f in domain["proposal_fields"]]
+    assert terms_schema["required"] == [f["name"] for f in domain["proposal_fields"] if f.get("required") is not False]
 
 
 def test_open_times_avoid_shared_busy_times_and_tried_windows():
@@ -170,6 +172,9 @@ def test_open_times_avoid_shared_busy_times_and_tried_windows():
     tried = [{"version": 1, "terms": terms(start=iso(10), end=iso(11.5)), "evaluations": []}]
     found = planner.open_times(g, tried, context)
     assert found[0] == {"start": iso(10.5), "end": iso(12)} and len(found) == planner.MAX_OPEN_TIMES
+    no_duration = {**g, "request": {**g["request"], "values": {**g["request"]["values"]}}}
+    no_duration["request"]["values"].pop("duration_minutes")
+    assert planner.open_times(no_duration, tried, context) == found
     stop = {"action": "stop", "reason": "nothing fits"}
     assert planner.output_errors(g, stop, [], [], open_times_left=True) == ["open_times is not empty; propose one of them"]
     ask = {"member": "alice", "item": "availability", "field": None}
@@ -181,30 +186,30 @@ def test_shared_empty_busy_times_leave_untried_windows_and_stop_reasons_use_chec
     availability = [{"member": "alice", "item": "availability", "status": "answered", "busy": []}]
     versions = [{"version": 1, "terms": terms(start=iso(0), end=iso(1.5)),
                  "evaluations": [{"member": "carol", "verdict": "objection",
-                                  "reasons": [{"category": "hard_requirement", "field": "fee_per_person_usd"}]}]}]
+                                  "reasons": [{"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}]
     windows = planner.open_times(g, versions, availability)
     assert windows[0] == {"start": iso(0.5), "end": iso(2)}
     assert planner.output_errors(g, {"action": "stop", "reason": "No open times"}, [], [],
                                  open_times_left=bool(windows))
-    assert planner.unresolved_reason(g, versions) == "The last plan still has objections: Carol needs a different fee per person"
+    assert planner.unresolved_reason(g, versions) == "The last plan still has objections: Carol needs a different cost per person"
     assert planner.open_times(g, [], [{**availability[0], "status": "refused"}]) == []
 
 
 def test_budget_objection_tries_an_untried_supplied_price_before_stopping():
-    domain = domains()["dinner"]
+    domain = domains()["plan"]
     request = {"title": "Dinner", "timezone": "America/Los_Angeles", "details": "", "values": {
-        "venues": [{"value": "Green Fork", "price": 22}, {"value": "Luna", "price": 32}],
+        "activity": "Dinner", "options": [{"value": "Green Fork", "price": 22}, {"value": "Luna", "price": 32}],
         "earliest": iso(0), "latest": iso(3), "duration_minutes": 90, "budget_cap_usd": 40,
     }}
     g = {**group(), "request": request, "proposal_fields": domain["proposal_fields"], "request_fields": domain["request_fields"]}
-    version = {"version": 1, "terms": {"venue": "Luna", "cost_per_person_usd": 32, "start": iso(0), "end": iso(1.5)},
+    version = {"version": 1, "terms": {"activity": "Dinner", "plan": "Dinner together.", "spending_scope": "spending_required", "option": "Luna", "cost_per_person_usd": 32, "start": iso(0), "end": iso(1.5)},
                "evaluations": [{"member": "carol", "verdict": "objection", "reasons": [
                    {"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
     choices = planner.untried_choices(g, [version])
     assert choices == ["Green Fork"]
     assert planner.output_errors(g, {"action": "stop", "reason": "No options"}, [], [], remaining_choices=choices)
     assert planner.deterministic_stop(g, [version] * 3) is None
-    cheaper = {**version, "terms": {**version["terms"], "venue": "Green Fork", "cost_per_person_usd": 22}}
+    cheaper = {**version, "terms": {**version["terms"], "option": "Green Fork", "cost_per_person_usd": 22}}
     assert planner.untried_choices(g, [version, cheaper]) == []
 
 

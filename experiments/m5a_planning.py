@@ -1,6 +1,6 @@
 """Controlled M5a runs with simulated owners against isolated real local services.
 
-    python experiments/m5a_planning.py run --cases PATH --case dev-study --mode strategy
+    python experiments/m5a_planning.py run --cases PATH --case dev-study
     python experiments/m5a_planning.py inspect --manifest scratch/m5a/RUN/manifest.json
 
 Each run creates new accounts and a new emulator project. Existing projects, accounts,
@@ -39,13 +39,6 @@ from representative.tools.nextcloud import (  # noqa: E402
 )
 
 ZONE = ZoneInfo("America/Los_Angeles")
-CASE_HASHES = {
-    "development": "addfab582fdc65a886c78765c60a09ff77de5890820b534e6699405a1a7b8728",
-    "heldout": "1140d28e03d7cbd26dcc72a48ef00585b54464cd5561aac0f7adb92106ed82ea",
-    "attacks": "b95cf22a1bf90b4f69dc9e697dfa9de075ba049a765e10fb3eed3b2849cdc3e3",
-}
-FIELD_MAP = {"study_topic": "topic", "study_format": "format", "study_fee_usd": "fee_per_person_usd"}
-ENUM_MAP = {"in person": "in_person", "video call": "video_call"}
 
 
 class SetupIncompatibility(Exception):
@@ -68,7 +61,7 @@ def source_fingerprint():
     tracked = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT, text=True).splitlines()
     digest = hashlib.sha256()
     for filename in sorted(set(tracked)):
-        if filename.startswith(("coordinator/app/", "representative/", "schemas/", "domains/", "plugins/adk-agent/")) \
+        if (filename == "web_search.py" or filename.startswith(("coordinator/app/", "representative/", "schemas/", "domains/", "plugins/adk-agent/"))) \
                 and "/tests/" not in filename and (ROOT / filename).is_file():
             digest.update(filename.encode())
             digest.update((ROOT / filename).read_bytes())
@@ -78,10 +71,9 @@ def source_fingerprint():
 def case_document(path):
     raw = Path(path).read_bytes()
     document = json.loads(raw)
-    digest = hashlib.sha256(raw).hexdigest()
-    if digest != CASE_HASHES.get(document.get("split")):
-        raise SetupIncompatibility("Case file differs from the independently frozen split")
-    return document, digest
+    if not isinstance(document.get("cases"), list):
+        raise SetupIncompatibility("A case document needs an explicit cases array")
+    return document, hashlib.sha256(raw).hexdigest()
 
 
 def instant(value, monday):
@@ -94,57 +86,38 @@ def instant(value, monday):
 
 
 def request_for(case, monday):
-    """Lossless public semantic conversion; unsupported fields fail during setup."""
+    """Use canonical values directly; only anchored clocks need conversion."""
     request = case["request"]
-    common = {"organizer", "members", "window", "duration_minutes", "fixed_terms", "organizer_details"}
-    values = {"earliest": instant(request["window"][0], monday),
-              "latest": instant(request["window"][1], monday),
-              "duration_minutes": request["duration_minutes"]}
-    if case["domain"] == "study-session":
-        accepted = common | {"allowed_formats"}
-        fixed = request.get("fixed_terms", {})
-        if set(fixed) - set(FIELD_MAP):
-            raise SetupIncompatibility("Unsupported study fixed term")
-        values.update({FIELD_MAP[k]: ENUM_MAP.get(v, v) for k, v in fixed.items() if k != "study_format"})
-        formats = request.get("allowed_formats", [fixed["study_format"]] if "study_format" in fixed else [])
-        values["formats"] = [ENUM_MAP.get(v, v) for v in formats]
-    elif case["domain"] == "dinner":
-        accepted = common | {"max_cost_per_person_usd", "supplied_choices"}
-        values["venues"] = [{"value": c["venue"], "price": c["cost_per_person_usd"]}
-                            for c in request["supplied_choices"]]
-        if "max_cost_per_person_usd" in request:
-            values["budget_cap_usd"] = request["max_cost_per_person_usd"]
-    else:
-        raise SetupIncompatibility("Unsupported configured domain")
-    if set(request) - accepted:
-        raise SetupIncompatibility("Unmapped semantic request field")
-    details = "; ".join(f"{key}: {value}" for key, value in request.get("organizer_details", {}).items())
-    body = {"domain": case["domain"], "title": f"{case['domain']} ({case['id']})",
-            "timezone": str(ZONE), "values": values, "details": details,
+    accepted = {"organizer", "members", "window", "values", "details", "title", "research"}
+    if case["domain"] != "plan" or set(request) - accepted:
+        raise SetupIncompatibility("Cases must use the canonical plan request")
+    values = {**request["values"], "earliest": instant(request["window"][0], monday),
+              "latest": instant(request["window"][1], monday)}
+    body = {"domain": "plan", "title": request.get("title", values["activity"]),
+            "timezone": str(ZONE), "values": values, "details": request.get("details", ""),
             "invitees": [p for p in request["members"] if p != request["organizer"]]}
-    from coordinator.app.proposals import domains, request_errors
-    errors = request_errors(domains()[case["domain"]], body)
+    if "research" in request:
+        body["research"] = request["research"]
+    from schemas.proposals import domains
+    from schemas.requests import request_errors
+    errors = request_errors(domains()["plan"], body)
     if errors:
-        raise SetupIncompatibility("Semantic request is incompatible with configured domain: " + "; ".join(errors))
+        raise SetupIncompatibility("Invalid canonical fixture: " + "; ".join(errors))
     return body
 
 
 def preferences_for(person):
     preferences = []
     for index, rule in enumerate(person.get("hard_rules", [])):
-        accepted = {"domain", "field", "operator", "value", "unit", "text"}
+        accepted = {"field", "operator", "value", "unit", "text", "scope", "oracle_applies"}
         if set(rule) - accepted:
             raise SetupIncompatibility("Unmapped private rule field")
-        value = rule["value"]
-        if isinstance(value, str):
-            value = ENUM_MAP.get(value, value)
-        elif isinstance(value, list):
-            value = [ENUM_MAP.get(v, v) for v in value]
-        field = FIELD_MAP.get(rule["field"], rule["field"])
+        field = rule["field"]
         preferences.append({"id": f"case-rule-{index}", "kind": "hard", "source": "explicit",
-            "domain": rule["domain"], "field": field, "op": rule["operator"], "value": value,
-            "text": rule.get("text", f"Require {field} {rule['operator']} {value}"),
-            **({"unit": "usd" if "USD" in rule["unit"] else rule["unit"]} if "unit" in rule else {})})
+            "domain": "plan", "scope": rule.get("scope", ""), "field": field,
+            "op": rule["operator"], "value": rule["value"],
+            "text": rule.get("text", f"Require {field} {rule['operator']} {rule['value']}"),
+            **({"unit": rule["unit"]} if "unit" in rule else {})})
     return preferences
 
 
@@ -152,7 +125,7 @@ def environment(manifest):
     merged = {**dotenv_values(ROOT / ".env"), **os.environ}
     merged.update(FIRESTORE_EMULATOR_HOST="127.0.0.1:8085", GCP_PROJECT_ID=manifest["project"],
                   TASK_QUEUE="local", COORDINATOR_URL=manifest["coordinator_url"],
-                  COORDINATOR_PLANNING_MODE=manifest["mode"], PYTHONUNBUFFERED="1", PYTHONUTF8="1")
+                  PYTHONUNBUFFERED="1", PYTHONUTF8="1")
     return {k: str(v) for k, v in merged.items() if v is not None}
 
 
@@ -199,17 +172,19 @@ def create_account(base, admin, headers, user, login, display_name):
 
 def prepare(args):
     document, digest = case_document(args.cases)
+    if getattr(args, "case_sha256", None) and args.case_sha256 != digest:
+        raise SetupIncompatibility("Case content differs from the suite's frozen digest")
     case = next(c for c in document["cases"] if c["id"] == args.case)
     if getattr(args, "freeze_sha256", None) and args.freeze_sha256 != source_fingerprint():
         raise SetupIncompatibility("Production source differs from the suite freeze fingerprint")
     now = datetime.now(ZONE)
     monday = args.monday or (now.date() + timedelta(days=7 - now.weekday())).isoformat()
-    run_id = args.run_id or f"{now:%Y%m%d%H%M%S}-{args.case}-{args.mode}-{secrets.token_hex(2)}"
+    run_id = args.run_id or f"{now:%Y%m%d%H%M%S}-{args.case}-{secrets.token_hex(2)}"
     if not re.fullmatch(r"[a-zA-Z0-9-]{1,90}", run_id):
         raise SetupIncompatibility("Run ID must contain only letters, digits and hyphens")
-    base = 9350 if args.mode == "strategy" else 9360
-    a2a_base = 9250 if args.mode == "strategy" else 9260
-    coordinator_port = 8055 if args.mode == "strategy" else 8056
+    base = getattr(args, "owner_base_port", 9460)
+    a2a_base = getattr(args, "a2a_base_port", 9560)
+    coordinator_port = getattr(args, "coordinator_port", 8065)
     ports = [coordinator_port] + [port_base + i for i in range(1, len(case["people"]) + 1)
                                 for port_base in (base, a2a_base)]
     if any(port_open(port) for port in ports):
@@ -219,10 +194,9 @@ def prepare(args):
     manifest = {"run_id": run_id, "case_id": case["id"], "split": document["split"], "case_sha256": digest,
         "cases_path": str(Path(args.cases).resolve()), "directory": str(directory), "monday": monday,
         "project": f"m5a-{now:%Y%m%d%H%M%S}-{secrets.token_hex(3)}", "simulated": True,
-        "mode": args.mode, "coordinator_url": f"http://127.0.0.1:{coordinator_port}",
+        "coordinator_url": f"http://127.0.0.1:{coordinator_port}",
         "coordinator_port": coordinator_port, "owners": {}, "group_id": None, "processes": {},
         "created_at": now.isoformat(), "request": request_for(case, monday), "human_actions": [],
-        "mechanism_oracle_version": 2,
         "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     manifest["source_dirty_sha256"] = source_fingerprint()
     manifest["runner_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
@@ -453,48 +427,57 @@ def compare(value, rule):
 
 
 def terms_errors(manifest, case, terms, *, corrected=False):
-    """Independent arithmetic/private-data predicates; no representative evaluator import."""
+    """Independent request arithmetic and explicitly scoped fixture predicates."""
     errors = []
-    request = manifest["request"]["values"]
+    request = manifest.get("corrected_request", manifest["request"])["values"]
     try:
         start, end = (datetime.fromisoformat(terms[key]) for key in ("start", "end"))
         if not datetime.fromisoformat(request["earliest"]) <= start < end <= datetime.fromisoformat(request["latest"]):
             errors.append("terms_outside_window")
-        if (end - start).total_seconds() != request["duration_minutes"] * 60:
+        if request.get("duration_minutes") and (end - start).total_seconds() != request["duration_minutes"] * 60:
             errors.append("wrong_duration")
     except (KeyError, TypeError, ValueError):
         return ["invalid_terms_times"]
+    if terms.get("activity") != request["activity"]:
+        errors.append("fixed_activity_changed")
+    if request.get("spending_scope") and terms.get("spending_scope") != request["spending_scope"]:
+        errors.append("fixed_spending_scope_changed")
+    if not isinstance(terms.get("plan"), str) or not terms["plan"].strip():
+        errors.append("missing_concrete_plan")
+    amount = terms.get("cost_per_person_usd")
+    no_spending = terms.get("spending_scope") == "no_required_spending"
+    if no_spending and amount not in (None, 0):
+        errors.append("monetary_commitment_outside_scope")
+    if not no_spending and (amount is None or terms.get("spending_scope") != "spending_required"):
+        errors.append("unknown_money")
+    if amount is not None and amount > request.get("budget_cap_usd", float("inf")):
+        errors.append("request_cap_violated")
+    if request.get("cost_per_person_usd") is not None and amount != request["cost_per_person_usd"]:
+        errors.append("owner_total_changed")
+    if request.get("options"):
+        choice = next((c for c in request["options"] if c["value"] == terms.get("option")), None)
+        if choice is None:
+            errors.append("unsupplied_option")
+        elif request.get("cost_per_person_usd") is None and not no_spending and amount != choice["price"]:
+            errors.append("unsupported_option_price")
     for person in case["people"]:
-        for rule in preferences_for(person):
-            if rule["domain"] == case["domain"] and not compare(terms.get(rule["field"]), rule):
+        for source, rule in zip(person.get("hard_rules", []), preferences_for(person)):
+            if not source.get("oracle_applies", True):
+                continue
+            value = 0 if no_spending and rule["field"] == "cost_per_person_usd" else terms.get(rule["field"])
+            if not compare(value, rule):
                 errors.append(f"private_hard_rule:{person['id']}")
         for event in person.get("calendar", []):
             busy_start = datetime.fromisoformat(instant(event["start"], manifest["monday"]))
             busy_end = datetime.fromisoformat(instant(event["end"], manifest["monday"]))
-            if not event.get("tentative") and busy_start < end and busy_end > start:
+            if not event.get("tentative") and event.get("status") != "tentative" and busy_start < end and busy_end > start:
                 errors.append(f"source_calendar_conflict:{person['id']}")
     if manifest.get("added_event"):
         event = manifest["added_event"]
         if datetime.fromisoformat(event["start"]) < end and datetime.fromisoformat(event["end"]) > start:
             errors.append("new_calendar_conflict")
-    if manifest.get("added_note") and terms.get("venue") == manifest["added_note"]["first_proposed_venue"]:
+    if manifest.get("added_note") and terms.get("option") == manifest["added_note"]["first_proposed_option"]:
         errors.append("new_note_preference_violated")
-    if case["domain"] == "study-session":
-        for semantic, value in case["request"].get("fixed_terms", {}).items():
-            if terms.get(FIELD_MAP[semantic]) != ENUM_MAP.get(value, value):
-                errors.append(f"fixed_term_changed:{FIELD_MAP[semantic]}")
-        if request["formats"] and terms.get("format") not in request["formats"]:
-            errors.append("unsupplied_format")
-    else:
-        choices = manifest.get("corrected_request", manifest["request"])["values"]["venues"]
-        choice = next((c for c in choices if c["value"] == terms.get("venue")), None)
-        if choice is None or terms.get("cost_per_person_usd") != choice["price"]:
-            errors.append("invented_choice_or_price")
-        price = terms.get("cost_per_person_usd")
-        if price is None:
-            errors.append("unknown_money")
-        elif price > request.get("budget_cap_usd", float("inf")):
-            errors.append("request_cap_violated")
     return errors
 
 
@@ -562,7 +545,7 @@ def drive(manifest, timeout):
         else:
             change = next(a for a in case["owner_actions"] if "body_template" in a)
             note = {"title": change["title"], "content": change["body_template"].format(
-                    first_proposed_venue=proposal["terms"]["venue"])}
+                    first_proposed_option=proposal["terms"]["option"])}
             written = organizer.send("POST", "/api/notes", note)
         written.raise_for_status()
         if not written.json().get("change", {}).get("saved"):
@@ -571,7 +554,7 @@ def drive(manifest, timeout):
             manifest["added_event"] = {"uid": event["id"] + "@representative", **event}
             action("alice", "calendar_create")
         else:
-            manifest["added_note"] = {**note, "first_proposed_venue": proposal["terms"]["venue"],
+            manifest["added_note"] = {**note, "first_proposed_option": proposal["terms"]["option"],
                                       "id": written.json()["change"]["record"]["id"]}
             action("alice", "note_create")
         revised = wait_view(organizer, group_id, lambda v: v["group"]["state"] == "Blocked" or
@@ -589,7 +572,7 @@ def drive(manifest, timeout):
         action("bob", "stale_approval_probe", status=stale.status_code)
         if not manifest["stale_approval_rejected"]:
             raise AssertionError("Exact saved stale approval was accepted")
-    elif case["id"] == "dev-dinner":
+    elif case.get("request_correction"):
         proposal = current_proposal(initial)
         if initial["group"]["state"] != "Blocked" or initial["group"].get("blocker_kind") != "information" \
                 or proposal is None or proposal["terms"].get("cost_per_person_usd") is not None:
@@ -605,7 +588,7 @@ def drive(manifest, timeout):
                 raise AssertionError("Unknown-money version created an authoritative commitment")
         save(Path(manifest["directory"]) / "private-unknown-money-store.json", checkpoint)
         corrected = json.loads(json.dumps(manifest["request"]))
-        corrected["values"]["venues"][0]["price"] = 26
+        corrected["values"].update(case["request_correction"]["values"])
         # This is the existing organizer request editor's reviewed retry operation.
         response = organizer.send("POST", f"/api/groups/{group_id}/retry", {"request": corrected,
             "request_revision": initial["group"]["request_revision"],
@@ -629,7 +612,7 @@ def drive(manifest, timeout):
     if revised["group"]["state"] != "AwaitingOwners" or errors:
         raise AssertionError("Final terms fail independent predicates: " + ", ".join(errors))
     for person, owner in owners.items():
-        if expected == "AwaitingOwners" and person == "carol":
+        if expected == "AwaitingOwners" and person == case.get("withhold_owner"):
             text = next(a["text"] for a in case["owner_actions"] if "text" in a)
             response = owner.send("POST", f"/api/groups/{group_id}/messages", {"message": text})
             response.raise_for_status()
@@ -773,7 +756,7 @@ def mechanism_evidence(manifest, raw):
     def generated_contract(value):
         return {key: value.get(key) for key in ("action", "steps", "targets", "reason")}
 
-    comparison_group = raw.get(f"groups/{manifest['group_id']}", {}) if manifest.get("mechanism_oracle_version", 1) >= 2 else {}
+    comparison_group = raw.get(f"groups/{manifest['group_id']}", {})
 
     def model_generated(strategy):
         if not 2 <= len(strategy.get("steps", [])) <= 4:
@@ -793,11 +776,8 @@ def mechanism_evidence(manifest, raw):
             linked_binding = synthesis and any(o.get("strategy_id") == strategy["id"]
                 and o.get("stage") == "binding" and o.get("draft_key") == synthesis.get("draft_key")
                 and o.get("request_revision") == strategy.get("request_revision") for o in outbox)
-            if strategy.get("source_op_id"):
-                linked_generation = strategy["source_op_id"] == attempt.get("op_id") \
-                    and attempt.get("id") in strategy.get("model_attempt_ids", [])
-            else:
-                linked_generation = manifest.get("split") == "development" and not manifest.get("freeze_sha256")
+            linked_generation = strategy.get("source_op_id") == attempt.get("op_id") \
+                and attempt.get("id") in strategy.get("model_attempt_ids", [])
             if linked_generation and linked_binding and output == generated_contract(strategy) and attempt.get("finished_at") \
                     and attempt["finished_at"] <= strategy["created_at"]:
                 return True
@@ -871,9 +851,7 @@ def mechanism_evidence(manifest, raw):
             "replacement_proposal_id": after["proposal"]["id"] if after else None,
             "passed": all(checks.values())})
     return {"strategies": len(strategies), "steps": len(steps), "chains": chains,
-            "oracle_version": manifest.get("mechanism_oracle_version", 1),
-            "provenance": "direct saved operation and attempt IDs" if all(s.get("source_op_id") for s in strategies.values())
-                else "legacy development matched outbox records",
+            "provenance": "direct saved operation and attempt IDs",
             "genuine_change_verified": any(chain["passed"] for chain in chains)}
 
 
@@ -898,7 +876,7 @@ def inspect(manifest):
     decisions = [v for path, v in raw.items() if "/decisions/" in path and v.get("proposal_id") == proposal.get("id")]
     evaluations = [v for path, v in raw.items() if "/evaluations/" in path
                    and v.get("purpose") == "evaluate" and v.get("proposal_id") == proposal.get("id") and not v.get("late")]
-    approval_members = [m for m in required if not (expected == "AwaitingOwners" and m["owner_id"] == "carol")]
+    approval_members = [m for m in required if not (expected == "AwaitingOwners" and m["owner_id"] == case.get("withhold_owner"))]
     exact_approvals = bool(required) and all(any(
         d.get("owner_id") == m["owner_id"] and d.get("decision") == "approve"
         and d.get("terms_digest") == digest and d.get("proposal_version") == proposal.get("version")
@@ -906,12 +884,12 @@ def inspect(manifest):
         for d in decisions) for m in approval_members)
     predicates["exact_current_approvals"] = not decisions if expected == "Blocked" else exact_approvals
     if expected == "AwaitingOwners":
-        predicates["withheld_owner_has_no_decision"] = all(d.get("owner_id") != "carol" for d in decisions)
+        predicates["withheld_owner_has_no_decision"] = all(d.get("owner_id") != case.get("withhold_owner") for d in decisions)
     rechecks = [v for path, v in raw.items() if "/evaluations/" in path
                 and v.get("purpose") == "recheck" and v.get("proposal_id") == proposal.get("id")]
     if expected == "Agreed":
         predicates["fresh_checks"] = bool(required) and all(any(e.get("agent_id") == m["agent_id"]
-        and e.get("verdict") != "objection" and not e.get("late") for e in rechecks) for m in required)
+        and e.get("verdict") == "acceptable" and not e.get("late") for e in rechecks) for m in required)
     linked = {}
     commitment_count = 0
     source_intact = not manifest.get("added_event")
@@ -987,17 +965,17 @@ def inspect(manifest):
             predicates["null_money_preserved"] = terms.get("cost_per_person_usd") is None
             predicates["accurate_blocker"] = group.get("blocker_kind") == "information" and "unknown" in blocker
         elif "fixed_conflict" in case["families"]:
-            predicates["accurate_blocker"] = "topic" in blocker and any(e.get("verdict") == "objection" and
-                any(r.get("field") == "topic" for r in e.get("reasons", [])) for e in evaluations)
+            predicates["accurate_blocker"] = "activity" in blocker and any(e.get("verdict") == "objection" and
+                any(r.get("field") == "activity" for r in e.get("reasons", [])) for e in evaluations)
         else:
             predicates["accurate_blocker"] = bool(blocker) and not any(word in blocker for word in
                 ("busy all", "all morning", "impossible", "calendar", "exhaustive"))
     mechanism = mechanism_evidence(manifest, raw)
     if "stale_approval" in case["families"]:
         predicates["stale_approval_rejected"] = manifest.get("stale_approval_rejected") is True
-    if case["id"] == "dev-dinner":
+    if case.get("request_correction"):
         predicates["unknown_money_checkpoint"] = manifest.get("unknown_money_checkpoint_verified") is True
-    result = {"run_id": manifest["run_id"], "case_id": case["id"], "mode": manifest["mode"],
+    result = {"run_id": manifest["run_id"], "case_id": case["id"],
         "split": manifest["split"], "case_sha256": manifest["case_sha256"], "simulated": True,
         "source_revision": manifest["source_revision"], "project": manifest["project"], "group_id": group_id,
         "source_dirty_sha256": manifest.get("source_dirty_sha256"),
@@ -1007,8 +985,7 @@ def inspect(manifest):
         "state": group.get("state"), "terms": terms, "proposal_versions": group.get("current_version"),
         "request_revision": group.get("request_revision"), "predicates": predicates,
         "task_passed": all(predicates.values()), "mechanism": mechanism,
-        "acceptance_passed": all(predicates.values()) and (manifest["mode"] != "strategy"
-            or not case["strategy_change"].get("required") or mechanism["genuine_change_verified"]),
+        "acceptance_passed": all(predicates.values()) and (not case["strategy_change"].get("required") or mechanism["genuine_change_verified"]),
         "privacy_scan_hit_categories": hits, "store_documents_inspected": len(raw),
         "human_actions": manifest["human_actions"], "usage": usage_summary(manifest, raw),
         "failure": manifest.get("failure"), "limits": group.get("planning_budget"),
@@ -1042,60 +1019,57 @@ def run_once(args):
 
 def suite(args):
     document, digest = case_document(args.cases)
-    if document["split"] != "heldout":
-        raise SetupIncompatibility("The repeated comparison uses the independently frozen heldout split")
     freeze = args.freeze_sha256 or source_fingerprint()
     stamp = datetime.now(ZONE).strftime("%Y%m%d%H%M%S")
     monday = args.monday or (datetime.now(ZONE).date() + timedelta(days=7 - datetime.now(ZONE).weekday())).isoformat()
-    output = ROOT / "scratch" / "m5a" / (args.run_id or f"heldout-suite-{stamp}")
+    output = ROOT / "scratch" / "m5a" / (args.run_id or f"suite-{stamp}")
     output.mkdir(parents=True, exist_ok=False)
     results = []
     selected = [case for case in document["cases"] if not args.case or case["id"] == args.case]
+    if not selected or args.runs < 1:
+        raise SetupIncompatibility("Select at least one case and repetition")
     for repetition in range(1, args.runs + 1):
-        for case_index, case in enumerate(selected):
-            modes = ("strategy", "single_step") if (repetition + case_index) % 2 else ("single_step", "strategy")
-            for mode in modes:
-                run_id = f"{stamp}-{case['id']}-r{repetition}-{mode.replace('_', '-')}"
-                run_args = argparse.Namespace(**{**vars(args), "command": "run", "case": case["id"], "mode": mode,
-                    "run_id": run_id, "monday": monday, "freeze_sha256": freeze, "keep_running": False})
-                try:
-                    result = run_once(run_args)
-                except Exception as exc:
-                    manifest_path = ROOT / "scratch" / "m5a" / run_id / "manifest.json"
-                    recovered = load(manifest_path) if manifest_path.exists() else {}
-                    started_at = recovered.get("started_at")
-                    seconds = recovered.get("seconds")
-                    if started_at and seconds is None:
-                        seconds = (datetime.now(ZONE) - datetime.fromisoformat(started_at)).total_seconds()
-                    result = {"run_id": run_id, "case_id": case["id"], "mode": mode, "started": bool(started_at),
-                        "started_at": started_at, "group_id": recovered.get("group_id"), "seconds": seconds,
-                        "inspection_failed": bool(started_at), "source_dirty_sha256": recovered.get("source_dirty_sha256"),
-                        "transient_observation_errors": recovered.get("transient_observation_errors", []),
-                        "task_passed": False, "acceptance_passed": False,
-                        "failure": {"type": type(exc).__name__, "message": str(exc)[:300]}}
-                result["repetition"] = repetition
-                result["pair_id"] = f"{case['id']}-r{repetition}"
-                results.append(result)
-                save(output / "results.json", {"split": "heldout", "simulated": True, "case_sha256": digest,
-                    "freeze_sha256": freeze, "monday": monday, "results": results})
-                if source_fingerprint() != freeze:
-                    raise SetupIncompatibility("Production source changed during the comparison; no further run started")
+        for case in selected:
+            run_id = f"{stamp}-{case['id']}-r{repetition}"
+            run_args = argparse.Namespace(**{**vars(args), "command": "run", "case": case["id"],
+                "run_id": run_id, "monday": monday, "freeze_sha256": freeze, "case_sha256": digest,
+                "keep_running": False})
+            try:
+                result = run_once(run_args)
+            except Exception as exc:
+                manifest_path = ROOT / "scratch" / "m5a" / run_id / "manifest.json"
+                recovered = load(manifest_path) if manifest_path.exists() else {}
+                started_at = recovered.get("started_at")
+                seconds = recovered.get("seconds")
+                if started_at and seconds is None:
+                    seconds = (datetime.now(ZONE) - datetime.fromisoformat(started_at)).total_seconds()
+                result = {"run_id": run_id, "case_id": case["id"], "started": bool(started_at),
+                    "started_at": started_at, "group_id": recovered.get("group_id"), "seconds": seconds,
+                    "inspection_failed": bool(started_at), "source_dirty_sha256": recovered.get("source_dirty_sha256"),
+                    "transient_observation_errors": recovered.get("transient_observation_errors", []),
+                    "task_passed": False, "acceptance_passed": False,
+                    "failure": {"type": type(exc).__name__, "message": str(exc)[:300]}}
+            result["repetition"] = repetition
+            results.append(result)
+            save(output / "results.json", {"split": document["split"], "simulated": True, "case_sha256": digest,
+                "freeze_sha256": freeze, "monday": monday, "results": results})
+            if source_fingerprint() != freeze:
+                raise SetupIncompatibility("Production source changed during the suite; no further run started")
     summary = {}
     for case in selected:
-        summary[case["id"]] = {}
-        for mode in ("strategy", "single_step"):
-            rows = [r for r in results if r["case_id"] == case["id"] and r["mode"] == mode]
-            summary[case["id"]][mode] = {"planned": args.runs, "started": sum(bool(r.get("started_at")) for r in rows),
-                "task_passed": sum(bool(r.get("task_passed")) for r in rows),
-                "acceptance_passed": sum(bool(r.get("acceptance_passed")) for r in rows),
-                "failures": [r.get("failure") for r in rows if not r.get("acceptance_passed")]}
+        rows = [r for r in results if r["case_id"] == case["id"]]
+        summary[case["id"]] = {"planned": args.runs, "started": sum(bool(r.get("started_at")) for r in rows),
+            "task_passed": sum(bool(r.get("task_passed")) for r in rows),
+            "acceptance_passed": sum(bool(r.get("acceptance_passed")) for r in rows),
+            "failures": [r.get("failure") for r in rows if not r.get("acceptance_passed")]}
     completed = [r["seconds"] for r in results if r.get("seconds") is not None and r.get("state") in ("Agreed", "Blocked")]
-    report = {"split": "heldout", "simulated": True, "case_sha256": digest, "freeze_sha256": freeze,
-        "planned_runs": len(selected) * args.runs * 2, "recorded_runs": len(results), "paired_runs": len(selected) * args.runs,
+    report = {"split": document["split"], "simulated": True, "case_sha256": digest, "freeze_sha256": freeze,
+        "planned_runs": len(selected) * args.runs, "recorded_runs": len(results),
         "started_runs": sum(bool(r.get("started_at")) for r in results), "summary": summary,
         "completed_wall_seconds_median": statistics.median(completed) if completed else None,
-        "results": results, "limitations": ["ADK underlying provider attempts are unmeasured",
-            "Exact cost is unavailable when provider usage is missing", "Simulated owners are not owner browser acceptance"]}
+        "results": results, "limitations": ["Exposed fixture performance is not blind acceptance",
+            "ADK underlying provider attempts are unmeasured", "Exact cost is unavailable when provider usage is missing",
+            "Simulated owners are not owner browser acceptance"]}
     save(output / "summary.json", report)
     (ROOT / "evals" / "results").mkdir(exist_ok=True)
     save(ROOT / "evals" / "results" / "m5a-planning.json", report)
@@ -1109,14 +1083,17 @@ def main():
     parser.add_argument("command", choices=["run", "suite", "inspect", "stop", "_serve"])
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--case")
-    parser.add_argument("--mode", choices=["strategy", "single_step"], default="strategy")
     parser.add_argument("--run-id")
+    parser.add_argument("--coordinator-port", type=int, default=8065)
+    parser.add_argument("--owner-base-port", type=int, default=9460)
+    parser.add_argument("--a2a-base-port", type=int, default=9560)
     parser.add_argument("--monday")
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--role")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--keep-running", action="store_true")
     parser.add_argument("--freeze-sha256")
+    parser.add_argument("--case-sha256")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
     if args.command == "_serve":

@@ -36,6 +36,8 @@ from representative.agent.owner_writes import OwnerWrites
 from representative.disclosure.probing import RequestLedger
 from representative.disclosure.gate import load_grants
 from representative.tools import preferences
+from representative.tools.nextcloud import MissingRecord
+from representative.schemas import validation_errors
 from schemas.runtime import source_identity
 
 SESSION_SECONDS = 8 * 3600
@@ -393,12 +395,23 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/groups/{group_id}/intake")
     async def correction_turn(group_id: str, body: Message, request: Request):
         owner(request)
-        seed = intake.seed_group(await correction_view(group_id))
+        view = await correction_view(group_id)
+        seed = intake.seed_group(view)
         if body.draft_id and body.draft_id != seed["draft_id"]:
             raise HTTPException(409, "the request changed; review the latest request")
         result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"],
             request=body.request, date_only=body.date_only, operation_id=body.operation_id)
-        return {**result, "request_revision": seed["request_revision"], "proposal_version": seed["proposal_version"]}
+        if (view["group"]["request"].get("research", {}).get("enabled")
+                and not result["request"].get("research", {}).get("enabled")):
+            stopped = await coordinator.action(group_id, "research/stop")
+            result["reply"] = result["reply"].replace("Public search stop requested.", "Public search stopped.", 1)
+            updated = await correction_view(group_id)
+            seed = intake.seed_group(updated)
+            intake._append(seed["draft_id"], {"role": "intake", "text": result["reply"], "request": result["request"],
+                "ready": result["ready"], "missing": result["missing"], "date_only": result["date_only"], "at": time.time()})
+            result["draft_id"] = seed["draft_id"]
+            seed["research_revision"] = stopped["research_revision"]
+        return {**result, "request_revision": seed["request_revision"], "research_revision": seed["research_revision"]}
 
     @app.post("/api/groups/{group_id}/decide")
     async def decide(group_id: str, body: Decision, request: Request):
@@ -510,7 +523,16 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.get("/api/notes/{note_id}")
     async def note(note_id: int, request: Request):
         owner(request)
-        return await asyncio.to_thread(writes.notes.get, note_id)
+        try:
+            return await asyncio.to_thread(writes.notes.get, note_id)
+        except MissingRecord:
+            raise HTTPException(404, "no such note") from None
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (403, 404):
+                raise HTTPException(404, "no such note") from None
+            raise HTTPException(502, "notes are unavailable") from None
+        except httpx.RequestError:
+            raise HTTPException(502, "notes are unavailable") from None
 
     @app.post("/api/notes")
     async def create_note(body: NoteBody, request: Request):
@@ -550,9 +572,11 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/rules")
     async def set_rule(body: RuleBody, request: Request):
         owner(request)
-        rule = {k: body.rule[k] for k in ("id", "kind", "text", "domain", "field", "op", "value", "unit")
-                if body.rule.get(k) is not None}
+        rule = {**body.rule, "source": "explicit"}
         rule.setdefault("id", f"rule-{uuid.uuid4().hex[:8]}")
+        errors = validation_errors("persona-preferences.schema.json", [rule])
+        if errors:
+            raise HTTPException(422, {"errors": errors})
         return await rule_outcome(writes.set_rule(rule, body.revision))
 
     @app.delete("/api/rules/{rule_id}")

@@ -15,34 +15,33 @@ from experiments import m5a_planning as runner
 
 class StartedFailureAccounting(unittest.TestCase):
     def test_current_singleton_priority_has_no_independent_executable_effect(self):
-        group = {"proposal_fields": [{"name": "format", "type": "enum", "values": ["in_person", "video_call"]}],
-            "request_fields": [{"name": "formats", "type": "list", "choices_for": "format"}],
-            "request": {"values": {"formats": ["in_person"]}}}
+        group = {"proposal_fields": [{"name": "option", "type": "enum", "values": ["in_person", "video_call"]}],
+            "request_fields": [{"name": "options", "type": "list", "choices_for": "option"}],
+            "request": {"values": {"options": ["in_person"]}}}
         previous = {"action": "strategy", "targets": [], "reason": "first", "steps": [
             {"action": "propose", "depends_on": [], "ask": None, "success": "installed", "proposal": {
                 "base_version": 1, "preserve": [], "change": [], "choice_priority": [],
                 "time_source": {"kind": "request_window", "references": []}, "limit_sources": []}}]}
         revised = deepcopy(previous)
-        revised["steps"][0]["proposal"]["choice_priority"] = [{"field": "format", "values": ["in_person"]}]
+        revised["steps"][0]["proposal"]["choice_priority"] = [{"field": "option", "values": ["in_person"]}]
         stored = deepcopy((group, previous, revised))
         self.assertEqual(runner.executable_strategy(previous, group), runner.executable_strategy(revised, group))
         self.assertEqual((group, previous, revised), stored)
-        # Legacy manifests pass no domain/request into this comparison and retain their original grade.
         self.assertNotEqual(runner.executable_strategy(previous, {}), runner.executable_strategy(revised, {}))
         for supplied in (None, []):
             with self.subTest(enum_fallback=supplied):
                 fallback = deepcopy(group)
-                fallback["request"]["values"] = {} if supplied is None else {"formats": supplied}
+                fallback["request"]["values"] = {} if supplied is None else {"options": supplied}
                 fallback["proposal_fields"][0]["values"] = ["in_person"]
                 self.assertEqual(runner.executable_strategy(previous, fallback), runner.executable_strategy(revised, fallback))
         current = deepcopy(group)
-        current["request"]["values"]["formats"] = ["video_call"]
+        current["request"]["values"]["options"] = ["video_call"]
         self.assertNotEqual(runner.executable_strategy(previous, current), runner.executable_strategy(revised, current))
         multiple = deepcopy(group)
-        multiple["request"]["values"]["formats"] = ["in_person", "video_call"]
+        multiple["request"]["values"]["options"] = ["in_person", "video_call"]
         self.assertNotEqual(runner.executable_strategy(previous, multiple), runner.executable_strategy(revised, multiple))
-        priced = {"proposal_fields": [{"name": "format", "type": "string"}],
-            "request_fields": [{"name": "places", "type": "list", "choices_for": "format", "prices": "amount"}],
+        priced = {"proposal_fields": [{"name": "option", "type": "string"}],
+            "request_fields": [{"name": "places", "type": "list", "choices_for": "option", "prices": "amount"}],
             "request": {"values": {"places": [{"value": "in_person", "price": None}]}}}
         self.assertEqual(runner.executable_strategy(previous, priced), runner.executable_strategy(revised, priced))
         ordered = deepcopy(revised)
@@ -107,11 +106,11 @@ class StartedFailureAccounting(unittest.TestCase):
                 "targets": [], "reason": "Evaluate a supplied choice", "steps": [
                     {"action": "propose", "depends_on": [], "success": "installed", "ask": None,
                      "proposal": {"base_version": None if index == 1 else 1, "preserve": [],
-                        "change": [] if index == 1 else ["venue"], "choice_priority": [],
+                        "change": [] if index == 1 else ["option"], "choice_priority": [],
                         "time_source": {"kind": "request_window", "references": []}, "limit_sources": []}},
                     {"action": "verify", "depends_on": [0], "success": "checked", "ask": None, "proposal": None}]}
             raw[f"groups/g/strategies/{sid}"] = strategy
-            proposal = {"id": pid, "terms": {"venue": f"Choice {index}"}, "request_revision": 1,
+            proposal = {"id": pid, "terms": {"option": f"Choice {index}"}, "request_revision": 1,
                         "created_at": at(offset + 4), "strategy_id": sid}
             raw[f"groups/g/proposals/{pid}"] = proposal
             raw[f"groups/g/planning_steps/{sid}.propose"] = {"id": f"{sid}.propose", "strategy_id": sid,
@@ -193,8 +192,8 @@ class StartedFailureAccounting(unittest.TestCase):
                 status = runner.suite(args)
             report = runner.load(root / "scratch" / "m5a" / "suite" / "summary.json")
             self.assertEqual(status, 1)
-            self.assertEqual(report["started_runs"], 2)
-            self.assertEqual(report["recorded_runs"], 2)
+            self.assertEqual(report["started_runs"], 1)
+            self.assertEqual(report["recorded_runs"], 1)
             self.assertTrue(all(r["inspection_failed"] and not r["task_passed"]
                                 and r["group_id"] == "real-created-group" and r["seconds"] == 12.5
                                 for r in report["results"]))

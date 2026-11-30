@@ -108,7 +108,7 @@ def chat_as_alice():
     confirm = app.send("POST", f"/api/confirm/{pending[0]['thread_id']}", {"choice": "confirm"})
     rule = preferences.current(state("alice", "preferences.json"), "trip-budget-cap")
     check("after Confirm the must-have is saved for trips only",
-          confirm.status_code == 200 and rule["value"] == 300 and rule["domain"] == "weekend-trip", json.dumps(rule))
+          confirm.status_code == 200 and rule["value"] == 300 and rule["domain"] == "plan" and bool(rule.get("scope")), json.dumps(rule))
     bob = state("bob", "preferences.json")["preferences"]
     check("Bob's records are unchanged", not any(p.get("value") == 300 and p["id"] == "trip-budget-cap" for p in bob))
     return wedding[0]["summary"]

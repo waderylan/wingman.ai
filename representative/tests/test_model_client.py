@@ -55,6 +55,44 @@ def test_empty_content_without_tool_calls_fails_every_route():
         run(lambda req, n: reply(content=""))
 
 
+def test_cache_identity_tracks_effective_model_settings(monkeypatch):
+    from representative.models.catalog import MODELS
+    client = ModelClient([PRIMARY])
+    try:
+        initial = client.cache_identity
+        monkeypatch.setitem(MODELS[PRIMARY], "extra_body", {"chat_template_kwargs": {"enable_thinking": True}})
+        assert client.cache_identity != initial
+        updated = client.cache_identity
+        monkeypatch.setenv("NEBIUS_BASE_URL", "https://other-provider.invalid/v1")
+        assert client.cache_identity != updated
+    finally:
+        asyncio.run(client.close())
+
+
+def test_timeout_falls_back_and_temporarily_skips_the_unavailable_provider(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr("representative.models.client.time.monotonic", lambda: clock[0])
+    sent = []
+    def response(request):
+        model = json.loads(request.content)["model"]
+        sent.append(model)
+        if model == PRIMARY and len(sent) == 1:
+            raise httpx.ReadTimeout("provider did not respond", request=request)
+        return reply()
+    async def exercise():
+        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response))
+        try:
+            first = await client.complete([{"role": "user", "content": "Check"}], [])
+            second = await client.complete([{"role": "user", "content": "Continue"}], [])
+            clock[0] += 61
+            third = await client.complete([{"role": "user", "content": "Check again"}], [])
+            assert first.model == second.model == FALLBACK and third.model == PRIMARY
+        finally:
+            await client.close()
+    asyncio.run(exercise())
+    assert sent == [PRIMARY, FALLBACK, FALLBACK, PRIMARY]
+
+
 def test_malformed_tool_arguments_are_not_echoed_into_history():
     [bad, null, good] = normalize_tool_calls([
         {"id": "a", "function": {"name": "get_calendar", "arguments": "{start: 1"}},

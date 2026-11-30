@@ -49,8 +49,8 @@ def test_source_write_before_result_persistence_reconciles_without_duplicate(tmp
         raise SystemExit("process interrupted after source accepted the write")
     first.operations.complete_operation = crash
     def apply(target):
-        return (target.create_note("Dinner", "Quiet table", "operation") if action == "create" else
-                target.update_note(1, "Quiet table outside", "one", "operation"))
+        return (target.create_note("Dinner", "Quiet table", "access") if action == "create" else
+                target.update_note(1, "Quiet table outside", "one", "access"))
     with pytest.raises(SystemExit):
         apply(first)
     recovered = apply(writer(tmp_path, notes))
@@ -87,7 +87,7 @@ def test_a_status_question_cannot_invoke_owner_write_tools(prefs, tmp_path):
         async def complete(self, messages, tools):
             self.count += 1
             if self.count == 1:
-                calls = [ToolCall("route", "route_owner_message", {"intent": "personal", "group_ids": [], "access": "read"})]
+                calls = [ToolCall("route", "route_owner_message", {"group_ids": [], "access": "read"})]
             elif self.count == 2:
                 assert not {"set_rule", "create_event", "update_note"} & {t["function"]["name"] for t in tools}
                 calls = [ToolCall("bad", "set_rule", {}), ToolCall("read", "get_rules", {})]

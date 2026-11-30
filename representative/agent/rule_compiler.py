@@ -27,10 +27,8 @@ def numeric_evidence(value, text: str, *, money: bool) -> bool:
 def compile_rule(rule: dict, owner_text: str, domains: dict) -> dict:
     """A structured field needs a supported type and owner evidence matching that field's unit."""
     rule = preferences.normalize_value(rule, domains)
-    domain = domains.get(rule.get("domain"), {})
+    domain = domains.get(rule.get("domain", "plan"), {})
     field = next((f for f in domain.get("proposal_fields", []) if f["name"] == rule.get("field")), None)
-    if "field" in rule and field is None:
-        return rule
     grounded = field is not None and field["type"] in preferences.OPS_BY_TYPE
     values = rule.get("value") if rule.get("op") in ("in", "not_in") else [rule.get("value")]
     if grounded:

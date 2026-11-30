@@ -46,13 +46,14 @@ class LoopState(TypedDict, total=False):
     stop: str | None
 
 
-def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8, checkpointer=None):
+def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8, checkpointer=None,
+                    *, tool_filter=None):
     by_name = {tool.name: tool for tool in tools}
-    specs = [tool.spec() for tool in tools]
 
     async def call_model(state: LoopState) -> dict:
         if state.get("turns", 0) >= max_turns:
             return {"stop": "turn_limit", "pending": []}
+        specs = [tool.spec() for tool in tools if tool_filter is None or tool_filter(tool.name)]
         completion = await model.complete(state["messages"], specs)
         pending = [{"id": c.id, "name": c.name, "arguments": c.arguments, "parse_error": c.parse_error}
                    for c in completion.tool_calls]
@@ -65,9 +66,24 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
 
     async def run_tools(state: LoopState) -> dict:
         replies, result, refused = [], None, []
+        finishing = [call for call in state["pending"] if call["name"] == finish_tool]
+        terminal_error = None
+        terminal_ran, terminal_content = False, None
+        if len(finishing) > 1:
+            terminal = by_name.get(finish_tool)
+            identical = all(call["arguments"] == finishing[0]["arguments"] for call in finishing)
+            valid = terminal is not None and all(not call["parse_error"] and
+                Draft202012Validator(terminal.parameters).is_valid(call["arguments"]) for call in finishing)
+            if not identical or not valid:
+                terminal_error = (f"Call {finish_tool} exactly once with one corrected result. "
+                                  "The conflicting or invalid finish calls were rejected; no result was accepted.")
         for call in state["pending"]:
             tool = by_name.get(call["name"])
-            if call["parse_error"]:
+            if call["name"] == finish_tool and terminal_error:
+                content = {"error": terminal_error}
+            elif call["name"] == finish_tool and terminal_ran:
+                content = terminal_content
+            elif call["parse_error"]:
                 content = {"error": call["parse_error"]}
             elif tool is None:
                 content = {"error": f"tool {call['name']!r} is not available on this path"}
@@ -86,10 +102,14 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
                 else:
                     if tool.name == finish_tool:
                         result = content
+                if tool.name == finish_tool:
+                    terminal_ran, terminal_content = True, content
             replies.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(content)})
         update = {"messages": replies, "pending": [], "result": result}
+        if terminal_error:
+            update["trace"] = [{"rejected_finish_calls": len(finishing)}]
         if refused:
-            update["trace"] = [{"refused_tools": refused}]
+            update.setdefault("trace", []).append({"refused_tools": refused})
         return update
 
     def nudge(state: LoopState) -> dict:

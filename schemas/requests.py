@@ -4,10 +4,16 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from schemas.proposals import aware_time as _aware, is_number as _is_number, same_value
+from schemas.proposals import aware_time as _aware, is_number as _is_number, same_value, field_applies
 
 MAX_WINDOW = timedelta(days=14)
 MAX_CHOICES = 20
+
+
+def choice_price(domain: dict, values: dict, field: dict, choice: dict):
+    total = next((values[f["name"]] for f in domain["request_fields"]
+                  if f.get("sets") == field.get("prices") and values.get(f["name"]) is not None), None)
+    return total if total is not None else choice.get("price")
 
 
 def choice_sets(domain: dict, request: dict) -> list[dict]:
@@ -17,7 +23,7 @@ def choice_sets(domain: dict, request: dict) -> list[dict]:
         supplied = request["values"].get(field["name"])
         if field.get("type") != "list" or not field.get("choices_for") or not isinstance(supplied, list) or not supplied:
             continue
-        choices = [{"value": row["value"], "price": row.get("price")} if isinstance(row, dict)
+        choices = [{"value": row["value"], "price": choice_price(domain, request["values"], field, row)} if isinstance(row, dict)
                    else {"value": row, "price": None} for row in supplied]
         result.append({"field": field["choices_for"], "price_field": field.get("prices"), "choices": choices})
     supplied_fields = {item["field"] for item in result}
@@ -31,12 +37,13 @@ def choice_sets(domain: dict, request: dict) -> list[dict]:
 def fixed_values(domain: dict, request: dict) -> dict:
     """Values fixed by present request fields or singleton effective choices."""
     result = {field["sets"]: request["values"][field["name"]] for field in domain["request_fields"]
-              if field.get("sets") and field["name"] in request["values"]}
+              if field.get("sets") and field["name"] in request["values"]
+              and not (field.get("unit") == "usd" and request["values"][field["name"]] is None)}
     for choices in choice_sets(domain, request):
         if len(choices["choices"]) == 1:
             only = choices["choices"][0]
             result.setdefault(choices["field"], only["value"])
-            if choices["price_field"]:
+            if choices["price_field"] and only["price"] is not None:
                 result.setdefault(choices["price_field"], only["price"])
     return result
 
@@ -70,6 +77,42 @@ def supplied_price_quote(text: str, name: str, price: float | None, alternatives
     return None
 
 
+def supplied_total_quote(text: str, amount: float, *, amount_expected=False) -> str | None:
+    """Locate an owner price assertion; a ceiling or an unrelated number supplies no total."""
+    evidence = text
+    literal = f"{amount:g}"
+    number = re.escape(literal) + (r"0*" if "." in literal else r"(?:\.0+)?")
+    numeric = rf"(?<![\d.]){number}(?!\d|\.\d)"
+    ceiling = r"\b(?:budget|cap|ceiling|limit|max(?:imum)?|under|below|up to|at most|less than|more than|not exceed)\b"
+    for passage in re.split(r"[;\n]|,(?!\d{3}(?:\D|$))|(?<=[.!?])\s+(?=[A-Za-z])", evidence):
+        normalized = passage.replace(",", "")
+        foreign = r"[€£¥₹₩₽]|\b(?:EUR|GBP|CAD|AUD|NZD|JPY|CNY|INR|MXN|CHF|SEK|NOK|DKK|BRL)\b"
+        usd_amount = r"(?:\bUSD\s*|\bUS\$\s*)" + numeric + "|" + numeric + r"\s*(?:USD\b|U\.?S\.? dollars?\b)"
+        if re.search(foreign, normalized, re.I) and not re.search(usd_amount, normalized, re.I):
+            continue
+        if re.search(numeric + r"\s*(?:minutes?|hours?|days?|people|participants?)\b", normalized, re.I):
+            continue
+        if amount == 0 and re.search(r"\b(?:free|no (?:fee|cost|charge)|zero (?:fee|cost))\b", normalized, re.I) and not re.search(ceiling, normalized, re.I):
+            return passage.strip()
+        if not re.search(numeric, normalized):
+            continue
+        if re.search(r"\bper (?:night|room|item)|/night|\bnightly\b", normalized, re.I):
+            continue
+        person = r"\b(?:each|per person|per participant|a head)\b"
+        currency_amount = r"(?:\$\s*|\bUSD\s*)" + numeric + "|" + numeric + r"\s*(?:USD\b|dollars?\b)"
+        if not re.search(ceiling, normalized, re.I) and re.search(person, normalized, re.I) and re.search(currency_amount, normalized, re.I):
+            return passage.strip()
+        # An explicit price statement can coexist with a separate ceiling in the same sentence.
+        price = re.search(r"\b(?:costs?|price|fee|total|charge)\b(?:(?!" + ceiling + r")[^;\n,]){0,60}?" + numeric, normalized, re.I)
+        if price:
+            before = normalized[:price.start()]
+            if not re.search(ceiling + r"\s*$", before, re.I):
+                return passage.strip()
+        if amount_expected and not re.search(ceiling, normalized, re.I):
+            return passage.strip()
+    return None
+
+
 def request_values_schema(domain: dict) -> dict:
     """Partial request values for model tools, derived from the same declarative fields as validation."""
     targets = {f["name"]: f for f in domain["proposal_fields"]}
@@ -81,14 +124,16 @@ def request_values_schema(domain: dict) -> dict:
             target = targets[field["choices_for"]]
             if field.get("prices"):
                 item = {"type": "object", "additionalProperties": False, "required": ["value", "price"],
-                        "properties": {"value": {"type": "string", "description": "The place name; use the exact key value"},
-                                       "price": {"type": ["number", "null"],
+                        "properties": {"value": {"type": "string", "minLength": 1, "maxLength": 80, "description": "The short name of a real named alternative; never copy the whole activity description"},
+                                       "price": {"type": ["number", "null"], "minimum": 0,
                                                  "description": "Owner-supplied price per person, or null when unknown"}}}
             else:
                 item = {"type": "string", **({"enum": target["values"]} if target.get("values") else {})}
             spec.update(type="array", items=item, maxItems=MAX_CHOICES)
         elif kind == "number":
             spec.update(type=["number", "null"], **{k: field[k] for k in ("minimum", "maximum") if k in field})
+        elif kind == "enum":
+            spec.update(type="string", enum=field["values"])
         else:
             spec.update(type="string")
         properties[field["name"]] = spec
@@ -102,7 +147,7 @@ def domain_errors(domain: dict) -> list[str]:
     for rf in domain["request_fields"]:
         covered |= {rf.get("sets"), rf.get("choices_for"), rf.get("prices")}
     return [f"{f['name']}: not set by any request field" for f in domain["proposal_fields"]
-            if f["type"] in ("string", "number") and f["name"] not in covered]
+            if f["type"] in ("string", "number") and not (f["type"] == "string" and f.get("generated")) and f["name"] not in covered]
 
 
 def request_errors(domain: dict, request: dict, *, partial: bool = False, now: datetime | None = None) -> list[str]:
@@ -116,17 +161,24 @@ def request_errors(domain: dict, request: dict, *, partial: bool = False, now: d
         ZoneInfo(request["timezone"])
     except (ZoneInfoNotFoundError, ValueError, TypeError):
         errors.append("timezone: not an IANA timezone")
+    research = domain.get("research")
+    needs_discovery = research and (not research["choices_field"] or not values.get(research["choices_field"]))
+    if needs_discovery and request.get("research", {}).get("enabled") and not partial and not values.get(research["context_field"]):
+        errors.append(f"{research['context_field']}: required for search")
     for rf in domain["request_fields"]:
         value = values.get(rf["name"])
         if value is None or value == []:
             unknown_money = rf["type"] == "number" and rf.get("unit") == "usd" and rf.get("sets")
-            if rf.get("required") and not partial and not (unknown_money and rf["name"] in values):
+            discovery = (domain.get("research") or {}).get("choices_field") == rf["name"] and request.get("research", {}).get("enabled")
+            if rf.get("required") and not partial and not discovery and not (unknown_money and rf["name"] in values):
                 errors.append(f"{rf['name']}: required")
             continue
         if rf["type"] == "number" and not _is_number(value, rf):
             errors.append(f"{rf['name']}: must be a number from {rf.get('minimum', 0)} to {rf.get('maximum', 'any')}")
         elif rf["type"] == "string" and not (isinstance(value, str) and 0 < len(value.strip()) <= 200):
             errors.append(f"{rf['name']}: must be text of 1-200 characters")
+        elif rf["type"] == "enum" and value not in rf["values"]:
+            errors.append(f"{rf['name']}: must be one of {rf['values']}")
         elif rf["type"] == "datetime" and _aware(value) is None:
             errors.append(f"{rf['name']}: must be an ISO 8601 date-time with an offset")
         elif rf["type"] == "list":
@@ -153,10 +205,21 @@ def request_errors(domain: dict, request: dict, *, partial: bool = False, now: d
     for rf in domain["request_fields"]:
         cap = rf.get("constrains")
         priced = next((p for p in domain["request_fields"] if cap and p.get("prices") == cap["field"]), None)
-        if cap and priced and values.get(rf["name"]) is not None and values.get(priced["name"]):
-            if not any(c["price"] is None or compare_bound(c["price"], cap["op"], values[rf["name"]])
+        if not partial and cap and priced and values.get(rf["name"]) is not None and values.get(priced["name"]):
+            if not any(choice_price(domain, values, priced, c) is None or compare_bound(choice_price(domain, values, priced, c), cap["op"], values[rf["name"]])
                        for c in values[priced["name"]]):
                 errors.append(f"{rf['name']}: no {priced['label'].lower()} choice fits")
+        if not partial and cap and values.get(rf["name"]) is not None:
+            amount = fixed_values(domain, request).get(cap["field"])
+            if amount is not None and not compare_bound(amount, cap["op"], values[rf["name"]]):
+                errors.append(f"{rf['name']}: the supplied total exceeds this limit")
+    if not partial:
+        fixed = fixed_values(domain, request)
+        for field in domain["proposal_fields"]:
+            condition = field.get("applicable_when")
+            if (field.get("unit") == "usd" and condition and condition["field"] in fixed
+                    and not field_applies(field, fixed) and fixed.get(field["name"], 0) not in (None, 0)):
+                errors.append(f"{field['name']}: conflicts with the stated spending scope")
     return errors
 
 

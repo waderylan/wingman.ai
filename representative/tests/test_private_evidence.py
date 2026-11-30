@@ -4,6 +4,7 @@ import asyncio
 import json
 
 from representative.a2a_adapter.worker import CoordinationWorker
+from schemas.notes import compile_note_check, note_passages
 from representative.disclosure.gate import release
 from representative.tests.test_worker import ScriptedModel, dinner_request, note_source
 
@@ -13,15 +14,13 @@ def test_note_citation_is_private_durable_and_identifies_changed_context(tmp_pat
     request = dinner_request()
     path = tmp_path / "evidence.sqlite"
     passage = source.notes()[0]["content"]
-    model = ScriptedModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": [],
-        "note_evidence": [{"note_id": "food", "quote": passage, "field": "venue"}]})],
-        [("submit_note_check", {"applies": True, "violates": True, "resolution": "checked", "owner_question": "",
+    model = ScriptedModel([[("submit_note_check", {"status": "conflict", "owner_question": "",
             "comparison": "Known venue conflicts with the owner's direct preference",
-            "quote": passage, "field": "venue"})]])
+            "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})]])
     draft = asyncio.run(CoordinationWorker(source, model, path).evaluate(request))
     restarted = CoordinationWorker(source, None, path)
     evidence = restarted.private_evaluation(request["group_id"], request["proposal_id"])
-    assert evidence["sources"] == [{"kind": "note", "id": "food", "title": "food", "field": "venue",
+    assert evidence["sources"] == [{"kind": "note", "id": "food", "title": "food", "field": "option",
                                     "quote": passage, "description": passage, "href": "/notes/food"}]
     assert evidence["context_changed"] is False
     assert evidence["input_check_available"] is True and evidence["current_input_changes"] == []
@@ -47,9 +46,11 @@ def test_removed_conflict_has_before_after_evidence_without_other_group_sources(
     request = dinner_request()
     path = tmp_path / "evidence.sqlite"
     worker = CoordinationWorker(source, None, path)
-    citations = [{"note_id": "food", "field": "venue", "quote": source.notes()[0]["content"]}]
-    worker._reconcile(request, {"verdict": "acceptable", "reasons": [], "note_evidence": citations,
-                                "_verified_note_evidence": citations})
+    citations = [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "field": "option", "quote": source.notes()[0]["content"]}]
+    checked = compile_note_check(source.notes()[0], request, {"status": "conflict",
+        "comparison": "The chosen food conflicts with the stated dislike", "passage_ids": [citations[0]["passage_id"]],
+        "field": "option", "owner_question": ""})
+    worker._reconcile(request, {"verdict": "acceptable", "reasons": [], "_note_checks": [checked]})
     other = {**request, "group_id": "other", "proposal_id": "other-v1"}
     worker._reconcile(other, {"verdict": "acceptable", "reasons": []})
     worker._reconcile(request, {"verdict": "acceptable", "reasons": []})
@@ -66,7 +67,7 @@ def test_source_change_after_evaluation_fails_a2a_without_releasing_stale_eviden
     source = note_source(tmp_path)
     request = {**dinner_request(), "correlation_id": "m1"}
     grants = tmp_path / "grants.json"
-    grants.write_text(json.dumps({request["group_id"]: {"revision": 1, "domain": "dinner",
+    grants.write_text(json.dumps({request["group_id"]: {"revision": 1, "domain": "plan",
                                                      "operations": ["verdict", "reason_categories"]}}))
 
     class ChangedWorker(CoordinationWorker):
@@ -88,7 +89,7 @@ def test_source_change_after_evaluation_fails_a2a_without_releasing_stale_eviden
         async def add_artifact(self, *args, **kwargs):
             self.artifacts.append(args)
 
-    worker = ChangedWorker(source, ScriptedModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": []})]]),
+    worker = ChangedWorker(source, ScriptedModel([]),
                            tmp_path / "evidence.sqlite")
     ledger = RequestLedger(tmp_path / "requests.sqlite")
     updater = Updater()
@@ -127,7 +128,10 @@ def test_current_inputs_identify_changed_records_before_recheck_without_claiming
     source = MutableContext()
     worker = CoordinationWorker(source, None, tmp_path / "evidence.sqlite")
     request = dinner_request()
-    draft = worker._reconcile(request, {"verdict": "acceptable", "reasons": []})
+    checks = [compile_note_check(note, request, {"status": "out_of_scope",
+              "comparison": "The note contains no relevant requirement", "passage_ids": [], "field": "", "owner_question": ""})
+              for note in source.notes()]
+    draft = worker._reconcile(request, {"verdict": "acceptable", "reasons": [], "_note_checks": checks})
     source.rules[0] = {**source.rules[0], "value": 10}
     source.documents = [{"id": "new", "title": "New food note", "content": "ANOTHER PRIVATE NOTE"}]
     source.events = [{"uid": "flight", "summary": "Flight home", "start": request["terms"]["start"],

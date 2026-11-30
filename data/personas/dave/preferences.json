@@ -1,5 +1,30 @@
 [
-  { "id": "video-call-only", "kind": "hard", "source": "explicit", "text": "Can only join study sessions by video call.", "domain": "study-session", "field": "format", "op": "==", "value": "video_call" },
-  { "id": "study-fee-limit", "kind": "hard", "source": "explicit", "text": "Pays at most $25 per person for a study session.", "domain": "study-session", "field": "fee_per_person_usd", "op": "<=", "value": 25, "unit": "USD" },
-  { "id": "prefer-short-sessions", "kind": "soft", "source": "explicit", "domain": "study-session", "text": "Prefers study sessions of two hours or less." }
+  {
+    "id": "video-call-only",
+    "kind": "hard",
+    "source": "explicit",
+    "text": "Can only join study sessions by video call.",
+    "domain": "plan",
+    "scope": "Study sessions"
+  },
+  {
+    "id": "study-fee-limit",
+    "kind": "hard",
+    "source": "explicit",
+    "text": "Pays at most $25 per person for a study session.",
+    "domain": "plan",
+    "field": "cost_per_person_usd",
+    "op": "<=",
+    "value": 25,
+    "unit": "USD",
+    "scope": "Study sessions"
+  },
+  {
+    "id": "prefer-short-sessions",
+    "kind": "soft",
+    "source": "explicit",
+    "domain": "plan",
+    "text": "Prefers study sessions of two hours or less.",
+    "scope": "Study sessions"
+  }
 ]

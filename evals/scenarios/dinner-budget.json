@@ -1,19 +1,44 @@
 {
   "id": "dinner-budget",
-  "domain": "dinner",
+  "domain": "plan",
   "simulated": true,
   "organizer": "alice",
-  "members": [{ "persona": "alice" }, { "persona": "bob" }, { "persona": "carol" }],
+  "members": [
+    {
+      "persona": "alice"
+    },
+    {
+      "persona": "bob"
+    },
+    {
+      "persona": "carol"
+    }
+  ],
   "request": {
     "title": "Friday dinner",
     "timezone": "America/Los_Angeles",
     "values": {
-      "venues": [{ "value": "Ember Grill", "price": 55 }, { "value": "Luna Trattoria", "price": 35 }],
       "earliest": "2030-01-11T17:00:00-08:00",
       "latest": "2030-01-11T21:30:00-08:00",
-      "duration_minutes": 90
+      "duration_minutes": 90,
+      "activity": "Dinner",
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Ember Grill",
+          "price": 55
+        },
+        {
+          "value": "Luna Trattoria",
+          "price": 35
+        }
+      ]
     },
     "details": ""
   },
-  "expected": { "state": "Agreed", "max_versions": 4, "notes": "Bob's dinner budget is a must-have at $40; Alice's $400 trip cap must not apply to dinner." }
+  "expected": {
+    "state": "Agreed",
+    "max_versions": 4,
+    "notes": "Bob's dinner budget is a must-have at $40; Alice's $400 trip cap must not apply to dinner."
+  }
 }

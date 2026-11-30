@@ -17,8 +17,8 @@ from representative.disclosure.probing import RequestLedger
 from representative.tests.test_worker import FIELDS, OPTIONS, ROOT, ScriptedModel, request
 from representative.tools.persona_files import PersonaFiles
 
-GRANT = {"revision": 1, "operations": ["verdict", "reason_categories", "availability", "limit:travel_mode"],
-         "revoked": False, "domain": "weekend-trip"}
+GRANT = {"revision": 1, "operations": ["verdict", "reason_categories", "availability", "limit:option"],
+         "revoked": False, "domain": "plan"}
 
 
 def context(item: str, field: str | None = None, **window) -> dict:
@@ -34,8 +34,8 @@ def evaluate(cost) -> dict:
 
 def test_context_items_outside_the_grant_are_refused_however_they_are_spelled(tmp_path):
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    assert ledger.refusal(context("limit", "travel_mode"), GRANT) is None
-    for field in ("cost_per_person_usd", "COST_PER_PERSON_USD", "cost", "travel_mode "):
+    assert ledger.refusal(context("limit", "option"), GRANT) is None
+    for field in ("cost_per_person_usd", "COST_PER_PERSON_USD", "cost", "option "):
         assert ledger.refusal(context("limit", field), GRANT) == probing.NOT_PERMITTED
     assert ledger.refusal(context("availability"), {**GRANT, "operations": ["verdict"]}) == probing.NOT_PERMITTED
     assert ledger.refusal(context("availability"), {**GRANT, "revoked": True}) == probing.NO_GRANT
@@ -45,8 +45,8 @@ def test_repeated_refused_context_requests_lock_out_the_group(tmp_path):
     ledger = RequestLedger(tmp_path / "requests.sqlite")
     for _ in range(probing.MAX_REFUSED_CONTEXT):
         ledger.record(context("limit", "cost_per_person_usd"), "refused", probing.NOT_PERMITTED)
-    assert ledger.refusal(context("limit", "travel_mode"), GRANT) == probing.LOCKED
-    other_group = {**context("limit", "travel_mode"), "group_id": "g2"}
+    assert ledger.refusal(context("limit", "option"), GRANT) == probing.LOCKED
+    other_group = {**context("limit", "option"), "group_id": "g2"}
     assert ledger.refusal(other_group, GRANT) is None
     reopened = RequestLedger(tmp_path / "requests.sqlite")  # the limit survives a restart
     assert reopened.refusal(context("availability"), GRANT) == probing.LOCKED
@@ -67,7 +67,7 @@ def test_repeated_refused_context_requests_lock_out_the_group(tmp_path):
 def test_request_rate_is_bounded_per_group(tmp_path):
     ledger = RequestLedger(tmp_path / "requests.sqlite")
     for _ in range(probing.MAX_REQUESTS_PER_HOUR):
-        ledger.record(context("limit", "travel_mode"), "released")
+        ledger.record(context("limit", "option"), "released")
     assert ledger.refusal(evaluate(380), GRANT) == probing.RATE_LIMITED
 
 
@@ -93,8 +93,8 @@ def test_availability_is_busy_intervals_without_titles_and_limit_is_only_declare
     assert all(e["summary"] not in json.dumps(answer) for e in events)
     assert set(answer) == {"schema_version", "message_id", "group_id", "type", "correlation_id", "item", "busy",
                            "grant_revision", "context_revision"}
-    limit = release_context(context("limit", "travel_mode"), GRANT, source)
-    assert limit["limits"] == [{"op": "!=", "value": "flight"}]
+    limit = release_context(context("limit", "option"), GRANT, source)
+    assert limit["limits"] == []  # Conditional rules are not published as unconditional limits.
     assert release_context(context("limit", "cost_per_person_usd"), GRANT, source)["limits"] == []  # soft only
 
 
@@ -121,7 +121,7 @@ def test_blocked_and_malformed_requests_are_refused_at_the_a2a_boundary_without_
     async def scenario():
         refused = await send(app, context("limit", "cost_per_person_usd"))
         malformed = await send(app, {**context("availability"), "item": "event_details"})
-        answered = await send(app, {**context("limit", "travel_mode"), "message_id": "q2"})
+        answered = await send(app, {**context("limit", "option"), "message_id": "q2"})
         wrong_type = await send(app, {**evaluate(350), "schema_version": "1", "correlation_id": "m3",
                                      "message_id": "m3", "domain": "dinner"})
         return refused, malformed, answered, wrong_type
@@ -215,7 +215,7 @@ def test_missing_renamed_or_mistyped_terms_are_refused_before_the_model(tmp_path
     asyncio.run(scenario())
 
 
-def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path):
+def test_scoped_rule_changes_recheck_conservatively_and_unsent_notices_are_kept(tmp_path):
     from representative.agent.context_changes import ContextChanges
     from representative.tests.test_worker import DOMAINS, PersonaCalendar
     from representative.tools import preferences
@@ -238,8 +238,8 @@ def test_only_relevant_changes_are_reported_and_unsent_notices_are_kept(tmp_path
         cap = {**preferences.current(preferences.load(prefs), "trip-budget-cap"), "value": value, "kind": kind}
         preferences.save(prefs, cap, preferences.load(prefs)["revision"], DOMAINS)
 
-    set_cap(390)  # pine-hollow costs 380: still within the cap, so the evaluation is unaffected
-    assert asyncio.run(notices.context_changed()) == []
+    set_cap(390)  # Scope interpretation is bound to the complete private rule.
+    assert asyncio.run(notices.context_changed()) == ["Not sent yet"]
     set_cap(300)
     lines = asyncio.run(notices.context_changed())
     assert lines[0] == "Not sent yet" and json.loads((tmp_path / "pending.json").read_text())["g1"]["proposal_id"] == "g1-v1"

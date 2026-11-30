@@ -8,6 +8,8 @@ restarted coordinator resumes them with `sweep()`. A planner model call runs out
 """
 
 import asyncio
+import hashlib
+import json
 import logging
 import uuid
 from datetime import datetime, timedelta
@@ -22,6 +24,9 @@ from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict
 from coordinator.app.model_client import CoordinatorModel, ModelError
 from coordinator.app.schemas import validation_errors
 from schemas.proposals import aware_time
+from schemas.proposals import domains
+from schemas.research import research_criteria, prepare_research
+from web_search import Tavily, SearchUnavailable, discover_options
 
 log = logging.getLogger(__name__)
 
@@ -122,8 +127,8 @@ class Dispatcher:
         except Conflict:
             await self._update_op(op_id, op, {"status": "superseded", "lease_until": None})
         except Exception:
-            await self._update_op(op_id, op, {"lease_until": None})
-            raise
+            log.exception("dispatch %s encountered an execution error", op_id)
+            await self._failed(op_id, "A planning step could not complete", permanent=False, op=op)
 
     async def _update_op(self, op_id, op, changes):
         @async_transactional
@@ -237,7 +242,8 @@ class Dispatcher:
         return {"schema_version": "1", "message_id": message_id, "group_id": group["id"],
                 "type": "EvaluateProposal", "correlation_id": message_id, "proposal_id": proposal["id"],
                 "proposal_version": proposal["version"], "purpose": op["purpose"], "domain": group["domain"],
-                "group_purpose": f"{group['domain_title']}: {group['title']}", "fields": group["proposal_fields"],
+                "group_purpose": json.dumps({k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}, ensure_ascii=False),
+                "fields": group["proposal_fields"],
                 "terms": proposal["terms"]}
 
     async def _history(self, group: dict) -> tuple[list[dict], list[dict]]:
@@ -269,48 +275,50 @@ class Dispatcher:
 
     async def _draft(self, op_id: str, group: dict, op: dict | None = None):
         op = op or (await self.db.collection("outbox").document(op_id).get()).to_dict()
-        if group.get("planning_mode") == "strategy":
-            await self._strategy_draft(op_id, op, group)
-            return
-        versions, context = await self._history(group)
-        stop = planner.deterministic_stop(group, versions, context)
-        if stop:
-            await self.enqueue_all(await self.lifecycle.record_draft(op_id, {"action": "stop", "reason": stop}, op.get("claim_generation")))
-            return
-        tried = [v["terms"] for v in versions]
-        asked = [c for c in context if c.get("draft_round") == group["round"]]
-        busy = planner.unasked_busy(group, versions, context)
-        if busy and len(asked) < planner.MAX_ASKS:
-            result = {"action": "ask", "asks": [{"member": member, "item": "availability"}
-                                                  for member in busy[:planner.MAX_ASKS - len(asked)]]}
-            await self.enqueue_all(await self.lifecycle.record_draft(op_id, result, op.get("claim_generation")))
-            return
-        messages = planner.messages(group, versions, context, now())
-        schema = planner.output_schema(group)
-        result = None
-        for correction_turn in range(2):  # one corrective turn
+        if group["request"].get("research", {}).get("enabled") and op.get("stage") != "binding":
             try:
-                answer = await self.model.complete_json(messages, schema,
-                    {**self._model_purpose(op_id, op, group, "draft"), "correction_turn": correction_turn})
-            except ModelError as exc:
-                await self._failed(op_id, f"planner model unavailable ({exc.cause})", permanent=False, op=op)
+                group = await self._research(op_id, group, op)
+            except (SearchUnavailable, ModelError, ValueError):
+                await self._failed(op_id, "Public search could not complete; your request is saved", permanent=False, op=op)
                 return
-            output, errors = planner.parse(answer.text)
-            errors = errors or planner.output_errors(group, output, tried, asked,
-                                                     bool(planner.open_times(group, versions, context)),
-                                                     planner.unasked_busy(group, versions, context),
-                                                     planner.untried_choices(group, versions))
-            if not errors:
-                result = planner.clean(output)
-                break
-            log.info("planner output for %s rejected: %s", op_id, errors)
-            messages = messages + [{"role": "assistant", "content": answer.text},
-                                   {"role": "user", "content": "That answer was rejected: " + "; ".join(errors[:6])
-                                                               + ". Answer again with one corrected JSON object."}]
-        result = result or {"action": "invalid", "reason": "Could not draft a valid plan"}
-        if result["action"] == "stop":
-            result["reason"] = planner.unresolved_reason(group, versions)
-        await self.enqueue_all(await self.lifecycle.record_draft(op_id, result, op.get("claim_generation")))
+            if group is None:
+                return
+        await self._strategy_draft(op_id, op, group)
+
+    async def _research(self, op_id, group, op):
+        domain = domains()[group["domain"]]
+        request = prepare_research(domain, group["request"])
+        criteria = research_criteria(domain, request)
+        if not criteria:
+            field = domain["research"]["choices_field"]
+            if field and request["values"].get(field):
+                return group
+            raise SearchUnavailable("The search needs an area or topic")
+        key = hashlib.sha256(json.dumps([group["request_revision"], criteria], sort_keys=True).encode()).hexdigest()[:24]
+        if key in group.get("research_keys", []):
+            return group
+        ref = self.lifecycle.group_ref(group["id"]).collection("research_calls")
+        records = sorted((s.to_dict() for s in await ref.get()), key=lambda r: r["retrieved_at"])
+        cached = {r["id"]: r for r in records}
+        async def save(record):
+            await ref.document(record["attempt_id"]).set(record)
+        search = Tavily(cached=cached, save=save,
+                        authorize=lambda: self.lifecycle.research_authorized(group["id"], op={**op, "id": op_id}))
+        correction_turn = 0
+        async def complete_json(messages, schema):
+            nonlocal correction_turn
+            purpose = {**self._model_purpose(op_id, op, group, "research"), "correction_turn": correction_turn}
+            correction_turn += 1
+            answer = await self.model.complete_json(messages, schema, purpose)
+            return json.loads(answer.text)
+        result = await discover_options(search, domain, request, complete_json)
+        if domain["research"]["choices_field"] and not result["choices"]:
+            await self.enqueue_all(await self.lifecycle.record_draft(op_id, {
+                "action": "stop", "reason": result["question"] or "No supported options were found. Which public criteria should change?"},
+                op.get("claim_generation")))
+            return None
+        saved = await self.lifecycle.record_research(op_id, op.get("claim_generation"), key, result)
+        return saved
 
     @staticmethod
     def _model_purpose(op_id, op, group, purpose):
@@ -369,6 +377,7 @@ class Dispatcher:
             validate = lambda output: planning.strategy_errors(group, output, versions, context, previous, trigger)
             purpose = "synthesis"
         output = None
+        last_conflict = None
         for correction_turn in range(2):
             try:
                 answer = await self.model.complete_json(messages, schema,
@@ -378,13 +387,31 @@ class Dispatcher:
                 return
             output, errors = planner.parse(answer.text)
             errors = errors or validate(output)
+            if not errors and purpose == "binding":
+                from coordinator.app.consistency import allows_proposal, check_public_plan
+                async def complete_check(messages, schema, attempt):
+                    checked = await self.model.complete_json(messages, schema,
+                        {**self._model_purpose(op_id, op, group, "public_consistency"),
+                         "binding_turn": correction_turn, "correction_turn": attempt})
+                    return json.loads(checked.text)
+                check = await check_public_plan(domains()[group["domain"]], group["request"], output["terms"], complete_check,
+                                                members=group["members"])
+                await self.lifecycle.record_public_check(op_id, generation, output["terms"], check)
+                if check["status"] == "uncertain" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
+                    from schemas.proposals import unresolved_fields
+                    await finish({"action": "stop", "reason": check["question"],
+                                  "unknown_fields": unresolved_fields(group["proposal_fields"], output["terms"])})
+                    return
+                elif check["status"] == "conflict":
+                    last_conflict = check
+                    errors = ["Public requirements conflict: " + json.dumps(check, ensure_ascii=False)]
             if not errors:
                 break
             messages += [{"role": "assistant", "content": answer.text}, {"role": "user", "content":
                          "Rejected: " + "; ".join(errors[:6]) + ". Return one corrected JSON object."}]
             output = None
         if not output:
-            await finish({"action": "invalid"})
+            await finish({"action": "stop", "reason": last_conflict["reason"]} if last_conflict else {"action": "invalid"})
         elif output["action"] == "stop":
             await finish({"action": "stop", "reason": planner.unresolved_reason(group, versions)})
         elif purpose == "synthesis":

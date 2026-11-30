@@ -14,10 +14,9 @@ import json
 import sqlite3
 import time
 from pathlib import Path
+from schemas.probing import MAX_NUMERIC_VALUES, MAX_REQUESTS_PER_HOUR, numeric_probe_field
 
-MAX_REQUESTS_PER_HOUR = 30
 MAX_REFUSED_CONTEXT = 3
-MAX_NUMERIC_VALUES = 3
 
 NO_GRANT = "no active grant for this group"
 RATE_LIMITED = "too many requests from this group in the last hour"
@@ -129,12 +128,8 @@ class RequestLedger:
         terms = request["terms"]
         answered = [json.loads(r[3])["terms"] for r in self._rows(
             "group_id = ? AND type = 'EvaluateProposal' AND outcome = 'released'", request["group_id"])]
-        for field in (f["name"] for f in request["fields"] if f["type"] == "number"):
-            others = {k: v for k, v in terms.items() if k != field}
-            values = {t.get(field) for t in answered if {k: v for k, v in t.items() if k != field} == others}
-            if terms.get(field) not in values and len(values) >= MAX_NUMERIC_VALUES:
-                return NUMERIC_PROBE.format(field=field)
-        return None
+        field = numeric_probe_field(request["fields"], terms, answered)
+        return NUMERIC_PROBE.format(field=field) if field else None
 
     def record(self, request: dict, outcome: str, reason: str | None = None, fingerprint: str | None = None):
         self.db.execute("INSERT INTO requests (group_id, at, type, request, outcome, reason, fingerprint) "

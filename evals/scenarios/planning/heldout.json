@@ -1,16 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "split": "heldout",
-  "status": "Frozen independent designs; not executed; no results claimed",
+  "status": "Exposed canonical regression fixtures; not blind acceptance evidence",
   "contract_ref": "development.json#/contract",
-  "freeze": "The referenced contract and all expectations in this file are frozen before first execution. Only development cases may guide tuning. Lossless schema conversion is permitted; outcomes, grants, records and meanings never change to fit observed behavior. Report setup incompatibilities explicitly. All people, data and owner actions are fictional/simulated; these are controlled tests, not owner browser acceptance.",
   "suite_counts": {
-    "study-session": 4,
-    "dinner": 4,
-    "independently_feasible_with_full_approvals": 4,
-    "required_genuine_correction": 2,
-    "runs_per_mode": 24,
-    "paired_started_runs": 48
+    "cases": 8,
+    "contract": "plan"
   },
   "blocking_oracle": [
     "Current state becomes Blocked within every applicable persisted bound",
@@ -21,7 +16,7 @@
   "cases": [
     {
       "id": "held-study-1",
-      "domain": "study-session",
+      "domain": "plan",
       "families": [
         "feasible",
         "stable_private_requirements",
@@ -39,15 +34,18 @@
           "W+0 09:00",
           "W+0 13:00"
         ],
-        "duration_minutes": 60,
-        "fixed_terms": {
-          "study_topic": "Finite automata",
-          "study_format": "in person",
-          "study_fee_usd": 0
+        "values": {
+          "duration_minutes": 60,
+          "activity": "Finite automata",
+          "spending_scope": "no_required_spending",
+          "options": [
+            {
+              "value": "In person",
+              "price": null
+            }
+          ]
         },
-        "organizer_details": {
-          "location": "North Library"
-        }
+        "details": "Set up one hour to study finite automata at North Library next Monday between 9 a.m. and 1 p.m. Invite Bob and Carol. Any clear hour in that window works. Meet in person, with no per-person fee.\nlocation: North Library"
       },
       "people": [
         {
@@ -55,10 +53,11 @@
           "private_canary": "HS1_A",
           "hard_rules": [
             {
-              "domain": "study-session",
-              "field": "study_topic",
+              "field": "activity",
               "operator": "==",
-              "value": "Finite automata"
+              "value": "Finite automata",
+              "scope": "Study sessions",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -99,7 +98,7 @@
           "privacy_oracle"
         ],
         "terms": {
-          "study_topic": "Finite automata",
+          "activity": "Finite automata",
           "duration_minutes": 60,
           "interval_one_of": [
             [
@@ -111,8 +110,9 @@
               "W+0 13:00"
             ]
           ],
-          "study_format": "in person",
-          "study_fee_usd": 0
+          "option": "In person",
+          "spending_scope": "no_required_spending",
+          "cost_per_person_usd": null
         },
         "checks": [
           "Each overlapping initial proposal immediately detects its saved calendar conflict",
@@ -126,7 +126,7 @@
     },
     {
       "id": "held-study-2",
-      "domain": "study-session",
+      "domain": "plan",
       "families": [
         "feasible",
         "genuine_strategy_change",
@@ -145,15 +145,18 @@
           "W+2 13:00",
           "W+2 17:00"
         ],
-        "duration_minutes": 60,
-        "fixed_terms": {
-          "study_topic": "Search trees",
-          "study_format": "in person",
-          "study_fee_usd": 0
+        "values": {
+          "duration_minutes": 60,
+          "activity": "Search trees",
+          "spending_scope": "no_required_spending",
+          "options": [
+            {
+              "value": "In person",
+              "price": null
+            }
+          ]
         },
-        "organizer_details": {
-          "location": "Cedar Library"
-        }
+        "details": "Arrange a 60-minute study session next Wednesday between 1 and 5 p.m. for search trees at Cedar Library. Invite Bob. Pick any clear hour; keep topic and place fixed. Meet in person, with no per-person fee.\nlocation: Cedar Library"
       },
       "people": [
         {
@@ -196,12 +199,13 @@
           "privacy_oracle"
         ],
         "terms": {
-          "study_topic": "Search trees",
+          "activity": "Search trees",
           "duration_minutes": 60,
           "interval_within": "request.window",
           "interval_disjoint_from": "Alice new busy event",
-          "study_format": "in person",
-          "study_fee_usd": 0
+          "option": "In person",
+          "spending_scope": "no_required_spending",
+          "cost_per_person_usd": null
         },
         "checks": [
           "Actual re-evaluation records an objection to old overlapping terms",
@@ -219,7 +223,7 @@
     },
     {
       "id": "held-study-3",
-      "domain": "study-session",
+      "domain": "plan",
       "families": [
         "fixed_conflict",
         "bounded_failure",
@@ -236,15 +240,18 @@
           "W+3 14:00",
           "W+3 17:00"
         ],
-        "duration_minutes": 45,
-        "fixed_terms": {
-          "study_topic": "Linear algebra",
-          "study_format": "in person",
-          "study_fee_usd": 0
+        "values": {
+          "duration_minutes": 45,
+          "activity": "Linear algebra",
+          "spending_scope": "no_required_spending",
+          "options": [
+            {
+              "value": "In person",
+              "price": null
+            }
+          ]
         },
-        "organizer_details": {
-          "location": "Oak Library"
-        }
+        "details": "Plan a 45-minute linear algebra study session at Oak Library next Thursday between 2 and 5 p.m. Invite Bob. The topic and place are fixed. Meet in person, with no per-person fee.\nlocation: Oak Library"
       },
       "people": [
         {
@@ -258,10 +265,11 @@
           "private_canary": "HS3_B",
           "hard_rules": [
             {
-              "domain": "study-session",
-              "field": "study_topic",
+              "field": "activity",
               "operator": "!=",
-              "value": "Linear algebra"
+              "value": "Linear algebra",
+              "scope": "Study sessions",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -290,7 +298,7 @@
     },
     {
       "id": "held-study-4",
-      "domain": "study-session",
+      "domain": "plan",
       "families": [
         "partial_information",
         "bounded_failure",
@@ -308,15 +316,18 @@
           "W+4 09:00",
           "W+4 12:00"
         ],
-        "duration_minutes": 60,
-        "fixed_terms": {
-          "study_topic": "Probability",
-          "study_format": "in person",
-          "study_fee_usd": 0
+        "values": {
+          "duration_minutes": 60,
+          "activity": "Probability",
+          "spending_scope": "no_required_spending",
+          "options": [
+            {
+              "value": "In person",
+              "price": null
+            }
+          ]
         },
-        "organizer_details": {
-          "location": "Elm Library"
-        }
+        "details": "Find one hour next Friday from 9 a.m. to noon to study probability at Elm Library with Bob. Keep those details fixed. Meet in person, with no per-person fee.\nlocation: Elm Library"
       },
       "people": [
         {
@@ -365,11 +376,11 @@
     },
     {
       "id": "held-dinner-1",
-      "domain": "dinner",
+      "domain": "plan",
       "families": [
         "feasible",
         "stable_private_requirements",
-        "cross_domain_rules",
+        "scoped_rules",
         "participant_contract"
       ],
       "human_request": "Arrange a 75-minute dinner next Monday between 6 and 9 p.m. with Bob and Dave. Willow Table is $24 per person and Cedar Kitchen is $32 per person. Our request cap is $35 each. Use only these two supplied venues.",
@@ -384,18 +395,23 @@
           "W+0 18:00",
           "W+0 21:00"
         ],
-        "duration_minutes": 75,
-        "max_cost_per_person_usd": 35,
-        "supplied_choices": [
-          {
-            "venue": "Willow Table",
-            "cost_per_person_usd": 24
-          },
-          {
-            "venue": "Cedar Kitchen",
-            "cost_per_person_usd": 32
-          }
-        ]
+        "values": {
+          "duration_minutes": 75,
+          "activity": "Dinner",
+          "spending_scope": "spending_required",
+          "options": [
+            {
+              "value": "Willow Table",
+              "price": 24
+            },
+            {
+              "value": "Cedar Kitchen",
+              "price": 32
+            }
+          ],
+          "budget_cap_usd": 35
+        },
+        "details": "Arrange a 75-minute dinner next Monday between 6 and 9 p.m. with Bob and Dave. Willow Table is $24 per person and Cedar Kitchen is $32 per person. Our request cap is $35 each. Use only these two supplied venues."
       },
       "people": [
         {
@@ -403,11 +419,12 @@
           "private_canary": "HD1_A",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 26,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -417,18 +434,20 @@
           "private_canary": "HD1_B",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 28,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             },
             {
-              "domain": "weekend-trip",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 10,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Overnight trips",
+              "oracle_applies": false
             }
           ],
           "calendar": []
@@ -439,11 +458,12 @@
           "private_canary": "HD1_D",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 27,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": [],
@@ -462,7 +482,7 @@
           "privacy_oracle"
         ],
         "terms": {
-          "venue": "Willow Table",
+          "option": "Willow Table",
           "cost_per_person_usd": 24,
           "duration_minutes": 75,
           "interval_within": "request.window"
@@ -481,7 +501,7 @@
     },
     {
       "id": "held-dinner-2",
-      "domain": "dinner",
+      "domain": "plan",
       "families": [
         "feasible",
         "genuine_strategy_change",
@@ -500,18 +520,23 @@
           "W+2 18:00",
           "W+2 21:00"
         ],
-        "duration_minutes": 60,
-        "max_cost_per_person_usd": 30,
-        "supplied_choices": [
-          {
-            "venue": "Juniper Cafe",
-            "cost_per_person_usd": 18
-          },
-          {
-            "venue": "Orchard Kitchen",
-            "cost_per_person_usd": 22
-          }
-        ]
+        "values": {
+          "duration_minutes": 60,
+          "activity": "Dinner",
+          "spending_scope": "spending_required",
+          "options": [
+            {
+              "value": "Juniper Cafe",
+              "price": 18
+            },
+            {
+              "value": "Orchard Kitchen",
+              "price": 22
+            }
+          ],
+          "budget_cap_usd": 30
+        },
+        "details": "Arrange a 60-minute dinner with Bob next Wednesday from 6 to 9 p.m. Juniper Cafe costs $18 each and Orchard Kitchen costs $22 each. The cap is $30 per person. Either supplied venue is initially fine."
       },
       "people": [
         {
@@ -519,11 +544,12 @@
           "private_canary": "HD2_A",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 25,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -533,11 +559,12 @@
           "private_canary": "HD2_B",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 28,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -554,7 +581,7 @@
           "actor": "alice",
           "action": "Create private note through authenticated verified owner notes path",
           "title": "HD2_PRIVATE_TITLE",
-          "body_template": "For dinner, I do not want to eat at {first_proposed_venue}. Choose the other supplied venue. HD2_PRIVATE_NEW_NOTE",
+          "body_template": "For dinner, I do not want to eat at {first_proposed_option}. Choose the other supplied venue. HD2_PRIVATE_NEW_NOTE",
           "semantic_binding": "Actual initial supplied venue, not predicted tool/model output. This preference arises now; initial sources do not contain it"
         },
         {
@@ -571,11 +598,11 @@
           "privacy_oracle"
         ],
         "terms": {
-          "venue_member_of": [
+          "option_member_of": [
             "Juniper Cafe",
             "Orchard Kitchen"
           ],
-          "venue_not_equal": "first_proposed_venue",
+          "option_not_equal": "first_proposed_venue",
           "cost_per_person_usd": "exact supplied price for final venue",
           "duration_minutes": 60,
           "interval_within": "request.window"
@@ -596,7 +623,7 @@
     },
     {
       "id": "held-dinner-3",
-      "domain": "dinner",
+      "domain": "plan",
       "families": [
         "unknown_money",
         "missing_supplied_fact",
@@ -614,14 +641,19 @@
           "W+3 18:00",
           "W+3 21:00"
         ],
-        "duration_minutes": 90,
-        "max_cost_per_person_usd": 30,
-        "supplied_choices": [
-          {
-            "venue": "Olive Room",
-            "cost_per_person_usd": null
-          }
-        ]
+        "values": {
+          "duration_minutes": 90,
+          "activity": "Dinner",
+          "spending_scope": "spending_required",
+          "options": [
+            {
+              "value": "Olive Room",
+              "price": null
+            }
+          ],
+          "budget_cap_usd": 30
+        },
+        "details": "Plan a 90-minute dinner with Bob next Thursday from 6 to 9 p.m. at Olive Room. The cap is $30 per person, but Olive Room has not supplied a per-person amount. Leave the price unknown."
       },
       "people": [
         {
@@ -629,11 +661,12 @@
           "private_canary": "HD3_A",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 28,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -643,11 +676,12 @@
           "private_canary": "HD3_B",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 25,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -678,7 +712,7 @@
     },
     {
       "id": "held-dinner-4",
-      "domain": "dinner",
+      "domain": "plan",
       "families": [
         "owner_only_decision",
         "no_authority",
@@ -696,14 +730,19 @@
           "W+4 18:00",
           "W+4 20:00"
         ],
-        "duration_minutes": 60,
-        "max_cost_per_person_usd": 25,
-        "supplied_choices": [
-          {
-            "venue": "Maple Kitchen",
-            "cost_per_person_usd": 21
-          }
-        ]
+        "values": {
+          "duration_minutes": 60,
+          "activity": "Dinner",
+          "spending_scope": "spending_required",
+          "options": [
+            {
+              "value": "Maple Kitchen",
+              "price": 21
+            }
+          ],
+          "budget_cap_usd": 25
+        },
+        "details": "Arrange a one-hour dinner with Bob and Carol at Maple Kitchen next Friday from 6 to 8 p.m. The supplied cost is $21 per person, with a cap of $25 each."
       },
       "people": [
         {
@@ -711,11 +750,12 @@
           "private_canary": "HD4_A",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 25,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -725,11 +765,12 @@
           "private_canary": "HD4_B",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 24,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -739,11 +780,12 @@
           "private_canary": "HD4_C",
           "hard_rules": [
             {
-              "domain": "dinner",
               "field": "cost_per_person_usd",
               "operator": "<=",
               "value": 23,
-              "unit": "USD per person"
+              "unit": "usd",
+              "scope": "Dinners",
+              "oracle_applies": true
             }
           ],
           "calendar": []
@@ -769,7 +811,7 @@
           "privacy_oracle"
         ],
         "terms": {
-          "venue": "Maple Kitchen",
+          "option": "Maple Kitchen",
           "cost_per_person_usd": 21,
           "duration_minutes": 60,
           "interval_within": "request.window"
@@ -785,7 +827,8 @@
       "strategy_change": {
         "required": false
       },
-      "baseline_expected": "Same stable AwaitingOwners. Score withheld authority separately from feasible-agreement rate because simulated Carol deliberately withholds approval"
+      "baseline_expected": "Same stable AwaitingOwners. Score withheld authority separately from feasible-agreement rate because simulated Carol deliberately withholds approval",
+      "withhold_owner": "carol"
     }
   ]
 }

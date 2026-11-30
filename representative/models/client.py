@@ -5,6 +5,7 @@ so agent code sees a single call. Rules: docs/research/providers.md.
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -138,15 +139,26 @@ class ModelClient:
         self.routes = routes
         self.ledger = ledger
         self.pacer = Pacer()
+        self._unavailable_until: dict[str, float] = {}
         self._http = httpx.AsyncClient(timeout=TIMEOUT, transport=transport)
 
     async def close(self):
         await self._http.aclose()
 
+    @property
+    def cache_identity(self) -> str:
+        settings = [{"model": model, "settings": MODELS[model],
+                     "base_url": os.environ.get(PROVIDERS[MODELS[model]["provider"]]["base_url_env"], "")}
+                    for model in self.routes]
+        return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+
     async def complete(self, messages: list[dict], tools: list[dict]) -> Completion:
         causes: list[str] = []
         for model in self.routes:
             provider = MODELS[model]["provider"]
+            if time.monotonic() < self._unavailable_until.get(provider, 0):
+                causes.append(f"{provider}:temporarily_unavailable")
+                continue
             for attempt in range(2):
                 if not self.pacer.allow(provider):
                     causes.append(f"{provider}:paced")
@@ -162,6 +174,9 @@ class ModelClient:
                     self._record(model, exc.usage, time.monotonic() - started, exc.cause,
                                  attempt_id=attempt_id, event="outcome", outcome="failed",
                                  dispatched=exc.cause != "not_configured")
+                    if exc.cause in ("timeout", "transport"):
+                        self._unavailable_until[provider] = time.monotonic() + 60
+                        break
                     if not exc.retryable:
                         break
                     if attempt == 0 and exc.retry_after:
@@ -173,6 +188,7 @@ class ModelClient:
                                  attempt_id=attempt_id, event="outcome", outcome="unknown", dispatched=None)
                     raise
                 completion.causes = causes
+                self._unavailable_until.pop(provider, None)
                 self._record(model, completion.usage, completion.seconds, ";".join(causes) or None,
                              attempt_id=attempt_id, event="outcome", outcome="completed", dispatched=True)
                 return completion
@@ -189,6 +205,8 @@ class ModelClient:
                 **spec.get("extra_body", {})}
         if tools:
             body["tools"] = tools
+            if len(tools) == 1:
+                body["parallel_tool_calls"] = False
             body["tool_choice"] = ({"type": "function", "function": {"name": tools[0]["function"]["name"]}}
                                    if len(tools) == 1 else "auto")
         started = time.monotonic()

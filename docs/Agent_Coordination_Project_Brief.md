@@ -8,6 +8,8 @@ The project is a CSCI 599 final capstone and a consumer-product prototype. The p
 
 ## Product goal and division of responsibility
 
+People describe what they want to do together in ordinary language. The product supports unfamiliar activities through one planning conversation and one coordination process, without asking people to select a technical domain or define a specification. The model reasons about relevant details, retains corrections and uses public search when useful. A concrete reviewed plan states its timing, arrangements and spending scope. No required spending differs from both a zero price and an unknown required cost.
+
 The coordinator manages the group’s process. Each personal agent represents one person’s interests.
 
 | Role | Responsibility | Boundary |
@@ -23,9 +25,9 @@ The intended deployment direction is a cloud coordinator on Cloud Run and indepe
 
 ### General coordination, bounded responsibility
 
-Users should be able to configure a group’s purpose, decision fields, participants, and agreement rule. The initial common task is reaching an acceptable group decision. Supporting arbitrary topics does not mean automatically supporting every tool, external action, or domain-specific verification task.
+People describe a group's purpose, requirements and participants. One planning contract records the concrete timing, arrangements and spending scope for review, and every required member approves the exact terms. Supporting arbitrary topics does not mean automatically supporting every tool, external action, or activity-specific verification task.
 
-The first version can evaluate options supplied by participants. A trip, roommate arrangement, and shared purchase may require different proposal fields while using the same coordination process.
+Groups evaluate participant-supplied options and public options found through web search. Search uses the organizer's stated criteria, retains sources and keeps estimates distinct from verified facts. Different proposal fields use the same coordination process.
 
 ### A default personal agent
 
@@ -74,11 +76,12 @@ Compare the system with a shared preference form plus one planning AI. Give the 
 | A central store of everyone’s unrestricted raw personal records | Outside the intended information boundary. The coordinator receives authorized responses. |
 | Endless agent debate | Rejected. Rounds need a purpose and a stopping condition. |
 | Autonomous relaxation of firm requirements | Rejected without owner authorization. |
-| Automatic research across every domain | Deferred. Participant-supplied options are sufficient for the first coordination test. |
+| Public web research | Supported within the organizer's approved public criteria through the existing agents' Tavily MCP tools. Search finds options and checks sources; bookings, payments and unrestricted source access remain excluded. |
 | Purchases, bookings, payments, and signing agreements | Deferred. Proposal approval does not authorize these actions. |
 | Arbitrary third-party agent integrations | Deferred. Begin with the default representative; preserve a path to external agents. |
 | Discovery of strangers or a roommate marketplace | Outside the first workflow. Initial groups contain invited participants; this does not solve finding people in the first place. |
 | Extra AI features added only for grading | Avoid. Reliability, evaluation, and depth take priority over a longer feature list. |
+| Automatically turning a clarification into a lasting preference | Deferred. A one-plan judgment does not create a general rule; lasting must-haves use the owner's explicit confirmation. |
 
 ## User stories
 
@@ -125,7 +128,7 @@ Use a weekend trip as a test case, while keeping the coordinator configurable:
 8. One agent disconnects and reconnects; the process resumes.
 9. The group reaches an explicitly approved outcome—or a clear explanation of the remaining blocker.
 
-For the first version, defer automatic travel research, purchases, and arbitrary third-party agent integrations. Participants supplying options is enough to test the coordination itself. Then run a second topic through the same setup flow to establish that the generality is real.
+Public research supports finding and comparing options. Purchases and arbitrary third-party integrations remain deferred. A second topic uses the same setup and coordination flow.
 
 The pivotal story is **#6**: if the personal agent cannot answer useful follow-up questions from its own context, the system risks collapsing back into a shared form with extra steps.
 
@@ -145,9 +148,9 @@ Required deliverables are source code and a README with a Capability-to-Code Map
 
 - Which limited information sources should the default agent support first, and which can initially use controlled test data?
 - What permission controls are understandable to a participant and realistically enforceable, including against repeated probing?
-- How should users specify proposal fields and agreement rules without a burdensome setup process?
+- Which unfamiliar activities expose missing conversational or planning behavior?
 - What determines when to ask a person, attempt another round, or stop?
 - How will the evaluation distinguish agent reasoning from benefits supplied by fresh data or ordinary rules?
-- Which second domain best demonstrates reuse of the same coordinator?
+- Which independent cases best measure useful coordination beyond exposed examples?
 
 Preserve the generic product goal while making the first workflow concrete. Do not turn provisional examples into permanent domain restrictions, and do not treat unproven benefits as established facts.

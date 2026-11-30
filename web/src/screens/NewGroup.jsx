@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fieldErrors } from "../api.js";
 import { formatMoney, formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { choiceText, inclusiveDate, requestBody, requestMissing } from "../intake.js";
+import { choiceText, inclusiveDate, requestBody, requestFieldApplies, requestMissing } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { Avatar, Status, TypeIcon, domainOf, navigate } from "../ui.jsx";
+import { Avatar, Status, TypeIcon, domainOf, navigate, ResearchSources } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -28,15 +28,6 @@ function PriceList({ value = [], onChange, label }) {
         </div>
       ))}
       <div><button type="button" className="btn ghost" onClick={() => onChange([...rows, { value: "", price: "" }])}><Icon name="plus" />Add</button></div>
-    </div>
-  );
-}
-
-function Chips({ options, value = [], onChange }) {
-  const toggle = (o) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
-  return (
-    <div className="row" style={{ flexWrap: "wrap" }}>
-      {options.map((o) => <button key={o} type="button" className="chip" aria-pressed={value.includes(o)} onClick={() => toggle(o)}>{humanize(o)}</button>)}
     </div>
   );
 }
@@ -85,11 +76,13 @@ function People({ users, value, onChange, invalid }) {
   );
 }
 
-function RequestField({ field, domain, value, onChange, timeZone, error, dateOnly }) {
-  const target = domain.proposal_fields.find((p) => p.name === field.choices_for);
+function RequestField({ field, value, onChange, timeZone, error, dateOnly }) {
   let control;
   if (field.type === "list" && field.prices) control = <PriceList label={field.label} value={value} onChange={onChange} />;
-  else if (field.type === "list") control = <Chips options={target.values} value={value} onChange={onChange} />;
+  else if (field.type === "enum") control = <select className="input" aria-label={field.label} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
+    <option value=""></option>
+    {field.values.map((option) => <option key={option} value={option}>{formatValue(field, option, timeZone)}</option>)}
+  </select>;
   else if (field.type === "datetime") {
     const latest = field.role === "window_latest";
     control = <input className={`input ${error ? "invalid" : ""}`} type={dateOnly ? "date" : "datetime-local"} aria-label={field.label}
@@ -126,31 +119,25 @@ function RequestField({ field, domain, value, onChange, timeZone, error, dateOnl
 
 function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
   const domain = domainOf(domains, form.domain);
-  const setValue = (name, v) => setForm({ ...form, values: { ...form.values, [name]: v } });
+  const setValue = (name, value) => {
+    const values = { ...form.values, [name]: value };
+    for (const field of domain.request_fields) if (!requestFieldApplies(field, domain.proposal_fields, values)) delete values[field.name];
+    setForm({ ...form, values });
+  };
   const datetimes = domain?.request_fields.filter((f) => f.type === "datetime") ?? [];
   return (
     <div className="stack" style={{ gap: 20 }}>
-      {!editing && (
-        <div className="types" role="group" aria-label="Type">
-          {domains.map((d) => (
-            <button key={d.id} type="button" className="type" aria-pressed={form.domain === d.id}
-              onClick={() => setForm({ ...form, domain: d.id, values: form.domain === d.id ? form.values : {} })}>
-              <TypeIcon icon={d.icon} />{d.title}
-            </button>
-          ))}
-        </div>
-      )}
       {domain && (
         <>
           <label className="field"><span>Title</span>
             <input className={`input ${errors.title ? "invalid" : ""}`} maxLength={80} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </label>
           <div className="grid2">
-            {datetimes.map((f) => <RequestField key={f.name} field={f} domain={domain} value={form.values[f.name]} timeZone={me.timezone}
+            {datetimes.map((f) => <RequestField key={f.name} field={f} value={form.values[f.name]} timeZone={me.timezone}
               error={errors[f.name]} dateOnly={form.date_only?.includes(f.name)} onChange={(v) => setValue(f.name, v)} />)}
           </div>
-          {domain.request_fields.filter((f) => f.type !== "datetime").map((f) => (
-            <RequestField key={f.name} field={f} domain={domain} value={form.values[f.name]} timeZone={me.timezone}
+          {domain.request_fields.filter((f) => f.type !== "datetime" && requestFieldApplies(f, domain.proposal_fields, form.values)).map((f) => (
+            <RequestField key={f.name} field={f} value={form.values[f.name]} timeZone={me.timezone}
               error={errors[f.name]} onChange={(v) => setValue(f.name, v)} />
           ))}
           <label className="field"><span>Details <span className="faint" style={{ fontWeight: 400 }}>· optional</span></span>
@@ -171,13 +158,13 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
 function Preview({ request, domains, users, timeZone, dateOnly = [], ready }) {
   const domain = domainOf(domains, request?.domain);
   if (!request || !domain) return <div className="preview card card-pad"><h2>Draft request</h2><Status status={{ text: "Waiting for a plan", tone: "" }} /></div>;
-  const rows = domain.request_fields.filter((f) => f.name in (request.values ?? {})).map((f) => {
+  const rows = domain.request_fields.filter((f) => f.name in (request.values ?? {}) && requestFieldApplies(f, domain.proposal_fields, request.values)).map((f) => {
     const v = request.values[f.name];
     const target = domain.proposal_fields.find((p) => p.name === f.choices_for);
     const value = Array.isArray(v) ? v.map((c) => typeof c === "object" ? choiceText(c, formatMoney) : formatValue(target, c)).join(", ")
       : f.type === "datetime" ? dateOnly.includes(f.name) ? new Date(new Date(v).getTime() - (f.role === "window_latest" ? 1 : 0))
         .toLocaleDateString("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" })
-        : formatValue(f, v, timeZone) : v == null ? "Unknown" : f.unit === "usd" ? formatMoney(v) : String(v);
+        : formatValue(f, v, timeZone) : v == null ? "Unknown" : formatValue(f, v, timeZone);
     return [f.label, value];
   });
   return (
@@ -189,6 +176,7 @@ function Preview({ request, domains, users, timeZone, dateOnly = [], ready }) {
         <div style={{ display: "contents" }}><dt>People</dt><dd>{request.invitees?.map((i) => users.find((u) => u.id === i)?.name ?? i).join(", ") || "—"}</dd></div>
         {request.details && <div style={{ display: "contents" }}><dt>Details</dt><dd>{request.details}</dd></div>}
       </dl>
+      <ResearchSources sources={request.research?.sources} timeZone={timeZone} />
     </div>
   );
 }
@@ -216,8 +204,8 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
       const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", body: {
         ...pending, draft_id: draftId, request: draft.request, date_only: draft.date_only ?? [] } });
       setDraft((d) => ({ id: reply.draft_id, composer: d.composer, request: reply.request ?? d.request, ready: reply.ready,
-        missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, proposal_version: reply.proposal_version,
-        turns: [...d.turns, { role: "reply", text: reply.reply }] }));
+        missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision,
+        turns: [...d.turns, { role: "reply", text: reply.reply, sources: reply.sources ?? [] }] }));
     } catch (e) {
       setError(e.message);
       setText(message);
@@ -231,6 +219,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onReview, editId }) {
         {hasThread && <div className="thread">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
             <div className="message-bubble"><p>{t.text}</p></div>
+            <ResearchSources sources={t.sources} timeZone={me.timezone} />
           </div>)}
           {working && <Status status={{ text: "Updating draft", tone: "" }} />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
@@ -262,14 +251,14 @@ export function NewGroup() {
     try { if (editId) return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; return JSON.parse(sessionStorage.getItem(draftKey)) ?? { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
     catch { return { id: null, request: null, turns: [], ready: false, missing: [], date_only: [] }; }
   });
-  const form = { ...empty, ...draft.request, date_only: draft.date_only ?? [] };
+  const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [] };
   const setForm = (next) => setDraft((current) => ({ ...current, request: next,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
   useEffect(() => { if (!editId) sessionStorage.setItem(draftKey, JSON.stringify(draft)); }, [draft, draftKey, editId]);
   useEffect(() => {
     api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
     if (editId) {
-      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, proposal_version: reply.proposal_version })).catch((e) => setErrors({ title: e.message }));
+      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision })).catch((e) => setErrors({ title: e.message }));
     }
   }, [editId, me.id]);
   if (!domains) return null;
@@ -280,7 +269,7 @@ export function NewGroup() {
     const body = requestBody(form, domain);
     try {
       if (editId) {
-        await api(`/api/groups/${editId}/retry`, { method: "POST", body: { request: body, request_revision: draft.request_revision, proposal_version: draft.proposal_version } });
+        await api(`/api/groups/${editId}/retry`, { method: "POST", body: { request: body, request_revision: draft.request_revision, research_revision: draft.research_revision } });
         navigate(`/groups/${editId}`);
       } else {
         const created = await api("/api/groups", { method: "POST", body });

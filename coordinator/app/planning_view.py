@@ -1,6 +1,7 @@
 """Shared planning records and factual conversation text, without model prose."""
 
 from schemas.planning import conflict_value
+from schemas.research import public_sources
 
 
 STEP_FIELDS = ("id", "strategy_id", "step_index", "action", "status", "proposal_id", "context_id",
@@ -10,8 +11,6 @@ EVENT_FIELDS = ("seq", "at", "kind", "text", "from_state", "to_state", "strategy
 
 
 def public_planning(group, strategies, steps):
-    if group.get("planning_mode") != "strategy":
-        return None
     visible = [{key: step[key] for key in STEP_FIELDS if key in step} for step in steps]
     visible.sort(key=lambda step: (str(step.get("created_at", "")), str(step.get("id", ""))))
     return {"mode": "strategy", "revision": group.get("strategy_revision", 0),
@@ -67,6 +66,8 @@ def public_planning_events(group, events, strategies, steps):
     result = []
     for raw in events:
         event = {key: raw[key] for key in EVENT_FIELDS if key in raw}
+        if raw.get("sources"):
+            event["sources"] = public_sources(raw["sources"])
         if event.get("kind") != "planning":
             result.append(event)
             continue

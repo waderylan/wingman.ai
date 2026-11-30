@@ -71,6 +71,8 @@ a2a_app = to_a2a(root_agent, port=8001)
 
 ## Tools and structured output
 
+- `after_model_callback(callback_context, llm_response)` runs before the response is processed into tool execution. It can inspect function calls and return a replacement `LlmResponse`. Sources: [callback types](https://adk.dev/callbacks/types-of-callbacks/), installed ADK 2.15.0 callback finalizer.
+
 - Function tools: plain Python functions in `LlmAgent(tools=[...])` are wrapped as `FunctionTool`. Schema comes from name, docstring (whole docstring is the description), parameter names, type hints, defaults.
 - A parameter with no default is required; `Optional[...]` alone does not make it optional. Supported: simple types, Pydantic `BaseModel` (and lists/optionals/unions of them); `*args`/`**kwargs` ignored.
 - Return a dict (recommended with a `"status"` key); other return types are wrapped as `{"result": ...}`.
