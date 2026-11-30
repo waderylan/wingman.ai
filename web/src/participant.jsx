@@ -4,7 +4,7 @@ import { api, setCsrf } from "./api.js";
 import { groupTitle } from "./conversation.js";
 import { groupStatus } from "./format.js";
 import { Icon } from "./icons.jsx";
-import { GroupMark, Link, Status, usePath, usePoll } from "./ui.jsx";
+import { GroupMark, Link, Status, ThemeToggle, usePath, usePoll } from "./ui.jsx";
 import { GroupView } from "./screens/GroupView.jsx";
 import { SignIn } from "./screens/SignIn.jsx";
 import "./styles.css";
@@ -34,6 +34,7 @@ function Groups({ me, onSignOut }) {
   return <main className="participant-page">
     <header className="participant-header"><Link to="/" className="wordmark">Groups</Link><span className="grow muted">{me.name}</span>
       <span className="small faint">Simulated data</span>
+      <ThemeToggle />
       <button className="btn ghost icon-only" aria-label="Sign out" onClick={onSignOut}><Icon name="log-out" /></button>
     </header>
     {groupId ? group.error?.status === 403 || group.error?.status === 404 ? <div className="empty">Not found</div>

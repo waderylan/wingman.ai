@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, setCsrf } from "./api.js";
 import { Icon } from "./icons.jsx";
-import { Avatar, Link, usePath, usePoll } from "./ui.jsx";
+import { Avatar, Link, ThemeToggle, usePath, usePoll } from "./ui.jsx";
 import { CalendarPage } from "./screens/Calendar.jsx";
 import { ChatPage } from "./screens/Chat.jsx";
 import { GroupPage } from "./screens/Group.jsx";
@@ -67,6 +67,7 @@ function Shell({ me, signOut }) {
           <div className="account">
             {home.data?.offline && <span className="small muted">Offline</span>}
             <span className="small faint">Simulated data</span>
+            <ThemeToggle />
             <Avatar name={me.name} />
             <span className="account-name hide-sm">{me.name}</span>
             <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>

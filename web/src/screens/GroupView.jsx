@@ -282,7 +282,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         <Avatars names={group.members.map((m) => m.name)} />
         <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
       </div>
-      <p className={`group-cover-status ${myTurn ? "accent" : status.tone}`}>{coverLine}</p>
+      <p className={`group-cover-status ${myTurn ? "accent" : ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>
     </header>
     {error && <div role="alert" className="banner bad">{error}</div>}
     {left && <div className="banner"><span className="grow">You left this group.</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}

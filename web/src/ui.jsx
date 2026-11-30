@@ -117,6 +117,30 @@ export function useStartContext(ownerId) {
   return context;
 }
 
+// Flips between light and dark and remembers the choice; until then the theme follows the system.
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  useEffect(() => {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      try { if (localStorage.getItem("theme")) return; } catch { /* Without storage the system theme applies. */ }
+      document.documentElement.dataset.theme = system.matches ? "dark" : "light";
+      setTheme(document.documentElement.dataset.theme);
+    };
+    system.addEventListener("change", follow);
+    return () => system.removeEventListener("change", follow);
+  }, []);
+  const flip = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch { /* The choice lasts for this page only. */ }
+    setTheme(next);
+  };
+  return <button className="btn ghost icon-only" aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"} onClick={flip}>
+    <Icon name={theme === "dark" ? "sun" : "moon"} />
+  </button>;
+}
+
 export function Avatar({ name, size = "" }) {
   return (
     <span className={`avatar ${size}`} style={{ "--h": avatarHue(name) }} title={name}>
