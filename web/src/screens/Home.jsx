@@ -5,7 +5,8 @@ import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
-import { Avatars, ConfirmCard, GroupMark, Link, navigate, Status } from "../ui.jsx";
+import { homeSuggestions } from "../suggest.js";
+import { Avatars, ConfirmCard, GroupMark, Link, navigate, Status, useStartContext } from "../ui.jsx";
 import "./Home.css";
 
 const startOf = (group) => {
@@ -51,6 +52,7 @@ export function Home() {
   };
   const groupOf = (id) => home?.groups.find((g) => g.id === id);
   const [busy, setBusy] = useState(null);
+  const context = useStartContext(me.id);
   const composerKey = `home-composer:${me.id}`;
   const [message, setMessage] = useState(() => {
     try { return sessionStorage.getItem(composerKey) ?? ""; }
@@ -117,6 +119,7 @@ export function Home() {
   const next = home.groups.filter((g) => !["Closed", "Blocked"].includes(g.state) && startOf(g) > now)
     .sort((a, b) => startOf(a) - startOf(b))[0];
   const others = home.groups.filter((g) => g !== next);
+  const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: context.events, me });
   return (
     <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
       <div className="home-main">
@@ -126,7 +129,7 @@ export function Home() {
             <label className="sr" htmlFor="home-message">Describe a plan</label>
             <textarea id="home-message" name="message" rows={2} maxLength={2000} autoComplete="off"
               aria-describedby={startError ? "home-start-error" : undefined}
-              placeholder="Dinner with Bob and Carol next week…" value={message}
+              placeholder={ideas[0] ? `${ideas[0].message}…` : "Describe a plan…"} value={message}
               onChange={(event) => setMessage(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -137,6 +140,14 @@ export function Home() {
             <button className="btn primary home-submit" aria-label="Start" disabled={!message.trim()}><Icon name="arrow-up" /></button>
           </form>
           {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}
+          {ideas.length > 0 && <div className="home-ideas" role="group" aria-label="Suggestions">
+            {ideas.map((idea, i) => <button key={idea.key} type="button" className={`home-idea g${(i * 2 + 1) % 6} ${i === 0 ? "featured" : ""}`}
+              onClick={() => start("message", idea.message)}>
+              <span className="home-idea-lead">{idea.lead}</span>
+              <span className="home-idea-title">{idea.title}</span>
+              <Icon name="arrow-up" />
+            </button>)}
+          </div>}
           <div className="home-starters" role="group" aria-label="Start a conversation">
             <button type="button" className="btn" onClick={() => start("plan")}>Plan with friends</button>
             <button type="button" className="btn" onClick={() => start("ideas")}>Find ideas</button>

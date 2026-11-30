@@ -101,6 +101,22 @@ export function usePoll(path, seconds) {
   return { data, error, reload };
 }
 
+// The owner's other users and next week of calendar events, for suggestions.
+export function useStartContext(ownerId) {
+  const [context, setContext] = useState({ users: [], events: [] });
+  useEffect(() => {
+    let alive = true;
+    const start = new Date().toISOString();
+    const end = new Date(Date.now() + 9 * 86400000).toISOString();
+    Promise.all([
+      api("/api/users").then((d) => d.users.filter((u) => u.id !== ownerId)).catch(() => []),
+      api(`/api/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then((d) => d.events ?? []).catch(() => []),
+    ]).then(([users, events]) => { if (alive) setContext({ users, events }); });
+    return () => { alive = false; };
+  }, [ownerId]);
+  return context;
+}
+
 export function Avatar({ name, size = "" }) {
   return (
     <span className={`avatar ${size}`} style={{ "--h": avatarHue(name) }} title={name}>
