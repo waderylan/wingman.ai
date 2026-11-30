@@ -100,8 +100,21 @@ scratch/             git-ignored one-off scripts and output
 - Smallest clean design that works, readable by an intern. No dead code, speculative abstraction, unused options, or comments that restate the code.
 - Fix root causes in shared code. Never hardcode behavior to make a specific test or example pass.
 - Write a test only for behavior that could break and matters. Never add tests to raise the passing count.
-- UI: modern SaaS polish, intuitive without instructions. No helper text or explanatory labels; show state through visual cues, and use words only for names, plans, and short reasons. No emoji; icons only when they carry meaning, from one consistent professional SVG set. No marketing copy or friendly filler.
-- No AI-isms in the UI: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots or sparkle motifs, no chat bubbles with tails. Home provides free-form planning and broad starting actions; do not prescribe activity categories or require a button before typing. Group conversations use rounded text bubbles, with the viewer's own person and representative on the right. Cards 8 px radius, controls 6 px, 1 px borders, shadows only on popovers and menus; status as a dot and a word, not a badge on every row. A write in chat shows as a result row, not as model prose; replies are one or two sentences.
+## UI
+
+- The app looks and feels like a polished consumer planning app people would download (Partiful, Apple Invites, Airbnb trips, iMessage), not an internal tool or a demo. Desktop-first: designed for a laptop browser window with a top navigation bar; at phone width the same screens stack to one column.
+- Visual tokens (type scale, palette, radii, shadows, spacing, motion) are defined once in `web/src/styles.css`. Screens use tokens, never ad hoc values. Light and dark themes both meet WCAG AA contrast.
+- Speak in the person's terms. Never show protocol or internal state: proposal versions, verdict or blocker names, operation names, raw JSON, retry counts. Each status says what it means for the viewer ("Waiting on Bob", "You're in", "Doesn't work for Carol").
+- A plan renders as an invite card: date and time large, then place, then people with avatars and their status. Changes from the previous plan are highlighted in place.
+- Every person has a consistent avatar (initials on a per-person color). Every group has a generated cover (gradient or pattern from its id) so groups are visually distinct. No stock or fetched imagery.
+- Representatives and the coordinator appear as secondary speakers under a small, consistent marker; people are the headline. Group conversations use rounded bubbles without tails, with the viewer's own person and representative on the right.
+- Copy is short and plain. One-line hints and inviting empty states are allowed where a first-time user needs them; no marketing copy, filler, or exclamation marks.
+- No emoji. Icons from one consistent SVG set (Lucide), only where they carry meaning.
+- No AI-isms: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots, no sparkle motifs. Working state shows as a quiet progress cue.
+- Soft depth is allowed: subtle card shadows, generous radii, controls at least 36 px tall (44 px at phone width). Status is a colored pill or dot with a word; use it on rows where it changes what the viewer does.
+- Motion is brief and purposeful (sheet and card transitions, state changes, a clear moment when a plan is agreed) and is disabled under `prefers-reduced-motion`.
+- Home provides free-form planning and broad starting actions, leads with what needs the viewer and upcoming plans, and never prescribes activity categories or requires a button before typing.
+- A write in chat shows as a result row, not as model prose; replies are one or two sentences.
 
 ## Docs
 
