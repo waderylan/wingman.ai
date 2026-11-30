@@ -78,8 +78,8 @@ test("unresolved checks stay distinct from acceptable checks and human approval"
     { ...p.evaluations[0], verdict: "unknown" },
     { ...p.evaluations[0], owner_id: "alice", name: "Alice", verdict: "owner_input_required" }] }] });
   const responses = entries.filter((entry) => entry.id.startsWith("evaluation:"));
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "I could not determine whether plan 1 works.");
-  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review plan 1.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "bob").text, "Couldn't tell whether this plan works.");
+  assert.equal(responses.find((entry) => entry.actor.owner_id === "alice").text, "Alice needs to review this plan.");
   assert.ok(responses.every((entry) => !/No objections|Approved/.test(entry.text)));
 });
 
@@ -118,10 +118,10 @@ test("shared conversation separates requests, representative checks and human ap
   assert.deepEqual(entries.map((e) => e.id), ["plan:dinner-v1", "request:dinner-v1:evaluate",
     "evaluation:dinner-v1:bob:evaluate", "decision:dinner-v1:alice"]);
   assert.equal(entries[2].actor.role, "representative");
-  assert.equal(entries[2].text, "No objections to plan 1.");
+  assert.equal(entries[2].text, "No objections to this plan.");
   assert.equal(entries[2].details.a2a_task_id, "actual-task");
   assert.equal(entries[3].actor.role, "person");
-  assert.equal(waitingText(group, p), "Waiting for Bob to approve plan 1.");
+  assert.equal(waitingText(group, p), "Waiting for Bob to approve.");
   assert.ok(!entries[2].text.includes("calendar"));
   assert.deepEqual(entries, groupConversation({ group, proposals: [p], viewer: "bob", my_decision: { waiting: true } }));
 });
@@ -132,7 +132,7 @@ test("late responses and rechecks stay tied to their proposal and shared context
   const entries = groupConversation({ group, proposals: [late], planner_asks: [{ id: "ask1", member: "Bob", owner_id: "bob",
     item: "availability", requested_at: "2026-11-25T03:11:00Z", at: "2026-11-25T03:11:01Z", status: "answered", answer: { busy: [] } }] });
   const response = entries.find((e) => e.id === "evaluation:dinner-v1:bob:recheck");
-  assert.match(response.text, /Rechecked plan 1/);
+  assert.match(response.text, /Rechecked the plan/);
   assert.match(response.text, /after the plan was replaced/);
   assert.match(response.text, /Place conflicts with a requirement/);
   assert.deepEqual(entries.at(-1).details, { status: "answered", busy: [] });

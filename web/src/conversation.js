@@ -41,15 +41,14 @@ function speaker(member, role = "representative") {
   return member ? { role, name: member.name, owner_id: member.owner_id, key: `${role}:${member.owner_id}` } : coordinator;
 }
 
-function verdictText(e, version, fields) {
-  const plan = `plan ${version}`;
-  let text = ({ acceptable: `No objections to ${plan}.`, objection: `${plan[0].toUpperCase() + plan.slice(1)} does not work for ${e.name}.`,
-    unknown: `I could not determine whether ${plan} works.`, owner_input_required: `${e.name} needs to review ${plan}.` })[e.verdict] ?? e.verdict;
+function verdictText(e, fields) {
+  let text = ({ acceptable: "No objections to this plan.", objection: `This plan doesn't work for ${e.name}.`,
+    unknown: "Couldn't tell whether this plan works.", owner_input_required: `${e.name} needs to review this plan.` })[e.verdict] ?? e.verdict;
   const reasons = (e.reasons ?? []).map((r) => r.category === "hard_requirement"
     ? `${r.field ? fieldLabel(fields, r.field) : "This plan"} conflicts with a requirement.`
     : `${reasonText(r, fields)}.`);
   if (reasons.length) text += ` ${reasons.join(" ")}`;
-  if (e.purpose === "recheck") text = `Rechecked ${plan}. ${text}`;
+  if (e.purpose === "recheck") text = `Rechecked the plan. ${text}`;
   if (e.late) text += " This response arrived after the plan was replaced.";
   return text;
 }
@@ -111,7 +110,7 @@ export function groupConversation(data) {
       .filter((step) => step.proposal_id === p.id).map((step) => step.strategy_id).filter(Boolean));
     const planning = events.filter((event) => event.kind === "planning" && strategyIds.has(event.strategy_id)
       && (!event.proposal_id || event.proposal_id === p.id));
-    add(`plan:${p.id}`, p.created_at, coordinator, `Proposed plan ${p.version}.`, { proposal: p,
+    add(`plan:${p.id}`, p.created_at, coordinator, p.predecessor_id ? "Here's an updated plan." : "Here's a plan.", { proposal: p,
       details: { proposal_id: p.id, version: p.version, status: p.status, terms_digest: p.terms_digest,
         ...(planning.length ? { planning: { events: planning,
           steps: (data.planning?.steps ?? []).filter((step) => strategyIds.has(step.strategy_id)
@@ -128,13 +127,13 @@ export function groupConversation(data) {
     }
     for (const e of p.evaluations) {
       add(`evaluation:${p.id}:${e.owner_id ?? e.name}:${e.purpose}`, e.received_at,
-        speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, p.version, group.proposal_fields),
+        speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, group.proposal_fields),
         { technicalLabel: "A2A response", details: { type: "Evaluation", proposal_id: p.id,
           proposal_version: p.version, ...e } });
     }
     for (const d of p.decisions) {
       add(`decision:${p.id}:${d.owner_id ?? d.name}`, d.at, speaker(byOwner(d.owner_id) ?? byName(d.name), "person"),
-        `${d.decision === "approve" ? "Approved" : "Declined"} plan ${p.version}.`,
+        `${d.decision === "approve" ? "Approved" : "Declined"} the plan.`,
         { details: { proposal_id: p.id, proposal_version: p.version, ...d } });
     }
   }
@@ -173,7 +172,7 @@ export function waitingText(group, proposal) {
   if (group.state !== "AwaitingOwners" || group.rechecking || !proposal) return null;
   const approved = new Set(proposal.decisions.filter((d) => d.decision === "approve").map((d) => d.owner_id ?? d.name));
   const waiting = group.members.filter((m) => m.required && !approved.has(m.owner_id) && !approved.has(m.name));
-  return waiting.length ? `Waiting for ${joinNames(waiting.map((m) => m.name))} to approve plan ${proposal.version}.` : null;
+  return waiting.length ? `Waiting for ${joinNames(waiting.map((m) => m.name))} to approve.` : null;
 }
 
 function sharedAnswerText(ask, fields) {

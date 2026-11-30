@@ -158,6 +158,27 @@ export function Plan({ fields, terms, previous, timeZone }) {
   );
 }
 
+// The plan as an invite: the day large, then the time, then each other term.
+export function InvitePlan({ fields, terms, previous, timeZone }) {
+  const window = windowOf(fields);
+  const rows = changedRows(fields, previous, terms, timeZone);
+  const when = rows.find((r) => r.key === "when");
+  const start = when && new Date(terms[window[0].name]);
+  const end = when && new Date(terms[window[1].name]);
+  const day = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone });
+  const time = (d, zone) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone, ...(zone ? { timeZoneName: "short" } : {}) });
+  return <div className="invite-plan">
+    {when && <div className={`invite-when ${when.before ? "changed" : ""}`}>
+      <div className="invite-date">{day(start)}</div>
+      <div className="invite-time">{day(start) === day(end) ? `${time(start)} to ${time(end, true)}` : `to ${day(end)}, ${time(end, true)}`}</div>
+      {when.before && <s className="was">Was {when.before}</s>}
+    </div>}
+    <dl className="invite-facts">{rows.filter((r) => r.key !== "when").map((r) => <div key={r.key} className={r.before ? "changed" : ""}>
+      <dt>{r.label}</dt><dd>{r.value}{r.before && <s className="was">Was {r.before}</s>}</dd>
+    </div>)}</dl>
+  </div>;
+}
+
 export function domainOf(domains, id) {
   return domains?.find((d) => d.id === id);
 }

@@ -131,12 +131,12 @@ export function groupStatus(group, me) {
   switch (group.state) {
     case "Gathering": {
       const joined = (group.members ?? []).filter((m) => m.joined).length;
-      return { tone: "", text: `Joining · ${joined} of ${required}` };
+      return { tone: "", text: `${joined} of ${required} joined` };
     }
     case "Revising":
       return { tone: "", text: "Planning" };
     case "Evaluating":
-      return { tone: "", text: group.checked != null ? `Checking · ${group.checked} of ${required}` : "Checking" };
+      return { tone: "", text: group.checked != null ? `Checked ${group.checked} of ${required}` : "Checking" };
     case "AwaitingOwners":
       if (group.rechecking) return { tone: "", text: "Rechecking" };
       if (me?.waiting) return { tone: "accent", text: "Your turn" };

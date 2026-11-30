@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
-import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
+import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
+import { groupConversation, groupTitle, joinNames, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges, requestRows } from "../intake.js";
-import { Menu, OwnerQuestion, Plan, Status, Switch, GroupMark, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { Avatars, InvitePlan, Link, Menu, OwnerQuestion, Plan, Status, Switch, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -15,16 +15,16 @@ function memberLine(member, group, proposal, fields) {
   const delivery = proposal.deliveries.find((d) => d.name === member.name && d.status !== "done");
   if (group.state === "Agreed") return { text: "Approved", tone: "text-ok" };
   if (evaluation?.verdict === "objection") {
-    return { text: evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(" · ") || "Objects", tone: "text-bad" };
+    return { text: evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(", ") || "Doesn't work", tone: "text-bad" };
   }
   if (decision) return { text: decision.decision === "approve" ? "Approved" : "Declined", tone: decision.decision === "approve" ? "text-ok" : "text-bad" };
-  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Check unavailable", tone: "text-bad" };
+  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Couldn't check", tone: "text-bad" };
   if (!evaluation) return { text: group.state === "Evaluating" ? "Checking" : "", tone: "muted" };
-  if (evaluation.verdict === "unknown") return { text: "Could not confirm", tone: "muted" };
-  if (evaluation.verdict === "owner_input_required") return { text: "Owner review needed", tone: "muted" };
-  const soft = evaluation.reasons.map((r) => reasonText(r, fields)).join(" · ");
-  if (group.state === "AwaitingOwners") return { text: soft ? `No objections · ${soft}` : "No objections · approval needed", tone: "muted" };
-  return { text: soft || "No objections", tone: "muted" };
+  if (evaluation.verdict === "unknown") return { text: "Couldn't confirm", tone: "muted" };
+  if (evaluation.verdict === "owner_input_required") return { text: "Reviewing", tone: "muted" };
+  const soft = evaluation.reasons.map((r) => reasonText(r, fields)).join(", ");
+  if (group.state === "AwaitingOwners") return { text: soft ? `Hasn't approved yet. ${soft}` : "Hasn't approved yet", tone: "muted" };
+  return { text: soft || "Works", tone: "muted" };
 }
 
 function SharingPanel({ group, me, onDone }) {
@@ -55,10 +55,10 @@ function Speaker({ actor, viewer, colors, small = false }) {
   const own = actor.owner_id === viewer;
   const label = actor.role === "coordinator" ? "Coordinator"
     : actor.role === "representative" ? `${actor.name}’s representative` : actor.name;
-  return <span className={`speaker ${actor.role}`} style={{ "--speaker-hue": colors[actor.key] }}>
-    <span className={`speaker-avatar ${small ? "small-avatar" : ""}`} aria-hidden="true">
-      {actor.role === "coordinator" ? <Icon name="list-checks" /> : actor.name.slice(0, 1)}
-    </span>
+  return <span className={`speaker ${actor.role}`} style={{ "--h": colors[actor.key] }}>
+    {actor.role !== "coordinator" && <span className={`avatar ${small || actor.role === "representative" ? "sm" : ""}`} aria-hidden="true">
+      {actor.name.slice(0, 1)}
+    </span>}
     <span className="speaker-name">{label}</span>
     {own && actor.role === "person" && <span className="speaker-own">You</span>}
   </span>;
@@ -79,7 +79,7 @@ function Conversation({ data, me, colors, onReload, messagingAvailable, isOrgani
   }, [last, pending]);
   const fields = data.group.proposal_fields;
   return <section className="conversation-panel" aria-label="Coordination conversation">
-    <div className="conversation-heading"><h2>Conversation</h2><span className="small muted">{data.group.members.length} people · Coordinator</span></div>
+    <div className="conversation-heading"><h2>Conversation</h2><span className="muted">{data.group.members.length} people</span></div>
     <div className="conversation-scroll" ref={scroll} onScroll={() => {
       const el = scroll.current;
       follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -219,7 +219,7 @@ function PrivateEvidence({ evidence: data, group, timeZone }) {
   return <details className="private-evidence card">
     <summary><Icon name="lock" /><span className="grow">Your check</span><Icon name="chevron-right" /></summary>
     <div className="private-evidence-body stack">
-      <span className="small muted">Plan {data.proposal_version}{data.context_changed || data.status === "stale" ? " · Outdated" : ""}</span>
+      {(data.context_changed || data.status === "stale") && <span className="small muted">Out of date</span>}
       {data.current_input_changes?.map((change, i) => {
         const source = change.after ?? change.before;
         const Component = change.after ? "a" : "div";
@@ -230,14 +230,14 @@ function PrivateEvidence({ evidence: data, group, timeZone }) {
         </Component>;
       })}
       {verdict && <strong>{verdict}</strong>}
-      {data.reasons?.length > 0 && <p>{data.reasons.map((reason) => typeof reason === "string" ? reason : reasonText(reason, group.proposal_fields)).join(" · ")}</p>}
+      {data.reasons?.length > 0 && <p>{data.reasons.map((reason) => typeof reason === "string" ? reason : reasonText(reason, group.proposal_fields)).join(", ")}</p>}
       {data.sources?.map((source, i) => <a key={`${source.kind}:${source.id}:${i}`} href={source.href} className="evidence-source">
         <Icon name={source.kind === "calendar" ? "calendar" : source.kind === "note" ? "file-text" : "list-checks"} /><span className="grow"><strong>{source.title}</strong>{!source.quote && <span className="small muted">{source.kind === "calendar" && source.start ? formatWhen(source.start, source.end, timeZone) : source.description}</span>}{source.quote && <q>{source.quote}</q>}</span>{source.href && <Icon name="chevron-right" />}
       </a>)}
       {data.changes?.length > 0 && <div className="evidence-changes">{data.changes.map((change, i) => <div key={`${change.kind}:${change.id}:${i}`} className="evidence-change">
         <span className="small muted">{change.after ? change.before ? "Changed" : "Added" : "Removed"}</span>
-        {change.before && <del>{change.before.title}{change.before.description ? ` · ${change.before.description}` : ""}</del>}
-        {change.after && <a href={change.after.href}>{change.after.title}{change.after.description ? ` · ${change.after.description}` : ""}</a>}
+        {change.before && <del>{change.before.title}{change.before.description ? `: ${change.before.description}` : ""}</del>}
+        {change.after && <a href={change.after.href}>{change.after.title}{change.after.description ? `: ${change.after.description}` : ""}</a>}
       </div>)}</div>}
     </div>
   </details>;
@@ -245,13 +245,6 @@ function PrivateEvidence({ evidence: data, group, timeZone }) {
 
 export function GroupView({ data, me, home, busy, error, onAction, onReload, sharingAvailable = true, messagingAvailable = true }) {
   const [sharing, setSharing] = useState(false);
-  const [planOpen, setPlanOpen] = useState(() => window.innerWidth > 950);
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 951px)");
-    const changed = () => setPlanOpen(media.matches);
-    media.addEventListener("change", changed);
-    return () => media.removeEventListener("change", changed);
-  }, []);
   const { group, proposals } = data;
   const fields = group.proposal_fields;
   const current = proposals.find((p) => p.id === group.current_proposal_id);
@@ -262,7 +255,6 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const left = group.members.find((m) => m.owner_id === me.id)?.withdrawn;
   const mine = data.my_decision;
   const myTurn = !left && mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking && !data.owner_questions?.length;
-  useEffect(() => { if (myTurn) setPlanOpen(true); }, [myTurn, current?.id]);
   const reopen = home?.reopen?.find((r) => r.group_id === group.id);
   const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate").map((e) => e.name)).size : 0;
   const decided = current ? current.decisions.length : 0;
@@ -277,22 +269,32 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
     ...(!left ? [{ label: "Leave group", danger: true, onSelect: () => onAction("withdraw") }] : []),
     ...(isOrganizer && !left && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
   ];
-  return <div className="group-page stack" style={{ gap: 20 }}>
-    <div className="page-head" style={{ marginBottom: 0 }}>
-      <a href="/" className="btn ghost icon-only" aria-label="Back to groups"><Icon name="chevron-left" /></a>
-      <GroupMark group={group} title={groupTitle(group, me.id)} timeZone={me.timezone} size="sm" /><h1>{groupTitle(group, me.id)}</h1><Status status={status} /><Menu items={menu} />
-    </div>
+  const title = groupTitle(group, me.id);
+  const coverLine = myTurn ? "Your turn to approve." : waiting ?? status.text;
+  return <div className={`group-page tinted ${groupTone(group.id)}`}><div className="group-inner">
+    <header className="group-cover">
+      <div className="group-cover-top">
+        <Link to="/" className="group-back"><Icon name="chevron-left" />Home</Link>
+        <Menu items={menu} />
+      </div>
+      <h1>{title}</h1>
+      <div className="group-cover-meta">
+        <Avatars names={group.members.map((m) => m.name)} />
+        <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
+      </div>
+      <p className={`group-cover-status ${myTurn ? "accent" : status.tone}`}>{coverLine}</p>
+    </header>
     {error && <div role="alert" className="banner bad">{error}</div>}
-    {left && <div className="banner">You left this group{data.withdrawal_pending && <Status status={{ text: "Not sent", tone: "" }} />}</div>}
+    {left && <div className="banner"><span className="grow">You left this group.</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}
     {working && <div className="progress" aria-label={status.text} />}
     {sharing && <SharingPanel group={group} me={me} onDone={() => { setSharing(false); onReload(); }} />}
-    {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? ` \u00b7 ${reopen.reason}` : ""}</span>
+    {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? `: ${reopen.reason}` : "."} Reopen the plan?</span>
       <button className="btn" disabled={busy} onClick={() => onAction("reopen", { reopen: false })}>Keep</button>
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
     {group.state === "Blocked" && <div className="banner bad">
-      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : group.blocker_kind === "check" ? "Check incomplete" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
-        <div className="small muted">{group.blocker}</div></div>
+      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs more details" : group.blocker_kind === "check" ? "A check didn't finish" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Planning stopped" : "No plan works yet"}</strong>
+        <div className="muted">{group.blocker}</div></div>
       {!left && group.blocker_kind !== "withdrawal" && (["no_plan", "information", "planning_limit"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
         <button className="btn primary" onClick={() => navigate(`/new?edit=${group.id}`)}>Edit request</button>
         : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
@@ -301,31 +303,26 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} working={working} />
       <aside className="group-plan-column">
         {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
-        {current && <details className={`card current-plan ${group.state === "Agreed" ? "agreed-plan-card" : ""}`} open={planOpen}
-          onToggle={(e) => setPlanOpen(e.currentTarget.open)}>
-          <summary><h2>{group.state === "Agreed" ? "Agreed plan" : group.state === "Blocked" ? "Last plan" : "Current plan"}</h2>
-            <span className="small muted">Plan {current.version}</span><Icon name="chevron-right" /></summary>
-          <div className="current-plan-body">
-            <Plan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} />
-            {sharingAvailable && <a href={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="btn group-calendar-link">
-              <Icon name="calendar" />{group.state === "Agreed" ? data.calendar_sync?.status === "synced" && data.calendar_sync?.event?.proposal_id === current.id ? "On your calendar" : "Calendar sync pending" : "Calendar"}<Icon name="chevron-right" />
-            </a>}
-            <div className="plan-people">{group.members.map((m) => {
-              const line = m.owner_id === me.id && myTurn ? { text: "Your approval needed", tone: "text-accent" }
-                : memberLine(m, group, current, fields);
-              return <div key={m.owner_id} className="plan-person">
-                <Speaker actor={{ role: "person", name: m.name, owner_id: m.owner_id, key: `person:${m.owner_id}` }} viewer={me.id} colors={colors} small />
-                <span className={`small ${line.tone}`}>{line.text}</span>
-              </div>;
-            })}</div>
-            {waiting && <p className="small muted" role="status">{waiting}</p>}
-            {myTurn && <div className="group-decisions">
-              <button className="btn lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "reject" })}>Decline</button>
-              <button className="btn primary lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "approve" })}>Approve</button>
-            </div>}
-            {mine?.outcome?.status === "review_needed" && <p className="small muted">Replaced before your decision was recorded</p>}
-          </div>
-        </details>}
+        {current && <section className={`card invite-card ${group.state === "Agreed" ? "agreed" : ""}`} aria-label="Plan">
+          <h2>{group.state === "Agreed" ? "Everyone's in" : group.state === "Blocked" ? "Last plan" : "The plan"}</h2>
+          <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} />
+          <div className="plan-people">{group.members.map((m) => {
+            const line = m.owner_id === me.id && myTurn ? { text: "Your call", tone: "text-accent" }
+              : memberLine(m, group, current, fields);
+            return <div key={m.owner_id} className="plan-person">
+              <Speaker actor={{ role: "person", name: m.name, owner_id: m.owner_id, key: `person:${m.owner_id}` }} viewer={me.id} colors={colors} small />
+              <span className={`plan-person-state ${line.tone}`}>{line.text}</span>
+            </div>;
+          })}</div>
+          {myTurn && <div className="group-decisions">
+            <button className="btn lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "reject" })}>Decline</button>
+            <button className="btn primary lg" disabled={busy} onClick={() => onAction("decide", { proposal_id: current.id, decision: "approve" })}>Approve</button>
+          </div>}
+          {mine?.outcome?.status === "review_needed" && <p className="muted">The plan changed before your decision was recorded.</p>}
+          {sharingAvailable && <Link to={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="group-calendar-link">
+            <Icon name={group.state === "Agreed" ? "check" : "calendar"} /><span className="grow">{group.state === "Agreed" ? data.calendar_sync?.status === "synced" && data.calendar_sync?.event?.proposal_id === current.id ? "On your calendar" : "Adding to your calendar" : "See it on your calendar"}</span><Icon name="chevron-right" />
+          </Link>}
+        </section>}
         {sharingAvailable && current && <PrivateEvidence group={group} evidence={data.private_evidence} timeZone={me.timezone} />}
         <details className="fold group-request"><summary><Icon name="chevron-right" />Request</summary>
           <dl className="plan">{requestRows(group, me.timezone).map((r) =>
@@ -336,5 +333,5 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         </details>
       </aside>
     </div>
-  </div>;
+  </div></div>;
 }

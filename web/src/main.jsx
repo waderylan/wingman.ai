@@ -31,7 +31,7 @@ function route(location) {
   const path = location.split("?")[0];
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
-  if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", wide: true };
+  if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", bare: true };
   if (path === "/new") return { screen: <NewGroup key={location} />, tab: "/" };
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", bare: true };
