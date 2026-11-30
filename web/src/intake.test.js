@@ -32,7 +32,7 @@ test("absent monetary fields stay absent and supplied unknowns differ from zero"
   assert.equal(formatMoney(null), "Unknown");
   assert.equal(formatMoney(0), "$0");
   assert.equal(formatValue({ type: "number", unit: "usd" }, null), "Unknown");
-  assert.equal(choiceText({ value: "Whistler", price: null }, formatMoney), "Whistler · Cost unknown");
+  assert.equal(choiceText({ value: "Whistler", price: null }, formatMoney), "Whistler (cost unknown)");
   assert.equal(groupStatus({ state: "Blocked", blocker_kind: "information" }).text, "Needs details");
 });
 
@@ -41,7 +41,7 @@ test("date-only bounds display inclusive owner-local dates, not exclusive midnig
   assert.equal(inclusiveDate(form.values.latest, "America/Los_Angeles", true), "2026-11-29");
   const review = setupReviewRows(requestBody(form, plan), plan, "America/Los_Angeles", form.date_only);
   assert.equal(review.find((row) => row.key === "when").value, "Fri, Nov 27 – Sun, Nov 29");
-  assert.equal(review.find((row) => row.key === "options").value, "Winter Park · Cost unknown, Whistler · Cost unknown");
+  assert.equal(review.find((row) => row.key === "options").value, "Winter Park (cost unknown), Whistler (cost unknown)");
   const noSpending = setupReviewRows({ ...requestBody(form, plan), values: { ...form.values, spending_scope: "no_required_spending", cost_per_person_usd: null } }, plan, "America/Los_Angeles");
   assert.equal(noSpending.find((row) => row.key === "spending_scope").value, "No required spending");
   assert.equal(noSpending.find((row) => row.key === "cost_per_person_usd"), undefined);

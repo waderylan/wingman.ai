@@ -273,7 +273,7 @@ export function RulesPage() {
         {visible.length > 0 && <section className="rules-panel rules-rule-group">
           {visible.map((rule) => { const domain = domains[0]; const condition = ruleText(rule, domain?.proposal_fields);
             return <div key={rule.id} id={`rule-${rule.id}`} tabIndex={-1} className={"rules-entry " + rule.kind + (ruleTarget.id === rule.id ? " rule-focused" : "")}>
-              <span className="rules-priority"><span className={"dot " + (rule.kind === "hard" ? "accent" : "")} />{rule.kind === "hard" ? "Must-have" : "Preference"}</span>
+              <span className="rules-priority">{rule.kind === "hard" ? "Must-have" : "Preference"}</span>
               <div className="rules-entry-body"><div className="rules-entry-condition">{condition}</div>
                 {rule.source === "inferred" && <span className="small muted">Inferred</span>}
               </div>

@@ -61,7 +61,7 @@ function EventEditor({ draft, timeZone, onClose, onSaved }) {
           <h1>{summary}</h1>
           <div className="small muted">{dayLabel(start.slice(0, 10))}</div>
           <div>{new Date(draft.start).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })} – {new Date(draft.end).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })}</div>
-          <div className="row small muted"><Icon name="lock" />Repeats · read-only</div>
+          <div className="row small muted"><Icon name="lock" />Repeats, read-only</div>
         </div>
       ) : (
         <form className="calendar-editor-body" onSubmit={save}>
@@ -139,7 +139,7 @@ export function CalendarPage() {
   const changed = async (request) => {
     try {
       const result = await request();
-      setNotice(result?.notices?.join(" · ") ?? "");
+      setNotice(result?.notices?.join(" ") ?? "");
       reloadHome();
       load();
       return true;
@@ -199,7 +199,7 @@ export function CalendarPage() {
   };
   return (
     <div className="calendar-page calendar-workspace">
-      <header className="calendar-workspace-head"><div className="calendar-header-title"><h1>Calendar</h1><span className="small muted" title={tz}>{me.name} · {zoneName}</span></div>
+      <header className="calendar-workspace-head"><div className="calendar-header-title"><h1>Calendar</h1><span className="muted" title={tz}>{zoneName}</span></div>
         <button className="btn primary" aria-label="New event" onClick={createEvent}><Icon name="plus" />New event</button>
       </header>
       <div className="calendar-toolbar">
@@ -275,25 +275,25 @@ export function CalendarPage() {
             const open = () => navigate(`/groups/${info.event.extendedProps.group}`);
             info.el.tabIndex = 0;
             info.el.setAttribute("role", "link");
-            info.el.setAttribute("aria-label", `${info.event.title} · ${info.event.extendedProps.state === "Agreed" ? "Agreed" : "Proposed"} · Open group conversation`);
+            info.el.setAttribute("aria-label", `${info.event.title}, ${info.event.extendedProps.state === "Agreed" ? "agreed" : "proposed"}. Open group conversation`);
             info.el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
           }
         }}
-      /> : <div className="calendar-loading" role="status"><span className="dot" />Loading calendar</div>}
-      <div className="legend small muted calendar-legend"><span><span className="dot calendar-busy" />Busy</span><span><span className="dot warn" />Tentative</span>
-        <span><span className="dot accent" />Proposed</span><span><span className="dot ok" />Agreed</span></div>
+      /> : <div className="calendar-loading" role="status">Loading calendar</div>}
+      <div className="legend calendar-legend"><span><span className="swatch busy" />Busy</span><span><span className="swatch tentative" />Tentative</span>
+        <span><span className="swatch proposed" />Proposed</span><span><span className="swatch agreed" />Agreed</span></div>
       </section>
       <aside className="calendar-agenda" aria-label="Selected day">
         <div className="calendar-agenda-head"><h2>{selectedDay ? dayLabel(selectedDay) : "Schedule"}</h2><span className="small muted">{agenda.length} {agenda.length === 1 ? "event" : "events"}</span></div>
         <div className="calendar-agenda-items">{agenda.length ? agenda.map((event) => {
-          const body = <><div className="calendar-agenda-meta"><span className={`dot ${event.state === "Agreed" ? "ok" : event.state === "Proposed" ? "accent" : event.state === "Tentative" ? "warn" : "calendar-busy"}`} />
+          const body = <><div className="calendar-agenda-meta">
             <span>{event.state}</span>{event.repeats && <Icon name="lock" />}<span className="grow" />{event.group && <Icon name="chevron-right" />}</div>
             <strong>{event.title}</strong><span className="calendar-agenda-time">{eventTime(event)}</span></>;
           return event.group ? <a key={event.id} className={`calendar-agenda-item ${event.state.toLowerCase()}`} href={`/groups/${event.group}`}
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(`/groups/${event.group}`); } }}>{body}</a>
             : <button key={event.id} type="button" className={`calendar-agenda-item ${event.state.toLowerCase()} ${event.uid === focusedEvent ? "focused" : ""}`}
               onClick={() => setDraft(event)}>{body}</button>;
-        }) : <div className="calendar-agenda-empty"><Icon name="calendar" /><span>No events</span></div>}</div>
+        }) : <div className="calendar-agenda-empty">Nothing on this day.</div>}</div>
       </aside>
       </div>
       {draft && <EventEditor draft={draft} timeZone={tz} onClose={() => { setDraft(null); api_()?.unselect(); }}
@@ -302,7 +302,7 @@ export function CalendarPage() {
           api_()?.unselect();
           const start = result?.change?.record?.start;
           if (start) { const date = toLocalInput(start, tz); api_()?.gotoDate(date); setSelectedDay(date.slice(0, 10)); }
-          setNotice(result?.notices?.join(" · ") || "Saved");
+          setNotice(result?.notices?.join(" ") || "Saved");
           load(); reloadHome();
         }} />}
     </div>

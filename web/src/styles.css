@@ -428,25 +428,26 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .editor textarea { flex: 1; border: 0; outline: none; resize: none; background: transparent; font: 15px/1.6 inherit; font-family: inherit; padding: 0; }
 
 /* Sign in */
-.signin { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
-.signin form { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
-.signin .wordmark { padding: 0 0 12px; font-size: 18px; }
+.signin { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; background: var(--page); }
+.signin form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; padding: 36px 32px 28px; border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow-card); }
+.signin .wordmark { margin-bottom: 18px; font-size: 24px; }
+.signin h1 { margin-bottom: 8px; font-size: 26px; }
+.signin-note { margin-top: 8px; text-align: center; }
 
 /* Calendar (FullCalendar) */
 .calendar-page { display: flex; flex-direction: column; height: 100%; padding: 20px 24px 16px; gap: 12px; }
-.calendar-page .fc { flex: 1; min-height: 0; --fc-border-color: var(--border); --fc-page-bg-color: var(--bg); --fc-neutral-bg-color: var(--panel); --fc-today-bg-color: var(--panel); --fc-now-indicator-color: var(--accent); --fc-event-border-color: transparent; font-size: 12px; }
-.fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number, .fc .fc-timegrid-slot-label-cushion { color: var(--muted); font-weight: 500; }
+.calendar-page .fc { flex: 1; min-height: 0; --fc-border-color: var(--border); --fc-page-bg-color: var(--bg); --fc-neutral-bg-color: var(--panel); --fc-today-bg-color: var(--accent-soft); --fc-now-indicator-color: var(--accent); --fc-event-border-color: transparent; font-size: 13px; }
+.fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number, .fc .fc-timegrid-slot-label-cushion { color: var(--muted); font-weight: 600; }
 .fc .fc-scrollgrid { border-radius: var(--radius); overflow: hidden; }
-.fc .fc-event.busy { background: var(--text); color: var(--bg); border-radius: 4px; }
+.fc .fc-event.busy { background: var(--text); color: var(--bg); border-radius: 6px; }
 .fc .fc-event.busy .fc-event-main { color: var(--bg); }
-.fc .fc-event.tentative { background: var(--bg); border: 1px dashed var(--border-strong); border-radius: 4px; }
+.fc .fc-event.tentative { background: var(--bg); border: 1px dashed var(--border-strong); border-radius: 6px; }
 .fc .fc-event.tentative .fc-event-main { color: var(--text); }
-.fc .fc-event.pending-plan { background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 4px; cursor: pointer; }
+.fc .fc-event.pending-plan { background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 6px; cursor: pointer; }
 .fc .fc-event.pending-plan .fc-event-main, .fc .fc-event.pending-plan .fc-event-time { color: var(--accent); }
 .fc .fc-event.agreed-plan { background: color-mix(in srgb, var(--ok) 16%, var(--bg)); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--border)); border-radius: 6px; cursor: pointer; }
 .fc .fc-event.agreed-plan .fc-event-main, .fc .fc-event.agreed-plan .fc-event-time { color: var(--ok); }
-.legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.calendar-busy { background: var(--text); }
+.legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .fc .fc-daygrid-event.busy .fc-event-title, .fc .fc-daygrid-event.tentative .fc-event-title { font-weight: 500; }
 .fc-event-inner { display: flex; gap: 4px; align-items: flex-start; padding: 1px 3px; overflow: hidden; }
 .fc-event-inner .icon { width: 11px; height: 11px; margin-top: 2px; }

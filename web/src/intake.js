@@ -33,7 +33,7 @@ export function requestBody(form, domain) {
 }
 
 export function choiceText(choice, money) {
-  return typeof choice === "object" ? `${choice.value} · ${choice.price == null || choice.price === "" ? "Cost unknown" : money(choice.price)}` : choice;
+  return typeof choice === "object" ? `${choice.value} (${choice.price == null || choice.price === "" ? "cost unknown" : money(choice.price)})` : choice;
 }
 
 export function inclusiveDate(value, timeZone, latest = false) {
