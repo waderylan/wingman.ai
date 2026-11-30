@@ -4,7 +4,7 @@ import { formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges, requestRows } from "../intake.js";
-import { Menu, OwnerQuestion, Plan, Status, Switch, TypeIcon, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { Menu, OwnerQuestion, Plan, Status, Switch, GroupMark, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -280,7 +280,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   return <div className="group-page stack" style={{ gap: 20 }}>
     <div className="page-head" style={{ marginBottom: 0 }}>
       <a href="/" className="btn ghost icon-only" aria-label="Back to groups"><Icon name="chevron-left" /></a>
-      <TypeIcon icon={group.icon} /><h1>{groupTitle(group, me.id)}</h1><Status status={status} /><Menu items={menu} />
+      <GroupMark group={group} title={groupTitle(group, me.id)} timeZone={me.timezone} size="sm" /><h1>{groupTitle(group, me.id)}</h1><Status status={status} /><Menu items={menu} />
     </div>
     {error && <div role="alert" className="banner bad">{error}</div>}
     {left && <div className="banner">You left this group{data.withdrawal_pending && <Status status={{ text: "Not sent", tone: "" }} />}</div>}

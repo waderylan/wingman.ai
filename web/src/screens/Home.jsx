@@ -5,7 +5,7 @@ import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
-import { Avatars, ConfirmCard, Link, navigate, Status, TypeIcon } from "../ui.jsx";
+import { Avatars, ConfirmCard, Link, navigate, Status, GroupMark } from "../ui.jsx";
 import "./Home.css";
 
 function Row({ title, asks, children }) {
@@ -142,7 +142,7 @@ export function Home() {
           <div className="list home-group-list">
             {home.groups.map((g) => { const summary = groupSummary(g, me.timezone); return (
               <Link key={g.id} to={`/groups/${g.id}`} className={`item home-group ${g.state === "Agreed" ? "agreed-group" : ""}`}>
-                <TypeIcon icon={g.icon} />
+                <GroupMark group={g} title={groupTitle(g, me.id)} timeZone={me.timezone} />
                 <div className="grow home-group-details">
                   <div className="home-group-title">{groupTitle(g, me.id)}</div>
                   {g.state === "Blocked" ? <>

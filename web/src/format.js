@@ -7,6 +7,9 @@ export const humanize = (value) => {
 
 export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
+// One of the six pastel group colors, stable for a group id.
+export const groupTone = (id) => `g${[...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % 6}`;
+
 export function webSources(sources = []) {
   const seen = new Set();
   return (Array.isArray(sources) ? [...sources] : []).sort((a, b) => (Date.parse(b?.retrieved_at) || 0) - (Date.parse(a?.retrieved_at) || 0)).filter((source) => {
@@ -122,7 +125,7 @@ export function askedText(asked, fields) {
   return version ? `Check of version ${version[1]}` : asked;
 }
 
-// A group's status as a dot tone and a word or two, from its shared state.
+// A group's status as a tone and a few words, from its shared state.
 export function groupStatus(group, me) {
   const required = (group.members ?? []).length;
   switch (group.state) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { avatarHue, changedRows, ruleText, webSources } from "./format.js";
+import { avatarHue, changedRows, groupTone, ruleText, webSources, windowOf } from "./format.js";
 import { Icon } from "./icons.jsx";
 
 export function ResearchSources({ sources = [], timeZone }) {
@@ -103,7 +103,7 @@ export function usePoll(path, seconds) {
 
 export function Avatar({ name, size = "" }) {
   return (
-    <span className={`avatar ${size}`} style={{ background: `hsl(${avatarHue(name)} 45% 50%)` }} title={name}>
+    <span className={`avatar ${size}`} style={{ "--h": avatarHue(name) }} title={name}>
       {name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -114,7 +114,7 @@ export function Avatars({ names }) {
 }
 
 export function Status({ status }) {
-  return <span className="status"><span className={`dot ${status.tone}`} />{status.text}</span>;
+  return <span className={`status ${status.tone}`}>{status.text}</span>;
 }
 
 export function WorkingIndicator() {
@@ -130,8 +130,16 @@ export function WorkingIndicator() {
   </div>;
 }
 
-export function TypeIcon({ icon }) {
-  return <span className="type-icon"><Icon name={icon ?? "calendar"} /></span>;
+// A group's color tile: the planned day when there is one, otherwise the title's first letter.
+export function GroupMark({ group, title, timeZone, size = "" }) {
+  const [start] = windowOf(group.proposal_fields) ?? [];
+  const at = start && group.terms?.[start.name];
+  const date = at ? new Date(at) : null;
+  return <span className={`group-mark ${size} ${groupTone(group.id)}`} aria-hidden="true">
+    {date ? <><b>{date.toLocaleDateString("en-US", { day: "numeric", timeZone })}</b>
+      <span>{date.toLocaleDateString("en-US", { weekday: "short", timeZone })}</span></>
+      : <b>{(title ?? group.title ?? "?").slice(0, 1).toUpperCase()}</b>}
+  </span>;
 }
 
 export function Plan({ fields, terms, previous, timeZone }) {
@@ -188,7 +196,7 @@ export function ConfirmCard({ item, domains, onDone }) {
   };
   return (
     <div className="confirm">
-      <div className="row small muted">{verb}{domain ? ` · ${domain.title}` : ""}</div>
+      <div className="small muted">{verb}</div>
       <RuleReview preference={item.preference} before={item.before} fields={domain?.proposal_fields} />
       {error && <div role="alert" className="small text-bad">{error}</div>}
       <div className="row" style={{ justifyContent: "flex-end" }}>

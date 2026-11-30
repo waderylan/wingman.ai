@@ -31,13 +31,13 @@ function route(location) {
   const path = location.split("?")[0];
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
-  if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", title: "Group", wide: true };
-  if (path === "/new") return { screen: <NewGroup key={location} />, tab: "/", title: new URLSearchParams(window.location.search).has("edit") ? "Edit request" : "New group" };
-  if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", title: "Calendar", wide: true, bare: true };
-  if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", title: "Notes", bare: true };
-  if (path === "/chat") return { screen: <ChatPage key={location} />, tab: "/chat", title: "Chat", bare: true };
-  if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", title: "Rules", wide: true };
-  return { screen: <Home />, tab: "/", title: "Home" };
+  if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", wide: true };
+  if (path === "/new") return { screen: <NewGroup key={location} />, tab: "/" };
+  if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", wide: true, bare: true };
+  if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", bare: true };
+  if (path === "/chat") return { screen: <ChatPage key={location} />, tab: "/chat", bare: true };
+  if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", wide: true };
+  return { screen: <Home />, tab: "/" };
 }
 
 function needsYou(home) {
@@ -50,45 +50,36 @@ function Shell({ me, signOut }) {
   const path = usePath();
   const home = usePoll("/api/home", 3);
   const domains = usePoll("/api/domains", 0);
-  const { screen, tab, title, wide, bare } = route(path);
+  const { screen, tab, wide, bare } = route(path);
   const count = needsYou(home.data);
-  const nav = (t) => (
-    <Link key={t.to} to={t.to} className="nav" aria-current={tab === t.to ? "page" : undefined}>
-      <Icon name={t.icon} />{t.label}{t.to === "/" && count > 0 && <span className="count">{count}</span>}
-    </Link>
-  );
+  const links = [...TABS, { to: "/rules", label: "Rules", icon: "list-checks" }];
+  const current = (t) => tab === t.to ? "page" : undefined;
   return (
     <AppContext.Provider value={{ me, home: home.data, reloadHome: home.reload, domains: domains.data?.domains }}>
       <div className="shell">
-        <a className="skip-link" href="#main-content">Skip to content</a>
-        <aside className="sidebar">
-          <div className="wordmark">Groups</div>
-          {TABS.map(nav)}
-          {nav({ to: "/rules", label: "Rules", icon: "list-checks" })}
-          <div className="foot">
+        <header className="topnav">
+          <Link to="/" className="wordmark">Groups</Link>
+          <nav className="topnav-links" aria-label="Main">
+            {links.map((t) => <Link key={t.to} to={t.to} className="nav" aria-current={current(t)}>
+              {t.label}{t.to === "/" && count > 0 && <span className="count">{count}</span>}
+            </Link>)}
+          </nav>
+          <div className="account">
             {home.data?.offline && <span className="small muted">Offline</span>}
-            <div className="row">
-              <Avatar name={me.name} />
-              <span className="grow truncate">{me.name}</span>
-              <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>
-            </div>
             <span className="small faint">Simulated data</span>
+            <Avatar name={me.name} />
+            <span className="account-name hide-sm">{me.name}</span>
+            <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>
           </div>
-        </aside>
-        <header className="topbar">
-          <span className="title">{title}</span>
-          {home.data?.offline && <span className="small muted">Offline</span>}
-          <Link to="/rules" className="btn ghost icon-only" aria-label="Rules"><Icon name="list-checks" /></Link>
-          <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>
         </header>
-        <main id="main-content" className="main" tabIndex={-1}>
+        <main className="main">
           {bare ? screen : <div className={`content ${wide ? "wide" : ""}`}>{screen}</div>}
         </main>
-        <nav className="tabbar">
-          {TABS.map((t) => (
-            <Link key={t.to} to={t.to} aria-current={tab === t.to ? "page" : undefined}>
+        <nav className="tabbar" aria-label="Main">
+          {links.map((t) => (
+            <Link key={t.to} to={t.to} aria-current={current(t)}>
               <Icon name={t.icon} />{t.label}
-              {t.to === "/" && count > 0 && <span className="badge-dot" />}
+              {t.to === "/" && count > 0 && <span className="count">{count}</span>}
             </Link>
           ))}
         </nav>
