@@ -1,23 +1,46 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { groupStatus, relativeTime } from "../format.js";
+import { groupStatus, groupTone, relativeTime, windowOf } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
-import { Avatars, ConfirmCard, Link, navigate, Status, GroupMark } from "../ui.jsx";
+import { Avatars, ConfirmCard, GroupMark, Link, navigate, Status } from "../ui.jsx";
 import "./Home.css";
 
-function Row({ title, asks, children }) {
-  return (
-    <div className="item">
-      <div className="grow">
-        <div className="truncate" style={{ fontWeight: 500 }}>{title}</div>
-        <div className="small muted">{asks}</div>
+const startOf = (group) => {
+  const [start] = windowOf(group.proposal_fields) ?? [];
+  return start && group.terms?.[start.name] ? new Date(group.terms[start.name]) : null;
+};
+
+function Need({ group, title, asks, to, timeZone, children }) {
+  const body = <>
+    {group ? <GroupMark group={group} title={title} timeZone={timeZone} size="sm" /> : null}
+    <div className="grow"><div className="home-need-title">{title}</div><div className="home-need-ask">{asks}</div></div>
+  </>;
+  return to
+    ? <Link to={to} className="item home-need">{body}<Icon name="chevron-right" /></Link>
+    : <div className="item home-need">{body}<div className="row">{children}</div></div>;
+}
+
+function NextUp({ group, me, status }) {
+  const title = groupTitle(group, me.id);
+  const start = startOf(group);
+  const { when, place } = groupSummary(group, me.timezone);
+  const time = when.split(", ").slice(2).join(", ") || when;
+  return <Link to={`/groups/${group.id}`} className={`home-next ${groupTone(group.id)}`}>
+    <div className="home-next-top">
+      <h3>{title}</h3>
+      <div className="home-next-date">
+        <b>{start.toLocaleDateString("en-US", { day: "numeric", timeZone: me.timezone })}</b>
+        <span>{["weekday", "month"].map((part) => start.toLocaleDateString("en-US", { [part]: "short", timeZone: me.timezone })).join(", ")}</span>
       </div>
-      <div className="row">{children}</div>
     </div>
-  );
+    <div className="home-next-foot">
+      <div className="home-next-plan"><p>{time}</p>{place && <p>{place}</p>}</div>
+      <div className="home-next-people"><Avatars names={group.members.map((m) => m.name)} /><span>{status.text}</span></div>
+    </div>
+  </Link>;
 }
 
 export function Home() {
@@ -26,6 +49,7 @@ export function Home() {
     const group = home?.groups.find((g) => g.id === id);
     return group ? groupTitle(group, me.id) : fallback;
   };
+  const groupOf = (id) => home?.groups.find((g) => g.id === id);
   const [busy, setBusy] = useState(null);
   const composerKey = `home-composer:${me.id}`;
   const [message, setMessage] = useState(() => {
@@ -66,101 +90,95 @@ export function Home() {
   if (!home) return null;
   const draft = getHomeDraft(me.id);
   const waiting = new Set(home.approvals.map((a) => a.group_id));
-  const rows = [
-    ...home.groups.filter((g) => g.suggested_request).map((g) => <Link key={`suggestion-${g.id}`} to={`/groups/${g.id}`} className="item">
-      <div className="grow"><div style={{ fontWeight: 500 }}>{titleFor(g.id, g.title)}</div>
-        <div className="small muted">Review proposed terms</div></div><Icon name="chevron-right" />
-    </Link>),
-    ...(home.questions ?? []).map((q) => <Link key={q.id} to={`/groups/${q.group_id}`} className="item">
-      <div className="grow"><div style={{ fontWeight: 500 }}>{titleFor(q.group_id, "Group")}</div>
-        <div className="small muted">{q.question}</div></div><Icon name="chevron-right" />
-    </Link>),
-    ...home.approvals.map((a) => (
-      a.unsent ? <Row key={`a-${a.thread_id}`} title={titleFor(a.group_id, a.group_title)} asks="Not sent">
-        <button className="btn" disabled={busy === a.thread_id}
-            onClick={() => act(a.thread_id, `/api/groups/${a.group_id}/decide`, { proposal_id: a.proposal_id, decision: "approve" })}>Send</button>
-      </Row> : <Link key={`a-${a.thread_id}`} to={`/groups/${a.group_id}`} className="item">
-        <div className="grow"><div style={{ fontWeight: 500 }}>{titleFor(a.group_id, a.group_title)}</div><div className="small muted">Approve plan</div></div>
-        <Icon name="chevron-right" />
-      </Link>
-    )),
-    ...home.reopen.map((r) => (
-      <Row key={`r-${r.group_id}`} title={titleFor(r.group_id, r.group_title)} asks="Your information changed. Reopen?">
-        <button className="btn" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: false })}>Keep</button>
-        <button className="btn primary" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: true })}>Reopen</button>
-      </Row>
-    )),
-    ...home.lockouts.map((l) => (
-      <Row key={`l-${l.group_id}`} title={l.title} asks="Sharing paused">
-        <button className="btn" disabled={busy === l.group_id} onClick={() => act(l.group_id, `/api/lockouts/${l.group_id}/reset`)}>Resume</button>
-      </Row>
-    )),
+  const statusOf = (g) => groupStatus(g, { waiting: waiting.has(g.id) });
+  const needs = [
+    ...home.groups.filter((g) => g.suggested_request).map((g) => <Need timeZone={me.timezone} key={`suggestion-${g.id}`} group={g}
+      title={titleFor(g.id, g.title)} asks="Review the suggested changes" to={`/groups/${g.id}`} />),
+    ...(home.questions ?? []).map((q) => <Need timeZone={me.timezone} key={q.id} group={groupOf(q.group_id)}
+      title={titleFor(q.group_id, "Group")} asks={q.question} to={`/groups/${q.group_id}`} />),
+    ...home.approvals.map((a) => a.unsent
+      ? <Need timeZone={me.timezone} key={`a-${a.thread_id}`} group={groupOf(a.group_id)} title={titleFor(a.group_id, a.group_title)} asks="Your approval wasn't sent">
+        <button className="btn primary" disabled={busy === a.thread_id}
+          onClick={() => act(a.thread_id, `/api/groups/${a.group_id}/decide`, { proposal_id: a.proposal_id, decision: "approve" })}>Send</button>
+      </Need>
+      : <Need timeZone={me.timezone} key={`a-${a.thread_id}`} group={groupOf(a.group_id)} title={titleFor(a.group_id, a.group_title)}
+        asks="Approve the plan" to={`/groups/${a.group_id}`} />),
+    ...home.reopen.map((r) => <Need timeZone={me.timezone} key={`r-${r.group_id}`} group={groupOf(r.group_id)} title={titleFor(r.group_id, r.group_title)}
+      asks="Your information changed. Reopen the plan?">
+      <button className="btn" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: false })}>Keep</button>
+      <button className="btn primary" disabled={busy === r.group_id} onClick={() => act(r.group_id, `/api/groups/${r.group_id}/reopen`, { reopen: true })}>Reopen</button>
+    </Need>),
+    ...home.lockouts.map((l) => <Need timeZone={me.timezone} key={`l-${l.group_id}`} group={groupOf(l.group_id)} title={l.title} asks="Sharing is paused">
+      <button className="btn" disabled={busy === l.group_id} onClick={() => act(l.group_id, `/api/lockouts/${l.group_id}/reset`)}>Resume</button>
+    </Need>),
   ];
+  const hasNeeds = needs.length > 0 || home.confirmations.length > 0;
+  const now = Date.now();
+  const next = home.groups.filter((g) => !["Closed", "Blocked"].includes(g.state) && startOf(g) > now)
+    .sort((a, b) => startOf(a) - startOf(b))[0];
+  const others = home.groups.filter((g) => g !== next);
   return (
-    <div className={`home-page ${rows.length || home.confirmations.length ? "home-has-decisions" : ""}`}>
-      {(rows.length > 0 || home.confirmations.length > 0) && (
-        <section className="section home-decisions" aria-labelledby="home-decisions-title">
-          <h2 id="home-decisions-title"><span className="dot accent" />Needs you</h2>
-          {rows.length > 0 && <div className="list">{rows}</div>}
-          {home.confirmations.map((c) => <ConfirmCard key={c.thread_id} item={c} domains={domains} onDone={reloadHome} />)}
+    <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
+      <div className="home-main">
+        <section className="home-start" aria-labelledby="home-start-title">
+          <h1 id="home-start-title">What would you like to do?</h1>
+          <form className="home-composer" onSubmit={submit}>
+            <label className="sr" htmlFor="home-message">Describe a plan</label>
+            <textarea id="home-message" name="message" rows={2} maxLength={2000} autoComplete="off"
+              aria-describedby={startError ? "home-start-error" : undefined}
+              placeholder="Dinner with Bob and Carol next week…" value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (message.trim()) start("message", message);
+                }
+              }} />
+            <button className="btn primary home-submit" aria-label="Start" disabled={!message.trim()}><Icon name="arrow-up" /></button>
+          </form>
+          {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}
+          <div className="home-starters" role="group" aria-label="Start a conversation">
+            <button type="button" className="btn" onClick={() => start("plan")}>Plan with friends</button>
+            <button type="button" className="btn" onClick={() => start("ideas")}>Find ideas</button>
+            <button type="button" className="btn" onClick={() => start("check")}>Check my plans</button>
+          </div>
+          {draft && <Link to={draft.url} className="home-resume">
+            <span className="home-resume-label">Continue your draft</span><span className="home-draft-title">{draft.title}</span><Icon name="chevron-right" />
+          </Link>}
         </section>
-      )}
-      {actionError && <p role="alert" className="small text-bad">{actionError}</p>}
-      <section className="home-start" aria-labelledby="home-start-title">
-        <h1 id="home-start-title">What would you like to do?</h1>
-        <form className="home-composer" onSubmit={submit}>
-          <label className="sr" htmlFor="home-message">Describe a plan</label>
-          <textarea id="home-message" name="message" rows={3} maxLength={2000} autoComplete="off"
-            aria-describedby={startError ? "home-start-error" : undefined}
-            placeholder="Describe a plan you have in mind…" value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                if (message.trim()) start("message", message);
-              }
-            }} />
-          <div className="home-composer-actions">
-            <button className="btn primary home-submit" disabled={!message.trim()}>Start<Icon name="arrow-up" /></button>
-          </div>
-        </form>
-        {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}
-        <div className="home-starters" role="group" aria-label="Start a conversation">
-          <button type="button" onClick={() => start("plan")}><Icon name="message-square" />Plan with friends</button>
-          <button type="button" onClick={() => start("ideas")}><Icon name="globe" />Find ideas</button>
-          <button type="button" onClick={() => start("check")}><Icon name="calendar" />Check my plans</button>
-        </div>
-        {draft && <Link to={draft.url} className="home-resume"><Icon name="file-text" />
-          <span className="home-resume-label">Resume draft</span><span className="home-draft-title">{draft.title}</span><Icon name="chevron-right" />
-        </Link>}
-      </section>
-      <section className="section home-groups" aria-labelledby="home-groups-title">
-        <div className="home-section-heading"><h2 id="home-groups-title">Your groups</h2>
-          {home.groups.length > 0 && <span className="small muted">{new Intl.NumberFormat().format(home.groups.length)}</span>}
-        </div>
-        {home.groups.length === 0 ? <div className="home-empty">No groups yet</div> : (
-          <div className="list home-group-list">
-            {home.groups.map((g) => { const summary = groupSummary(g, me.timezone); return (
-              <Link key={g.id} to={`/groups/${g.id}`} className={`item home-group ${g.state === "Agreed" ? "agreed-group" : ""}`}>
-                <GroupMark group={g} title={groupTitle(g, me.id)} timeZone={me.timezone} />
-                <div className="grow home-group-details">
-                  <div className="home-group-title">{groupTitle(g, me.id)}</div>
-                  {g.state === "Blocked" ? <>
-                    <div className="small text-bad group-summary">{summary.action || "No plan found"}</div>
-                    {summary.plan && <div className="small muted group-summary">Last plan · {summary.plan}</div>}
-                  </> : <>
-                    <div className="small muted group-summary">{summary.plan || g.domain_title}</div>
-                    {summary.action && <div className="small group-summary text-accent">{summary.action}</div>}
-                  </>}
-                </div>
-                <div className="home-group-status"><Status status={groupStatus(g, { waiting: waiting.has(g.id) })} /></div>
-                <span className="hide-sm home-group-members"><Avatars names={g.members.map((m) => m.name)} /></span>
-                <span className="small muted hide-sm home-group-time">{relativeTime(g.updated_at)}</span>
-              </Link>
-            ); })}
-          </div>
-        )}
-      </section>
+        {next && <section className="home-section" aria-labelledby="home-next-title">
+          <h2 id="home-next-title">Next up</h2>
+          <NextUp group={next} me={me} status={statusOf(next)} />
+        </section>}
+        <section className="home-section" aria-labelledby="home-groups-title">
+          <h2 id="home-groups-title">{next ? "Other groups" : "Your groups"}</h2>
+          {others.length === 0 ? <p className="home-empty">{next ? "Nothing else planned yet." : "Plans you start or join show up here."}</p> : (
+            <div className="list home-group-list">
+              {others.map((g) => {
+                const summary = groupSummary(g, me.timezone);
+                const title = groupTitle(g, me.id);
+                return <Link key={g.id} to={`/groups/${g.id}`} className="item home-group">
+                  <GroupMark group={g} title={title} timeZone={me.timezone} />
+                  <div className="grow home-group-details">
+                    <div className="home-group-title">{title}</div>
+                    <div className="home-group-plan">{g.state === "Blocked" ? summary.action || "No plan found" : summary.plan || g.domain_title}</div>
+                    {g.state !== "Blocked" && summary.action && <div className="home-group-action">{summary.action}</div>}
+                  </div>
+                  <Status status={statusOf(g)} />
+                  <span className="hide-sm"><Avatars names={g.members.map((m) => m.name)} /></span>
+                  <span className="home-group-time hide-sm">{relativeTime(g.updated_at)}</span>
+                </Link>;
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+      {hasNeeds && <aside className="home-section home-needs" aria-labelledby="home-needs-title">
+        <h2 id="home-needs-title">Needs you</h2>
+        {actionError && <p role="alert" className="small text-bad">{actionError}</p>}
+        {needs.length > 0 && <div className="list">{needs}</div>}
+        {home.confirmations.map((c) => <ConfirmCard key={c.thread_id} item={c} domains={domains} onDone={reloadHome} />)}
+      </aside>}
     </div>
   );
 }

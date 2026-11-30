@@ -188,9 +188,13 @@ function sharedAnswerText(ask, fields) {
   return limits.length ? `${limits.map((limit) => ruleText({ field: ask.field, ...limit }, fields)).join("; ")}.` : "No must-have limit on this field.";
 }
 
+// The plan's time and its first short detail (usually the place), for one-line summaries.
 export function groupSummary(group, timeZone) {
-  const plan = group.terms ? planRows(group.proposal_fields, group.terms, timeZone).map((r) => r.value).filter(Boolean).join(" \u00b7 ") : "";
+  const rows = group.terms ? planRows(group.proposal_fields, group.terms, timeZone).filter((r) => r.value) : [];
+  const when = rows.find((r) => r.key === "when")?.value ?? "";
+  const place = rows.find((r) => r.key !== "when" && r.value.length <= 60)?.value ?? "";
+  const plan = [when, place].filter(Boolean).join(", ");
   const waiting = group.waiting_on ?? [];
   const action = group.blocker || (waiting.length ? `Waiting for ${joinNames(waiting.map((m) => typeof m === "string" ? m : m.name))}` : "");
-  return { plan, action };
+  return { when, place, plan, action };
 }
