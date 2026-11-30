@@ -189,6 +189,18 @@ button.item { width: 100%; border: 0; background: transparent; text-align: left;
 .group-mark.sm { width: 36px; height: 36px; border-radius: 11px; }
 .group-mark.sm b { font-size: 15px; }
 .tinted { background: color-mix(in srgb, var(--g) var(--wash), var(--page)); }
+.plan-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.plan-progress li { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.plan-progress li::before { content: ""; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); transition: background 300ms ease; }
+.plan-progress li.done::before { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.plan-progress li.current::before { background: var(--accent); }
+.plan-progress li.current { color: var(--text); }
+.plan-progress.stuck li.current::before { background: var(--bad); }
+.plan-progress.compact { max-width: 200px; gap: 4px; }
+.plan-progress.compact li::before { height: 4px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.plan-progress.compact li.done::before, .plan-progress.compact li.current::before { background: currentColor; }
+@media (max-width: 500px) { .plan-progress li { font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .plan-progress li::before { transition: none; } }
 .progress { height: 3px; background: color-mix(in srgb, var(--accent) 14%, transparent); overflow: hidden; border-radius: 2px; }
 .progress::after { content: ""; display: block; height: 100%; width: 30%; border-radius: 2px; background: var(--accent); animation: slide 1.6s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }

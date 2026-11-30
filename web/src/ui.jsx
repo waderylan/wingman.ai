@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { avatarHue, changedRows, groupTone, ruleText, webSources, windowOf } from "./format.js";
+import { avatarHue, changedRows, groupTone, PLAN_STEPS, planStep, ruleText, webSources, windowOf } from "./format.js";
 import { Icon } from "./icons.jsx";
 
 export function ResearchSources({ sources = [], timeZone }) {
@@ -139,6 +139,18 @@ export function ThemeToggle() {
   return <button className="btn ghost icon-only" aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"} onClick={flip}>
     <Icon name={theme === "dark" ? "sun" : "moon"} />
   </button>;
+}
+
+// The four planning steps as a bar, with the current one named for screen readers.
+export function PlanProgress({ group, compact = false }) {
+  const step = planStep(group);
+  if (step == null) return null;
+  const stuck = group.state === "Blocked";
+  return <ol className={`plan-progress ${compact ? "compact" : ""} ${stuck ? "stuck" : ""}`} aria-label={`Step ${step + 1} of 4: ${PLAN_STEPS[step]}`}>
+    {PLAN_STEPS.map((label, i) => <li key={label} className={i < step ? "done" : i === step ? "current" : ""} aria-current={i === step ? "step" : undefined}>
+      {!compact && <span>{label}</span>}
+    </li>)}
+  </ol>;
 }
 
 export function Avatar({ name, size = "" }) {

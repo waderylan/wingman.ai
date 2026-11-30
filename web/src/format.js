@@ -157,6 +157,18 @@ export function groupStatus(group, me) {
   }
 }
 
+export const PLAN_STEPS = ["Invited", "Finding a time", "Waiting on approvals", "Locked in"];
+
+// Where a group is on PLAN_STEPS (index), or null once it is closed.
+export function planStep(group) {
+  if (group.state === "Closed") return null;
+  if (group.state === "Agreed") return 3;
+  if (group.state === "AwaitingOwners") return 2;
+  if (group.state === "Gathering" || group.state === "Draft") return 0;
+  if (group.state === "Blocked") return (group.members ?? []).every((m) => m.joined) ? 1 : 0;
+  return 1;
+}
+
 export function relativeTime(value) {
   const seconds = (Date.now() - new Date(value).getTime()) / 1000;
   if (seconds < 60) return "now";

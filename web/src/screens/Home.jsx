@@ -6,7 +6,7 @@ import { useApp } from "../main.jsx";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
 import { homeSuggestions } from "../suggest.js";
-import { Avatars, ConfirmCard, GroupMark, Link, navigate, Status, useStartContext } from "../ui.jsx";
+import { Avatars, ConfirmCard, GroupMark, Link, navigate, PlanProgress, Status, useStartContext } from "../ui.jsx";
 import "./Home.css";
 
 const startOf = (group) => {
@@ -37,6 +37,7 @@ function NextUp({ group, me, status }) {
         <span>{["weekday", "month"].map((part) => start.toLocaleDateString("en-US", { [part]: "short", timeZone: me.timezone })).join(", ")}</span>
       </div>
     </div>
+    <PlanProgress group={group} compact />
     <div className="home-next-foot">
       <div className="home-next-plan"><p>{time}</p>{place && <p>{place}</p>}</div>
       <div className="home-next-people"><Avatars names={group.members.map((m) => m.name)} /><span>{status.text}</span></div>

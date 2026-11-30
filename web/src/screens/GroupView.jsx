@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../api.js";
 import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
-import { groupConversation, groupTitle, joinNames, speakerColors, waitingText } from "../conversation.js";
+import { groupTitle, joinNames, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
-import { requestChanges, requestRows } from "../intake.js";
-import { Avatars, InvitePlan, Link, Menu, OwnerQuestion, Plan, Status, Switch, navigate, ResearchSources, WorkingIndicator } from "../ui.jsx";
+import { requestRows } from "../intake.js";
+import { Conversation, Speaker } from "./GroupConversation.jsx";
+import { Avatars, InvitePlan, Link, Menu, OwnerQuestion, PlanProgress, Status, Switch, navigate, ResearchSources } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -49,168 +50,6 @@ function SharingPanel({ group, me, onDone }) {
       </div>
     </div>
   );
-}
-
-function Speaker({ actor, viewer, colors, small = false }) {
-  const own = actor.owner_id === viewer;
-  const label = actor.role === "coordinator" ? "Coordinator"
-    : actor.role === "representative" ? `${actor.name}’s representative` : actor.name;
-  return <span className={`speaker ${actor.role}`} style={{ "--h": colors[actor.key] }}>
-    {actor.role !== "coordinator" && <span className={`avatar ${small || actor.role === "representative" ? "sm" : ""}`} aria-hidden="true">
-      {actor.name.slice(0, 1)}
-    </span>}
-    <span className="speaker-name">{label}</span>
-    {own && actor.role === "person" && <span className="speaker-own">You</span>}
-  </span>;
-}
-
-function Conversation({ data, me, colors, onReload, messagingAvailable, isOrganizer, working }) {
-  const entries = groupConversation(data);
-  const [pending, setPending] = useState(null);
-  const scroll = useRef(null);
-  const follow = useRef(true);
-  const last = entries.at(-1)?.id;
-  useEffect(() => {
-    if (pending?.waiting) follow.current = true;
-    if (!follow.current || !scroll.current) return;
-    if (getComputedStyle(scroll.current).overflowY === "visible") {
-      scroll.current.querySelector("li:last-child")?.scrollIntoView({ block: "end" });
-    } else scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [last, pending]);
-  const fields = data.group.proposal_fields;
-  return <section className="conversation-panel" aria-label="Coordination conversation">
-    <div className="conversation-heading"><h2>Conversation</h2><span className="muted">{data.group.members.length} people</span></div>
-    <div className="conversation-scroll" ref={scroll} onScroll={() => {
-      const el = scroll.current;
-      follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    }}>
-      <ol className="conversation-entries" role="log" aria-label="Group conversation" aria-relevant="additions">
-        {entries.map((entry) => <li key={entry.id}
-          className={`conversation-entry ${entry.actor.role} ${entry.actor.owner_id === me.id ? "outgoing" : "incoming"}`}
-          style={{ "--message-hue": colors[entry.actor.key] }} data-entry-id={entry.id}>
-          <div className="conversation-meta">
-            <Speaker actor={entry.actor} viewer={me.id} colors={colors} />
-            <time dateTime={entry.at} title={new Date(entry.at).toLocaleString("en-US", { timeZone: me.timezone })}>
-              {new Date(entry.at).toLocaleTimeString("en-US", { timeZone: me.timezone, hour: "numeric", minute: "2-digit" })}
-            </time>
-          </div>
-          <div className="conversation-body">
-            <div className="message-bubble">
-              <p>{entry.text}</p>
-              {entry.proposal && <div className="conversation-proposal">
-                <Plan fields={fields} terms={entry.proposal.terms}
-                  previous={data.proposals.find((p) => p.id === entry.proposal.predecessor_id)?.terms} timeZone={me.timezone} />
-                {entry.proposal.note && <p className="proposal-note">{entry.proposal.note}</p>}
-              </div>}
-            </div>
-            <ResearchSources sources={entry.sources} timeZone={me.timezone} />
-            {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
-            {entry.details && <details className="fold message-details">
-              <summary><Icon name="chevron-right" />{entry.repeatCount ? `${entry.repeatCount} updates` : "Details"}</summary>
-              {entry.technicalLabel && <div className="small muted">{entry.technicalLabel}</div>}
-              <pre>{JSON.stringify(entry.details, null, 2)}</pre>
-            </details>}
-          </div>
-        </li>)}
-        {pending && !(data.conversation ?? []).some(entry => entry.operation_id === pending.operation_id && entry.role === "owner") &&
-          <li className="conversation-entry person outgoing" data-pending-message="true"
-            style={{ "--message-hue": colors[`person:${me.id}`] }}>
-            <div className="conversation-meta"><Speaker actor={{ role: "person", name: me.name, owner_id: me.id, key: `person:${me.id}` }} viewer={me.id} colors={colors} />
-              <span className="small muted">{pending.waiting ? "Sending" : "Reply unavailable"}</span></div>
-            <div className="conversation-body"><div className="message-bubble"><p>{pending.message}</p></div></div>
-          </li>}
-      </ol>
-    </div>
-    {!messagingAvailable && working && <WorkingIndicator />}
-    {messagingAvailable && <GroupComposer group={data.group} entries={data.conversation ?? []} me={me} onReload={onReload} working={working} onPending={setPending} />}
-  </section>;
-}
-
-function GroupComposer({ group, entries, me, onReload, working, onPending }) {
-  const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
-  const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
-  const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
-  const [operation, setOperation] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem(pendingKey)); } catch { return null; }
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const active = useRef(null);
-  const controller = useRef(null);
-  useEffect(() => { sessionStorage.setItem(draftKey, text); }, [draftKey, text]);
-  useEffect(() => { onPending(operation ? { ...operation, waiting: busy } : null); }, [operation, busy, onPending]);
-  useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => {
-    if (!operation || !entries.some(entry => entry.operation_id === operation.operation_id && entry.role === "coordinator")) return;
-    active.current = null;
-    controller.current?.abort();
-    sessionStorage.removeItem(pendingKey);
-    setOperation(null); setBusy(false); setError("");
-  }, [entries, operation, pendingKey]);
-  const send = async (retry = null) => {
-    const message = retry?.message ?? text.trim();
-    if (!message || active.current || (operation && !retry)) return;
-    const next = retry ?? { message, operation_id: crypto.randomUUID(), at: Date.now() / 1000 };
-    active.current = next.operation_id;
-    setBusy(true); setError("");
-    if (!retry) setText("");
-    const abort = new AbortController();
-    controller.current = abort;
-    try {
-      sessionStorage.setItem(pendingKey, JSON.stringify(next));
-      setOperation(next);
-      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: {
-        message: next.message, operation_id: next.operation_id,
-      }, signal: abort.signal, timeoutMs: 60000 });
-      if (active.current !== next.operation_id) return;
-      sessionStorage.removeItem(pendingKey);
-      setOperation(null);
-      onReload();
-    } catch (err) {
-      if (active.current !== next.operation_id) return;
-      setError(err.message || "Connection interrupted. Check for a reply, or retry this message.");
-      if ([400, 403, 404, 409, 422].includes(err.status)) {
-        sessionStorage.removeItem(pendingKey);
-        setOperation(null); setText(current => current || message);
-      }
-      onReload();
-    } finally {
-      if (active.current === next.operation_id) { active.current = null; setBusy(false); }
-    }
-  };
-  return <div className="group-composer-wrap">
-    {error && <p className="small text-bad" role="alert">{error}</p>}
-    {operation && !busy && <div className="chat-retry"><span className="small muted">Check for a reply, or retry this message.</span>
-      <button className="btn" onClick={() => send(operation)}>Retry message</button></div>}
-    <form className="group-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <textarea className="textarea" rows={1} aria-label="Message group" placeholder="Message group" maxLength={2000} value={text} disabled={group.state === "Closed"}
-        onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-      <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || Boolean(operation) || group.state === "Closed"}><Icon name="arrow-up" /></button>
-    </form>
-    {(busy || working) && <WorkingIndicator />}
-  </div>;
-}
-
-function RequestDraft({ draft, group, me, onReload, canApply }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const current = group.request_revision === draft.request_revision && group.research_revision === draft.research_revision;
-  const apply = async () => {
-    setBusy(true); setError("");
-    try { await api(`/api/groups/${group.id}/request-drafts/${draft.id}/apply`, { method: "POST", body: {} }); await onReload(); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  };
-  return <section className="request-draft card card-pad stack" aria-label="Suggested request change">
-    <h2>{current ? "Suggested request" : "Previous suggestion"}</h2>
-    <dl className="plan">{requestChanges(group, draft.request, me.timezone).map((row) => <div key={row.key} style={{ display: "contents" }}><dt>{row.label}</dt><dd>
-      {row.before && <del className="small muted" style={{ display: "block" }}>{row.before}</del>}{row.value}
-    </dd></div>)}
-    </dl>
-    <ResearchSources sources={draft.request.research?.sources} timeZone={me.timezone} />
-    {canApply && current && <button className="btn primary" disabled={busy} onClick={apply}>Apply request</button>}
-    {error && <p className="small text-bad" role="alert">{error}</p>}
-  </section>;
 }
 
 function PrivateEvidence({ evidence: data, group, timeZone }) {
@@ -278,6 +117,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         <Menu items={menu} />
       </div>
       <h1>{title}</h1>
+      <PlanProgress group={group} />
       <div className="group-cover-meta">
         <Avatars names={group.members.map((m) => m.name)} />
         <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
