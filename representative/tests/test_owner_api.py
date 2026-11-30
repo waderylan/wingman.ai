@@ -26,8 +26,8 @@ class Coordinator:
         self.joined = []
 
     async def home(self):
-        invitations = [] if self.joined else [{"group_id": "g1", "title": "Review", "domain": "study-session",
-                                               "fields": ["topic", "fee_per_person_usd"]}]
+        invitations = [] if self.joined else [{"group_id": "g1", "title": "Review", "domain": "plan",
+                                               "fields": ["activity", "cost_per_person_usd"]}]
         return {"groups": [], "pending": [], "reopen": [], "invitations": invitations}
 
     async def join(self, group_id, operations):
@@ -65,7 +65,7 @@ class NoChat:
         return {"changes": [await self.writes.resolve(thread, choice)]}
 
 
-def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None):
+def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
     prefs = tmp_path / f"{persona}-preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
     profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles"}
@@ -76,7 +76,7 @@ def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None):
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
     url = f"http://{persona}.localhost:9201"
-    app = build_owner_app(profile, url, credentials, coordinator, InMemorySaver(), writes, chat, None, membership,
+    app = build_owner_app(profile, url, credentials, coordinator, InMemorySaver(), writes, chat, intake, membership,
                           RequestLedger(tmp_path / f"{persona}.sqlite"), web_dist=tmp_path / "no-dist")
     return TestClient(app, base_url=url), prefs
 
@@ -86,6 +86,70 @@ def signed_in(client: TestClient, password: str) -> dict:
     assert response.status_code == 200
     assert "domain=" not in response.headers["set-cookie"].lower()  # host-only cookie
     return {"X-CSRF-Token": client.get("/api/me").json()["csrf"]}
+
+
+def test_edit_request_stop_revokes_immediately_and_rebases_unapplied_terms(tmp_path):
+    import copy
+
+    from representative.agent.intake import Intake
+    from representative.models.client import Completion, ToolCall
+    from schemas.proposals import domains
+
+    class ResearchCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.actions = []
+            self.current = {"id": "g1", "domain": "plan", "title": "Dinner", "state": "Revising",
+                "request_revision": 1, "research_revision": 0, "current_version": 0,
+                "members": [{"owner_id": "alice", "name": "Alice", "role": "organizer"},
+                            {"owner_id": "bob", "name": "Bob", "role": "participant"}],
+                "request": {"title": "Dinner", "timezone": "America/Los_Angeles", "details": "Original terms",
+                    "values": {"activity": "Dinner", "earliest": "2030-01-10T18:00:00-08:00",
+                               "latest": "2030-01-10T21:00:00-08:00"},
+                    "research": {"enabled": True, "allow_new_options": True, "sources": []}}}
+
+        async def group(self, group_id):
+            return {"group": copy.deepcopy(self.current)}
+
+        async def users(self):
+            return {"users": [{"id": "alice", "name": "Alice"}, {"id": "bob", "name": "Bob"}]}
+
+        async def action(self, group_id, operation, body=None):
+            self.actions.append(operation)
+            assert operation == "research/stop"
+            self.current["request"]["research"].update(enabled=False, allow_new_options=False)
+            self.current["research_revision"] += 1
+            return {"research_revision": self.current["research_revision"]}
+
+    class StopModel:
+        async def complete(self, messages, tools):
+            fields = tools[0]["function"]["parameters"]["properties"]["values"]["properties"]
+            arguments = {"values": dict.fromkeys(fields), "search_mode": "stop",
+                         "details": "Bring a projector."}
+            return Completion(content="", tool_calls=[ToolCall("stop", "update_draft", arguments)],
+                              finish_reason="tool_calls", provider="simulated", model="simulated", usage={}, seconds=0)
+
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), StopModel(), tmp_path / "intake")
+    coordinator = ResearchCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator, intake=intake)
+    csrf = signed_in(client, "alice")
+    original = client.get("/api/groups/g1/intake").json()
+    response = client.post("/api/groups/g1/intake", headers=csrf,
+        json={"message": "Stop public search and add that we should bring a projector.", "draft_id": original["draft_id"]})
+    assert response.status_code == 200
+    stopped = response.json()
+    assert "Public search stopped." in stopped["reply"]
+    assert coordinator.actions == ["research/stop"]
+    assert not coordinator.current["request"]["research"]["enabled"]
+    assert coordinator.current["request"]["details"] == "Original terms"
+    assert coordinator.current["request_revision"] == 1
+    assert stopped["request_revision"] == 1 and stopped["research_revision"] == 1
+    assert stopped["draft_id"] != original["draft_id"]
+    reloaded = client.get("/api/groups/g1/intake").json()
+    assert reloaded["draft_id"] == stopped["draft_id"]
+    assert reloaded["request"]["details"] == "Bring a projector."
+    assert not reloaded["request"]["research"]["enabled"]
 
 
 def test_each_app_answers_its_own_owner_on_its_own_hostname(tmp_path):
@@ -117,17 +181,54 @@ def test_a_direct_calendar_edit_takes_the_same_path_as_chat(tmp_path):
 def test_a_must_have_from_the_rules_view_waits_for_confirm(tmp_path):
     client, prefs = app_for("alice", tmp_path)
     csrf = signed_in(client, "alice")
-    rule = {"kind": "hard", "text": "Fee at most $10", "domain": "study-session", "field": "fee_per_person_usd",
+    rule = {"kind": "hard", "text": "Fee at most $10", "domain": "plan", "scope": "Study sessions", "field": "cost_per_person_usd",
             "op": "<=", "value": 10}
     change = client.post("/api/rules", json={"rule": rule, "revision": 1}, headers=csrf).json()["change"]
     assert change["pending"] and preferences.load(prefs)["revision"] == 1
     assert [p["thread_id"] for p in client.get("/api/home").json()["confirmations"]] == [change["thread_id"]]
     confirmed = client.post(f"/api/confirm/{change['thread_id']}", json={"choice": "confirm"}, headers=csrf)
-    assert confirmed.status_code == 200 and preferences.load(prefs)["preferences"][0]["field"] == "fee_per_person_usd"
-    wrong = client.post("/api/rules", json={"rule": {**rule, "kind": "soft", "domain": "weekend-trip"}, "revision": 2},
+    assert confirmed.status_code == 200 and preferences.load(prefs)["preferences"][0]["field"] == "cost_per_person_usd"
+    wrong = client.post("/api/rules", json={"rule": {**rule, "kind": "soft", "field": "imaginary_cost"}, "revision": 2},
                         headers=csrf)
-    assert wrong.json()["change"]["saved"] is False  # a study-session field under a trip
+    assert wrong.json()["change"]["saved"] is False  # a field outside the canonical contract
     assert wrong.status_code == 409
+
+
+def test_conditional_must_have_keeps_exact_scope_through_confirmation_and_readback(tmp_path):
+    client, prefs = app_for("alice", tmp_path)
+    csrf = signed_in(client, "alice")
+    rule = {"id": "pool-budget", "kind": "hard", "text": "Never spend over $25 per person when playing pool",
+            "scope": "Playing pool after work", "domain": "plan", "field": "cost_per_person_usd",
+            "op": "<=", "value": 25, "unit": "usd"}
+    response = client.post("/api/rules", json={"rule": rule, "revision": 1}, headers=csrf)
+    assert response.status_code == 200
+    pending = response.json()["change"]
+    assert pending["pending"] and not pending["saved"]
+    assert preferences.load(prefs) == {"revision": 1, "preferences": []}
+    [confirmation] = client.get("/api/home").json()["confirmations"]
+    expected = {**rule, "source": "explicit"}
+    assert confirmation["preference"] == expected
+    assert confirmation["thread_id"] == pending["thread_id"]
+
+    confirmed = client.post(f"/api/confirm/{pending['thread_id']}", json={"choice": "confirm"}, headers=csrf)
+    assert confirmed.status_code == 200
+    assert confirmed.json()["changes"][0]["record"]["scope"] == rule["scope"]
+    stored = preferences.load(prefs)
+    assert stored == {"revision": 2, "preferences": [expected]}
+    assert client.get("/api/rules").json()["preferences"] == [expected]
+    assert client.get("/api/home").json()["confirmations"] == []
+
+
+@pytest.mark.parametrize("extra", [{"scpoe": "Playing pool"}, {"scope": None}])
+def test_rules_api_rejects_unknown_fields_and_invalid_scope_without_preparing_a_change(tmp_path, extra):
+    client, prefs = app_for("alice", tmp_path)
+    csrf = signed_in(client, "alice")
+    rule = {"kind": "hard", "text": "Never spend over $25", "scope": "Playing pool",
+            "field": "cost_per_person_usd", "op": "<=", "value": 25, **extra}
+    response = client.post("/api/rules", json={"rule": rule, "revision": 1}, headers=csrf)
+    assert response.status_code == 422
+    assert preferences.load(prefs) == {"revision": 1, "preferences": []}
+    assert client.get("/api/home").json()["confirmations"] == []
 
 
 def test_sign_in_attempts_are_limited_per_owner_app(tmp_path):
@@ -158,10 +259,10 @@ def test_overlapping_syncs_join_once_and_a_refused_share_preserves_the_grant(tmp
 
         coordinator.join = refuse
         with pytest.raises(HTTPException):
-            await membership.share("g1", ["verdict", "limit:fee_per_person_usd"])
+            await membership.share("g1", ["verdict", "limit:cost_per_person_usd"])
         assert membership.grants_path.read_bytes() == before
         with pytest.raises(HTTPException):
-            await membership.sync({"invitations": [{"group_id": "g2", "domain": "dinner", "fields": []}]})
+            await membership.sync({"invitations": [{"group_id": "g2", "domain": "plan", "fields": []}]})
         assert membership.grants_path.read_bytes() == before
 
     asyncio.run(scenario())
@@ -200,12 +301,12 @@ def test_invitations_are_joined_with_the_default_sharing(tmp_path):
     coordinator = Coordinator()
     client, _ = app_for("carol", tmp_path, coordinator=coordinator)
     csrf = signed_in(client, "carol")
-    client.put("/api/sharing", json={"reasons": True, "availability": False, "limits": ["fee_per_person_usd"]},
+    client.put("/api/sharing", json={"reasons": True, "availability": False, "limits": ["cost_per_person_usd"]},
                headers=csrf)
     client.get("/api/home")
-    assert coordinator.joined == [("g1", ["verdict", "reason_categories", "limit:fee_per_person_usd"])]
+    assert coordinator.joined == [("g1", ["verdict", "reason_categories", "limit:cost_per_person_usd"])]
     grant = json.loads((tmp_path / "carol-grants.json").read_text())["g1"]
-    assert (grant["revision"], grant["domain"], grant["revoked"]) == (1, "study-session", False)
+    assert (grant["revision"], grant["domain"], grant["revoked"]) == (1, "plan", False)
     asyncio.run(Membership(coordinator, tmp_path / "carol-grants.json", tmp_path / "s.json").share("g1", ["verdict"]))
     assert json.loads((tmp_path / "carol-grants.json").read_text())["g1"]["revision"] == 2
     with pytest.raises(KeyError):

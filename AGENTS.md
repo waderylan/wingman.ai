@@ -23,6 +23,7 @@ docs/                brief, tech spec, deployment topology, launch video brief, 
 schemas/             JSON Schemas and proposal validation shared by coordinator and representatives
   messages/          application message types
   persona-*.json     persona profile and preferences formats
+web_search.py        shared official Tavily MCP client, cache and source-grounded discovery
 coordinator/         Python/FastAPI service on Cloud Run (JSON API only)
   app/               API, A2A client, lifecycle, request and proposal checks, planner and its model client, outbox
   tests/
@@ -38,7 +39,7 @@ representative/      default personal agent (Python, LangGraph); one program run
   tests/
 plugins/
   adk-agent/         example Google ADK agent implementing the participant contract, with its owner's approvals app
-domains/             group types (trip, study session, dinner): request and proposal fields (data only)
+domains/plan.json    canonical request and proposal commitments for every activity (data only)
 data/
   personas/<id>/     one fictional user: profile.json, preferences.json, calendar.ics, notes/*.md
 infra/
@@ -61,9 +62,9 @@ scratch/             git-ignored one-off scripts and output
 - Message and proposal-field formats are defined once in `schemas/`. Coordinator and representative code validate against them; they do not redefine them.
 - `coordinator/` never imports from `representative/` and never receives raw personal records, owner chats, or data credentials.
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
-- Domain differences live in `domains/` configuration. The coordinator has no domain-specific branches.
+- `domains/plan.json` is the single planning contract. Activity-specific requirements remain ordinary request content; the coordinator has no activity-specific branches or alternate planning implementation.
 - `data/` holds fictional records only and is labeled as simulated.
-- Personas are a shared pool of platform users. A persona holds only its own data; rules on a field name their group type. Group membership lives in the coordinator store and grants in each agent, created at run time; fixtures hold them for tests only.
+- Personas are a shared pool of platform users. A persona holds only its own data; owner rules carry their applicability scope. Group membership lives in the coordinator store and grants in each agent, created at run time; fixtures hold them for tests only.
 - Persona calendars and fixture dates are written against the anchor week starting Monday 2030-01-07. The seed script and the harness shift them so the anchor week is the coming week.
 - New personas use simple, common first names in the Alice, Bob, Carol, Dave style (id = lowercase first name, e.g. `alice`).
 - Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.

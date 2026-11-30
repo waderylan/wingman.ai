@@ -23,6 +23,12 @@ from zoneinfo import ZoneInfo
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from schemas.proposals import domains, unresolved_fields  # noqa: E402
+from coordinator.app.proposals import bound_errors  # noqa: E402
+from coordinator.app.schemas import validation_errors  # noqa: E402
+
 COORDINATOR = "http://127.0.0.1:8010"
 ANCHOR_MONDAY = date(2030, 1, 7)
 WAITING = ("Gathering", "Revising", "Evaluating")
@@ -50,7 +56,7 @@ def weeks_to_coming_week() -> int:
 def shifted(fixture: dict, weeks: int | None = None) -> dict:
     """The fixture's request with its date-times moved to the coming week, local times kept."""
     weeks = weeks_to_coming_week() if weeks is None else weeks
-    domain = load(ROOT / "domains" / f"{fixture['domain']}.json")
+    domain = domains()[fixture["domain"]]
     zone = ZoneInfo(fixture["request"]["timezone"])
     values = dict(fixture["request"]["values"])
     for field in domain["request_fields"]:
@@ -93,6 +99,9 @@ class OwnerApp:
         return response.json()
 
     def send(self, method: str, path: str, body: dict | None = None) -> httpx.Response:
+        if method == "POST" and path in ("/api/chat", "/api/notes") and body is not None and "operation_id" not in body:
+            import uuid
+            body = {**body, "operation_id": uuid.uuid4().hex}
         return self.http.request(method, path, json=body)
 
 
@@ -101,7 +110,9 @@ def persona_is_plugin(persona: str) -> bool:
 
 
 def view(group_id: str, persona: str) -> dict:
-    return coordinator(persona, "GET", f"/api/groups/{group_id}").json()
+    response = coordinator(persona, "GET", f"/api/groups/{group_id}")
+    response.raise_for_status()
+    return response.json()
 
 
 def wait(group_id: str, persona: str, done, timeout: float = 600) -> dict:
@@ -115,6 +126,9 @@ def wait(group_id: str, persona: str, done, timeout: float = 600) -> dict:
 
 
 def create(fixture: dict) -> str:
+    errors = validation_errors("scenario.schema.json", fixture)
+    if errors:
+        raise ValueError("Invalid scenario: " + "; ".join(errors))
     for member in fixture["members"]:
         if member.get("sharing"):
             OwnerApp(member["persona"]).send("PUT", "/api/sharing", member["sharing"]).raise_for_status()
@@ -137,6 +151,30 @@ def approve(group_id: str, persona: str, decision: str = "approve") -> httpx.Res
     return app.send("POST", f"/api/groups/{group_id}/decide", {"proposal_id": pid, "decision": decision})
 
 
+def outcome_errors(state: dict) -> list[str]:
+    """Check observed current terms and decisions, rather than trusting a state label."""
+    group = state["group"]
+    if group["state"] != "Agreed":
+        return []
+    proposal = next((p for p in state["proposals"] if p["id"] == group["current_proposal_id"]), None)
+    if proposal is None:
+        return ["Agreed has no current proposal"]
+    definition = domains()[group["domain"]]
+    errors = bound_errors(definition, group["request"], proposal["terms"])
+    if unresolved_fields(definition["proposal_fields"], proposal["terms"]):
+        errors.append("Agreed has unresolved commitments")
+    required = {member["owner_id"] for member in group["members"] if member["required"]}
+    approved = {decision["owner_id"] for decision in proposal["decisions"] if decision["decision"] == "approve"}
+    if not required or not required <= approved:
+        errors.append("Missing required current owner approvals")
+    for purpose in ("evaluate", "recheck"):
+        acceptable = {evaluation["owner_id"] for evaluation in proposal["evaluations"]
+                      if evaluation["purpose"] == purpose and not evaluation.get("late") and evaluation["verdict"] == "acceptable"}
+        if not required <= acceptable:
+            errors.append(f"Missing acceptable current {purpose} checks")
+    return errors
+
+
 def run(fixture: dict) -> dict:
     """One full run; returns the outcome, versions, seconds, and whether it matched the fixture."""
     started = time.monotonic()
@@ -149,11 +187,12 @@ def run(fixture: dict) -> dict:
         state = wait(group_id, organizer, lambda g: g["state"] not in WAITING + ("AwaitingOwners",))
     group = state["group"]
     expected = fixture["expected"]
+    errors = outcome_errors(state)
     matched = group["state"] == expected["state"] and group["current_version"] <= expected.get("max_versions", 99) \
-        and (expected.get("blocker") is None or group["blocker"] == expected["blocker"])
+        and (expected.get("blocker") is None or group["blocker"] == expected["blocker"]) and not errors
     return {"group_id": group_id, "state": group["state"], "versions": group["current_version"],
             "blocker": group["blocker"], "seconds": round(time.monotonic() - started, 1), "matched": matched,
-            "terms": state["proposals"][-1]["terms"] if state["proposals"] else None}
+            "terms": state["proposals"][-1]["terms"] if state["proposals"] else None, "validation_errors": errors}
 
 
 def main():

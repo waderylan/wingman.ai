@@ -1,5 +1,4 @@
-// Plain-language text for plans, reasons, rules, and group status. Field names, labels, and units come
-// from the group type's configuration (domains/*.json).
+// Plain-language text for plans, reasons, rules, and group status.
 
 export const humanize = (value) => {
   const text = String(value).replace(/_/g, " ");
@@ -7,6 +6,19 @@ export const humanize = (value) => {
 };
 
 export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+export function webSources(sources = []) {
+  const seen = new Set();
+  return (Array.isArray(sources) ? [...sources] : []).sort((a, b) => (Date.parse(b?.retrieved_at) || 0) - (Date.parse(a?.retrieved_at) || 0)).filter((source) => {
+    try {
+      const url = new URL(source.url);
+      const key = `${url.href}:${source.candidate ?? ""}:${source.quote ?? ""}:${source.price_quote ?? ""}`;
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    } catch { return false; }
+  });
+}
 
 export const fieldLabel = (fields, name) => fields?.find((f) => f.name === name)?.label ?? humanize(name);
 
@@ -46,6 +58,9 @@ export const windowOf = (fields) => {
   return start && end ? [start, end] : null;
 };
 
+export const fieldApplies = (field, terms) => !field.applicable_when
+  || field.applicable_when.values.includes(terms[field.applicable_when.field]);
+
 // One row per field to show, with the time window's two fields joined into one "When" row.
 export function planRows(fields, terms, timeZone) {
   const window = windowOf(fields);
@@ -53,7 +68,7 @@ export function planRows(fields, terms, timeZone) {
     ? [{ key: "when", label: "When", value: formatWhen(terms[window[0].name], terms[window[1].name], timeZone) }]
     : [];
   for (const field of fields ?? []) {
-    if (window?.includes(field) || !(field.name in terms)) continue;
+    if (window?.includes(field) || !(field.name in terms) || !fieldApplies(field, terms)) continue;
     rows.push({ key: field.name, label: field.label ?? humanize(field.name), value: formatValue(field, terms[field.name], timeZone) });
   }
   return rows;
@@ -89,13 +104,14 @@ const OPS = { "<=": "≤", "<": "<", ">=": "≥", ">": ">", "==": "is", "!=": "i
 
 // The rule a structured preference enforces, e.g. "Fee per person ≤ $10"; a preference without a field is its text.
 export function ruleText(preference, fields) {
-  if (!preference.field) return preference.text;
+  const scoped = (text) => preference.scope?.trim() ? `${preference.scope.trim()}: ${text}` : text;
+  if (!preference.field) return scoped(preference.text);
   const field = fields?.find((f) => f.name === preference.field);
   const valueText = (v) => field?.type === "enum" ? humanize(v).toLowerCase() : formatValue(field, v);
   const value = Array.isArray(preference.value)
     ? preference.value.map(valueText).join(", ")
     : valueText(preference.value);
-  return `${fieldLabel(fields, preference.field)} ${OPS[preference.op] ?? preference.op} ${value}`;
+  return scoped(`${fieldLabel(fields, preference.field)} ${OPS[preference.op] ?? preference.op} ${value}`);
 }
 
 // What a refused request asked for, from the owner's representative request log.
@@ -125,8 +141,10 @@ export function groupStatus(group, me) {
     case "Agreed":
       return { tone: "ok", text: "Agreed" };
     case "Blocked":
+      if (group.blocker_kind === "planner") return { tone: "warn", text: "Stopped" };
+      if (group.blocker_kind === "planning_limit") return { tone: "warn", text: "Stopped" };
       if (group.blocker_kind === "information") return { tone: "warn", text: "Needs details" };
-      if (group.blocker_kind === "offline") return { tone: "warn", text: "Offline" };
+      if (group.blocker_kind === "offline") return { tone: "warn", text: "Unavailable" };
       if (group.blocker_kind === "join") return { tone: "warn", text: "Not joined" };
       return { tone: "bad", text: "No plan" };
     case "Closed":

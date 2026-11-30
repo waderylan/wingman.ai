@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { formatMoney, formatValue, formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
+import { formatWhen, groupStatus, reasonText, windowOf } from "../format.js";
 import { groupConversation, groupTitle, speakerColors, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
-import { choiceText } from "../intake.js";
-import { Menu, Plan, Status, Switch, TypeIcon, navigate } from "../ui.jsx";
+import { requestChanges, requestRows } from "../intake.js";
+import { Menu, OwnerQuestion, Plan, Status, Switch, TypeIcon, navigate, ResearchSources } from "../ui.jsx";
 
 function memberLine(member, group, proposal, fields) {
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
@@ -18,33 +18,13 @@ function memberLine(member, group, proposal, fields) {
     return { text: evaluation.reasons.filter((r) => r.category !== "soft_preference").map((r) => reasonText(r, fields)).join(" · ") || "Objects", tone: "text-bad" };
   }
   if (decision) return { text: decision.decision === "approve" ? "Approved" : "Declined", tone: decision.decision === "approve" ? "text-ok" : "text-bad" };
-  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Offline", tone: "text-bad" };
+  if (delivery && (delivery.attempts > 0 || delivery.status === "failed")) return { text: "Check unavailable", tone: "text-bad" };
   if (!evaluation) return { text: group.state === "Evaluating" ? "Checking" : "", tone: "muted" };
   if (evaluation.verdict === "unknown") return { text: "Could not confirm", tone: "muted" };
   if (evaluation.verdict === "owner_input_required") return { text: "Owner review needed", tone: "muted" };
   const soft = evaluation.reasons.map((r) => reasonText(r, fields)).join(" · ");
   if (group.state === "AwaitingOwners") return { text: soft ? `No objections · ${soft}` : "No objections · approval needed", tone: "muted" };
   return { text: soft || "No objections", tone: "muted" };
-}
-
-function requestRows(group, timeZone) {
-  const values = group.request.values;
-  const rows = [];
-  const earliest = group.request_fields.find((f) => f.role === "window_earliest");
-  const latest = group.request_fields.find((f) => f.role === "window_latest");
-  if (earliest && latest && values[earliest.name]) {
-    rows.push({ label: "Between", value: formatWhen(values[earliest.name], values[latest.name], timeZone) });
-  }
-  for (const f of group.request_fields) {
-    const v = values[f.name];
-    if (v == null || v === "" || f === earliest || f === latest || (Array.isArray(v) && !v.length)) continue;
-    const target = group.proposal_fields.find((p) => p.name === f.choices_for);
-    const value = Array.isArray(v)
-      ? v.map((c) => (typeof c === "object" ? choiceText(c, formatMoney) : formatValue(target, c))).join(", ")
-      : f.unit === "usd" ? formatMoney(v) : f.unit === "minutes" ? `${v} min` : String(v);
-    rows.push({ label: f.label, value });
-  }
-  return rows;
 }
 
 function SharingPanel({ group, me, onDone }) {
@@ -118,6 +98,7 @@ function Conversation({ data, me, colors, onReload, messagingAvailable, isOrgani
                 {entry.proposal.note && <p className="proposal-note">{entry.proposal.note}</p>}
               </div>}
             </div>
+            <ResearchSources sources={entry.sources} timeZone={me.timezone} />
             {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
             {entry.details && <details className="fold message-details">
               <summary><Icon name="chevron-right" />{entry.repeatCount ? `${entry.repeatCount} updates` : "Details"}</summary>
@@ -134,6 +115,7 @@ function Conversation({ data, me, colors, onReload, messagingAvailable, isOrgani
 
 function GroupComposer({ group, me, onReload }) {
   const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
+  const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -143,8 +125,13 @@ function GroupComposer({ group, me, onReload }) {
     const message = text.trim();
     if (!message || sending.current) return;
     sending.current = true; setBusy(true); setError("");
+    let operation;
+    try { operation = JSON.parse(sessionStorage.getItem(pendingKey)); } catch { operation = null; }
+    if (!operation || operation.message !== message) operation = { message, operation_id: crypto.randomUUID() };
+    sessionStorage.setItem(pendingKey, JSON.stringify(operation));
     try {
-      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: { message } });
+      await api(`/api/groups/${group.id}/messages`, { method: "POST", body: operation });
+      sessionStorage.removeItem(pendingKey);
       setText(""); await onReload();
     } catch (err) { setError(err.message); }
     finally { sending.current = false; setBusy(false); }
@@ -163,7 +150,7 @@ function GroupComposer({ group, me, onReload }) {
 function RequestDraft({ draft, group, me, onReload, canApply }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const current = group.request_revision === draft.request_revision && group.current_version === draft.proposal_version;
+  const current = group.request_revision === draft.request_revision && group.research_revision === draft.research_revision;
   const apply = async () => {
     setBusy(true); setError("");
     try { await api(`/api/groups/${group.id}/request-drafts/${draft.id}/apply`, { method: "POST", body: {} }); await onReload(); }
@@ -172,9 +159,11 @@ function RequestDraft({ draft, group, me, onReload, canApply }) {
   };
   return <section className="request-draft card card-pad stack" aria-label="Suggested request change">
     <h2>{current ? "Suggested request" : "Previous suggestion"}</h2>
-    <dl className="plan">{requestRows({ ...group, request: draft.request }, me.timezone).map((row) => <div key={row.label} style={{ display: "contents" }}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
-      {draft.request.details && <><dt>Details</dt><dd>{draft.request.details}</dd></>}
+    <dl className="plan">{requestChanges(group, draft.request, me.timezone).map((row) => <div key={row.key} style={{ display: "contents" }}><dt>{row.label}</dt><dd>
+      {row.before && <del className="small muted" style={{ display: "block" }}>{row.before}</del>}{row.value}
+    </dd></div>)}
     </dl>
+    <ResearchSources sources={draft.request.research?.sources} timeZone={me.timezone} />
     {canApply && current && <button className="btn primary" disabled={busy} onClick={apply}>Apply request</button>}
     {error && <p className="small text-bad" role="alert">{error}</p>}
   </section>;
@@ -226,8 +215,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const calendarDate = startField && current?.terms[startField.name];
   const previous = current && proposals.find((p) => p.id === current.predecessor_id);
   const isOrganizer = group.members.find((m) => m.role === "organizer")?.owner_id === me.id;
+  const left = group.members.find((m) => m.owner_id === me.id)?.withdrawn;
   const mine = data.my_decision;
-  const myTurn = mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking;
+  const myTurn = !left && mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking && !data.owner_questions?.length;
   useEffect(() => { if (myTurn) setPlanOpen(true); }, [myTurn, current?.id]);
   const reopen = home?.reopen?.find((r) => r.group_id === group.id);
   const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate").map((e) => e.name)).size : 0;
@@ -238,9 +228,10 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const colors = speakerColors(group.members);
   const waiting = waitingText(group, current);
   const menu = [
-    ...(isOrganizer && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
-    ...(sharingAvailable ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
-    ...(isOrganizer && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
+    ...(isOrganizer && !left && group.blocker_kind !== "withdrawal" && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
+    ...(sharingAvailable && !left ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
+    ...(!left ? [{ label: "Leave group", danger: true, onSelect: () => onAction("withdraw") }] : []),
+    ...(isOrganizer && !left && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),
   ];
   return <div className="group-page stack" style={{ gap: 20 }}>
     <div className="page-head" style={{ marginBottom: 0 }}>
@@ -248,6 +239,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <TypeIcon icon={group.icon} /><h1>{groupTitle(group, me.id)}</h1><Status status={status} /><Menu items={menu} />
     </div>
     {error && <div role="alert" className="banner bad">{error}</div>}
+    {left && <div className="banner">You left this group{data.withdrawal_pending && <Status status={{ text: "Not sent", tone: "" }} />}</div>}
     {working && <div className="progress" aria-label={status.text} />}
     {sharing && <SharingPanel group={group} me={me} onDone={() => { setSharing(false); onReload(); }} />}
     {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? ` \u00b7 ${reopen.reason}` : ""}</span>
@@ -255,15 +247,16 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
     {group.state === "Blocked" && <div className="banner bad">
-      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : ["offline", "join"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
+      <div className="grow"><strong>{group.blocker_kind === "information" ? "Needs details" : group.blocker_kind === "check" ? "Check incomplete" : ["offline", "join", "planner", "planning_limit"].includes(group.blocker_kind) ? "Stopped" : "No plan found"}</strong>
         <div className="small muted">{group.blocker}</div></div>
-      {["no_plan", "information"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
+      {!left && group.blocker_kind !== "withdrawal" && (["no_plan", "information", "planning_limit"].includes(group.blocker_kind) ? isOrganizer && group.retries < group.limits.max_request_retries &&
         <button className="btn primary" onClick={() => navigate(`/new?edit=${group.id}`)}>Edit request</button>
-        : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>}
+        : <button className="btn primary" disabled={busy} onClick={() => onAction("resume")}>Try again</button>)}
     </div>}
     <div className="group-layout">
-      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable} isOrganizer={isOrganizer} />
+      <Conversation data={data} me={me} colors={colors} onReload={onReload} messagingAvailable={messagingAvailable && !left} isOrganizer={isOrganizer} />
       <aside className="group-plan-column">
+        {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
         {current && <details className={`card current-plan ${group.state === "Agreed" ? "agreed-plan-card" : ""}`} open={planOpen}
           onToggle={(e) => setPlanOpen(e.currentTarget.open)}>
           <summary><h2>{group.state === "Agreed" ? "Agreed plan" : group.state === "Blocked" ? "Last plan" : "Current plan"}</h2>
@@ -290,11 +283,12 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
           </div>
         </details>}
         {sharingAvailable && current && <PrivateEvidence group={group} evidence={data.private_evidence} timeZone={me.timezone} />}
-        <details className="fold group-request"><summary><Icon name="chevron-right" />Original request</summary>
+        <details className="fold group-request"><summary><Icon name="chevron-right" />Request</summary>
           <dl className="plan">{requestRows(group, me.timezone).map((r) =>
             <div key={r.label} style={{ display: "contents" }}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
             {group.request.details && <div style={{ display: "contents" }}><dt>Details</dt><dd>{group.request.details}</dd></div>}
           </dl>
+          <ResearchSources sources={group.request.research?.sources} timeZone={me.timezone} />
         </details>
       </aside>
     </div>

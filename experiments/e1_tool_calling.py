@@ -47,7 +47,7 @@ async def main(provider: str, runs: int):
     ledger = out_dir / f"{provider}-calls.jsonl"
     ledger.unlink(missing_ok=True)
     fixture = json.loads((ROOT / "evals" / "scenarios" / "weekend-trip-calendar-conflict.json").read_text())
-    fields = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
+    fields = json.loads((ROOT / "domains" / "plan.json").read_text())["proposal_fields"]
     cases = list(EXPECTED)
     client = ModelClient([model_id], ledger=ledger)
     results = []
@@ -55,7 +55,7 @@ async def main(provider: str, runs: int):
         persona, option_id = cases[i % len(cases)]
         terms = next(o["terms"] for o in fixture["cases"] if o["id"] == option_id)
         request = {"message_id": f"e1-{i}", "group_id": "e1", "proposal_id": f"e1-{option_id}",
-                   "proposal_version": 1, "purpose": "evaluate", "domain": "weekend-trip",
+                   "proposal_version": 1, "purpose": "evaluate", "domain": "plan",
                    "group_purpose": f"Trip: {fixture['request']['title']}",
                    "fields": fields, "terms": terms}
         worker = CoordinationWorker(PersonaFiles(ROOT / "data" / "personas" / persona), client)

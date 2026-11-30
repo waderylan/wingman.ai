@@ -9,8 +9,9 @@ from pathlib import Path
 
 @cache
 def domains() -> dict[str, dict]:
-    folder = Path(__file__).resolve().parents[1] / "domains"
-    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("*.json")}
+    path = Path(__file__).resolve().parents[1] / "domains" / "plan.json"
+    definition = json.loads(path.read_text(encoding="utf-8"))
+    return {definition["id"]: definition}
 
 
 def is_number(value, field: dict) -> bool:
@@ -26,30 +27,54 @@ def aware_time(value) -> datetime | None:
     return parsed if parsed and parsed.tzinfo else None
 
 
-def unknown_money_fields(fields: list[dict], terms: dict) -> list[str]:
-    """Explicit unknown amounts remain distinct from zero and from omitted terms."""
-    return [f["name"] for f in fields if f["type"] == "number" and f.get("unit") == "usd"
-            and f["name"] in terms and terms[f["name"]] is None]
+def same_value(field: dict, left, right) -> bool:
+    """Compare actual instants for datetime fields and exact values otherwise."""
+    if field.get("type") == "datetime":
+        parsed = aware_time(left)
+        return parsed is not None and parsed == aware_time(right)
+    return left == right
+
+
+def field_applies(field: dict, terms: dict) -> bool:
+    condition = field.get("applicable_when")
+    return not condition or terms.get(condition["field"]) in condition["values"]
+
+
+def unresolved_fields(fields: list[dict], terms: dict) -> list[str]:
+    """Unknown required spending and unresolved applicability cannot establish agreement."""
+    return [f["name"] for f in fields if (
+        f["type"] == "number" and f.get("unit") == "usd" and field_applies(f, terms)
+        and f["name"] in terms and terms[f["name"]] is None)
+        or terms.get(f["name"]) in f.get("unresolved_values", [])]
 
 
 def term_errors(fields: list[dict], terms: dict) -> list[str]:
     errors = []
     names = {f["name"] for f in fields}
-    unknown = set(unknown_money_fields(fields, terms))
+    unknown = set(unresolved_fields(fields, terms))
     errors += [f"{key}: not a declared field" for key in terms if key not in names]
     for field in fields:
         name, kind = field["name"], field["type"]
         value = terms.get(name)
+        if name not in terms and field.get("required") is False:
+            continue
+        if not field_applies(field, terms):
+            if value is not None and not (field.get("unit") == "usd" and is_number(value, field) and value == 0):
+                errors.append(f"{name}: outside the declared scope")
+            continue
         if name in unknown:
             continue
+        condition = field.get("applicable_when")
+        if kind == "number" and field.get("unit") == "usd" and is_number(value, field) and value > 0 and condition and condition["field"] in unknown:
+            errors.append(f"{condition['field']}: a known required amount needs a resolved spending scope")
         if value is None:
             errors.append(f"{name}: missing")
         elif kind == "number" and not is_number(value, field):
             errors.append(f"{name}: must be a number within the declared bounds")
         elif kind == "enum" and value not in field["values"]:
             errors.append(f"{name}: must be one of {field['values']}")
-        elif kind == "string" and not (isinstance(value, str) and 0 < len(value) <= 200):
-            errors.append(f"{name}: must be text of 1-200 characters")
+        elif kind == "string" and not (isinstance(value, str) and 0 < len(value) <= field.get("maxLength", 200)):
+            errors.append(f"{name}: must be text of 1-{field.get('maxLength', 200)} characters")
         elif kind == "datetime" and aware_time(value) is None:
             errors.append(f"{name}: must be an ISO 8601 date-time with an offset")
     roles = {f.get("role"): f["name"] for f in fields if f.get("role")}

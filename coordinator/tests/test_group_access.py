@@ -59,7 +59,7 @@ def test_every_route_needs_an_owner_credential(client):
 
 def test_create_validates_the_request_and_invites_platform_users_only(client):
     assert [u["id"] for u in client.get("/api/users", headers=as_("a")).json()["users"]] == ["a", "b", "eve"]
-    bad = client.post("/api/groups", headers=as_("a"), json={**request(), "values": {"topic": "Stats"}})
+    bad = client.post("/api/groups", headers=as_("a"), json={**request(), "values": {"activity": "Stats"}})
     assert bad.status_code == 422 and "earliest: required" in bad.json()["detail"]["errors"]
     unknown = client.post("/api/groups", headers=as_("a"), json={**request(), "invitees": ["mallory"]})
     assert unknown.status_code == 422 and "no user 'mallory'" in unknown.json()["detail"]["errors"][0]
@@ -78,7 +78,7 @@ def test_create_validates_the_request_and_invites_platform_users_only(client):
                        json={"operations": ["verdict", "reason_categories"]}).status_code == 200
     assert client.get("/api/owner/home", headers=as_("b")).json()["invitations"] == []
     view = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()
-    assert view["viewer"] == "b" and view["group"]["request"]["values"]["topic"] == "Stats"
+    assert view["viewer"] == "b" and view["group"]["request"]["values"]["activity"] == "Stats"
     assert [(m["owner_id"], m["joined"]) for m in view["group"]["members"]] == [("a", False), ("b", True)]
     assert "agent_id" not in view["group"]["members"][0]
 
@@ -124,6 +124,33 @@ def test_members_share_the_conversation_and_only_permitted_transport_fields(clie
     assert client.get(f"/api/groups/{group_id}", headers=as_("eve")).status_code == 403
 
 
+def test_planning_projection_shares_execution_facts_without_model_or_private_fields(client):
+    async def prepare():
+        group_id, _ = await evaluating(client.app.state.lifecycle)
+        ref = client.app.state.lifecycle.group_ref(group_id)
+        await ref.update({"active_strategy_id": "strategy-1",
+                          "strategy_revision": 1, "active_step": 1})
+        await ref.collection("strategies").document("strategy-1").set({
+            "reason": "PRIVATE-MODEL-TEXT", "steps": [{"private": "PRIVATE-STRATEGY"}]})
+        await ref.collection("planning_steps").document("step-1").set({
+            "id": "step-1", "strategy_id": "strategy-1", "step_index": 0,
+            "action": "propose", "status": "done", "proposal_id": f"{group_id}-v1",
+            "parameters": {"private": "PRIVATE-PARAMETERS"}, "result": {"private": "PRIVATE-RESULT"}})
+        await ref.collection("events").document("999999").set({"seq": 999999, "at": datetime.now(timezone.utc),
+            "kind": "planning", "text": "Checking another supplied option", "strategy_id": "strategy-1",
+            "outcome": "generated", "messages": "PRIVATE-PROMPT"})
+        return group_id
+
+    group_id = client.portal.call(prepare)
+    first = client.get(f"/api/groups/{group_id}", headers=as_("a")).json()
+    other = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()
+    assert first["planning"] == other["planning"]
+    assert first["planning"]["steps"] == [{"id": "step-1", "strategy_id": "strategy-1",
+        "step_index": 0, "action": "propose", "status": "done", "proposal_id": f"{group_id}-v1"}]
+    assert first["events"][-1]["strategy_id"] == "strategy-1"
+    assert "PRIVATE-" not in json.dumps(first)
+
+
 def test_planner_asks_include_pending_requests_and_the_authorized_response(client):
     async def prepare():
         lifecycle = client.app.state.lifecycle
@@ -158,35 +185,64 @@ def test_planner_asks_include_pending_requests_and_the_authorized_response(clien
 def test_public_messages_are_shared_and_preview_requires_organizer_apply(client, monkeypatch):
     fixed = datetime.now(timezone.utc)
     monkeypatch.setattr("coordinator.app.lifecycle.now", lambda: fixed)
-    changed = {**request(), "values": {**request()["values"], "topic": "Probability"}}
+    changed = {**request(), "values": {**request()["values"], "activity": "Probability"}}
 
     class Model:
         async def complete_json(self, messages, schema, *args):
             assert "PRIVATE-" not in json.dumps(messages)
             if "intent" in schema["properties"]:
-                return SimpleNamespace(text=json.dumps({"intent": "change_request"}))
-            return SimpleNamespace(text=json.dumps({"reply": "Probability is the proposed topic.", "question": None,
-                "values": {"topic": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
+                return SimpleNamespace(text=json.dumps({"intent": "change_request", "research_mode": "keep"}))
+            return SimpleNamespace(text=json.dumps({"question": None,
+                "values": {"activity": "Probability"}, "clear_fields": [], "time_change": {"kind": "none"}}))
 
     client.app.state.conversation_model = Model()
     group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
     route = f"/api/groups/{group_id}"
-    assert client.post(route + "/messages", json={"message": "Change topic"}).status_code == 401
-    assert client.post(route + "/messages", headers=as_("eve"), json={"message": "Change topic"}).status_code == 403
-    sent = client.post(route + "/messages", headers=as_("a"), json={"message": "Change topic to Probability"})
+    assert client.post(route + "/messages", json={"message": "Change activity"}).status_code == 401
+    assert client.post(route + "/messages", headers=as_("eve"), json={"message": "Change activity"}).status_code == 403
+    sent = client.post(route + "/messages", headers=as_("a"), json={"message": "Change activity to Probability"})
     assert sent.status_code == 200, sent.text
     entries = sent.json()["entries"]
     assert [e["role"] for e in entries] == ["owner", "coordinator"]
     a = client.get(route, headers=as_("a")).json()
     b = client.get(route, headers=as_("b")).json()
     assert a["conversation"] == b["conversation"] == entries
-    assert a["group"]["request"]["values"]["topic"] == "Stats" and a["group"]["request_revision"] == 1
+    assert a["group"]["request"]["values"]["activity"] == "Stats" and a["group"]["request_revision"] == 1
     assert not a["proposals"]
     draft_id = sent.json()["request_draft"]["id"]
     apply = route + f"/request-drafts/{draft_id}/apply"
     assert client.post(apply, headers=as_("b"), json={}).status_code == 409
     assert client.post(apply, headers=as_("a"), json={}).status_code == 200
     latest = client.get(route, headers=as_("a")).json()
-    assert latest["group"]["request"]["values"]["topic"] == "Probability"
+    assert latest["group"]["request"]["values"]["activity"] == "Probability"
     assert latest["group"]["request_revision"] == 2 and latest["group"]["state"] == "Gathering"
     assert client.post(apply, headers=as_("a"), json={}).status_code == 409
+
+
+def test_shared_source_metadata_survives_message_replay_and_view_without_attaching_to_status(client, monkeypatch):
+    from coordinator.app import conversation
+
+    source = {"candidate": "Public Resource", "url": "https://example.org/resource", "title": "Public Resource",
+              "quote": "Public Resource is available.", "price": None, "price_quote": "",
+              "retrieved_at": "2026-11-29T12:00:00-08:00"}
+    answered = []
+
+    async def answer(model, view, owner_id, text, **kwargs):
+        answered.append(text)
+        return ("The public result is ready.", None, [source]) if text == "Check the public resource" else ("Checks are pending.", None, [])
+
+    monkeypatch.setattr(conversation, "answer", answer)
+    client.app.state.conversation_model = object()
+    public_request = {**request(), "research": {"enabled": False, "allow_new_options": False, "sources": [source]}}
+    group_id = client.post("/api/groups", headers=as_("a"), json=public_request).json()["id"]
+    route = f"/api/groups/{group_id}"
+    payload = {"message": "Check the public resource", "operation_id": "public-source-turn"}
+    first = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert first.status_code == 200 and first.json()["entries"][-1]["sources"] == [source]
+    replayed = client.post(route + "/messages", headers=as_("a"), json=payload)
+    assert replayed.json() == first.json() and answered == [payload["message"]]
+    status = client.post(route + "/messages", headers=as_("a"), json={"message": "Status", "operation_id": "public-status-turn"})
+    assert status.status_code == 200 and status.json()["entries"][-1]["sources"] == []
+    view = client.get(route, headers=as_("b")).json()
+    responses = [entry for entry in view["conversation"] if entry["role"] == "coordinator"]
+    assert [entry["sources"] for entry in responses] == [[source], []]

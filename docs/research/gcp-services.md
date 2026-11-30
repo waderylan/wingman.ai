@@ -84,7 +84,9 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 
 - Start: `gcloud emulators firestore start [--host-port=HOST:PORT]`; default `127.0.0.1:8080`. Also available via the Firebase Local Emulator Suite. Requires Java (Java 21 from gcloud CLI 528.0.0).
 - Python client targets it by environment variable `FIRESTORE_EMULATOR_HOST="HOST:PORT"`. With it set, the client uses `AnonymousCredentials` and takes the project from `GOOGLE_CLOUD_PROJECT`, then `GCLOUD_PROJECT`, then the default `google-cloud-firestore-emulator` (read from client source).
-- In-memory only; data is lost between runs. Clear data with `DELETE http://HOST:PORT/emulator/v1/projects/PROJECT_ID/databases/(default)/documents`.
+- The emulator keeps live state in memory. The gcloud CLI exposes `--import-data` and `--export-on-exit`; the import argument names an `.overall_export_metadata` file. Source: [gcloud Firestore start](https://docs.cloud.google.com/sdk/gcloud/reference/emulators/firestore/start).
+- In the pinned 594.0.0 container, the tested native-mode SIGTERM and SIGINT stops produce no export files. Explicit emulator export requests produce readable snapshots. The endpoint and request shape are used by the official Firebase CLI: [HubExport.exportFirestore](https://github.com/firebase/firebase-tools/blob/main/src/emulator/hubExport.ts).
+- Imported emulator snapshots seed the requested project namespace. `--project_id`, `--single_project_mode=true` and `--single_project_mode_error=true` restrict a container to one configured project; a request for another project returns HTTP 400 in the pinned container. Local restart evidence includes a unique value written immediately before shutdown and inspected after import.
 - Differences: simple locking instead of production transaction modes (releasing locks can take up to 30 s under concurrent writes to one document); does not mimic transaction timeouts and size limits; does not track composite indexes.
 
 ## IAM

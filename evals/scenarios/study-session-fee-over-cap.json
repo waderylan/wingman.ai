@@ -1,21 +1,42 @@
 {
   "id": "study-session-fee-over-cap",
-  "domain": "study-session",
+  "domain": "plan",
   "simulated": true,
   "organizer": "alice",
-  "members": [{ "persona": "alice" }, { "persona": "bob" }, { "persona": "carol" }],
+  "members": [
+    {
+      "persona": "alice"
+    },
+    {
+      "persona": "bob"
+    },
+    {
+      "persona": "carol"
+    }
+  ],
   "request": {
     "title": "Tutor session",
     "timezone": "America/Los_Angeles",
     "values": {
-      "topic": "Statistics with a tutor",
       "earliest": "2030-01-08T16:00:00-08:00",
       "latest": "2030-01-10T22:00:00-08:00",
       "duration_minutes": 90,
-      "formats": ["video_call"],
-      "fee_per_person_usd": 30
+      "activity": "Statistics with a tutor",
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Video call",
+          "price": 30
+        }
+      ],
+      "cost_per_person_usd": 30
     },
     "details": ""
   },
-  "expected": { "state": "Blocked", "max_versions": 1, "blocker": "Carol needs a different fee per person", "notes": "The fee is fixed by the request and over Carol's must-have, so code stops without asking the model." }
+  "expected": {
+    "state": "Blocked",
+    "max_versions": 1,
+    "blocker": "Carol needs a different cost per person",
+    "notes": "The fee is fixed by the request and over Carol's must-have, so code stops without asking the model."
+  }
 }

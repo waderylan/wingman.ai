@@ -1,0 +1,2 @@
+# Evaluation digests identify the exact independently frozen fixture bytes.
+evals/scenarios/planning/*.json -text whitespace=cr-at-eol

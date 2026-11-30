@@ -11,6 +11,8 @@ Facts with evidence for the provider client. The tech spec (§4) governs which p
 
 ## Nebius Token Factory (paid from credits)
 
+Access check on 2026-11-27: the configured account's authenticated model catalog omits `Qwen/Qwen3-235B-A22B-Instruct-2507`, and its completion endpoint returns HTTP 403 with model-access denial for that ID. The catalog and other listed models remain accessible. This is an account-specific observation, not a global retirement claim; configured routes still include the existing NIM fallback. Sources: authenticated `GET /v1/models` and a minimal `POST /v1/chat/completions` against the configured Nebius endpoint; no credentials are retained in the evidence.
+
 Chat models with tool support, sorted by output price. Prices are USD per million tokens. RPM and TPM are per-model request and token limits.
 
 | Model | Input | Output | Cached input | Context | Structured outputs | Reasoning | RPM | TPM |
@@ -90,36 +92,21 @@ The same model on both providers makes fallback behave consistently.
 | Kimi K3.1 Pro | `moonshotai/Kimi-K3.1-Pro` | `moonshotai/kimi-k3.1-pro` | valid tool call, 12.3 s |
 | GLM 5.3 Flash | `zai-org/GLM-5.3-Flash` | `z-ai/glm-5.3-flash` | timed out |
 
-## Candidates for E1
+## Conversation probe
 
-Inference from the tables above. Repeated multi-turn runs of the representative candidate are recorded in the tech spec, section 16:
+A controlled four-turn study setup produces the expected final fields with both Nebius `nvidia/Nemotron-3.5-Super-VL` and `zai-org/GLM-5.3-Flash`. Observed wall time is approximately 7.0 and 74.3 seconds respectively. Each model has one trajectory; this does not establish a general ranking or reliability rate. Raw results and usage are local under `scratch/reliability/model-comparison/`. Configured application routes live in the technical specification.
 
-- Representative: Nemotron 3.5 Lightning. It is the cheapest tool-capable model on Nebius ($0.06/$0.24), the fastest NIM tool caller in the probe, available on both providers, and its reasoning can be turned off.
-- Coordinator (structured proposals and revisions): `Qwen/Qwen3-235B-A22B-Instruct-2507` or `openai/gpt-oss-120b`, both with Nebius structured outputs; Nemotron 3.5 Super VL as the shared-provider alternative.
-- Non-reasoning fallback for fast deterministic steps: `Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius) or `nvidia/nemotron-3.5-bolt-e4b` (NIM).
+## Configured model and transport checks
 
-## Provider client rules
+Nemotron 3.5 Super VL uses reasoning for semantic extraction and judgments. Reasoning tokens count against the output limit. A controlled paid-cost correction extracts the supplied total and reconciles public context with reasoning enabled; the same input with reasoning disabled repeats stale context and omits the total. This is one diagnostic trajectory, not a reliability rate. The technical specification owns configured routes and work limits.
 
-Each rule comes from a failure HW2 hit or from the checks above. HW2 paths are relative to `HW2/`.
+The NVIDIA hosted Super VL endpoint supports native `response_format: json_schema` and a per-request reasoning switch. Its grammar rejects `uniqueItems` with HTTP 400; a wire schema without that keyword accepts the same strategy schema. Complete canonical validation remains an application responsibility, including uniqueness. Sources: [NVIDIA chat API](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-super-vl-120b-a12b-infer), [NVIDIA reasoning controls](https://docs.nvidia.com/nim/large-language-models/2.0.13/get-started/advanced/get-started-nemotron-3.5-super-vl), authenticated schema probe under `scratch/generic/strategy-mode-probe/`. A saved real replanning input produces a semantically valid strategy in 2.22 seconds and 273 output tokens with native schema and reasoning disabled. This diagnostic does not establish a reliability rate.
 
-| Rule | Evidence |
-| --- | --- |
-| One client module owns every model call; retries and fallback happen inside it, so agent and graph code see one call. | HW2 kept provider fixes in shared code after per-agent patches failed (`src/provider_client.py`, `src/generation.py`) |
-| A per-model capability table holds ID, context, output cap, reasoning switch, and price. A model ID change is one line; docs and tests do not hard-code IDs. | Nebius deprecated `DeepSeek-V4-Flash-0731`; the switch was commit `822405f`, and HW2 docs went stale |
-| Reasoning tokens count against `max_tokens`: disable thinking where possible, otherwise leave headroom. | "Reasoning models" above; `src/provider_models.py:35-38` |
-| `finish_reason` must be `stop` or `tool_calls`; `length` or `content_filter` is an error, never an empty answer. | `src/provider_client.py` `complete`; `tests/test_providers.py` |
-| Reasoning output is never shown to users or replayed in history. | DeepSeek `delta.reasoning_content` is ignored in HW2 |
-| The stream parser tolerates null `choices`, `delta`, `tool_calls`, and `function`, assembles tool calls by `index`, and requires `[DONE]`. | DeepSeek null deltas crashed every call in about 1 of 3-6 full runs; fix commit `0d80493`, test `tests/test_providers.py:175` |
-| Unparseable tool arguments are never echoed into history: send `{}` in the assistant message and the parse error as the tool result. | Nebius returned HTTP 400 on the next request until fixed; `src/generation_tools.py:22`, test line 381 |
-| Normalize tool arguments against the schema (including the string `"null"`), with at most two corrective turns. | `src/tool_arguments.py` `normalize()`; commits `0d80493`, `be15431` |
-| Retry once on 429, 5xx, or transport errors honoring `Retry-After`, then fall back. 401/403 are not retried. Fall back only before user-visible output; keep completed tool results. | `src/provider_client.py:35-39`; `docs/milestones/provider-routing/README.md`; test line 242 |
-| Errors carry a fixed cause code and retryable flag; provider error bodies and keys are never logged. | `ProviderError` causes such as `finish_length`, `missing_done`; test line 221 |
-| Check context size before dispatch and page large tool results. | Commit `cc9b06b` halved `risk_pairs` pages after a request reached about 1.03 MB of context |
-| Pace NIM by rerouting rather than waiting. No code-enforced spend stops; record usage in a ledger. | `src/provider_limits.py` (40 requests per 60 s, 2 concurrent); spend stops removed in `5ccc038` after they failed requests |
-| Do not depend on streamed tool arguments. | NVIDIA returns tool arguments in one piece; Nebius streams them (`docs/architecture.md:91`) |
-| Set connect and overall timeouts, and a first-token deadline for NIM. | HW2 used 65 s overall, 10 s connect, 20 s NIM first-token after live HTTP 500s and read timeouts; the NIM probe above saw two 90 s timeouts |
-| Every call records provider, model, retry or fallback cause, latency, and tokens; evaluation cost figures come from these records. | Usage arrives in the final stream chunk with `stream_options.include_usage` |
-| Accept a model only after repeated full multi-turn tool-calling runs. | HW2's intermittent failures passed short probes and appeared only in full runs (`AI_TRANSCRIPT.md:2456-2470`) |
+Single-tool structured outputs send `parallel_tool_calls: false`. NVIDIA documents this parameter; authenticated minimal calls to both configured Nebius and NVIDIA endpoints return HTTP 200 with one tool result. Application checks still reject conflicting terminal outputs before mutating validation. Sources: [NVIDIA chat API](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-super-vl-120b-a12b-infer), [Nebius function calling](https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md). Local diagnostic artifacts contain response metadata without credentials.
+
+The configured clients advance directly to the next route after a transport failure or timeout and skip that provider for 60 seconds in that client. Other retryable failures retain one bounded retry; authentication failures are not retried. The representative honors a bounded `Retry-After`. The cooldown is process-local. Sources: [representative client](../../representative/models/client.py), [coordinator client](../../coordinator/app/model_client.py), [transport regression checks](../../representative/tests/test_model_client.py).
+
+Effective model settings and endpoint identity participate in result-cache keys, so a reasoning/configuration or endpoint change cannot reuse a result based only on an unchanged model name. Sources: [representative cache identity](../../representative/models/client.py), [coordinator input identity](../../coordinator/app/model_client.py), [private-note key](../../schemas/notes.py). Application permissions, task budgets, replay and exact approval rules live in the [technical specification](../Agent_Coordination_Technical_Spec.md).
 
 ## Links
 

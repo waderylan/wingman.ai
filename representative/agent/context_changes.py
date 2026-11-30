@@ -7,6 +7,8 @@ cannot be delivered stay in a file and are sent again.
 """
 
 import json
+import asyncio
+import os
 import logging
 import uuid
 from pathlib import Path
@@ -28,22 +30,29 @@ class ContextChanges:
         self.grants_path = grants_path
         self.coordinator = coordinator
         self.pending_path = pending_path
+        self._lock = asyncio.Lock()
 
     def _pending(self) -> dict:
         return json.loads(self.pending_path.read_text(encoding="utf-8")) if self.pending_path.exists() else {}
 
     def _save_pending(self, pending: dict):
-        self.pending_path.write_text(json.dumps(pending, indent=2), encoding="utf-8")
+        temporary = self.pending_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(pending, indent=2), encoding="utf-8")
+        os.replace(temporary, self.pending_path)
 
     async def context_changed(self) -> list[str]:
         """Queues a notice for every affected group, sends the queue, and returns one line per group."""
+        async with self._lock:
+            return await self._context_changed()
+
+    async def _context_changed(self) -> list[str]:
         pending = self._pending()
         for group_id, grant in load_grants(self.grants_path).items():
             last = self.ledger.last_evaluation(group_id)
             if grant.get("revoked") or last is None:
                 continue
             try:
-                changed = self.worker.inputs_fingerprint(last) != last["fingerprint"]
+                changed = await asyncio.to_thread(self.worker.inputs_fingerprint, last) != last["fingerprint"]
             except Exception:
                 log.exception("could not recompute the inputs of %s; notifying", last["proposal_id"])
                 changed = True
@@ -52,11 +61,15 @@ class ContextChanges:
                 pending[group_id] = {"schema_version": "1", "message_id": message_id, "group_id": group_id,
                                      "type": "ContextChanged", "correlation_id": message_id,
                                      "proposal_id": last["proposal_id"],
-                                     "context_revision": self.worker.source.context_revision()}
+                                     "context_revision": await asyncio.to_thread(self.worker.source.context_revision)}
         self._save_pending(pending)
-        return await self.send_pending()
+        return await self._send_pending()
 
     async def send_pending(self) -> list[str]:
+        async with self._lock:
+            return await self._send_pending()
+
+    async def _send_pending(self) -> list[str]:
         lines = []
         for group_id, message in self._pending().items():
             try:

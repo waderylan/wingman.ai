@@ -8,11 +8,13 @@ or rule change, `after()` tells the groups whose evaluation inputs changed.
 """
 
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from langgraph.types import Command
 
 from representative.agent.confirmation import CHOICES, build_confirmation_graph, needs_confirmation
+from representative.agent.conversation_state import ConversationState
 from representative.tools import preferences
 from representative.tools.nextcloud import CalendarWriter, Notes, Stale, WriteError, single_event
 
@@ -25,7 +27,8 @@ def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
 
 def rule_record(preference: dict) -> dict:
     return {"id": preference["id"], "title": preference["text"],
-            **({"domain": preference["domain"]} if "domain" in preference else {})}
+            **({"domain": preference["domain"]} if "domain" in preference else {}),
+            **({"scope": preference["scope"]} if preference.get("scope") else {})}
 
 
 class OwnerWrites:
@@ -38,6 +41,7 @@ class OwnerWrites:
         self.notifier = notifier
         self.checkpointer = checkpointer
         self.confirmations = build_confirmation_graph(self._apply_confirmed, checkpointer)
+        self.operations = ConversationState(preferences_path.with_name("owner_operations.sqlite"))
 
     def _write(self, kind: str, action: str, title: str, run) -> dict:
         try:
@@ -52,21 +56,89 @@ class OwnerWrites:
         return self._write("event", "created", summary,
                            lambda: self.calendar.create(single_event(uid, summary, start, end, tentative)))
 
-    def update_event(self, uid: str, changes: dict, etag: str | None = None) -> dict:
-        return self._write("event", "updated", changes.get("summary", ""),
-                           lambda: self.calendar.update(uid, changes, etag))
+    def _mutation(self, operation_id, kind, action, identity, changes, etag, read, write):
+        if operation_id is None:
+            return self._write(kind, action, "", write)
+        values = {k: v.isoformat() if isinstance(v, datetime) else v for k, v in changes.items()}
+        previous = self.operations.operation(operation_id)
+        if previous:
+            value = previous["value"]
+            if (value["kind"], value["action"], value["identity"], value["changes"], value["etag"]) != (kind, action, identity, values, etag):
+                raise ValueError("This record operation already has different terms")
+            if previous["result"]:
+                return previous["result"]
+            current = read()
+            expected = {**value["before"], **values}
+            def same(key):
+                if key in ("start", "end"):
+                    return datetime.fromisoformat(current[key]) == datetime.fromisoformat(expected[key])
+                return current.get(key) == expected[key]
+            if (action == "deleted" and current is None) or (action == "updated" and current and
+                    all(same(k) for k in expected if k != "etag")):
+                result = change(True, kind, action, value["before"].get("summary", value["before"].get("title", "")),
+                                record=current or value["before"])
+                self.operations.complete_operation(operation_id, result)
+                return result
+            if current is None or current.get("etag") != etag:
+                result = change(False, kind, action, "", stale=True, error="The record changed; read it before trying again")
+                self.operations.complete_operation(operation_id, result)
+                return result
+        else:
+            before = read()
+            if before is None or before.get("etag") != etag:
+                return change(False, kind, action, "", stale=True, error="The record changed; read it before trying again")
+            self.operations.operation(operation_id, {"kind": kind, "action": action, "identity": identity,
+                "changes": values, "etag": etag, "before": before})
+        result = self._write(kind, action, "", write)
+        self.operations.complete_operation(operation_id, result)
+        return result
 
-    def delete_event(self, uid: str, etag: str | None = None) -> dict:
-        return self._write("event", "deleted", "", lambda: self.calendar.delete(uid, etag))
+    def update_event(self, uid: str, changes: dict, etag: str | None = None, operation_id=None) -> dict:
+        return self._mutation(operation_id, "event", "updated", uid, changes, etag,
+                              lambda: self.calendar.get(uid), lambda: self.calendar.update(uid, changes, etag))
 
-    def create_note(self, title: str, content: str) -> dict:
-        return self._write("note", "created", title, lambda: self.notes.create(title, content))
+    def delete_event(self, uid: str, etag: str | None = None, operation_id=None) -> dict:
+        return self._mutation(operation_id, "event", "deleted", uid, {}, etag,
+                              lambda: self.calendar.get(uid), lambda: self.calendar.delete(uid, etag))
 
-    def update_note(self, note_id: int, content: str, etag: str | None = None) -> dict:
-        return self._write("note", "updated", "", lambda: self.notes.update(note_id, content, etag))
+    def create_note(self, title: str, content: str, operation_id: str | None = None) -> dict:
+        if operation_id is None:
+            operation_id = uuid.uuid4().hex
+        previous = self.operations.operation(operation_id)
+        if previous:
+            value = previous["value"]
+            if (value["title"], value["content"]) != (title, content):
+                return change(False, "note", "created", title, error="This change already has different terms")
+            if previous["result"]:
+                return previous["result"]
+            return self._recover_note(operation_id, value)
+        value = {"kind": "note", "title": title, "content": content,
+                 "before_ids": [n["id"] for n in self.notes.list()]}
+        self.operations.operation(operation_id, value)
+        result = self._write("note", "created", title, lambda: self.notes.create(title, content))
+        if result["saved"] and result["record"]["id"] not in value["before_ids"]:
+            self.operations.complete_operation(operation_id, result)
+            return result
+        return self._recover_note(operation_id, value)
 
-    def delete_note(self, note_id: int, etag: str | None = None) -> dict:
-        return self._write("note", "deleted", "", lambda: self.notes.delete(note_id, etag))
+    def _recover_note(self, operation_id: str, value: dict) -> dict:
+        matches = [n for n in self.notes.list() if n["id"] not in value["before_ids"] and n["title"] == value["title"]]
+        matches = [self.notes.get(n["id"]) for n in matches]
+        matches = [n for n in matches if n["content"] == value["content"]]
+        if len(matches) == 1:
+            result = change(True, "note", "created", value["title"], record=matches[0])
+            self.operations.complete_operation(operation_id, result)
+            return result
+        return change(False, "note", "created", value["title"], pending_outcome=True,
+                      error="The saved change is still being checked; do not create it again")
+
+    def update_note(self, note_id: int, content: str, etag: str | None = None, operation_id=None) -> dict:
+        return self._mutation(operation_id, "note", "updated", note_id, {"content": content}, etag,
+                              lambda: self.notes.find(note_id), lambda: self.notes.update(note_id, content, etag))
+
+    def delete_note(self, note_id: int, etag: str | None = None, operation_id=None) -> dict:
+        return self._mutation(operation_id, "note", "deleted", note_id, {}, etag,
+                              lambda: self.notes.find(note_id), lambda: self.notes.delete(note_id, etag))
 
     def set_rule(self, preference: dict, revision: int) -> dict:
         """Saves a wish at once; a must-have change comes back pending, with `confirm` to pass to ask()."""

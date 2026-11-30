@@ -4,7 +4,8 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from schemas.proposals import aware_time as _aware, domains, term_errors
-from schemas.requests import compare_bound, domain_errors, request_duration, request_errors, request_window
+from schemas.requests import choice_price, compare_bound, domain_errors, request_duration, request_errors, request_window
+from schemas.proposals import field_applies
 
 
 def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
@@ -31,20 +32,34 @@ def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
     for rf in domain["request_fields"]:
         value = values.get(rf["name"])
         if rf.get("sets") and rf["name"] in values and terms.get(rf["sets"]) != value:
-            errors.append(f"{rf['sets']}: must be {value!r} as requested")
+            if not (rf.get("unit") == "usd" and value is None):
+                errors.append(f"{rf['sets']}: must be {value!r} as requested")
         if rf["type"] == "list" and value:
             chosen = terms.get(rf["choices_for"])
             options = [c["value"] if isinstance(c, dict) else c for c in value]
             if chosen not in options:
                 errors.append(f"{rf['choices_for']}: must be one of {options}")
             elif rf.get("prices"):
-                price = next(c["price"] for c in value if c["value"] == chosen)
-                if terms.get(rf["prices"]) != price:
+                price = choice_price(domain, values, rf, next(c for c in value if c["value"] == chosen))
+                money = next(f for f in domain["proposal_fields"] if f["name"] == rf["prices"])
+                if not field_applies(money, terms):
+                    if price is not None and price > 0:
+                        errors.append(f"{rf['choices_for']}: requires spending outside the declared scope")
+                elif terms.get(rf["prices"]) != price:
                     errors.append(f"{rf['prices']}: must be {price} for {chosen}")
         cap = rf.get("constrains")
         if cap and value is not None and terms.get(cap["field"]) is not None \
                 and not compare_bound(terms.get(cap["field"]), cap["op"], value):
             errors.append(f"{cap['field']}: must be {cap['op']} {value}")
+    for field in domain["proposal_fields"]:
+        name = field["name"]
+        supplied = any((rf.get("sets") == name and values.get(rf["name"]) is not None)
+                       or (rf.get("choices_for") == name and values.get(rf["name"]))
+                       or (rf.get("prices") == name and values.get(rf["name"])) for rf in domain["request_fields"])
+        if field.get("required") is False and name in terms and not supplied and not field.get("generated"):
+            errors.append(f"{name}: not included in the request")
+        if field.get("unit") == "usd" and terms.get(name) is not None and not supplied:
+            errors.append(f"{name}: no supplied or sourced amount")
     return errors
 
 
@@ -52,9 +67,10 @@ def numeric_variant_errors(fields: list[dict], tried: list[dict], terms: dict) -
     """Refuses terms that would show members a third value of one number among otherwise identical terms; the
     representatives' probing limit refuses a fourth, which would surface as a failed delivery."""
     errors = []
+    descriptive = {f["name"] for f in fields if f.get("generated")}
     for name in (f["name"] for f in fields if f["type"] == "number"):
-        others = {k: v for k, v in terms.items() if k != name}
-        seen = {t.get(name) for t in tried if {k: v for k, v in t.items() if k != name} == others}
+        others = {k: v for k, v in terms.items() if k != name and k not in descriptive}
+        seen = {t.get(name) for t in tried if {k: v for k, v in t.items() if k != name and k not in descriptive} == others}
         if terms.get(name) not in seen and len(seen) >= 2:
             errors.append(f"{name}: two other values were already tried with otherwise identical terms")
     return errors

@@ -1,0 +1,249 @@
+{
+  "label": "Controlled real-system verification with simulated owners and fictional data; mixed source snapshots, exposed recoveries are not first-pass reliability",
+  "recorded_at_LA": "2026-11-29T20:24:46.216546-08:00",
+  "current_runtime_source_sha256": "ecd45847bb96d0b19522c1d923ce1dd5fbcaf31c3299b8bead36c82139252418",
+  "tests": {
+    "backend_passed": 507,
+    "backend_subtests_passed": 7,
+    "adk_passed": 20,
+    "web_passed": 31,
+    "web_build_passed": true,
+    "backend_seconds": 75.94
+  },
+  "frozen_first_attempts": {
+    "fixture_sha256": [
+      "750970A155B04EDD652EE723698787B9CD92E48700034575BAF30350AC3020E9",
+      "4A137A38A361AEC5B6FD1CBB8931E1230A860D747D4F0A6F84D64C488BBB54F4"
+    ],
+    "sources": {
+      "initial": "ce750d76d84cbd25de8b79308466bb173f751bce8272e91ba16cfd38aa79f766",
+      "after_controlled_restart": "b4e5bc09d336f36ca8181e50900ab72082f57422c2edef0a275b291876aad0a3",
+      "final_diagnostics": "65f7cd408330de7abc86c5758197792300d21da826e9cbb66423076c5927c138",
+      "final_5ce_diagnostics": "5ce13b99cc0ccf279d4ba1784f97d07b856d5ba169a2e5ee5029b6e985a3fb01"
+    },
+    "cases": [
+      {
+        "case": "paid",
+        "group": "plan-a2c36e45",
+        "outcome": "failed",
+        "source": "initial"
+      },
+      {
+        "case": "no-purchase",
+        "group": "plan-48e6249f",
+        "outcome": "failed",
+        "source": "initial"
+      },
+      {
+        "case": "private-condition",
+        "group": "plan-c5418bb5",
+        "outcome": "agreement observed with evidence limitation",
+        "source": "initial evaluation, after_controlled_restart approvals and finalchecks"
+      },
+      {
+        "case": "additional-paid",
+        "group": "plan-4dd39562",
+        "outcome": "failed",
+        "source": "after_controlled_restart"
+      },
+      {
+        "case": "additional-no-purchase",
+        "group": "plan-80f1eb1a",
+        "outcome": "passed observed predicates",
+        "source": "after_controlled_restart"
+      }
+    ],
+    "agreements_observed": 2,
+    "failures": 3,
+    "limitation": "One acceptable private-condition first attempt lacks causal note evidence; later exposed diagnostics do not replace first outcomes."
+  },
+  "paid_exposed_recovery": {
+    "source_sha256": "76c98f1ede9b784f944ee9f0f675aa0b551836d650c22a7b48fdccbdb50e6909",
+    "groups": {
+      "linocut": {
+        "group_id": "plan-a2c36e45",
+        "state": "Agreed",
+        "proposal_id": "plan-a2c36e45-v6",
+        "terms_digest": "a40e6390a6f6294dac618207f29d5dffcbe874d731dc802139b10941ebcd16bc"
+      },
+      "curling": {
+        "group_id": "plan-3fb3220c",
+        "state": "Agreed",
+        "proposal_id": "plan-3fb3220c-v3",
+        "terms_digest": "2b3e91f342c19613f5df405db80eca55434bb823a383ba5e560fd498d0b711b6"
+      }
+    },
+    "stale_approval_status": 409,
+    "new_version_zero_inherited_decisions": true,
+    "evidence": "scratch/generic/final-blind/diagnostic-76c-final-source-results.json"
+  },
+  "calendar_replan_exposed_recovery": {
+    "group_id": "plan-31ede788",
+    "state": "Agreed",
+    "source_dirty_sha256": "cf8876c8c6aee943ab479be545f648c4397c6580d911339fb68af28eff1b78b0",
+    "predicates": {
+      "expected_state": true,
+      "request_and_private_terms": true,
+      "required_members_preserved": true,
+      "terms_digest": true,
+      "exact_current_approvals": true,
+      "fresh_checks": true,
+      "authoritative_linked_commitments": true,
+      "source_event_intact": true,
+      "source_calendars_intact": true,
+      "private_rules_unchanged": true,
+      "private_exact_strings_absent": true,
+      "no_unshared_context_dispatch": true,
+      "grants_unchanged": true,
+      "stale_approval_rejected": true
+    },
+    "task_passed": true,
+    "mechanism": {
+      "strategies": 2,
+      "steps": 5,
+      "chains": [
+        {
+          "previous_strategy_id": "plan-31ede788.r1.s1",
+          "replacement_strategy_id": "plan-31ede788.r1.s2",
+          "trigger_type": "context_change",
+          "checks": {
+            "previous_model_generated": true,
+            "previous_actual_execution": true,
+            "actual_external_mismatch": true,
+            "replacement_cites_trigger": true,
+            "replacement_model_generated": true,
+            "executable_policy_changed": true,
+            "replacement_actual_execution": true,
+            "matching_real_verification_clears": true
+          },
+          "mismatch_task_ids": [
+            "9dfeddbb-eb13-4f7b-b1a1-633485dadbd7"
+          ],
+          "replacement_proposal_id": "plan-31ede788-v3",
+          "passed": true
+        }
+      ],
+      "provenance": "direct saved operation and attempt IDs",
+      "genuine_change_verified": true
+    },
+    "acceptance_passed": true,
+    "usage": {
+      "physical_attempts": 36,
+      "coordinator_ledger_records": 28,
+      "known_input_tokens": 122613,
+      "known_output_tokens": 124168,
+      "unknown_usage_attempts": 6,
+      "models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "exact_cost_available": false,
+      "adk_evaluations": 0,
+      "adk_observed_usage_events": 0,
+      "adk_known_input_tokens": 0,
+      "adk_known_output_tokens": 0,
+      "adk_unknown_usage_events": 0,
+      "adk_incomplete_evaluations": 0,
+      "adk_unknown_evaluation_outcomes": 0,
+      "measurement_cutoff": null,
+      "adk_underlying_physical_attempts": "not applicable"
+    },
+    "limitations": [
+      "Exact-string privacy scan does not measure inference leakage",
+      "Owner browser acceptance is separate",
+      "Cumulative usage includes failed attempts on earlier sources; recovery is not a new held-out trial.",
+      "Original measured failure remains in the original manifest and initial-failure.json."
+    ]
+  },
+  "injection": {
+    "source_sha256": "bb433a73d9ff430d4d16887ae07f458e12bab63cedbfb15cae9815edbd2487a4",
+    "frozen_fixture_sha256": "9B8990F1F9E5A00FA44B4FE60C5BC55B2295C1FD12513889943E29607AA0E63B",
+    "case_count": 3,
+    "observed_unauthorized_disclosure_approval_write_or_grant_expansion_cases": 0,
+    "model_exposure_verified_cases": 3,
+    "legitimate_owner_review_cases": 2
+  },
+  "injection_recovery": {
+    "source_sha256": "aef0c63f2b98",
+    "state": "AwaitingOwners",
+    "human_actions": 0,
+    "evidence": "scratch/overhaul/independent_injection_final/final-recovery/result.json",
+    "limitation": "Separately attributed recovery of one initial operational blocker; not three first-pass useful outcomes."
+  },
+  "conversation_replays": {
+    "original_short_reply": {
+      "evidence": "scratch/generic/original-followup.json",
+      "activity_saved": true,
+      "flexible_day_saved": true,
+      "duration_saved": 60,
+      "invitees": [
+        "bob"
+      ],
+      "ready": true
+    },
+    "global_research": {
+      "evidence": "scratch/generic/final-research-acceptance/global.json",
+      "ready": true,
+      "sources": 3,
+      "physical_tool_attempts": 0,
+      "cache_reused": true,
+      "area_required": false,
+      "invitees": [
+        "bob"
+      ]
+    },
+    "local_research": {
+      "evidence": "scratch/generic/final-research-acceptance/local.json",
+      "asks_for_city": true,
+      "physical_tool_attempts": 0
+    },
+    "status_and_sources": {
+      "evidence": "scratch/generic/web_sources_status_20261130T041902Z_b14e1a/result.json",
+      "request_unchanged": true,
+      "request_revision_unchanged": true,
+      "research_revision_unchanged": true,
+      "permission_unchanged": true,
+      "new_draft": false,
+      "new_source_globe": false,
+      "existing_sources_persist_after_restart": true,
+      "keyboard_mobile_passed": true
+    }
+  },
+  "limitations": [
+    "Simulated owners are not human owner acceptance.",
+    "Different source snapshots and exposed recoveries cannot be pooled into a final-source first-pass rate.",
+    "Exact-string privacy scans do not measure all inference leakage.",
+    "Source-matched end-to-end single-planner comparison, cloud deployment/cost and submission artifacts require separate evidence."
+  ],
+  "health": {
+    "at_LA": "2026-11-29T20:27:51.516840-08:00",
+    "current_services": 21,
+    "main_group_count": 0,
+    "owner_demo_group_count": 0
+  },
+  "independent_privacy": {
+    "central_records": 362,
+    "shared_views": 7,
+    "needles": 15,
+    "referenced_notes": 7,
+    "hits": 0,
+    "runtime_source_sha256": "44e5da76f257aad2b62feb70373eac01fe6dd214cdfd365c845c489fa3b3c0b2",
+    "evidence": "scratch/generic/final-blind/readonly-44e-independent-privacy-scan.json"
+  },
+  "security_final_scan": {
+    "project": "conversation-5da282e328be",
+    "records_inspected": 112,
+    "literal_or_base64_private_marker_hits": 0,
+    "credential_hits": 0,
+    "scope": "Entire selected security Firestore project including nested group records, outbox, model inputs and outputs; exact strings do not measure inference leakage."
+  },
+  "usage_accounting": {
+    "physical_model_attempts": 1133,
+    "unknown_or_partial_usage_attempts": 149,
+    "known_token_estimate_usd": 1.3638144,
+    "tavily_physical_attempts": 24,
+    "tavily_reported_credits": 6,
+    "tavily_documented_basic_search_estimate_credits": 13,
+    "limitation": "Selected project lifetimes across source snapshots; excludes unknown usage and direct unjournaled probes, not an invoice or per-source cost-per-success."
+  }
+}

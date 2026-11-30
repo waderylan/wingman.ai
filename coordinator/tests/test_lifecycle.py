@@ -1,4 +1,5 @@
 from coordinator.app.lifecycle import plan_next
+import pytest
 
 MEMBERS = [{"owner_id": "a", "agent_id": "rep-a", "name": "A", "role": "organizer", "required": True},
            {"owner_id": "b", "agent_id": "rep-b", "name": "B", "role": "participant", "required": True}]
@@ -29,7 +30,7 @@ def test_revision_round_limit_blocks():
 
 
 def test_no_objection_waits_for_owners():
-    plan = plan_next(group(), {"rep-a": ev("acceptable", "tentative_conflict"), "rep-b": ev("unknown")}, {}, {})
+    plan = plan_next(group(), {"rep-a": ev("acceptable", "tentative_conflict"), "rep-b": ev("owner_input_required")}, {}, {})
     assert plan.transitions == [("Evaluating", "AwaitingOwners", plan.transitions[0][2])]
 
 
@@ -53,3 +54,13 @@ def test_fresh_check_objection_or_decline_returns_to_revision():
     assert stale.draft and not stale.agreed
     declined = plan_next(group("AwaitingOwners"), evaluations, {}, {"a": {"decision": "reject"}})
     assert declined.transitions[0][:2] == ("AwaitingOwners", "Revising") and declined.draft
+
+
+@pytest.mark.parametrize("verdict", ["unknown", "owner_input_required"])
+def test_unresolved_freshness_cannot_establish_agreement(verdict):
+    evaluations = {"rep-a": ev("acceptable"), "rep-b": ev("acceptable")}
+    decisions = {"a": {"decision": "approve"}, "b": {"decision": "approve"}}
+    plan = plan_next(group("AwaitingOwners", rechecking=True), evaluations,
+                     {"rep-a": ev("acceptable"), "rep-b": ev(verdict)}, decisions)
+    assert not plan.agreed and plan.transitions[-1][1] == "Blocked"
+    assert plan.blocker[0] == "check"

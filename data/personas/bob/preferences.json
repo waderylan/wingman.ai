@@ -1,6 +1,42 @@
 [
-  { "id": "no-flying", "kind": "hard", "source": "explicit", "text": "Will not fly for a weekend trip.", "domain": "weekend-trip", "field": "travel_mode", "op": "!=", "value": "flight" },
-  { "id": "prefer-under-300", "kind": "soft", "source": "explicit", "text": "Prefers to keep a weekend trip under $300 per person.", "domain": "weekend-trip", "field": "cost_per_person_usd", "op": "<=", "value": 300, "unit": "USD" },
-  { "id": "prefer-quiet-places", "kind": "soft", "source": "explicit", "domain": "weekend-trip", "text": "Prefers quiet places over busy resort towns." },
-  { "id": "dinner-budget-cap", "kind": "hard", "source": "explicit", "text": "Never spends more than $40 per person on a dinner out.", "domain": "dinner", "field": "cost_per_person_usd", "op": "<=", "value": 40, "unit": "USD" }
+  {
+    "id": "no-flying",
+    "kind": "hard",
+    "source": "explicit",
+    "text": "Will not fly for a weekend trip.",
+    "domain": "plan",
+    "scope": "Weekend trips"
+  },
+  {
+    "id": "prefer-under-300",
+    "kind": "soft",
+    "source": "explicit",
+    "text": "Prefers to keep a weekend trip under $300 per person.",
+    "domain": "plan",
+    "field": "cost_per_person_usd",
+    "op": "<=",
+    "value": 300,
+    "unit": "USD",
+    "scope": "Weekend trips"
+  },
+  {
+    "id": "prefer-quiet-places",
+    "kind": "soft",
+    "source": "explicit",
+    "domain": "plan",
+    "text": "Prefers quiet places over busy resort towns.",
+    "scope": "Weekend trips"
+  },
+  {
+    "id": "dinner-budget-cap",
+    "kind": "hard",
+    "source": "explicit",
+    "text": "Never spends more than $40 per person on a dinner out.",
+    "domain": "plan",
+    "field": "cost_per_person_usd",
+    "op": "<=",
+    "value": 40,
+    "unit": "USD",
+    "scope": "Dinners"
+  }
 ]

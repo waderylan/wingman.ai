@@ -1,0 +1,167 @@
+{
+  "id": "plan",
+  "title": "Plan",
+  "icon": "calendar",
+  "proposal_fields": [
+    {
+      "name": "activity",
+      "label": "Activity",
+      "type": "string",
+      "description": "The group's goal in ordinary language"
+    },
+    {
+      "name": "start",
+      "label": "Start time",
+      "type": "datetime",
+      "role": "window_start",
+      "description": "The exact proposed start, with timezone offset"
+    },
+    {
+      "name": "end",
+      "label": "End time",
+      "type": "datetime",
+      "role": "window_end",
+      "description": "The exact proposed end, with timezone offset"
+    },
+    {
+      "name": "plan",
+      "label": "Plan",
+      "type": "string",
+      "maxLength": 2000,
+      "generated": true,
+      "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope."
+    },
+    {
+      "name": "option",
+      "label": "Option",
+      "type": "string",
+      "required": false,
+      "description": "A supplied or researched option, when the request includes named alternatives"
+    },
+    {
+      "name": "spending_scope",
+      "label": "Spending",
+      "type": "enum",
+      "values": [
+        "no_required_spending",
+        "spending_required",
+        "unresolved"
+      ],
+      "unresolved_values": [
+        "unresolved"
+      ],
+      "description": "No required spending excludes purchases, paid admission, rentals and other monetary commitments. It does not assert a zero market price. Uncertain applicability is unresolved."
+    },
+    {
+      "name": "cost_per_person_usd",
+      "label": "Cost per person",
+      "unit": "usd",
+      "type": "number",
+      "minimum": 0,
+      "applicable_when": {
+        "field": "spending_scope",
+        "values": [
+          "spending_required",
+          "unresolved"
+        ]
+      },
+      "description": "Supported total required spending per person, including mandatory components; null when unknown. Null under no_required_spending excludes a monetary commitment rather than asserting zero."
+    }
+  ],
+  "request_fields": [
+    {
+      "name": "activity",
+      "label": "Activity",
+      "type": "string",
+      "sets": "activity",
+      "required": true,
+      "description": "What the group wants to do, in the owner's own terms. An unfamiliar activity needs no new category or template."
+    },
+    {
+      "name": "earliest",
+      "label": "Earliest start",
+      "type": "datetime",
+      "role": "window_earliest",
+      "required": true,
+      "description": "The earliest permitted start; natural date-only bounds are flexible"
+    },
+    {
+      "name": "latest",
+      "label": "Latest end",
+      "type": "datetime",
+      "role": "window_latest",
+      "required": true,
+      "description": "The latest permitted end; natural date-only bounds are flexible"
+    },
+    {
+      "name": "duration_minutes",
+      "label": "Length",
+      "type": "number",
+      "role": "duration",
+      "unit": "minutes",
+      "minimum": 1,
+      "maximum": 20160,
+      "description": "A stated duration in minutes. Omit when unspecified; the coordinator can propose a reasonable duration within the requested window."
+    },
+    {
+      "name": "options",
+      "label": "Options",
+      "type": "list",
+      "choices_for": "option",
+      "prices": "cost_per_person_usd",
+      "description": "Actual named alternatives when supplied or discovered. Ordinary plans need no list. Unknown prices stay null."
+    },
+    {
+      "name": "spending_scope",
+      "label": "Spending",
+      "type": "enum",
+      "values": [
+        "no_required_spending",
+        "spending_required"
+      ],
+      "sets": "spending_scope",
+      "description": "An owner-fixed spending instruction, only when actually stated. No required spending excludes paid commitments without claiming a zero price. Omit when not fixed by the owner; the concrete proposal declares its applicability. Unresolved knowledge is not a request constraint."
+    },
+    {
+      "name": "cost_per_person_usd",
+      "label": "Total per person",
+      "type": "number",
+      "unit": "usd",
+      "minimum": 0,
+      "sets": "cost_per_person_usd",
+      "description": "The owner's estimate of total required cost per person. This total takes precedence over option estimates. Omit when absent; a cap never supplies a price. An unknown amount is information to resolve, not a requirement that it remain unknown."
+    },
+    {
+      "name": "budget_cap_usd",
+      "label": "Budget per person",
+      "type": "number",
+      "unit": "usd",
+      "minimum": 0,
+      "constrains": {
+        "field": "cost_per_person_usd",
+        "op": "<="
+      },
+      "description": "A per-person spending ceiling, never a price"
+    },
+    {
+      "name": "area",
+      "label": "Area",
+      "type": "string",
+      "description": "A public search area when public discovery needs one. A clock timezone is not an activity location. Ordinary plans need no search area."
+    },
+    {
+      "name": "preferences",
+      "label": "Preferences",
+      "type": "string",
+      "description": "Public activity-specific qualities or discovery criteria. Other supplied requirements and context remain in Details; no predetermined activity vocabulary is required."
+    }
+  ],
+  "research": {
+    "subject": "options for a group activity",
+    "context_field": "activity",
+    "location_field": "area",
+    "preferences_field": "preferences",
+    "choices_field": "options",
+    "budget_field": "budget_cap_usd"
+  }
+}

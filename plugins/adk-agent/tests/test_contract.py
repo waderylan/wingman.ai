@@ -22,10 +22,18 @@ sys.path.insert(0, str(PLUGIN))
 import main  # noqa: E402
 from evaluator import OwnerRecords, reconcile  # noqa: E402
 
-FIELDS = json.loads((ROOT / "domains" / "study-session.json").read_text())["proposal_fields"]
-OPTIONS = {o["id"]: o["terms"] for o in json.loads(
-    (ROOT / "evals" / "scenarios" / "study-session-four-members.json").read_text())["cases"]}
-OPTIONS["tue-in-person-tutor"] = {**OPTIONS["tue-in-person"], "fee_per_person_usd": 30}
+from schemas.proposals import domains
+from schemas.preferences import judgment_key
+FIELDS = domains()["plan"]["proposal_fields"]
+BASE = {"activity": "Study together", "start": "2030-01-08T18:00:00-08:00", "end": "2030-01-08T20:00:00-08:00",
+        "spending_scope": "spending_required", "cost_per_person_usd": 20}
+OPTIONS = {"tue-video": {**BASE, "option": "Video call", "plan": "Study by video call."},
+           "tue-in-person": {**BASE, "option": "Campus room", "plan": "Study together on campus."},
+           "tue-in-person-tutor": {**BASE, "option": "Campus room", "plan": "Study on campus with a tutor.", "cost_per_person_usd": 30}}
+PREFERENCES = [{"id": "remote-only", "kind": "hard", "source": "explicit", "text": "Do not select Campus room",
+                "field": "option", "op": "!=", "value": "Campus room"},
+               {"id": "fee-limit", "kind": "hard", "source": "explicit", "text": "At most $25 per person",
+                "field": "cost_per_person_usd", "op": "<=", "value": 25}]
 
 
 @pytest.fixture
@@ -34,9 +42,9 @@ def state(tmp_path) -> Path:
     shutil.copy(persona / "profile.json", tmp_path)
     shutil.copy(persona / "calendar.ics", tmp_path)  # anchor week, like the scenario's options
     (tmp_path / "preferences.json").write_text(json.dumps(
-        {"revision": 1, "preferences": json.loads((persona / "preferences.json").read_text())}))
+        {"revision": 1, "preferences": PREFERENCES}))
     (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token"}))
-    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "study-session",
+    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "plan",
                                                         "operations": ["verdict"]}}))
     return tmp_path
 
@@ -44,32 +52,32 @@ def state(tmp_path) -> Path:
 def evaluate(option: str) -> dict:
     return {"schema_version": "1", "message_id": "m1", "group_id": "g1", "type": "EvaluateProposal",
             "correlation_id": "m1", "proposal_id": "g1-v1", "proposal_version": 1, "purpose": "evaluate",
-            "domain": "study-session", "group_purpose": "Study", "fields": FIELDS, "terms": OPTIONS[option]}
+            "domain": "plan", "group_purpose": "Study", "fields": FIELDS, "terms": OPTIONS[option]}
 
 
 def test_hard_requirements_override_the_model(state):
     records = OwnerRecords(state)
     result = reconcile(records, evaluate("tue-in-person-tutor"), {"verdict": "acceptable", "reasons": []})
     assert result["verdict"] == "objection" and result["reasons"] == [
-        {"category": "hard_requirement", "field": "format"}, {"category": "hard_requirement", "field": "fee_per_person_usd"}]
+        {"category": "hard_requirement", "field": "option"}, {"category": "hard_requirement", "field": "cost_per_person_usd"}]
     result = reconcile(records, evaluate("tue-video"), {"verdict": "objection", "reasons": [
-        {"category": "hard_requirement", "field": "format"}, {"category": "schedule_conflict"}]})
+        {"category": "hard_requirement", "field": "option"}, {"category": "schedule_conflict"}]})
     assert (result["verdict"], result["reasons"]) == ("acceptable", [])
 
 
 def test_unknown_price_is_not_a_known_budget_failure_and_does_not_hide_other_objections(state):
     records = OwnerRecords(state)
     req = evaluate("tue-video")
-    req["terms"] = {**req["terms"], "fee_per_person_usd": None}
+    req["terms"] = {**req["terms"], "cost_per_person_usd": None}
     for verdict in ("acceptable", "objection"):
         result = reconcile(records, req, {"verdict": verdict, "reasons": [
-            {"category": "hard_requirement", "field": "fee_per_person_usd"}]})
+            {"category": "hard_requirement", "field": "cost_per_person_usd"}]})
         assert result["verdict"] == "unknown"
-        assert result["reasons"] == [{"category": "missing_information", "field": "fee_per_person_usd"}]
-    req["terms"]["format"] = "in_person"
+        assert result["reasons"] == [{"category": "missing_information", "field": "cost_per_person_usd"}]
+    req["terms"]["option"] = "Campus room"
     result = reconcile(records, req, {"verdict": "acceptable", "reasons": []})
     assert result["verdict"] == "objection"
-    assert {"category": "hard_requirement", "field": "format"} in result["reasons"]
+    assert {"category": "hard_requirement", "field": "option"} in result["reasons"]
 
 
 class ScriptedEvaluator:
@@ -103,14 +111,14 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
         evaluated = await send(app, evaluate("tue-in-person-tutor"))
         context = await send(app, {"schema_version": "1", "message_id": "q1", "group_id": "g1",
                                    "type": "RequestContext", "correlation_id": "q1", "item": "limit",
-                                   "field": "format"})
+                                   "field": "option"})
         other_group = await send(app, {**evaluate("tue-video"), "group_id": "g2", "message_id": "m2"})
         wrong_type = await send(app, {**evaluate("tue-video"), "domain": "dinner", "message_id": "m3"})
         incomplete = evaluate("tue-video")
-        incomplete["terms"] = {k: v for k, v in incomplete["terms"].items() if k != "fee_per_person_usd"}
+        incomplete["terms"] = {k: v for k, v in incomplete["terms"].items() if k != "cost_per_person_usd"}
         missing_term = await send(app, {**incomplete, "message_id": "m4"})
         pending = evaluate("tue-video")
-        pending["terms"] = {**pending["terms"], "fee_per_person_usd": None}
+        pending["terms"] = {**pending["terms"], "cost_per_person_usd": None}
         unknown_amount = await send(app, {**pending, "message_id": "m5"})
         return unauthenticated, evaluated, context, other_group, wrong_type, missing_term, unknown_amount
 
@@ -129,13 +137,84 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     assert get_data_parts(unknown_amount.artifacts[0].parts)[0]["verdict"] == "unknown"
 
 
-def test_rules_of_another_group_type_are_not_applied(state):
-    prefs = json.loads((state / "preferences.json").read_text())
-    prefs["preferences"].append({"id": "dinner-cap", "kind": "hard", "source": "explicit", "text": "Dinner under $5",
-                                 "domain": "dinner", "field": "fee_per_person_usd", "op": "<=", "value": 5})
-    (state / "preferences.json").write_text(json.dumps(prefs))
-    result = reconcile(OwnerRecords(state), evaluate("tue-video"), {"verdict": "acceptable", "reasons": []})
-    assert (result["verdict"], result["reasons"]) == ("acceptable", [])
+def test_scoped_rule_does_not_apply_without_a_checked_private_judgment(state):
+    rule = {"id": "special-cap", "kind": "hard", "source": "explicit", "text": "Pool games under $5",
+            "scope": "Playing pool", "field": "cost_per_person_usd", "op": "<=", "value": 5}
+    (state / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": [rule]}))
+    records, request = OwnerRecords(state), evaluate("tue-video")
+    assert reconcile(records, request, {"verdict": "acceptable", "reasons": []})["verdict"] == "unknown"
+    answer = {"verdict": "acceptable", "reasons": [], "_rule_judgment_key": judgment_key([rule], request),
+              "_rule_assessments": [{"preference_id": "special-cap", "applies": False, "resolution": "checked",
+                "violates": False, "comparison": "This is a study session rather than a game of pool", "owner_question": "", "field": "cost_per_person_usd"}]}
+    assert reconcile(records, request, answer)["verdict"] == "acceptable"
+    answer["_rule_assessments"][0]["applies"] = True
+    assert reconcile(records, request, answer)["verdict"] == "objection"
+
+
+def test_numeric_probes_ignore_generated_prose_and_survive_restart(state, monkeypatch):
+    calls = []
+
+    class CountingEvaluator(ScriptedEvaluator):
+        async def evaluate(self, request):
+            calls.append(request["message_id"])
+            return await super().evaluate(request)
+
+    monkeypatch.setattr(main, "Evaluator", lambda records, model: CountingEvaluator(records))
+    config = {"data_dir": str(state), "a2a": {"public_url": "http://plugin.test"}, "model": {}}
+    app = main.build_app(config)
+
+    async def scenario():
+        for price in (10, 20, 30):
+            request = evaluate("tue-video")
+            request.update(message_id=f"price-{price}", correlation_id=f"price-{price}")
+            request["terms"] = {**request["terms"], "cost_per_person_usd": price, "plan": f"Study arrangement {price}"}
+            assert (await send(app, request)).status.state == TaskState.TASK_STATE_COMPLETED
+        restarted = main.build_app(config)
+        request = evaluate("tue-video")
+        request.update(message_id="price-40", correlation_id="price-40")
+        request["terms"] = {**request["terms"], "cost_per_person_usd": 40, "plan": "A fresh description"}
+        assert (await send(restarted, request)).status.state == TaskState.TASK_STATE_REJECTED
+        request = evaluate("tue-video")
+        request.update(message_id="price-20", correlation_id="price-20")
+        request["terms"] = {**request["terms"], "cost_per_person_usd": 20, "plan": "Study arrangement 20"}
+        assert (await send(restarted, request)).status.state == TaskState.TASK_STATE_COMPLETED
+        request["terms"]["cost_per_person_usd"] = 21
+        assert (await send(restarted, request)).status.state == TaskState.TASK_STATE_REJECTED
+
+    asyncio.run(scenario())
+    assert calls == ["price-10", "price-20", "price-30"]
+
+
+def test_changed_context_and_sharing_fail_stale_transport_replays(state, monkeypatch):
+    calls = []
+
+    class CountingEvaluator(ScriptedEvaluator):
+        async def evaluate(self, request):
+            calls.append(request["message_id"])
+            return await super().evaluate(request)
+
+    monkeypatch.setattr(main, "Evaluator", lambda records, model: CountingEvaluator(records))
+    app = main.build_app({"data_dir": str(state), "a2a": {"public_url": "http://plugin.test"}, "model": {}})
+
+    async def scenario():
+        request = evaluate("tue-video")
+        assert (await send(app, request)).status.state == TaskState.TASK_STATE_COMPLETED
+        preferences = json.loads((state / "preferences.json").read_text())
+        (state / "preferences.json").write_text(json.dumps({**preferences, "revision": 2}))
+        assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
+        request = {**request, "message_id": "fresh-2", "correlation_id": "fresh-2"}
+        assert (await send(app, request)).status.state == TaskState.TASK_STATE_COMPLETED
+        grants = json.loads((state / "grants.json").read_text())
+        grants["g1"]["revision"] = 2
+        (state / "grants.json").write_text(json.dumps(grants))
+        assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
+        request = {**request, "message_id": "fresh-3", "correlation_id": "fresh-3"}
+        completed = await send(app, request)
+        assert completed.status.state == TaskState.TASK_STATE_COMPLETED
+        assert get_data_parts(completed.artifacts[0].parts)[0]["grant_revision"] == 2
+
+    asyncio.run(scenario())
+    assert calls == ["m1", "fresh-2", "fresh-3"]
 
 
 def test_owner_sign_in_is_limited_and_redirect_keeps_the_query():

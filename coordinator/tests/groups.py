@@ -1,5 +1,4 @@
-"""Shared setup for the emulator tests: a study-session group for owners a and b, created through the
-lifecycle, joined by both agents, and given a first draft by a fixed planner step instead of a model."""
+"""Canonical simulated-owner fixtures for isolated Firestore lifecycle checks."""
 
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -18,14 +17,15 @@ def iso(hours: float) -> str:
 
 
 def request(**values) -> dict:
-    return {"domain": "study-session", "title": "Review", "timezone": "UTC", "details": "", "invitees": ["b"],
-            "values": {"topic": "Stats", "earliest": iso(0), "latest": iso(48), "duration_minutes": 60,
-                       "fee_per_person_usd": 0, **values}}
+    return {"domain": "plan", "title": "Review", "timezone": "UTC", "details": "", "invitees": ["b"],
+            "values": {"activity": "Stats", "earliest": iso(0), "latest": iso(48), "duration_minutes": 60,
+                       "options": [{"value": "video_call", "price": 0}, {"value": "in_person", "price": 0}],
+                       "cost_per_person_usd": 0, **values}}
 
 
 def terms(hour: float = 2, **changes) -> dict:
-    return {"topic": "Stats", "start": iso(hour), "end": iso(hour + 1), "format": "video_call",
-            "fee_per_person_usd": 0, **changes}
+    return {"activity": "Stats", "start": iso(hour), "end": iso(hour + 1), "plan": "Review the supplied material together.", "option": "video_call",
+            "spending_scope": "spending_required", "cost_per_person_usd": 0, **changes}
 
 
 def evaluation(op: str, verdict: str = "acceptable", context: str = "0" * 16, reasons=()) -> dict:
@@ -41,7 +41,7 @@ async def new_store() -> tuple[Lifecycle, AsyncClient]:
 async def created(lifecycle: Lifecycle) -> tuple[str, list[str]]:
     a = {"id": "a", "name": "A", "agent_id": "rep-a"}
     b = {"id": "b", "name": "B", "agent_id": "rep-b"}
-    return await lifecycle.create(a, request(), domains()["study-session"], [b])
+    return await lifecycle.create(a, request(), domains()["plan"], [b])
 
 
 async def joined(lifecycle: Lifecycle) -> tuple[str, str]:
@@ -54,7 +54,7 @@ async def joined(lifecycle: Lifecycle) -> tuple[str, str]:
 
 async def evaluating(lifecycle: Lifecycle, hour: float = 2) -> tuple[str, list[str]]:
     group_id, draft = await joined(lifecycle)
-    ops = await lifecycle.record_draft(draft, {"action": "propose", "terms": terms(hour), "note": "first"})
+    ops = await checked_draft(lifecycle, draft, {"action": "propose", "terms": terms(hour), "note": "first"})
     return group_id, ops
 
 
@@ -78,3 +78,14 @@ async def decide(lifecycle: Lifecycle, group_id: str, owner: str, version: int, 
         "proposal_id": p["id"], "proposal_version": version, "terms_digest": p["terms_digest"],
         "evaluation_id": f"msg-{p['id']}.evaluate.rep-{owner}", "decision": decision,
         "operation_id": f"op-{owner}-{version}"})
+
+
+async def checked_draft(lifecycle, op_id, result, claim_generation=None):
+    """Supply a simulated semantic judgment before testing lifecycle proposal boundaries."""
+    op = (await lifecycle.db.collection("outbox").document(op_id).get()).to_dict()
+    current = await group(lifecycle, op["group_id"])
+    if (result["action"] == "propose" and lifecycle._fenced(op, claim_generation)
+            and lifecycle._planning_current(current, op) and current["state"] == "Revising"):
+        await lifecycle.record_public_check(op_id, claim_generation, result["terms"], {
+            "status": "consistent", "field": None, "requirements": [], "terms": {}, "reason": "", "question": ""})
+    return await lifecycle.record_draft(op_id, result, claim_generation)

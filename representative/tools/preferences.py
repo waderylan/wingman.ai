@@ -1,9 +1,7 @@
 """Agent-local preferences store: {"revision": n, "preferences": [...]} in one JSON file per copy.
 
-Each preference follows schemas/persona-preferences.schema.json. A checkable rule names a group type
-(`domain`) and one of that type's proposal fields, so a rule about study-session fees can never be
-filed under a trip's cost. A write names the revision it was based on and is rejected if the store
-changed since.
+Each preference follows schemas/persona-preferences.schema.json. Scope retains the owner's condition
+for applicability; structured fields use the canonical planning contract. Writes reject stale revisions.
 """
 
 import json
@@ -25,7 +23,7 @@ def load(path: Path) -> dict:
 
 
 def _field(preference: dict, domains: dict[str, dict]) -> dict | None:
-    domain = domains.get(preference.get("domain"))
+    domain = domains.get(preference.get("domain", "plan"))
     return next((f for f in domain["proposal_fields"] if f["name"] == preference.get("field")), None) if domain else None
 
 
@@ -43,17 +41,15 @@ def normalize_value(preference: dict, domains: dict[str, dict]) -> dict:
 
 
 def check_against_fields(preference: dict, domains: dict[str, dict]) -> str | None:
-    """Why a preference cannot be stored for its group type, or None if it can."""
+    """Why a preference cannot be stored against the planning contract, or None if it can."""
     if preference.get("domain") is not None and preference["domain"] not in domains:
         return f"domain must be one of {sorted(domains)}"
     if "field" not in preference:
         return None
-    if "domain" not in preference:
-        return "a rule on a field needs the group type (domain) it applies to"
     field = _field(preference, domains)
     if field is None or field["type"] not in OPS_BY_TYPE:
-        usable = [f["name"] for f in domains[preference["domain"]]["proposal_fields"] if f["type"] in OPS_BY_TYPE]
-        return f"field for {preference['domain']} must be one of {usable}"
+        usable = [f["name"] for f in domains[preference.get("domain", "plan")]["proposal_fields"] if f["type"] in OPS_BY_TYPE]
+        return f"field must be one of {usable}"
     if preference["op"] not in OPS_BY_TYPE[field["type"]]:
         return f"op for {field['name']} must be one of {list(OPS_BY_TYPE[field['type']])}"
     values = preference["value"] if preference["op"] in ("in", "not_in") else [preference["value"]]

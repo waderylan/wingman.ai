@@ -1,4 +1,4 @@
-"""The owner write path from chat: busy by default, rules scoped to a group type named by the owner, must-have
+"""The owner write path from chat: busy by default, rules scoped to the owner's applicability condition, must-have
 changes held for confirmation, and a repeated create that makes one event."""
 
 import asyncio
@@ -10,14 +10,15 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from representative.agent.loop import ToolInputError
-from representative.agent.owner_chat import OwnerChat, names_type, owner_says_tentative, requests_rule
+from representative.agent.owner_chat import OwnerChat, owner_says_tentative
 from representative.agent.owner_writes import OwnerWrites
 from representative.tools import preferences
 from representative.tools.nextcloud import describe
 
 ROOT = Path(__file__).resolve().parents[2]
 PERSONA = ROOT / "data" / "personas" / "alice"
-DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
+from schemas.proposals import domains
+DOMAINS = domains()
 
 
 @pytest.fixture
@@ -64,7 +65,7 @@ def tools(prefs, said: str, calendar=None, turn="turn-1"):
     return {t.name: t.run for t in chat.tools(turn, said, changes)}, changes
 
 
-CAP_300 = {"id": "trip-budget-cap", "kind": "hard", "text": "At most $300 per person.", "domain": "weekend-trip",
+CAP_300 = {"id": "trip-budget-cap", "kind": "hard", "text": "At most $300 per person.", "domain": "plan",
            "field": "cost_per_person_usd", "op": "<=", "value": "300", "revision": 1}
 RULE = {k: v for k, v in CAP_300.items() if k != "revision"}
 WEDDING = {"summary": "Cousin's wedding", "start": "2030-01-19T14:00", "end": "2030-01-19T22:00"}
@@ -84,30 +85,23 @@ def test_events_are_busy_unless_the_owner_says_tentative(prefs):
     assert not owner_says_tentative("Add dentist Tuesday 3 to 4") and owner_says_tentative("tentatively hold it")
 
 
-def test_a_rule_on_a_field_must_name_the_group_type_the_owner_said(prefs):
-    fee = {"id": "study-fee", "kind": "soft", "text": "Under $10", "domain": "study-session",
-           "field": "fee_per_person_usd", "op": "<=", "value": 10, "revision": 1}
-    run, _ = tools(prefs, "Keep it under $10 per person")
-    with pytest.raises(ToolInputError, match="which group type"):
-        run["set_rule"](fee)
-    run, changes = tools(prefs, "For study sessions, keep the fee under $10 per person")
-    with pytest.raises(ToolInputError):  # a study-session fee cannot be filed under a trip
-        run["set_rule"]({**fee, "domain": "weekend-trip"})
-    assert not run["set_rule"]({**fee, "domain": "study-session", "field": "cost_per_person_usd"})["saved"]
+def test_a_numeric_rule_needs_no_technical_type_and_retains_arbitrary_scope(prefs):
+    fee = {"id": "activity-fee", "kind": "soft", "text": "When playing pool, prefer under $10 per person",
+           "scope": "Playing pool", "field": "cost_per_person_usd", "op": "<=", "value": 10, "revision": 1}
+    run, changes = tools(prefs, fee["text"])
     assert run["set_rule"](fee)["saved"]
-    saved = preferences.current(preferences.load(prefs), "study-fee")
-    assert (saved["domain"], saved["field"], saved["source"]) == ("study-session", "fee_per_person_usd", "explicit")
-    assert [c["saved"] for c in changes] == [False, True]
+    saved = preferences.current(preferences.load(prefs), "activity-fee")
+    assert (saved["domain"], saved["scope"], saved["value"]) == ("plan", "Playing pool", 10)
+    assert len(changes) == 1
 
 
-def test_ambiguous_group_types_are_not_filed_under_either_type(prefs):
-    rule = {**CAP_300, "kind": "soft"}
-    run, changes = tools(prefs, "For this weekend's study session, keep the fee under $10")
-    for domain in ("weekend-trip", "study-session"):
-        with pytest.raises(ToolInputError, match="which group type"):
-            run["set_rule"]({**rule, "domain": domain})
-    assert not changes
-    assert not names_type("An example", {"title": "Exams", "keywords": ["exam"]})
+def test_an_unsupported_condition_remains_the_complete_owner_text(prefs):
+    said = "When helping at the shelter I prefer to walk small dogs after lunch."
+    run, _ = tools(prefs, said)
+    assert run["set_rule"]({"id": "dog-walks", "kind": "soft", "text": said, "scope": "Helping at the shelter",
+                            "revision": 1})["saved"]
+    saved = preferences.current(preferences.load(prefs), "dog-walks")
+    assert saved["text"] == said and "field" not in saved and saved["scope"] == "Helping at the shelter"
 
 
 def test_calendar_tool_ignores_an_incorrect_model_offset(prefs):
@@ -128,6 +122,9 @@ def test_calendar_tool_ignores_an_incorrect_model_offset(prefs):
 ])
 def test_note_creation_preserves_explicit_owner_title_and_full_body(prefs, owner_message, title, body):
     class Notes:
+        def list(self):
+            return [self.record] if hasattr(self, "record") else []
+
         def create(self, title, content):
             self.record = {"id": 42, "title": title, "content": content}
             return self.record
@@ -149,11 +146,18 @@ def test_complete_named_note_writes_once_despite_earlier_done_reply(prefs, tmp_p
     class Notes:
         calls = 0
 
+        def list(self):
+            return [self.record] if hasattr(self, "record") else []
+
+        def get(self, note_id):
+            return self.record
+
         def create(self, title, content):
             self.calls += 1
             if fails:
                 raise WriteError("Nextcloud does not hold the note as written")
-            return {"id": 42, "title": title, "content": content}
+            self.record = {"id": 42, "title": title, "content": content}
+            return self.record
 
     class UnusedModel:
         async def complete(self, messages, tools):
@@ -305,17 +309,10 @@ def test_private_group_tools_are_member_scoped_read_only_and_return_links(prefs)
     tools = {t.name: t.run for t in asyncio.run(chat.group_tools(links))}
     assert set(tools) == {"list_groups", "read_group"}
     assert tools["list_groups"]({})["groups"][0]["id"] == "mine"
-    assert tools["read_group"]({"group_id": "mine"})["private_evidence"]["sources"][0]["title"] == "Private note"
+    assert asyncio.run(tools["read_group"]({"group_id": "mine"}))["private_evidence"]["sources"][0]["title"] == "Private note"
     assert links == [{"group_id": "mine", "title": "Dinner"}]
     with pytest.raises(ToolInputError):
-        tools["read_group"]({"group_id": "someone-elses"})
-
-
-def test_plural_group_type_rule_declaration_is_an_actionable_request():
-    text = "For dinners, I must keep the cost at or below $35 per person."
-    assert names_type(text, DOMAINS["dinner"]) and requests_rule(text, DOMAINS)
-    assert names_type("For trips I prefer driving", DOMAINS["weekend-trip"])
-    assert not requests_rule("Do my dinner rules allow this?", DOMAINS)
+        asyncio.run(tools["read_group"]({"group_id": "someone-elses"}))
 
 
 def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_claims(prefs, tmp_path):
@@ -327,7 +324,7 @@ def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_
 
         async def group(self, gid):
             return {"group": {"id": gid, "title": "Dinner", "state": "AwaitingOwners",
-                "current_proposal_id": "p1", "proposal_fields": DOMAINS["dinner"]["proposal_fields"],
+                "current_proposal_id": "p1", "proposal_fields": DOMAINS["plan"]["proposal_fields"],
                 "members": [{"owner_id": "alice", "name": "Alice", "required": True},
                             {"owner_id": "bob", "name": "Bob", "required": True}]},
                 "proposals": [{"id": "p1", "terms": {"start": "2026-12-04T18:00:00-08:00"},
@@ -341,7 +338,7 @@ def test_private_group_reply_uses_recorded_approvals_and_dates_instead_of_model_
         async def complete(self, messages, tools):
             self.calls += 1
             return Completion(content="Both approved it for Thursday. I'll update the proposal.",
-                tool_calls=[ToolCall("route", "route_owner_message", {"intent": "group_question", "group_ids": ["mine"]})],
+                tool_calls=[ToolCall("route", "route_owner_message", {"group_ids": ["mine"], "access": "group_read"})],
                 finish_reason="stop", provider="test", model="test", usage={}, seconds=0)
 
     chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "private.jsonl")
@@ -363,13 +360,20 @@ def test_unsaved_memory_acknowledgment_requires_rule_tool_or_truthful_failure(pr
 
         async def complete(self, messages, tools):
             self.calls += 1
+            if tools[0]["function"]["name"] == "route_owner_message":
+                from representative.models.client import ToolCall
+                return Completion(content="", tool_calls=[ToolCall("route", "route_owner_message", {"group_ids": [], "access": "rule_write"})],
+                                  finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0)
             return Completion(content="I'll keep that rule in mind for future dinner proposals.", tool_calls=[],
                               finish_reason="stop", provider="test", model="test", usage={}, seconds=0)
 
     model = Model()
     chat = OwnerChat(Profile(), writes(prefs), model, tmp_path / "rules.jsonl")
+    class Coordinator:
+        async def home(self): return {"groups": []}
+    chat.coordinator = Coordinator()
     entry = asyncio.run(chat.reply("For dinners, I must keep the cost at or below $35 per person."))
-    assert model.calls == 2 and entry["changes"] == []
+    assert model.calls == 3 and entry["changes"] == []
     assert "keep that rule in mind" not in entry["text"] and "saved" in entry["text"].lower()
 
 
@@ -380,7 +384,7 @@ def test_group_summary_uses_requested_zone_viewer_title_and_exact_verdict(verdic
     from zoneinfo import ZoneInfo
 
     group = {"title": "Dinner with Bob", "domain_title": "Dinner", "state": "AwaitingOwners",
-        "current_proposal_id": "p1", "proposal_fields": DOMAINS["dinner"]["proposal_fields"],
+        "current_proposal_id": "p1", "proposal_fields": DOMAINS["plan"]["proposal_fields"],
         "members": [{"owner_id": "alice", "name": "Alice", "role": "organizer"},
                     {"owner_id": "bob", "name": "Bob", "role": "participant"}]}
     view = {"group": group, "proposals": [{"id": "p1", "terms": {"start": "2026-12-12T21:00:00-05:00"},

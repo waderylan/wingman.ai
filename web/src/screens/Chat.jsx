@@ -5,10 +5,10 @@ import { groupTitle } from "../conversation.js";
 import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { ConfirmCard, Link, Status } from "../ui.jsx";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources } from "../ui.jsx";
 
-const KIND = { event: "calendar", note: "file-text", rule: "list-checks" };
-const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled" };
+const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
+const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
 const WORKSPACE = [["calendar", "Calendar"], ["notes", "Notes"], ["rules", "Rules"]];
 
 export function Result({ change, compact = false }) {
@@ -50,6 +50,7 @@ function Message({ entry, me, optimistic = false }) {
       {optimistic && <span>Sending</span>}
     </div>
     {entry.text && <div className="message-bubble"><p>{entry.text}</p></div>}
+    <ResearchSources sources={entry.sources} timeZone={me.timezone} />
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
     {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}
@@ -61,6 +62,7 @@ export function ChatPage() {
   const [entries, setEntries] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const draftKey = `private-chat-draft:${me.id}`;
+  const pendingKey = `private-chat-pending:${me.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
   const [sending, setSending] = useState(null);
   const [loadError, setLoadError] = useState("");
@@ -110,11 +112,16 @@ export function ChatPage() {
     follow.current = true;
     setAtBottom(true);
     const start = entries.length;
+    let operation;
+    try { operation = JSON.parse(sessionStorage.getItem(pendingKey)); } catch { operation = null; }
+    if (!operation || operation.message !== message) operation = { message, operation_id: crypto.randomUUID() };
+    sessionStorage.setItem(pendingKey, JSON.stringify(operation));
     setText("");
     setSendError("");
     setSending({ role: "owner", text: message, at: Date.now() / 1000, start });
     try {
-      await api("/api/chat", { method: "POST", body: { message } });
+      await api("/api/chat", { method: "POST", body: operation });
+      sessionStorage.removeItem(pendingKey);
       await load();
     } catch {
       const current = await load();
@@ -164,6 +171,7 @@ export function ChatPage() {
           {optimistic && <Message entry={sending} me={me} optimistic />}
           {sending && <div className="private-working" role="status"><Status status={{ text: "Working", tone: "" }} /></div>}
           {pending.map((item) => <ConfirmCard key={item.thread_id} item={item} domains={domains} onDone={() => { load(); reloadHome(); }} />)}
+          {home?.questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={() => { load(); reloadHome(); }} />)}
         </div>
       </div>
       {!atBottom && <div className="private-chat-latest"><button className="btn" onClick={latest}>Latest<Icon name="chevron-right" /></button></div>}

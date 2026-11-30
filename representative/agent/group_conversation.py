@@ -7,14 +7,18 @@ import re
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 
 
-async def route_owner_message(model, text: str, views: dict[str, dict], owner_id: str | None = None) -> dict | None:
-    """Route the current message before conversational history can supply an unverified status."""
+async def route_owner_message(model, text: str, views: dict[str, dict], owner_id: str | None = None,
+                              task: dict | None = None, history: list[dict] = ()) -> dict | None:
+    """Resolve the requested task using owner-local references; recorded group state supplies facts."""
     def route(args):
-        if args.get("intent") not in ("group_question", "rule_change", "personal"):
-            raise ToolInputError("choose one supported intent")
         if not isinstance(args.get("group_ids"), list) or any(gid not in views for gid in args["group_ids"]):
             raise ToolInputError("select group ids only from the supplied groups")
+        access = args["access"]
+        if access not in ("read", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"):
+            raise ToolInputError("Choose the current owner's read or requested write operation")
+        args = {**args, "intent": {"group_read":"group_question", "rule_write":"rule_change"}.get(access,"personal")}
         if args["intent"] == "group_question":
+            args["access"] = "read"
             exact = [gid for gid, v in views.items() if v["group"]["title"].casefold() in text.casefold()]
             mentioned = {m["owner_id"] for v in views.values() for m in v["group"].get("members", [])
                          if m["owner_id"] != owner_id and any(re.search(r"\b" + re.escape(word) + r"\b", text, re.I)
@@ -27,18 +31,20 @@ async def route_owner_message(model, text: str, views: dict[str, dict], owner_id
         return args
 
     tool = Tool("route_owner_message", "Choose the requested action for the CURRENT owner message.",
-        {"type": "object", "additionalProperties": False, "required": ["intent", "group_ids"],
-         "properties": {"intent": {"type": "string", "enum": ["group_question", "rule_change", "personal"]},
-                        "group_ids": {"type": "array", "items": {"type": "string"}}}}, route)
+        {"type": "object", "additionalProperties": False, "required": ["group_ids", "access"],
+         "properties": {"group_ids": {"type": "array", "items": {"type": "string"}},
+                        "access": {"type": "string", "enum": ["read", "group_read", "calendar_write", "note_write", "rule_write", "owner_answer", "research"],
+                                   "description": "Choose one operation: read personal facts/status; group_read shared group progress/terms/approvals; calendar_write create/change an event; note_write create/change a note; rule_write store/change a stated rule or preference, including when its group scope still needs clarification; owner_answer answer a listed private judgment; research find public web options/facts/menus/resources. Short replies continue the pending task. A new explicit request starts its own operation."}}}, route)
     directory = []
     for gid, view in views.items():
         group = view["group"]
         current = next((p for p in view.get("proposals", []) if p["id"] == group.get("current_proposal_id")), {})
         directory.append({"id": gid, "title": group_title(group, owner_id), "domain": group.get("domain"),
-                          "members": [m["name"] for m in group.get("members", [])], "terms": current.get("terms")})
+                          "members": [m["name"] for m in group.get("members", [])]})
     result = await build_tool_loop(model, [tool], finish_tool=tool.name, max_turns=4).ainvoke({"messages": [
-        {"role": "system", "content": "Route only the current owner message. group_question covers a group's progress, approval, plan date/time, blockers, whether it works for the owner, or explanations of shared checks. Select the matching group(s) by title, participants and dates from the actual directory. Never treat an agent recommendation as approval. rule_change covers statements asking to store/change a rule or preference, including must/never/prefer declarations. A group-status question is not an instruction to re-save an earlier rule. personal covers other calendar/notes/chat tasks. If a group question has no matching group, return group_question with an empty group_ids list. No prior assistant prose is a source of current facts. Call route_owner_message."},
-        {"role": "user", "content": json.dumps({"message": text, "groups": directory})}]})
+        {"role": "system", "content": "Choose the current owner's requested operation. Resolve short replies and pronouns using the active task and recent conversation; an explicit new request takes precedence. Use task.group_ids for an unambiguous continuing group question and select only directory groups. Earlier assistant prose cannot establish current group facts. A stated rule requests rule_write even when its scope needs clarification; a status question only reads it. Research searches public sources, with no private record access. Never infer human approval. Call route_owner_message."},
+        {"role": "user", "content": json.dumps({"message": text, "groups": directory,
+            "active_task": task or {}, "recent_conversation": list(history)[-6:]})}]})
     return result.get("result")
 
 

@@ -37,6 +37,14 @@ export function Home() {
   if (!home) return null;
   const waiting = new Set(home.approvals.map((a) => a.group_id));
   const rows = [
+    ...home.groups.filter((g) => g.suggested_request).map((g) => <Link key={`suggestion-${g.id}`} to={`/groups/${g.id}`} className="item">
+      <div className="grow"><div style={{ fontWeight: 500 }}>{titleFor(g.id, g.title)}</div>
+        <div className="small muted">Review proposed terms</div></div><Icon name="chevron-right" />
+    </Link>),
+    ...(home.questions ?? []).map((q) => <Link key={q.id} to={`/groups/${q.group_id}`} className="item">
+      <div className="grow"><div style={{ fontWeight: 500 }}>{titleFor(q.group_id, "Group")}</div>
+        <div className="small muted">{q.question}</div></div><Icon name="chevron-right" />
+    </Link>),
     ...home.approvals.map((a) => (
       a.unsent ? <Row key={`a-${a.thread_id}`} title={titleFor(a.group_id, a.group_title)} asks="Not sent">
         <button className="btn" disabled={busy === a.thread_id}

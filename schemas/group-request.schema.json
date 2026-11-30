@@ -5,13 +5,50 @@
   "description": "What an organizer asks for. The New group form and the New group chat produce the same object; values are checked against the domain's request_fields.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["domain", "title", "timezone", "values", "details", "invitees"],
+  "required": [
+    "domain",
+    "title",
+    "timezone",
+    "values",
+    "details",
+    "invitees"
+  ],
   "properties": {
-    "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
-    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "timezone": { "type": "string", "minLength": 1, "maxLength": 64, "description": "IANA timezone the organizer's dates are read in" },
-    "values": { "type": "object", "maxProperties": 20 },
-    "details": { "type": "string", "maxLength": 1000, "description": "Organizer-authored text, shown to every member and to the coordinator's planner" },
-    "invitees": { "type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" } }
+    "research": {
+      "$ref": "research.schema.json"
+    },
+    "domain": {
+      "const": "plan"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "IANA timezone the organizer's dates are read in"
+    },
+    "values": {
+      "type": "object",
+      "maxProperties": 20
+    },
+    "details": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Organizer-authored text, shown to every member and to the coordinator's planner"
+    },
+    "invitees": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      }
+    }
   }
 }

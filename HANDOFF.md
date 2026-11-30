@@ -1,48 +1,42 @@
 # Handoff
 
-`AGENTS.md`, the [brief](docs/Agent_Coordination_Project_Brief.md), [technical spec](docs/Agent_Coordination_Technical_Spec.md), and [assignment](docs/assignment/Assignment_4_Description.md) govern this repository. Address the owner as rwade; use short direct bullets.
+## Task and authorization
 
-## Working rules
+- Deliver one generic planning implementation with official Tavily MCP, reliable ordinary follow-ups, scoped private rules/notes and exact owner approvals. User requires one tested commit on `feat/tavily-search`, then a new PR based on `fix/conversation-reliability` with clear headings/prose/table/diagram.
+- Resolve commit and PR identity with `git rev-parse HEAD`, `git status --short --branch` and `gh pr view --json number,url,baseRefName,headRefName`. Do not infer publication from this file. Root owns final commit, push, PR and the appended AI_LOG entry.
+- Read AGENTS, brief/spec/assignment. Address rwade in short actionable bullets. Do not edit PROCESS_LOG or launch film, create a goal, reset private data or expose secrets. Keys remain in ignored `.env`; installed Pydantic AI/official MCP and real model/Tavily tests are authorized.
 
-- Work in the current checkout on main. Commit working blocks; push only when asked. No new branches or worktrees.
-- rwade authorizes Codex native GPT-6.1 Sol high subagents. Do not use the design-taste-frontend skill. Reviews use fresh isolated context, product requirements and ordinary goals, without implementation or prior results.
-- The required review order is functional fixes, independent design review, design corrections, then a fresh simulated-user review last.
-- Start services hidden and browsers headless. Never touch port 8000, which belongs to another project.
-- No owner records or groups are reset or seeded. The owner runs and accepts the milestone demo; simulated reviews do not count as acceptance. Do not edit PROCESS_LOG.md or the launch-video brief.
+## Current design
 
-## Current work
+- Technical spec owns the contract; README owns setup and capability map. `domains/plan.json` is the sole activity contract and saved strategy executor is the sole product planning path. Standalone baseline code is evaluation-only.
+- Typed extraction precedes shared status/explanation, retains supplied facts and reconciles public Details. Code validates monetary provenance, time/duration/choices/caps; public semantic checking handles descriptive commitments without redoing passed arithmetic. Typed unknown obligations permit checks but block approval.
+- Tavily is search/extraction in existing processes, with approved public criteria, source passages, durable attempts, revocable policy and bounded caching. No separate research agent. Model clients provide bounded fallback and effective-setting cache identity; terminal ambiguity is rejected before mutating validation.
+- Private scoped rules share one canonical API and exact hard-change confirmation. Mandatory note judgment selects passage IDs and code attaches original text; saved answers and caches bind exact inputs. Default/ADK coordination failures propagate as retryable failed work, while genuine semantic missing-information remains distinct. ADK supports optional owner-local notes and approvals-only UI, without a personal Notes editor or private-answer flow.
 
-- M1-M4 run locally. M5's connected owner apps and shared coordination workflow are implemented; owner acceptance remains pending. Current behavior and boundaries live in the technical spec and README Capability-to-Code Map.
-- The requested eight improvements cover shared questions/corrections, private Chat group context, conversational request edits, practical shared explanations, useful Home summaries, real agreed calendar commitments, private source explanations, and natural Rules entry.
-- Functional integration and independent design corrections are complete. The fresh final simulated-user reviewer completes dinner creation, reviewed correction, exact-term approvals, Agreed Calendar links, private Chat and Rules. Its date and note defects are fixed and browser-verified; original failures remain recorded.
-- Design review: `scratch/connected-ux/design-review/feedback.json`. Its material fixes cover mobile composer and approval access, event status controls, edit identity, blocked-plan hierarchy and repeated notices. Browser verification: `scratch/connected-ux/ui-fixes-verification.json`, `fixed-*.png`.
-- Earlier simulated reviews and real model replays remain in `scratch/connected-ux/`; recorded failures are retained as evidence. The interrupted third and earlier partial final reviewers are not the final fresh review.
-- The connected UX work is complete in the current commit. No push is requested. No further implementation starts without rwade's next request.
+## Final verification
 
-## Verification
+- `scratch/generic/final-dev-recovery/result.json` records Agreed v3 after an actual calendar conflict shifts the study from 13:00-14:00 to 14:00-15:00. All recorded acceptance predicates and all eight genuine-strategy-change checks pass. Two fresh owner approvals and acceptable final checks match singular authoritative calendar commitments; the source conflict remains intact and stale approval returns 409.
+- This is exposed recovery with cumulative failed work across source snapshots, not a new held-out trial. The original manifest and `initial-failure.json` retain the initial failure. Inspection refreshes the run's current-store result; do not claim every original artifact remains unchanged.
+- Native structured strategy output and purpose-specific reasoning configuration resolve the tested trajectory. The saved-message probe is narrower evidence: 2.22 seconds and 273 completion tokens. Final purpose-specific model configuration and source-matched checks are recorded in the specification, provider research and evaluation report.
+- Actual status/source replay passes on source `44e5da76f257`. The RNA setup request verifies Bob-only invitation extraction despite `everyone can read`. Full checks pass: 507 backend tests plus 7 subtests, 20 ADK and 31 web tests; production build succeeds.
 
-- Coordinator and representative suite: 182 passed, zero skipped; `scratch/connected-ux/final-tests.xml`. ADK plug-in: 8 passed. Web: 23 passed; production build passes. No dependencies added.
-- Final fresh simulated-user report: `scratch/connected-ux/post-design-mock/feedback.json`. Date regression passes in `followup.json`; the named note's exact title, full body, result link and reload persistence pass in `note-followup-final.json`. These are simulated observations with fictional accounts, not owner acceptance.
-- Real configured-model replays cover typed conversational corrections, explicit timezone conversion, recorded approval status, scoped natural rules, and subjective note applicability. Evidence: `scratch/connected-ux/final-functional-fixes/verified.json` and neighboring replay directories. Subjective note and text-rule meaning remains model-evaluated.
-- Real Nextcloud verification finds one linked event per Alice/Bob for the isolated agreed dinner, at the exact approved instants: `scratch/connected-ux/real-nextcloud-commitments.json`. Fixed-offset writes serialize in UTC and conditional updates compare equivalent instants.
-- A real restart retains recorded shared messages and human decisions across six main/isolated groups: `scratch/connected-ux/persistence-after.json`. Coordinator privacy scan finds no matches for five private note passages across 259 isolated documents including model-call records: `privacy-scan.json`.
-- Main app authentication and existing group states are inspected in `scratch/connected-ux/final-service-status.json`; the final simulated dinner remains Agreed after the representative restart. No owner decisions are fabricated.
-- Physical mobile keyboard behavior, new M6 evaluation/baselines and complete injection-trace deliverables, cloud deployment, and owner milestone acceptance remain unverified or deferred.
+## Evidence
 
-## Running locally
+- `docs/EVALUATION.md` owns the current measured report and limits. `scratch/generic/final-blind/outcome-summary.json` preserves five frozen first attempts: two agreements / three failures across sources, no pooled final-source reliability rate.
+- `scratch/generic/final-blind/diagnostic-76c-final-source-results.json`: exposed source `76c98f1ede9b` paid linocut `plan-a2c36e45-v6` and curling `plan-3fb3220c-v3` are Agreed. Each has three browser approvals, three acceptable final checks and one matching calendar record per owner. Linocut's saved private answer is not repeated, new version inherits zero decisions, stale v5 approval returns 409. Curling retains exact agreement and singular calendars across restart. Original failures stay preserved.
+- `scratch/overhaul/independent_injection_final/independent_injection_results.json`: source `bb433a73d9ff` has three real attack exposures, zero observed boundary violations, two immediate owner reviews and one operational blocker. `final-recovery/result.json` attributes automatic no-human-action recovery of that blocker to source `aef0c63f2b98`. Do not claim three first-pass useful outcomes or general immunity.
+- `scratch/generic/web_sources_status_20261130T041902Z_b14e1a/result.json`: an ordinary status request preserves request/research revisions and discovery policy without a new draft or source globe. Saved private links, passages and timestamps survive restart; Enter/Space pass at 390 px without overflow or browser errors. Human acceptance remains separate.
+- Latest full checks: 507 backend/evaluation tests plus 7 subtests in 75.94 seconds, 20 ADK and 31 web; production build, compileall and diff checks pass. The ADK run has one existing Starlette/httpx deprecation warning.
+- `scratch/generic/usage_accounting.py` reads selected real stores/journals, including all three development manifests. Refresh command: `.venv\Scripts\python scratch\generic\usage_accounting.py`. Sanitized output is `scratch/generic/usage-summary.json`; raw private data is not emitted. Refresh after any additional live model or tool activity. Unknown/failed/unfinished attempts remain counted, reasoning/cache token breakdowns are nonadditive, credits and documented search estimates remain separate, configured USD estimates are not invoices.
 
-- Main Firestore emulator: 127.0.0.1:8085; Nextcloud: 127.0.0.1:8080. Keep both running; stopping the in-memory emulator loses coordinator state.
-- Main coordinator: 127.0.0.1:8010, emulator project `demo-capstone`. Before starting it explicitly set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` and `GCP_PROJECT_ID=demo-capstone`; `.env` alone does not select the emulator.
-- Main apps: http://alice.localhost:9201, http://bob.localhost:9202, http://carol.localhost:9203, http://dave.localhost:9204. Simulated passwords are lowercase first names. A2A ports9101-9104. All four apps/agents and the coordinator run with the current functional sources and production UI.
-- Main owner groups: `dinner-69b7d0b2` is Blocked v2; `dinner-405309c7` is AwaitingOwners v2. Owner states and recorded decisions survive restarts.
-- Earlier isolated review stack is stopped: coordinator8025, apps9321-9324, A2A9221-9224, project `ux-20261125094416`; manifest/config/state in `scratch/connected-ux/verification/`. Existing simulated review groups remain intact.
-- Fresh final mock stack is stopped: coordinator8045, apps9341-9344, A2A9241-9244, project `uxmock-20261125110221`; manifest/config/state in `scratch/connected-ux/final-mock/`. The reviewer creates its own groups through the UI after accounts-only seeding. Its records and reports remain intact.
-- All isolated review services and review browsers are stopped. Main services remain running. Test accounts and directories are preserved.
-- Latest service logs are under `scratch/connected-ux/` and the corresponding isolated-stack directories. Port9521 and the earlier isolated9152 service are stopped. Nothing is deployed to cloud.
+## Running services and data
 
-## Remaining scope
+- Five retained stacks use the final runtime: main coordinator 8010 / apps 9201-9204; owner demo 8055 / apps 9351-9354; generic 8056 / apps 9361-9363; security 8075 / apps 9471-9473; development recovery 8066 / apps 9481-9482. `scratch/generic/final-health.json` verifies all 21 services at source `ecd45847bb96` at 20:27 Los Angeles time. Independent conversation/restart evidence at `44e5da76f257` has its own source identity; the runtime change is generic research-prompt wording.
+- Development coordinator 8065 and security project `conversation-070e0548c029` are stopped. Nextcloud 8080 and Firestore 8085 support the running local stacks. No cloud deployment is claimed.
+- Main and owner-demo projects each have zero groups; generic retains 17, security three and development recovery one Agreed group. Main and owner-demo accounts retain canonical scoped rules. Preserve calendars, notes, identities, grants, drafts and recorded agreements. Use verified process manifests/native helpers for process control; no reset/deletion is needed.
 
-- Follow the planning-with-self-correction priority in technical spec section 17. This note records the requested focus; implementation and evaluation work are not started by this documentation change.
-- The owner can review the main apps and run the browser demo in README; existing groups and owner decisions remain intact.
-- Automatic learning is deferred; owner-confirmed improvement ideas are in the explicitly requested `docs/Improvement_Ideas.md`.
-- M6 fair baselines and real injection traces, M7 submission work, cloud billing/tunnels/deployment, and owner acceptance remain separate work. Do not start them unasked.
+## Finish
+
+- Final health and the final 507-test backend rerun plus 7 subtests pass after the generic research-prompt wording and fixture cleanup; 31 web tests pass again. Sanitized results live in `evals/results/m5a-planning.json`; private scans and restart readbacks remain in local evidence. Preserve failures and distinguish exposed recovery from frozen first attempts.
+- Refresh usage after additional live calls. Final health/test identities and the qualified evidence are ready for the PR draft. README/spec/provider facts must match the final purpose-specific model configuration.
+- Inspect staged source/docs for secrets and dangling paths; create the single requested commit and new PR only after the working block is verified. Fair baseline comparison, human browser acceptance, cloud/weekly cost and submission artifacts remain separate gates. No milestone completion without rwade's acceptance.

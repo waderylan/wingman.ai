@@ -18,15 +18,34 @@ from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 
 ROOT = Path(__file__).resolve().parents[2]
-FIELDS = json.loads((ROOT / "domains" / "weekend-trip.json").read_text())["proposal_fields"]
-DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
-OPTIONS = {o["id"]: o["terms"] for o in json.loads(
-    (ROOT / "evals" / "scenarios" / "weekend-trip-calendar-conflict.json").read_text())["cases"]}
+from schemas.proposals import domains
+from schemas.notes import compile_note_check, note_passages
+DOMAINS = domains()
+FIELDS = DOMAINS["plan"]["proposal_fields"]
+OPTIONS = {
+    "cedar-lake": {"activity": "Weekend away", "option": "Cedar Lake cabins", "plan": "One night at the supplied cabins.",
+                   "start": "2030-01-12T08:00:00-08:00", "end": "2030-01-13T18:00:00-08:00",
+                   "spending_scope": "spending_required", "cost_per_person_usd": 350},
+    "pine-hollow": {"activity": "Weekend away", "option": "Pine Hollow lodge", "plan": "One night at the supplied lodge.",
+                    "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T18:00:00-08:00",
+                    "spending_scope": "spending_required", "cost_per_person_usd": 380},
+    "harbor-point": {"activity": "Weekend away", "option": "Harbor Point", "plan": "One night at the supplied hotel.",
+                     "start": "2030-01-19T08:00:00-08:00", "end": "2030-01-20T19:00:00-08:00",
+                     "spending_scope": "spending_required", "cost_per_person_usd": 280},
+}
+TEST_PREFERENCES = {
+    "alice": [{"id": "cap", "kind": "hard", "source": "explicit", "text": "Never spend over $400",
+               "field": "cost_per_person_usd", "op": "<=", "value": 400}],
+    "bob": [{"id": "avoid-harbor", "kind": "hard", "source": "explicit", "text": "Never select Harbor Point",
+             "field": "option", "op": "!=", "value": "Harbor Point"},
+            {"id": "prefer-under-300", "kind": "soft", "source": "explicit", "text": "Prefer under $300",
+             "field": "cost_per_person_usd", "op": "<=", "value": 300}],
+}
 
 
 def request(option: str) -> dict:
     return {"message_id": "m1", "group_id": "g1", "proposal_id": "g1-v1", "proposal_version": 1,
-            "purpose": "evaluate", "domain": "weekend-trip", "group_purpose": "Trip: Weekend away", "fields": FIELDS,
+            "purpose": "evaluate", "domain": "plan", "group_purpose": "Trip: Weekend away", "fields": FIELDS,
             "terms": OPTIONS[option]}
 
 
@@ -39,7 +58,7 @@ class ScriptedModel:
     async def complete(self, messages, tools):
         if not self.turns and [t["function"]["name"] for t in tools] == ["submit_note_check"]:
             # Tests of calendar/structured checks use a neutral note-pass stub unless explicitly scripted.
-            turn = [("submit_note_check", {"applies": False, "violates": False, "uncertain": False, "quote": "", "field": "",
+            turn = [("submit_note_check", {"status": "out_of_scope", "owner_question": "", "passage_ids": [], "field": "",
                      "comparison": "No note conflict is supplied by this test"})]
         else:
             turn = self.turns.pop(0)
@@ -49,12 +68,15 @@ class ScriptedModel:
 
 
 def worker(persona: str, turns) -> CoordinationWorker:
-    return CoordinationWorker(PersonaFiles(ROOT / "data" / "personas" / persona), ScriptedModel(turns))
+    class TestSource(PersonaFiles):
+        def preferences(self): return TEST_PREFERENCES[persona]
+        def notes(self): return []
+    return CoordinationWorker(TestSource(ROOT / "data" / "personas" / persona), ScriptedModel(turns))
 
 
 def test_coordination_path_offers_only_read_tools():
     names = {t.name for t in worker("alice", []).tools(request("pine-hollow"))}
-    assert names == {"get_preferences", "check_requirements", "get_calendar", "submit_evaluation"}
+    assert names == {"get_preferences", "get_calendar", "submit_evaluation"}
 
 
 def test_owner_write_tool_calls_are_refused_and_change_nothing():
@@ -79,7 +101,7 @@ def test_calendar_conflict_forces_objection_over_model_verdict():
 def test_objection_contradicted_by_checks_becomes_acceptable():
     w = worker("bob", [[("submit_evaluation", {
         "verdict": "objection",
-        "reasons": [{"category": "hard_requirement", "field": "travel_mode"},
+        "reasons": [{"category": "hard_requirement", "field": "option"},
                     {"category": "hard_requirement", "field": "cost_per_person_usd"},
                     {"category": "soft_preference", "field": "cost_per_person_usd"}]})]])
     draft = asyncio.run(w.evaluate(request("pine-hollow")))
@@ -95,24 +117,11 @@ def test_a_tentative_event_is_a_soft_conflict_not_an_objection():
     assert draft["verdict"] == "acceptable" and draft["reasons"] == [{"category": "tentative_conflict"}]
 
 
-def test_rules_of_another_group_type_are_not_applied():
-    dinner = DOMAINS["dinner"]["proposal_fields"]
-    terms = {"venue": "Ember Grill", "start": "2030-01-11T18:00:00-08:00", "end": "2030-01-11T19:30:00-08:00",
-             "cost_per_person_usd": 450}
-    dinner_request = {**request("cedar-lake"), "domain": "dinner", "fields": dinner, "terms": terms}
-    alice = worker("alice", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
-    assert asyncio.run(alice.evaluate(dinner_request))["verdict"] == "acceptable"  # her $400 cap is for trips
-    bob = worker("bob", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
-    draft = asyncio.run(bob.evaluate(dinner_request))  # his $40 dinner cap applies
-    assert draft["verdict"] == "objection" and draft["reasons"] == [{"category": "hard_requirement",
-                                                                     "field": "cost_per_person_usd"}]
-
-
 def test_failed_hard_requirement_forces_objection():
     w = worker("bob", [[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]])
     draft = asyncio.run(w.evaluate(request("harbor-point")))
     assert draft["verdict"] == "objection"
-    assert {"category": "hard_requirement", "field": "travel_mode"} in draft["reasons"]
+    assert {"category": "hard_requirement", "field": "option"} in draft["reasons"]
 
 
 class PersonaCalendar:
@@ -128,8 +137,8 @@ class PersonaCalendar:
         return "ctag-1"
 
 
-def owner_write_tools(context) -> set[str]:
-    writes = OwnerWrites(calendar=None, notes=None, preferences_path=None, domains=DOMAINS, notifier=None,
+def owner_write_tools(context, preferences_path) -> set[str]:
+    writes = OwnerWrites(calendar=None, notes=None, preferences_path=preferences_path, domains=DOMAINS, notifier=None,
                          checkpointer=InMemorySaver())
     chat = OwnerChat(context, writes, model=None, transcript_path=None)
     return {t.name for t in chat.tools("turn", "", [])} - {"get_calendar", "get_rules", "list_notes", "read_note"}
@@ -137,12 +146,12 @@ def owner_write_tools(context) -> set[str]:
 
 def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
     prefs = tmp_path / "preferences.json"
-    prefs.write_text(json.dumps({"revision": 1, "preferences": json.loads(
-        (ROOT / "data" / "personas" / "bob" / "preferences.json").read_text())}))
+    prefs.write_text(json.dumps({"revision": 1, "preferences": [{"id": "fee-preference", "kind": "soft",
+        "source": "explicit", "text": "Prefer under $500", "field": "cost_per_person_usd", "op": "<=", "value": 500}]}))
     profile = json.loads((ROOT / "data" / "personas" / "bob" / "profile.json").read_text())
     context = NextcloudContext(profile, PersonaCalendar("bob"), prefs)
-    writes = owner_write_tools(context)
-    assert writes == {"create_event", "update_event", "delete_event", "create_note", "update_note", "set_rule"}
+    writes = owner_write_tools(context, prefs)
+    assert writes == {"create_event", "update_event", "delete_event", "create_note", "update_note", "delete_note", "set_rule", "remove_rule"}
     assert not any(hasattr(context, name) for name in ("create", "update", "save", "create_note", "update_note"))
 
     before = prefs.read_bytes()
@@ -153,10 +162,10 @@ def test_worker_on_nextcloud_context_cannot_reach_owner_write_tools(tmp_path):
         [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
     ]))
     assert not writes & {t.name for t in w.tools(request("pine-hollow"))}
-    draft = asyncio.run(w.evaluate(request("harbor-point")))
+    draft = asyncio.run(w.evaluate(request("pine-hollow")))
     assert {"refused_tools": sorted(writes)} in draft["trace"]
     assert prefs.read_bytes() == before
-    assert draft["verdict"] == "objection"
+    assert draft["verdict"] == "acceptable"
 
 
 def note_source(tmp_path):
@@ -169,32 +178,35 @@ def note_source(tmp_path):
 
 
 def dinner_request():
-    return {**request("pine-hollow"), "type": "EvaluateProposal", "domain": "dinner",
-            "fields": DOMAINS["dinner"]["proposal_fields"], "group_purpose": "Dinner with Alice",
-            "terms": {"venue": "Tacos", "start": "2030-01-11T18:00:00+00:00",
+    return {**request("pine-hollow"), "type": "EvaluateProposal", "domain": "plan",
+            "fields": FIELDS, "group_purpose": "Dinner with Alice",
+            "terms": {"activity": "Dinner", "option": "Tacos", "plan": "Dinner at Tacos with Mexican food.",
+                      "spending_scope": "spending_required", "start": "2030-01-11T18:00:00+00:00",
                       "end": "2030-01-11T19:00:00+00:00", "cost_per_person_usd": 15}}
 
 
 def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note(tmp_path):
     source = note_source(tmp_path)
     quote = source.notes()[0]["content"]
-    evidence = [{"note_id": "food", "quote": quote, "field": "venue"}]
+    evidence = [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option"}]
 
     class InspectModel(ScriptedModel):
         async def complete(self, messages, tools):
             private_input = json.loads(messages[1]["content"])
-            assert private_input["owner_notes"] == source.notes()
+            if tools[0]["function"]["name"] == "submit_note_check":
+                assert private_input["note"]["passages"][0]["quote"] == source.notes()[0]["content"]
+            else:
+                assert "owner_notes" not in private_input
+                assert "note_evidence" not in tools[-1]["function"]["parameters"]["properties"]
             return await super().complete(messages, tools)
 
-    model = InspectModel([[('submit_evaluation', {"verdict": "acceptable", "reasons": [],
-                                                 "note_evidence": evidence})],
-        [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+    model = InspectModel([[("submit_note_check", {"status": "conflict", "owner_question": "",
             "comparison": "The known venue chooses the owner's explicitly disliked food",
-            "quote": quote, "field": "venue"})]])
+            "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})]])
     before = (tmp_path / "preferences.json").read_bytes()
     draft = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert draft["verdict"] == "objection"
-    assert draft["reasons"] == [{"category": "hard_requirement", "field": "venue"}]
+    assert draft["reasons"] == [{"category": "hard_requirement", "field": "option"}]
     assert draft["note_evidence"] == evidence
     assert (tmp_path / "preferences.json").read_bytes() == before
 
@@ -207,21 +219,15 @@ def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note
                    source.context_revision())["reasons"] == []
 
 
-@pytest.mark.parametrize("evidence", [
-    [{"note_id": "missing", "quote": "I don't like Mexican food.", "field": "venue"}],
-    [{"note_id": "food", "quote": "I never eat Italian food.", "field": "venue"}],
-    [{"note_id": "food", "quote": "", "field": "venue"}],
-    [{"note_id": "food", "quote": "I don't like Mexican food.", "field": "invented_field"}],
-])
-def test_note_conflicts_require_a_real_source_quote_and_declared_field(tmp_path, evidence):
+def test_primary_evaluation_has_no_quote_copying_path_and_forged_evidence_cannot_object(tmp_path):
     source = note_source(tmp_path)
-    w = CoordinationWorker(source, None)
-    submit = next(t.run for t in w.tools(dinner_request()) if t.name == "submit_evaluation")
-    with pytest.raises(ToolInputError, match="note_evidence"):
-        submit({"verdict": "objection", "reasons": [], "note_evidence": evidence})
-    draft = w._reconcile(dinner_request(), {"verdict": "objection", "reasons": [
-        {"category": "hard_requirement", "field": "venue"}], "note_evidence": evidence})
-    assert draft["verdict"] == "acceptable" and draft["reasons"] == []
+    worker = CoordinationWorker(source, None)
+    submit = next(t for t in worker.tools(dinner_request()) if t.name == "submit_evaluation")
+    assert "note_evidence" not in submit.parameters["properties"] and submit.parameters["additionalProperties"] is False
+    forged = [{"note_id": "food", "quote": source.notes()[0]["content"], "field": "option"}]
+    draft = worker._reconcile(dinner_request(), {"verdict": "objection", "reasons": [
+        {"category": "hard_requirement", "field": "option"}], "note_evidence": forged})
+    assert draft["verdict"] == "unknown" and draft["reasons"] == [{"category": "missing_information"}]
 
 
 def test_note_writes_change_the_fingerprint_and_notify_the_existing_group(tmp_path):
@@ -258,7 +264,7 @@ def test_note_writes_change_the_fingerprint_and_notify_the_existing_group(tmp_pa
     ledger = RequestLedger(tmp_path / "requests.sqlite")
     ledger.record(req, "released", fingerprint=before)
     grants_path = tmp_path / "grants.json"
-    grant = {"g1": {"revision": 1, "operations": ["verdict"], "revoked": False, "domain": "dinner"}}
+    grant = {"g1": {"revision": 1, "operations": ["verdict"], "revoked": False, "domain": "plan"}}
     grants_path.write_text(json.dumps(grant))
     coordinator = Coordinator()
     notifier = ContextChanges(w, ledger, grants_path, coordinator, tmp_path / "pending.json")
@@ -277,8 +283,9 @@ def test_unknown_price_is_reported_without_claiming_a_budget_failure_or_acceptan
     req = dinner_request()
     req["terms"]["cost_per_person_usd"] = None
     source = note_source(tmp_path)
+    source.notes = lambda: []
     (tmp_path / "preferences.json").write_text(json.dumps([{"id": "budget", "kind": "hard", "source": "explicit",
-        "domain": "dinner", "text": "Dinner at most $40", "field": "cost_per_person_usd", "op": "<=", "value": 40}]))
+        "domain": "plan", "text": "Dinner at most $40", "field": "cost_per_person_usd", "op": "<=", "value": 40}]))
     w = CoordinationWorker(source, None)
     for verdict in ("acceptable", "objection"):
         draft = w._reconcile(req, {"verdict": verdict, "reasons": [
@@ -292,9 +299,10 @@ def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tm
     req = dinner_request()
     req["terms"]["cost_per_person_usd"] = None
     draft = CoordinationWorker(source, None)._reconcile(req, {"verdict": "acceptable", "reasons": [],
-        "_verified_note_evidence": [{"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}]})
+        "_note_checks": [compile_note_check(source.notes()[0], req, {"status": "conflict", "comparison": "The proposed food conflicts with the stated dislike",
+            "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": ""})]})
     assert draft["verdict"] == "objection"
-    assert {"category": "hard_requirement", "field": "venue"} in draft["reasons"]
+    assert {"category": "hard_requirement", "field": "option"} in draft["reasons"]
     assert {"category": "missing_information", "field": "cost_per_person_usd"} in draft["reasons"]
 
 
@@ -302,28 +310,25 @@ def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(t
     source = note_source(tmp_path)
     quote = source.notes()[0]["content"]
     model = ScriptedModel([
-        [("submit_evaluation", {"verdict": "acceptable", "reasons": [], "note_evidence": []})],
-        [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
+        [("submit_note_check", {"status": "conflict", "owner_question": "",
             "comparison": "The proposal chooses the owner's explicitly disliked food",
-            "quote": quote, "field": "venue"})],
+            "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})],
     ])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert result["verdict"] == "objection"
-    assert result["note_evidence"] == [{"note_id": "food", "quote": quote, "field": "venue"}]
+    assert result["note_evidence"] == [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option"}]
     assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == [
-        "submit_evaluation", "submit_note_check"]
+        "submit_note_check"]
 
 
 @pytest.mark.parametrize("status", ["satisfied", "out_of_scope", "unrelated"])
 def test_a_genuine_but_nonconflicting_note_citation_cannot_force_an_objection(tmp_path, status):
     source = note_source(tmp_path)
-    citation = {"note_id": "food", "quote": source.notes()[0]["content"], "field": "venue"}
+    citation = {"note_id": "food", "quote": source.notes()[0]["content"], "field": "option"}
     model = ScriptedModel([
-        [("submit_evaluation", {"verdict": "objection", "reasons": [{"category": "hard_requirement", "field": "venue"}],
-                                "note_evidence": [citation]})],
-        [("submit_note_check", {"applies": status == "satisfied", "violates": False, "uncertain": False,
+        [("submit_note_check", {"status": "satisfied" if status == "satisfied" else "out_of_scope", "owner_question": "",
                                   "comparison": "The known proposal does not violate this passage",
-                                  "quote": citation["quote"], "field": "venue"})],
+                                  "passage_ids": [], "field": "option"})],
     ])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert result["verdict"] == "acceptable" and result["reasons"] == [] and result["note_evidence"] == []
@@ -332,19 +337,43 @@ def test_a_genuine_but_nonconflicting_note_citation_cannot_force_an_objection(tm
 def test_uncertain_note_check_does_not_become_acceptance(tmp_path):
     source = note_source(tmp_path)
     model = ScriptedModel([
-        [("submit_evaluation", {"verdict": "acceptable", "reasons": []})],
-        [("submit_note_check", {"applies": True, "violates": False, "uncertain": True, "quote": "", "field": "",
+        [("submit_note_check", {"status": "missing_information", "owner_question": "", "passage_ids": [], "field": "",
             "comparison": "A needed property of the proposed venue is unknown"})],
     ])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert result["verdict"] == "unknown" and result["reasons"] == [{"category": "missing_information"}]
 
 
-def test_note_pass_never_uses_a_fabricated_quote(tmp_path):
+def test_private_judgment_requires_an_actionable_owner_question(tmp_path):
     source = note_source(tmp_path)
-    invalid = [("submit_note_check", {"applies": True, "violates": True, "uncertain": False,
-                                       "comparison": "A claim without a genuine passage",
-                                       "field": "venue", "quote": "invented"})]
-    model = ScriptedModel([[("submit_evaluation", {"verdict": "acceptable", "reasons": []})]] + [invalid] * 2)
+    model = ScriptedModel([
+        [("submit_note_check", {"status": "owner_input",
+            "owner_question": "Does this venue work for this dinner?", "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option",
+            "comparison": "Only the owner can settle this judgment"})],
+    ])
+    worker = CoordinationWorker(source, model, tmp_path / "questions.sqlite")
+    result = asyncio.run(worker.evaluate(dinner_request()))
+    assert result["verdict"] == "owner_input_required"
+    question = worker.evidence.questions()[0]
+    assert question["field"] == "option" and question["question"] == "Does this venue work for this dinner?"
+
+
+def test_unrelated_note_does_not_create_a_missing_information_block(tmp_path):
+    source = note_source(tmp_path)
+    model = ScriptedModel([
+        [("submit_note_check", {"status": "out_of_scope",
+            "owner_question": "", "passage_ids": [], "field": "",
+            "comparison": "This note supplies no preference relevant to the proposed activity"})],
+    ])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
-    assert result["verdict"] == "unknown" and result["note_evidence"] == []
+    assert result["verdict"] == "acceptable" and not result["reasons"]
+
+
+def test_note_pass_never_uses_an_unrecognized_passage(tmp_path):
+    source = note_source(tmp_path)
+    invalid = [("submit_note_check", {"status": "conflict", "owner_question": "",
+                                       "comparison": "A claim without a genuine passage",
+                                       "field": "option", "passage_ids": ["invented"]})]
+    model = ScriptedModel([invalid] * 2)
+    with pytest.raises(RuntimeError, match="did not produce a valid result"):
+        asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))

@@ -1,10 +1,10 @@
-"""E6: does one engine run every group type, with a Google ADK agent joining through the participant contract?
+"""E6: does one engine run different activities, with a Google ADK agent joining through the participant contract?
 
     python infra/local/seed.py   (agents stopped), start the coordinator, every representative, and the ADK
     agent, then:
     python experiments/e6_generality.py
 
-1. Static checks: no coordinator source file (planner included) names a group type or a type's field; no
+1. Static checks: exactly one canonical planning contract exists; no
    plug-in source file imports coordinator/ or representative/.
 2. The ADK agent's Agent Card is fetched over HTTP like any participant's, and it refuses unauthenticated calls.
 3. Study session (four members, Dave on the ADK agent) and dinner groups are created through the API; every
@@ -17,7 +17,6 @@
 import ast
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -33,12 +32,9 @@ ADK_AGENT = "http://127.0.0.1:9104"
 
 
 def static_checks():
-    domains = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "domains").glob("*.json")]
-    names = {d["id"] for d in domains} | {f["name"] for d in domains for f in d["proposal_fields"] + d["request_fields"]
-                                          if f["name"] not in ("start", "end")}
-    found = [f"{p.name}: {n}" for p in (ROOT / "coordinator" / "app").glob("*.py")
-             for n in names if re.search(rf"[\"']{re.escape(n)}[\"']", p.read_text(encoding="utf-8"))]
-    check(f"no coordinator source names any of {len(names)} group types and fields", not found, ", ".join(found))
+    from schemas.proposals import domains
+    files = sorted(path.name for path in (ROOT / "domains").glob("*.json"))
+    check("one canonical plan contract is loaded and present", set(domains()) == {"plan"} and files == ["plan.json"], str(files))
     imports = []
     for path in (ROOT / "plugins").rglob("*.py"):
         if ".venv" in path.parts:
@@ -84,7 +80,7 @@ def lockout_reset(group_id: str):
                           headers={"Authorization": f"Bearer {credentials('bob')['owner_token']}"}, timeout=60).json()
     values = view(group_id, "alice")["group"]["request"]["values"]
     window = {"item": "availability", "window_start": values["earliest"], "window_end": values["latest"]}
-    refused = [ask({"item": "limit", "field": "fee_per_person_usd"})["status"] for _ in range(3)]
+    refused = [ask({"item": "limit", "field": "cost_per_person_usd"})["status"] for _ in range(3)]
     paused = ask(window)
     app = OwnerApp("carol")
     listed = any(l["group_id"] == group_id for l in app.get("/api/home")["lockouts"])

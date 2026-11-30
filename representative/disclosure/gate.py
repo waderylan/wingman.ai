@@ -96,6 +96,7 @@ def release_context(request: dict, grant: dict, source) -> dict:
         answer["field"] = request["field"]
         answer["limits"] = [{"op": p["op"], "value": p["value"]} for p in source.preferences()
                             if p["kind"] == "hard" and p["source"] == "explicit" and p.get("field") == request["field"]
+                            and not p.get("scope", "").strip()
                             and applies(p, grant.get("domain"))]
     answer.update(grant_revision=grant["revision"], context_revision=source.context_revision())
     errors = validation_errors("context-answer.schema.json", answer)

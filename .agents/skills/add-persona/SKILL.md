@@ -20,7 +20,7 @@ Ask one round at a time, offering a suggested answer the owner can accept as is.
 
 1. Purpose and usual group partners.
 2. Name and timezone. Use a simple, common first name in the Alice, Bob, Carol, Dave style (id = lowercase first name) not already in the pool; suggest three.
-3. Hard requirements. Turn each into a structured `domain`/`field`/`op`/`value` when it maps to a proposal field of a group type in `domains/` (a structured rule always names its `domain`); otherwise keep it as text, with `domain` when it is about one type.
+3. Hard requirements. Use `domain: plan` and structured `field`/`op`/`value` only when the condition maps to a canonical proposal field in `domains/plan.json`; otherwise retain the owner's condition as text. Record any applicability condition in `scope`; empty scope means all plans. Activity names do not create another contract or a new field.
 4. Soft preferences, same treatment. Mark anything the owner calls a guess as `inferred`.
 5. Calendar: a typical week, recurring commitments, and the specific events the purpose needs.
 6. Notes: 2-5 short notes that give the agent context the calendar and preferences do not.

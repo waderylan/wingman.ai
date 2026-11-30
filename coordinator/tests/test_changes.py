@@ -11,6 +11,7 @@ import pytest
 from a2a.helpers import new_data_part
 from a2a.types import Artifact, Task, TaskState, TaskStatus
 
+from coordinator.tests.groups import checked_draft
 from coordinator.app.a2a_client import AgentUnavailable
 from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, RateLimited, now
 from coordinator.app.model_client import Answer
@@ -51,7 +52,7 @@ async def stale_approval_scenario():
     await all_evaluate(lifecycle, g, 2, ("objection", "acceptable"))
     state = await group(lifecycle, g)
     assert state["state"] == "Revising"
-    await lifecycle.record_draft(f"{g}.{state['draft_key']}.draft", {"action": "propose", "terms": terms(9),
+    await checked_draft(lifecycle, f"{g}.{state['draft_key']}.draft", {"action": "propose", "terms": terms(9),
                                                                     "note": "later"})
     await all_evaluate(lifecycle, g, 3)
     await decide(lifecycle, g, "a", 3)
@@ -89,7 +90,7 @@ async def offline_scenario():
         await lifecycle.resume(g, "a")
     await lifecycle.record_delivery_failure(f"{g}-v1.evaluate.rep-b", "agent unavailable", permanent=True)
     state = await group(lifecycle, g)
-    assert (state["state"], state["blocker_kind"], state["blocker"]) == ("Blocked", "offline", "B is offline")
+    assert (state["state"], state["blocker_kind"], state["blocker"]) == ("Blocked", "offline", "B's check is unavailable")
     with pytest.raises(Conflict):
         await lifecycle.resume(g, "stranger")
     ops = await lifecycle.resume(g, "b")  # the same terms again
@@ -106,7 +107,7 @@ def test_a_member_tries_an_offline_block_again_with_the_same_terms():
 async def context_request_scenario():
     lifecycle, _ = await new_store()
     g, _ = await created(lifecycle)
-    ask = {"member": "b", "item": "limit", "field": "fee_per_person_usd"}
+    ask = {"member": "b", "item": "limit", "field": "cost_per_person_usd"}
     for body, owner in (({**ask, "member": "a"}, "a"), (ask, "stranger"), ({**ask, "field": "budget"}, "a")):
         with pytest.raises(Conflict):
             await lifecycle.admit_context_request(g, owner, body)
@@ -160,6 +161,9 @@ class ScriptedModel:
 
     async def complete_json(self, messages, schema, purpose):
         self.calls.append(messages)
+        if purpose["purpose"] == "public_consistency":
+            return Answer(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [],
+                "term_fields": [], "reason": "", "question": ""}), provider="test", model="test", seconds=0.0, usage={})
         return Answer(text=self.answers.pop(0), provider="test", model="test", seconds=0.0, usage={})
 
 
@@ -177,25 +181,39 @@ async def dispatcher(db, lifecycle, a2a=None, model=None) -> tuple[Dispatcher, l
 
 
 async def planner_step_scenario():
+    from coordinator.tests.test_planning import strategy
     lifecycle, db = await new_store()
     g, draft = await joined(lifecycle)
-    outside = {"action": "propose", "terms": terms(-5), "note": "too early", "asks": None, "reason": None}
-    good = {"action": "propose", "terms": terms(4), "note": "Thursday", "asks": None, "reason": None}
-    model = ScriptedModel(outside, good)
+    outside = {"action": "propose", "terms": terms(-5), "note": "too early"}
+    good = {"action": "propose", "terms": terms(4), "note": "Thursday"}
+    model = ScriptedModel(strategy(), outside, good)
     d, scheduled = await dispatcher(db, lifecycle, model=model)
     await d.run(draft)
-    assert len(model.calls) == 2 and "rejected" in model.calls[1][-1]["content"]  # one corrective turn
+    binding_id = next(op for op, _ in scheduled if op.endswith(".s0"))
+    scheduled.clear()
+    await d.run(binding_id)
+    assert len(model.calls) == 4 and "rejected" in model.calls[2][-1]["content"].lower()
     v1 = await proposal(lifecycle, g, 1)
     assert (v1["terms"], v1["note"]) == (terms(4), "Thursday")
-    assert sorted(op for op, _ in scheduled) == [f"{g}-v1.evaluate.rep-a", f"{g}-v1.evaluate.rep-b"]
+    clock = (await group(lifecycle, g))["planning_deadline_id"]
+    assert sorted(op for op, _ in scheduled if op != clock) == [f"{g}-v1.evaluate.rep-a", f"{g}-v1.evaluate.rep-b"]
 
     # Two invalid answers in a row: the group is Blocked and nothing is sent to the agents.
     lifecycle, db = await new_store()
     g, draft = await joined(lifecycle)
-    d, scheduled = await dispatcher(db, lifecycle, model=ScriptedModel(outside, {**outside, "terms": terms(60)}))
+    d, scheduled = await dispatcher(db, lifecycle, model=ScriptedModel(strategy(), outside, {**outside, "terms": terms(60)}))
     await d.run(draft)
+    binding_id = next(op for op, _ in scheduled if op.endswith(".s0"))
+    scheduled.clear()
+    await d.run(binding_id)
     state = await group(lifecycle, g)
-    assert (state["state"], state["blocker"], scheduled) == ("Blocked", "Could not draft a valid plan", [])
+    assert (state["state"], state["blocker_kind"], state["blocker"], scheduled) == (
+        "Blocked", "planner", "Planning stopped because the model response was invalid.", [])
+    [retry] = await lifecycle.resume(g, "a")
+    d.model = ScriptedModel(good)
+    await d.run(retry)
+    state = await group(lifecycle, g)
+    assert state["state"] == "Evaluating" and state["request_revision"] == 1 and state["round"] == 0
 
 
 def test_the_dispatcher_validates_planner_output_with_one_corrective_turn():
@@ -214,6 +232,8 @@ def test_busy_members_are_asked_in_code_without_a_model_turn():
         model = ScriptedModel()
         d, scheduled = await dispatcher(db, lifecycle, model=model)
         await d.run(f"{group_id}.{current['draft_key']}.draft")
+        clock = (await group(lifecycle, group_id))["planning_deadline_id"]
+        scheduled = [(op, delay) for op, delay in scheduled if op != clock]
         assert model.calls == [] and len(scheduled) == 1
         ask = (await db.collection("outbox").document(scheduled[0][0]).get()).to_dict()
         assert ask["purpose"] == "ask" and ask["ask"] == {"member": "a", "item": "availability"}
@@ -254,13 +274,14 @@ async def retry_scenario():
     # The coordinator restarts: a new dispatcher finds the pending records and finishes them.
     restarted, scheduled = await dispatcher(db, lifecycle)
     await restarted.sweep()
-    assert sorted(op for op, _ in scheduled) == sorted(ops + [f"{g}.r1.join.deadline"])
+    clock = (await group(lifecycle, g))["planning_deadline_id"]
+    assert sorted(op for op, _ in scheduled) == sorted(ops + [f"{g}.r1.join.deadline", clock])
     for op in ops:
         await restarted.run(op)
         await restarted.run(op)  # a duplicate delivery of the same step does nothing more
     state = await group(lifecycle, g)
     assert state["state"] == "AwaitingOwners" and len(restarted.a2a.sent) == 2
-    assert restarted.a2a.sent[0]["domain"] == "study-session"
+    assert restarted.a2a.sent[0]["domain"] == "plan"
     outbox = [(await db.collection("outbox").document(op).get()).to_dict() for op in ops]
     assert [(o["status"], o["attempts"]) for o in outbox] == [("done", 1), ("done", 1)]
 
@@ -283,8 +304,8 @@ async def failed_step_scenario():
         return await record(*args)
 
     lifecycle.record_evaluation = fails_once
-    with pytest.raises(RuntimeError):
-        await d.run(op)
+    await d.run(op)
+    assert (await db.collection("outbox").document(op).get()).get("attempts") == 1
     assert (await db.collection("outbox").document(op).get()).get("lease_until") is None  # released for the retry
     await d.run(op)  # the queue's retry
     assert (await db.collection("outbox").document(op).get()).get("status") == "done"

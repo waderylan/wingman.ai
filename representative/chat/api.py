@@ -34,7 +34,11 @@ from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat, owner_time
 from representative.agent.owner_writes import OwnerWrites
 from representative.disclosure.probing import RequestLedger
+from representative.disclosure.gate import load_grants
 from representative.tools import preferences
+from representative.tools.nextcloud import MissingRecord
+from representative.schemas import validation_errors
+from schemas.runtime import source_identity
 
 SESSION_SECONDS = 8 * 3600
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
@@ -112,6 +116,9 @@ class Password(BaseModel):
 class Message(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     draft_id: str | None = Field(default=None, max_length=32)
+    operation_id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
+    request: dict | None = None
+    date_only: list[str] = Field(default_factory=list, max_length=10)
 
 
 class Decision(BaseModel):
@@ -132,6 +139,7 @@ class NoteBody(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     content: str = Field(default="", max_length=100_000)
     etag: str | None = Field(default=None, max_length=200)
+    operation_id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
 
 
 class RuleBody(BaseModel):
@@ -156,7 +164,7 @@ class Operations(BaseModel):
 def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
                     checkpointer, writes: OwnerWrites, chat: OwnerChat, intake: Intake, membership: Membership,
                     ledger: RequestLedger, web_dist: Path = WEB_DIST, commitments=None,
-                    private_evaluation=None) -> FastAPI:
+                    private_evaluation=None, worker=None) -> FastAPI:
     chat.coordinator = coordinator
     chat.private_evaluation = private_evaluation
     graph = build_approval_graph(coordinator.decide, checkpointer)
@@ -165,7 +173,46 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     page_host = urlsplit(page_url).netloc
     zone = ZoneInfo(profile["timezone"])
     app = FastAPI(title=f"{profile['name']}", docs_url=None, redoc_url=None, openapi_url=None)
+    runtime = source_identity()
     sign_ins = deque()
+
+    def questions(group_id=None):
+        if not worker or not worker.evidence:
+            return []
+        grants = load_grants(membership.grants_path)
+        return [q for q in worker.evidence.questions(group_id) if not grants.get(q["group_id"], {}).get("revoked")]
+
+    def public_question(q):
+        return {k: q[k] for k in ("id", "group_id", "proposal_id", "field", "question")}
+
+    async def answer_question(question_id: str, text: str):
+        if not text.strip():
+            raise ToolInputError("An answer is required")
+        question = next((q for q in questions() if q["id"] == question_id), None)
+        if not question:
+            raise ToolInputError("This question is unavailable or already answered")
+        view = await coordinator.group(question["group_id"])
+        group = view["group"]
+        proposal = next((p for p in view["proposals"] if p["id"] == group["current_proposal_id"]), None)
+        fingerprint = await asyncio.to_thread(worker.inputs_fingerprint, question["request"], include_answers=False)
+        grant = load_grants(membership.grants_path).get(question["group_id"])
+        if (not grant or grant.get("revoked") or not proposal or group["state"] in ("Agreed", "Closed")
+                or proposal["id"] != question["proposal_id"]
+                or proposal["terms"] != question["request"]["terms"]
+                or fingerprint != question["fingerprint"]):
+            raise ToolInputError("The plan or your information changed; review the current question")
+        worker.evidence.answer(question_id, text)
+        notices = await writes.notifier.context_changed()
+        return {"saved": True, "kind": "question", "action": "answered", "title": question["question"],
+                "group_id": question["group_id"], "notices": notices, "evaluation_input": False,
+                "record": {"id": question_id, "group_id": question["group_id"]}}
+
+    chat.owner_questions = lambda: [public_question(q) for q in questions()]
+    chat.answer_question = answer_question
+
+    def active_group(group_id):
+        if load_grants(membership.grants_path).get(group_id, {}).get("withdrawn"):
+            raise HTTPException(409, "You have left this group")
 
     @app.middleware("http")
     async def own_hostname(request: Request, call_next):
@@ -224,7 +271,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.get("/api/hello")
     async def hello():
         """The owner's first name for the sign-in screen; the hostname already names this owner."""
-        return {"name": profile["name"]}
+        return {"name": profile["name"], "runtime": runtime}
 
     @app.get("/api/me")
     async def me(request: Request):
@@ -247,6 +294,10 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         including decisions not sent yet."""
         current = set()
         for item in home["pending"]:
+            if load_grants(membership.grants_path).get(item["group_id"], {}).get("withdrawn"):
+                continue
+            if any(q["proposal_id"] == item["proposal_id"] for q in questions(item["group_id"])):
+                continue
             config = {"configurable": {"thread_id": thread_id(item)}}
             current.add(thread_id(item))
             if not (await graph.aget_state(config)).values:
@@ -272,8 +323,15 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         if data:
             await membership.sync(data)
             data["approvals"] = await approvals(data)
+            grants = load_grants(membership.grants_path)
+            for group in data["groups"]:
+                group["left"] = group.get("left") or grants.get(group["id"], {}).get("withdrawn", False)
+            data["pending"] = [item for item in data["pending"] if not grants.get(item["group_id"], {}).get("withdrawn")]
         titles = {g["id"]: g["title"] for g in (data or {}).get("groups", [])}
         return {**(data or {"groups": [], "pending": [], "reopen": [], "approvals": []}), "offline": data is None,
+                "questions": [public_question(q) for q in questions() if any(
+                    g["id"] == q["group_id"] and g["current_proposal_id"] == q["proposal_id"]
+                    for g in (data or {}).get("groups", []))],
                 "calendar_sync": commitments.status() if commitments else {},
                 "confirmations": await writes.pending_confirmations(),
                 "lockouts": [{"group_id": g, "title": titles.get(g, g)} for g in ledger.locked_groups()]}
@@ -288,9 +346,14 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     async def group(group_id: str, request: Request):
         owner(request)
         view = await coordinator.group(group_id)
+        grant = load_grants(membership.grants_path).get(group_id, {})
+        if grant.get("withdrawn"):
+            next(m for m in view["group"]["members"] if m["owner_id"] == profile["id"])["withdrawn"] = True
+            view["withdrawal_pending"] = bool(grant.get("pending_withdraw"))
         pid = view["group"]["current_proposal_id"]
         state = await graph.aget_state({"configurable": {"thread_id": f"{group_id}:{pid}"}}) if pid else None
         view["my_decision"] = None
+        view["owner_questions"] = [public_question(q) for q in questions(group_id) if q["proposal_id"] == pid]
         if private_evaluation:
             evidence = await asyncio.to_thread(private_evaluation, group_id, pid)
             view["private_evidence"] = await evidence if inspect.isawaitable(evidence) else evidence
@@ -305,14 +368,17 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/groups/{group_id}/messages")
     async def message_group(group_id: str, body: Message, request: Request):
         owner(request)
-        return await coordinator.action(group_id, "messages", {"message": body.message})
+        active_group(group_id)
+        return await coordinator.action(group_id, "messages", {"message": body.message, "operation_id": body.operation_id})
 
     @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")
     async def apply_group_request(group_id: str, draft_id: str, request: Request):
         owner(request)
+        active_group(group_id)
         return await coordinator.action(group_id, f"request-drafts/{draft_id}/apply")
 
     async def correction_view(group_id: str) -> dict:
+        active_group(group_id)
         view = await coordinator.group(group_id)
         group = view["group"]
         if not any(m["owner_id"] == profile["id"] and m["role"] == "organizer" for m in group["members"]):
@@ -329,17 +395,32 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/groups/{group_id}/intake")
     async def correction_turn(group_id: str, body: Message, request: Request):
         owner(request)
-        seed = intake.seed_group(await correction_view(group_id))
+        view = await correction_view(group_id)
+        seed = intake.seed_group(view)
         if body.draft_id and body.draft_id != seed["draft_id"]:
             raise HTTPException(409, "the request changed; review the latest request")
-        result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"])
-        return {**result, "request_revision": seed["request_revision"], "proposal_version": seed["proposal_version"]}
+        result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"],
+            request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+        if (view["group"]["request"].get("research", {}).get("enabled")
+                and not result["request"].get("research", {}).get("enabled")):
+            stopped = await coordinator.action(group_id, "research/stop")
+            result["reply"] = result["reply"].replace("Public search stop requested.", "Public search stopped.", 1)
+            updated = await correction_view(group_id)
+            seed = intake.seed_group(updated)
+            intake._append(seed["draft_id"], {"role": "intake", "text": result["reply"], "request": result["request"],
+                "ready": result["ready"], "missing": result["missing"], "date_only": result["date_only"], "at": time.time()})
+            result["draft_id"] = seed["draft_id"]
+            seed["research_revision"] = stopped["research_revision"]
+        return {**result, "request_revision": seed["request_revision"], "research_revision": seed["research_revision"]}
 
     @app.post("/api/groups/{group_id}/decide")
     async def decide(group_id: str, body: Decision, request: Request):
         owner(request)
+        active_group(group_id)
         if body.decision not in DECISIONS:
             raise HTTPException(422, "approve or reject")
+        if body.decision == "approve" and any(q["proposal_id"] == body.proposal_id for q in questions(group_id)):
+            raise HTTPException(409, "answer the current question before reviewing approval")
         config = {"configurable": {"thread_id": f"{group_id}:{body.proposal_id}"}}
         state = await graph.aget_state(config)
         if state.next == ("ask",):
@@ -350,9 +431,23 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
             raise HTTPException(409, "nothing waits for your decision on this version")
         return {"outcome": (await graph.aget_state(config)).values.get("outcome")}
 
+    @app.post("/api/questions/{question_id}/answer")
+    async def answer_owner_question(question_id: str, body: Message, request: Request):
+        owner(request)
+        try:
+            return await answer_question(question_id, body.message.strip())
+        except (ToolInputError, ValueError) as exc:
+            raise HTTPException(409, str(exc))
+
     @app.post("/api/groups/{group_id}/{action}")
     async def group_action(group_id: str, action: str, request: Request):
         owner(request)
+        if action == "withdraw":
+            try:
+                return await membership.withdraw(group_id)
+            except KeyError:
+                raise HTTPException(404, "not a member")
+        active_group(group_id)
         if action not in ("reopen", "resume", "retry", "close"):
             raise HTTPException(404)
         body = await request.json() if action in ("reopen", "retry") else {}
@@ -378,7 +473,7 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         start_at, end_at = api_time(start, zone), api_time(end, zone)
         if not start_at < end_at or (end_at - start_at).days > MAX_CALENDAR_DAYS:
             raise HTTPException(422, "start before end, at most 62 days")
-        events = writes.calendar.events(start_at, end_at, zone)
+        events = await asyncio.to_thread(writes.calendar.events, start_at, end_at, zone)
         if commitments:
             overlays = commitments.events_between(start_at, end_at)
             linked = {e["group_id"] for e in overlays}
@@ -399,8 +494,8 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         start, end = api_time(body.start, zone), api_time(body.end, zone)
         if not start < end:
             raise HTTPException(422, "the event must end after it starts")
-        return await outcome(writes.create_event(f"{body.id}@representative", body.summary, start, end,
-                                                 bool(body.tentative)))
+        return await outcome(await asyncio.to_thread(writes.create_event, f"{body.id}@representative", body.summary, start, end,
+                                                     bool(body.tentative)))
 
     @app.patch("/api/calendar/{uid}")
     async def update_event(uid: str, body: EventBody, request: Request):
@@ -409,39 +504,58 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         changes |= {k: api_time(v, zone) for k, v in (("start", body.start), ("end", body.end)) if v}
         if not changes:
             raise HTTPException(422, "nothing to change")
-        return await outcome(writes.update_event(uid, changes, body.etag))
+        if not body.etag:
+            raise HTTPException(422, "read the event before changing it")
+        return await outcome(await asyncio.to_thread(writes.update_event, uid, changes, body.etag))
 
     @app.delete("/api/calendar/{uid}")
     async def delete_event(uid: str, request: Request, etag: str | None = None):
         owner(request)
-        return await outcome(writes.delete_event(uid, etag))
+        if not etag:
+            raise HTTPException(422, "read the event before deleting it")
+        return await outcome(await asyncio.to_thread(writes.delete_event, uid, etag))
 
     @app.get("/api/notes")
     async def notes(request: Request):
         owner(request)
-        return {"notes": sorted(writes.notes.list(), key=lambda n: n["modified"], reverse=True)}
+        return {"notes": sorted(await asyncio.to_thread(writes.notes.list), key=lambda n: n["modified"], reverse=True)}
 
     @app.get("/api/notes/{note_id}")
     async def note(note_id: int, request: Request):
         owner(request)
-        return writes.notes.get(note_id)
+        try:
+            return await asyncio.to_thread(writes.notes.get, note_id)
+        except MissingRecord:
+            raise HTTPException(404, "no such note") from None
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (403, 404):
+                raise HTTPException(404, "no such note") from None
+            raise HTTPException(502, "notes are unavailable") from None
+        except httpx.RequestError:
+            raise HTTPException(502, "notes are unavailable") from None
 
     @app.post("/api/notes")
     async def create_note(body: NoteBody, request: Request):
         owner(request)
         if not body.title:
             raise HTTPException(422, "title is required")
-        return await outcome(writes.create_note(body.title, body.content))
+        if not body.operation_id:
+            raise HTTPException(422, "a change identifier is required")
+        return await outcome(await asyncio.to_thread(writes.create_note, body.title, body.content, body.operation_id))
 
     @app.put("/api/notes/{note_id}")
     async def update_note(note_id: int, body: NoteBody, request: Request):
         owner(request)
-        return await outcome(writes.update_note(note_id, body.content, body.etag))
+        if not body.etag:
+            raise HTTPException(422, "read the note before changing it")
+        return await outcome(await asyncio.to_thread(writes.update_note, note_id, body.content, body.etag))
 
     @app.delete("/api/notes/{note_id}")
     async def delete_note(note_id: int, request: Request, etag: str | None = None):
         owner(request)
-        return await outcome(writes.delete_note(note_id, etag))
+        if not etag:
+            raise HTTPException(422, "read the note before deleting it")
+        return await outcome(await asyncio.to_thread(writes.delete_note, note_id, etag))
 
     @app.get("/api/rules")
     async def rules(request: Request):
@@ -458,9 +572,11 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/rules")
     async def set_rule(body: RuleBody, request: Request):
         owner(request)
-        rule = {k: body.rule[k] for k in ("id", "kind", "text", "domain", "field", "op", "value", "unit")
-                if body.rule.get(k) is not None}
+        rule = {**body.rule, "source": "explicit"}
         rule.setdefault("id", f"rule-{uuid.uuid4().hex[:8]}")
+        errors = validation_errors("persona-preferences.schema.json", [rule])
+        if errors:
+            raise HTTPException(422, {"errors": errors})
         return await rule_outcome(writes.set_rule(rule, body.revision))
 
     @app.delete("/api/rules/{rule_id}")
@@ -490,12 +606,21 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     @app.post("/api/chat")
     async def send(body: Message, request: Request):
         owner(request)
-        return await chat.reply(body.message)
+        if not body.operation_id:
+            raise HTTPException(422, "a message identifier is required")
+        try:
+            return await chat.reply(body.message, body.operation_id)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
 
     @app.post("/api/intake")
     async def intake_turn(body: Message, request: Request):
         owner(request)
-        return await intake.reply(body.draft_id, body.message, (await coordinator.users())["users"])
+        try:
+            return await intake.reply(body.draft_id, body.message, (await coordinator.users())["users"],
+                request=body.request, date_only=body.date_only, operation_id=body.operation_id)
+        except ToolInputError as exc:
+            raise HTTPException(422, str(exc))
 
     @app.post("/api/lockouts/{group_id}/reset")
     async def reset_lockout(group_id: str, request: Request):
