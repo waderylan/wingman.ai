@@ -778,3 +778,13 @@ def test_one_optional_follow_up_is_asked_once_when_ready_about_an_open_field(tmp
     assert asked["ready"] and asked["reply"].endswith("How hard a trail?") and asked["follow_up"] == "preferences"
     answered = turn(agent, "Easy", asked["draft_id"])
     assert answered["request"]["values"]["preferences"] == "Easy" and "Where?" not in answered["reply"]
+
+
+def test_the_model_can_suggest_web_search_once_per_draft(tmp_path):
+    facts = {"invitees": ["bob"], "values": {"activity": "Dinner", "earliest": "2026-12-01", "latest": "2026-12-01"}}
+    line = "Turn on web search to find options."
+    model = Model({**facts, "suggest_search": True}, {"values": {"area": "Encinitas"}, "suggest_search": True})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Dinner with Bob December 1")
+    assert first["reply"].endswith(line)
+    assert line not in turn(agent, "In Encinitas", first["draft_id"])["reply"]

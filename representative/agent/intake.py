@@ -60,6 +60,7 @@ Rules:
 - A short answer fills the pending fields. Put an activity or subject in its configured decision field, not only in details. A single date without a clock fills both window bounds with that same inclusive YYYY-MM-DD value.
 - Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area.
 - Web search is {search} for this setup. Only the owner's web search switch changes it; you cannot. Set search_requested true when this message asks to search the web, or to find or check real places, options, prices or public facts. Search is optional: while it is off, plan from what the owner says, keep suggestions general, never claim to search or name unverified venues, and do not require a location or named options.
+- suggest_search is true only when web search is off and this message needs real places, options, prices or public facts that a search would find; the application then tells the owner how to turn it on. False for plans the owner can make from what they know.
 - Distinguish the place an activity happens from the timezone used for its clocks. A city used only to specify a clock timezone does not supply a search area. Ask for an area only when local discovery needs one; online or global resources need none. Never infer a destination from the profile timezone.
 - Keep money per person when its field says per person. A budget is a ceiling, never a destination's cost. Priced choices are {{"value": name, "price": null}} unless the owner actually supplies an estimated price for that choice. Never invent a zero, optional cap, fee, price, duration or time.
 - When supplying a known choice price, put an exact owner quote mentioning that choice and amount in price_quotes, keyed by the choice name. Leave unknown prices null. Required fixed fees not stated by the owner are null too; they do not need another setup question.
@@ -74,7 +75,7 @@ Rules:
 - A turn without changed facts must answer the current question or briefly acknowledge the message using action answer. Use action review when the owner asks to see the saved setup; do not answer an informational question with the generic draft summary.
 - action describes the owner's current intent: continue saves facts, answer responds to a real question (and may update facts), review shows the setup, and submit confirms the unchanged ready setup. Changes plus a request to send use continue and save the updated review first. A submission must omit all typed/context mutations. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready.
 - needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Optional questions never block a ready review.
-- follow_up: when follow_up_allowed is true and this turn makes the setup ready, ask one short question about the single open field (from open_fields) whose answer would most change the plan for this particular activity; word it in the activity's own terms. Web search on makes area and named options more useful; an unknown cost makes a budget more useful. Otherwise follow_up is null. The ready review still shows; the owner may answer or set up the group.
+- follow_up: when follow_up_allowed is true and this turn makes the setup ready, ask one short question about the single open field (from open_fields) whose answer would most change the plan for this particular activity; word it in the activity's own terms. When web search is on, ask what the search needs: area first, then preferences. When it is off, ask only what the owner alone knows, such as preferences, places they already have in mind or a budget; ask for area only when they named places. Otherwise follow_up is null. The ready review still shows; the owner may answer or set up the group.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
 """
@@ -557,6 +558,7 @@ class Intake:
         needs_ideas = starter == "ideas" and not any(e.get("answer_provided") for e in history)
         # One optional follow-up per new plan, never while editing an existing group.
         follow_up_allowed = not any(e.get("follow_up") for e in history) and not (history and history[0].get("source_group_id"))
+        search_suggested = any(e.get("suggested_search") for e in history)
         prior_owner = next((e for e in history if operation_id and e.get("operation_id") == operation_id
                             and e["role"] == "owner"), None)
         if prior_owner and prior_owner["text"] != text:
@@ -701,7 +703,9 @@ class Intake:
                     and follow_up.get("question", "").strip()):
                 follow_up = {}
             submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer,
-                             follow_up=follow_up.get("field"), follow_up_question=follow_up.get("question", "").strip())
+                             follow_up=follow_up.get("field"), follow_up_question=follow_up.get("question", "").strip(),
+                             suggested_search=bool(args.get("suggest_search")) and not web_search and not search_suggested
+                             and not research_turn["refused"])
             submitted["question_fields"] = (args.get("question_fields", []) if research_turn["clarification"]
                                             else [follow_up["field"]] if follow_up and follow_up["field"] != "details" else [])
             research_turn["answer_provided"] = bool(explanation and not research_turn["clarification"])
@@ -721,6 +725,7 @@ class Intake:
                         "duration_quote": {"type": ["string", "null"], "description": "Exact current-owner excerpt stating the activity length and unit when changing duration; otherwise null. Availability bounds are not activity length. Code converts this quote to the configured duration unit."},
                         "question_answer": {"type": "string", "description": "An actual informational answer, requested ideas, necessary clarification, or brief acknowledgement without new facts. Empty for ordinary facts, review or submit: the app renders canonical state and actual actions. Never claim creation, invitations or execution. Apply supplied facts in the same turn."},
                         "question_fields": {"type": "array", "items": {"type": "string", "enum": [f["name"] for f in fields]}},
+                        "suggest_search": {"type": "boolean", "description": "True only when web search is off and this message needs real places, options, prices or public facts a search would find."},
                         "follow_up": {"type": ["object", "null"], "additionalProperties": False, "required": ["field", "question"],
                             "description": "One optional question when follow_up_allowed is true and the setup becomes ready; otherwise null.",
                             "properties": {"field": {"type": "string", "enum": follow_up_fields or ["details"]},
@@ -836,6 +841,9 @@ class Intake:
                            and not submitted["request"].get("web_search"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         question = submitted.pop("follow_up_question", "")
+        suggested_search = submitted.pop("suggested_search", False)
+        if suggested_search:
+            submitted["reply"] = f"{submitted['reply']} Turn on web search to find options."
         if question and submitted["ready"]:
             submitted["reply"] = f"{submitted['reply']} {question}"
         elif question:
@@ -852,6 +860,7 @@ class Intake:
                                 "operation_id": operation_id,
                                 "people_changes": submitted["people_changes"],
                                 "follow_up": submitted.get("follow_up"),
+                                "suggested_search": suggested_search,
                                 "pending_fields": pending_fields,
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],
                                 "clock_timezone": clock_zone.key,
