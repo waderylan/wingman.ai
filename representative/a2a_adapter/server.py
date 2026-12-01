@@ -1,7 +1,8 @@
-"""A2A server for one representative copy (a2a-sdk 1.x, JSON-RPC binding).
+"""A2A app for one owner's representative (a2a-sdk 1.x, JSON-RPC binding), mounted by the service under
+/a2a/<owner id>.
 
 Exposes the Agent Card and the coordination adapter only (EvaluateProposal and RequestContext). Every request except the card
-needs the coordinator's bearer credential issued for this copy.
+needs the coordinator's bearer credential issued for this owner's representative.
 """
 
 import asyncio
@@ -190,10 +191,10 @@ class CoordinationExecutor(AgentExecutor):
         await TaskUpdater(event_queue, context.task_id, context.context_id).cancel()
 
 
-def agent_card(name: str, public_url: str) -> AgentCard:
+def agent_card(name: str, public_url: str, simulated: bool) -> AgentCard:
     return AgentCard(
         name=f"{name} representative",
-        description=f"Personal representative of {name} (simulated persona). Evaluates group proposals "
+        description=f"Personal representative of {name}{' (simulated persona)' if simulated else ''}. Evaluates group proposals "
                     "and answers only within the owner's group grant.",
         version="0.1.0",
         supported_interfaces=[AgentInterface(url=public_url.rstrip("/") + RPC_PATH, protocol_binding="JSONRPC",
@@ -214,16 +215,17 @@ def agent_card(name: str, public_url: str) -> AgentCard:
     )
 
 
-def build_a2a_app(name: str, public_url: str, worker: CoordinationWorker, grants_path: Path, ledger: RequestLedger,
-                  coordinator_token: str) -> FastAPI:
-    card = agent_card(name, public_url)
+def build_a2a_app(name: str, simulated: bool, public_url: str, worker: CoordinationWorker, grants_path: Path,
+                  ledger: RequestLedger, coordinator_token: str) -> FastAPI:
+    """`public_url` is where the coordinator reaches this app, including its /a2a/<owner id> path."""
+    card = agent_card(name, public_url, simulated)
     handler = DefaultRequestHandler(agent_executor=CoordinationExecutor(worker, grants_path, ledger),
                                     task_store=InMemoryTaskStore(), agent_card=card)
     app = FastAPI(title=card.name)
 
     @app.middleware("http")
     async def require_coordinator(request: Request, call_next):
-        if request.url.path != AGENT_CARD_WELL_KNOWN_PATH:
+        if request.url.path.removeprefix(request.scope.get("root_path", "")) != AGENT_CARD_WELL_KNOWN_PATH:
             supplied = request.headers.get("authorization", "")
             if not hmac.compare_digest(supplied.encode(), f"Bearer {coordinator_token}".encode()):
                 return JSONResponse({"error": "unauthorized"}, status_code=401,

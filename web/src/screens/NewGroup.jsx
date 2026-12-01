@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fieldErrors } from "../api.js";
 import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows } from "../intake.js";
+import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey } from "../start.js";
-import { homeSuggestions } from "../suggest.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
+import { frequentFriends, homeSuggestions } from "../suggest.js";
+import { Avatar, FriendPicker, Link, domainOf, navigate, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -32,6 +32,13 @@ function PriceList({ value = [], onChange, label }) {
       <div><button type="button" className="btn ghost" onClick={() => onChange([...rows, { value: "", price: "" }])}><Icon name="plus" />Add</button></div>
     </div>
   );
+}
+
+function FriendRow({ friends, loaded, chosen, onToggle }) {
+  if (!loaded) return null;
+  return friends.length
+    ? <FriendPicker friends={friends} chosen={chosen} onToggle={onToggle} />
+    : <p className="small muted friend-note"><Link className="text-accent" to="/friends">Add friends</Link> to invite them to plans.</p>;
 }
 
 function People({ users, value, onChange, invalid }) {
@@ -119,7 +126,7 @@ function RequestField({ field, value, onChange, timeZone, error, dateOnly }) {
   );
 }
 
-function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
+function RequestForm({ domains, users, friends, loaded, form, setForm, errors, me, editing, toggleInvitee }) {
   const domain = domainOf(domains, form.domain);
   const setValue = (name, value) => {
     const values = { ...form.values, [name]: value };
@@ -150,6 +157,7 @@ function RequestForm({ domains, users, form, setForm, errors, me, editing }) {
           </label>
           {!editing && (
             <div className="field"><span>People</span>
+              <FriendRow friends={friends} loaded={loaded} chosen={form.invitees} onToggle={toggleInvitee} />
               <People users={users} value={form.invitees} onChange={(v) => setForm({ ...form, invitees: v })} invalid={errors.invitees} />
               {errors.invitees && <span className="error">{errors.invitees}</span>}
             </div>
@@ -195,7 +203,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
   );
 }
 
-function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
+function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees, toggleInvitee, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
   const { home } = useApp();
   const context = useStartContext(me.id);
   const ideas = editId ? [] : homeSuggestions({ groups: home?.groups, users, events: context.events, me });
@@ -267,6 +275,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
             <span className="intake-idea-lead">{idea.lead}</span><span>{idea.title}</span>
           </button>)}</div>}
         </div>}
+        {!editId && <FriendRow friends={friends} loaded={loaded} chosen={invitees} onToggle={toggleInvitee} />}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <textarea className="textarea" rows={1} placeholder={started || editId ? "Message" : "Plan anything…"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
@@ -280,7 +289,7 @@ function IntakeChat({ draft, setDraft, domains, users, me, onSubmit, onEdit, edi
 }
 
 export function NewGroup() {
-  const { me, domains, reloadHome } = useApp();
+  const { me, domains, home, reloadHome } = useApp();
   const editId = useMemo(() => new URLSearchParams(window.location.search).get("edit"), []);
   const startToken = useMemo(() => new URLSearchParams(window.location.search).get("start"), []);
   const start = useMemo(() => {
@@ -290,6 +299,7 @@ export function NewGroup() {
   const [starting, setStarting] = useState(Boolean(start && !start.completed));
   const [mode, setMode] = useState("chat");
   const [users, setUsers] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -306,15 +316,18 @@ export function NewGroup() {
     return value;
   };
   const form = { ...empty, ...draft.request, domain: domains?.[0]?.id ?? "", date_only: draft.date_only ?? [], web_search: Boolean(draft.web_search) };
+  const friends = frequentFriends(home?.groups ?? [], users, me.id);
   const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true, web_search: next.web_search,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
+  const toggleInvitee = (id) => setForm({ ...form, invitees: form.invitees.includes(id)
+    ? form.invitees.filter((invitee) => invitee !== id) : [...form.invitees, id] });
   useEffect(() => {
     if (editId || start?.completed) return;
     try { sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }
     catch { setErrors({ title: "The draft could not be saved. Allow site data, then try again." }); }
   }, [draft, draftKey, editId]);
   useEffect(() => {
-    if (!start || start.completed) return;
+    if (!start || start.completed || !domains) return;
     let alive = true;
     api("/api/intake/start", { method: "POST", timeoutMs: 15000, body: {
       starter: start.intent, draft_id: start.token, operation_id: start.operation_id,
@@ -324,18 +337,19 @@ export function NewGroup() {
       setDraft((current) => {
         const acknowledged = current.pending && reply.entries.some((entry) =>
           entry.role === "intake" && entry.operation_id === current.pending.operation_id) ? current.pending : null;
-        return { ...mergeIntakeDraft(current, reply, acknowledged), turns: reply.entries,
+        return seedInvitees({ ...mergeIntakeDraft(current, reply, acknowledged), turns: reply.entries,
           web_search: current.web_search ?? Boolean(start.web_search),
-          autosend: start.message && !answered ? { message: start.message, operation_id: start.operation_id } : null };
+          autosend: start.message && !answered ? { message: start.message, operation_id: start.operation_id } : null },
+        start.invitees ?? [], domains[0].id);
       });
       setStarting(false);
     }).catch((e) => { if (alive) { setErrors({ title: e.message }); setStarting(false); } });
     return () => { alive = false; };
-  }, [start]);
+  }, [start, Boolean(domains)]);
   useEffect(() => {
-    api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {});
+    api("/api/users").then((d) => setUsers((current) => withPeople(d.users.filter((u) => u.id !== me.id), current))).catch(() => {}).finally(() => setLoaded(true));
     if (editId) {
-      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ web_search: Boolean(reply.request.web_search), id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision })).catch((e) => setErrors({ title: e.message }));
+      api(`/api/groups/${editId}/intake`).then((reply) => { setUsers((current) => withPeople(current, reply.people)); setDraft({ web_search: Boolean(reply.request.web_search), id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision }); }).catch((e) => setErrors({ title: e.message }));
     }
   }, [editId, me.id]);
   if (!domains) return null;
@@ -418,9 +432,9 @@ export function NewGroup() {
       {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits remain in this draft.</p>}
       {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
-      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
+      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} friends={friends} loaded={loaded} invitees={form.invitees} toggleInvitee={toggleInvitee} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
         <>
-          <RequestForm domains={domains} users={users} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
+          <RequestForm domains={domains} users={users} friends={friends} loaded={loaded} toggleInvitee={toggleInvitee} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
           {domain && !creationPending && (
             <div className="row" style={{ justifyContent: "flex-end" }}>

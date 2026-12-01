@@ -150,7 +150,7 @@ function RuleConfirmation({ item, domains, onDone, onError }) {
   </div>;
 }
 
-function SharingDefaults({ sharing, domains, onRefresh }) {
+export function SharingDefaults({ sharing, domains, onRefresh }) {
   const [value, setValue] = useState(sharing);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState("");

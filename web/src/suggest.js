@@ -21,18 +21,17 @@ export function freeEvenings(events, timeZone, now = new Date()) {
     .map(([start]) => start);
 }
 
-// Everyone the owner could plan with, the people they plan with most first.
-export function frequentPeople(groups, users, ownerId) {
+// The owner's friends, the ones they share the most groups with first.
+export function frequentFriends(groups, friends, ownerId) {
   const counts = new Map();
   for (const group of groups) for (const m of group.members) {
-    if (m.owner_id !== ownerId) counts.set(m.name, (counts.get(m.name) ?? 0) + 1);
+    if (m.owner_id !== ownerId) counts.set(m.owner_id, (counts.get(m.owner_id) ?? 0) + 1);
   }
-  const names = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
-  return [...names, ...users.map((u) => u.name).filter((name) => !counts.has(name))];
+  return [...friends].sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0));
 }
 
 export function homeSuggestions({ groups = [], users = [], events = [], me, now = new Date() }) {
-  const people = frequentPeople(groups, users, me.id).slice(0, 2);
+  const people = frequentFriends(groups, users, me.id).slice(0, 2).map((friend) => friend.name);
   const along = people.length ? ` with ${joinNames(people)}` : "";
   const items = [];
   const evening = freeEvenings(events, me.timezone, now)[0];

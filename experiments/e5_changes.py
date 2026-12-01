@@ -1,24 +1,26 @@
 """E5 (changes): restart mid-round, a calendar edit after approving, and an edit made directly in Nextcloud.
 
-    python infra/local/seed.py   (agents stopped), start the coordinator and every agent, then:
+    python infra/local/seed.py   (service stopped), start the coordinator and the representative service, then:
     python experiments/e5_changes.py
 
 With simulated owners and real model calls, on a trip group from evals/scenarios/weekend-trip-changes.json:
-1. Bob's representative process is stopped once his agent has joined and started again; the failed delivery
-   is retried and the group goes on.
+1. The representative service (which hosts every account, Bob's included) is stopped once his agent has joined
+   and started again; the failed delivery is retried and the group goes on.
 2. Alice approves, then adds a busy event over the plan in her Calendar; her approval no longer counts, a late
    approval of the old version returns review needed, and the planner revises.
 3. After Agreed, Alice's calendar is edited directly in Nextcloud (not through her app); her representative's
    ctag poll detects it, and her app asks "Reopen?"; Reopen re-checks the plan.
-Starts a new Bob representative that keeps running.
+Starts a new representative service that keeps running.
 """
 
+import json
 import os
 import subprocess
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,7 @@ from evals.harness import OwnerApp, approve, coordinator, create, load, view, wa
 from experiments.e3_owner_chat import check, results, state  # noqa: E402
 from representative.tools.nextcloud import CalendarWriter, NextcloudAccount, single_event  # noqa: E402
 
+SERVICE_CONFIG = "representative/config/service.json"
 SETTLED = ("AwaitingOwners", "Agreed", "Blocked")
 LA = ZoneInfo("America/Los_Angeles")
 
@@ -39,31 +42,32 @@ def stop_port(port: int):
                    creationflags=subprocess.CREATE_NO_WINDOW)
 
 
-def start_bob():
+def start_service():
     """A new hidden process outside this script's process tree, so it keeps running after the script ends."""
-    python, log = ROOT / ".venv" / "Scripts" / "python.exe", ROOT / "scratch" / "e5-bob.log"
+    python, log = ROOT / ".venv" / "Scripts" / "python.exe", ROOT / "scratch" / "e5-service.log"
     subprocess.run(["powershell", "-NoProfile", "-Command",
                     f"Start-Process -WindowStyle Hidden -WorkingDirectory '{ROOT}' -FilePath '{python}' "
-                    f"-ArgumentList '-m','representative','--config','representative/config/bob.json' "
+                    f"-ArgumentList '-m','representative','--config','{SERVICE_CONFIG}' "
                     f"-RedirectStandardError '{log}'"],
                    creationflags=subprocess.CREATE_NO_WINDOW, check=True)
 
 
 def restart_mid_round(group_id: str):
     wait(group_id, "alice", lambda g: g["state"] != "Gathering", timeout=120)  # Bob's agent has joined
-    stop_port(9102)
-    stop_port(9202)
+    config = json.loads((ROOT / SERVICE_CONFIG).read_text(encoding="utf-8"))
+    stop_port(config["a2a"]["port"])
+    stop_port(urlsplit(config["app_url"]).port)
     stopped = time.monotonic()
     events = []
     for _ in range(90):
         events = [e["text"] for e in view(group_id, "alice")["events"]]
-        if any("failed (attempt 1 of 3)" in e for e in events):
+        if any("delivery to Bob's agent failed (attempt 1 of 3)" in e for e in events):
             break
         time.sleep(1)
     check("a stopped representative shows as a failed delivery with a retry",
           any("delivery to Bob's agent failed (attempt 1 of 3)" in e and "retrying in 10 s" in e for e in events),
           next((e for e in events if "failed" in e), "")[:160])
-    start_bob()
+    start_service()
     done = wait(group_id, "alice", lambda g: g["state"] in SETTLED, timeout=420)["group"]
     check("after the restart the retried delivery completes and the group goes on",
           done["state"] == "AwaitingOwners",

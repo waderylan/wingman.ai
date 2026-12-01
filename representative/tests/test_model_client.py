@@ -102,18 +102,21 @@ def test_intake_role_uses_its_own_route_timeout_and_usage_without_changing_priva
     assert len(records) == 2 and all(record["purpose"] == "intake" for record in records)
 
 
-def test_owner_and_intake_clients_close_when_startup_fails(monkeypatch, tmp_path):
+def test_service_model_clients_close_when_startup_fails(monkeypatch, tmp_path):
     from representative import __main__ as entry
     closed = []
     async def close(client):
         closed.append(client.purpose)
         await original_close(client)
-    async def fail(config, model, intake_model):
+    async def fail(service):
         raise RuntimeError("controlled startup failure")
     original_close = ModelClient.close
     monkeypatch.setattr(ModelClient, "close", close)
-    monkeypatch.setattr(entry, "run_owner", fail)
-    config = {"data_dir": tmp_path, "models": [PRIMARY], "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash"]}
+    monkeypatch.setattr(entry.Provisioner, "from_environment", lambda *args: None)
+    monkeypatch.setattr(entry.Service, "start_all", fail)
+    config = {"state_dir": str(tmp_path), "app_url": "http://localhost:9200", "coordinator_url": "http://127.0.0.1:8010",
+              "a2a": {"host": "127.0.0.1", "port": 9100, "public_url": "http://127.0.0.1:9100"},
+              "models": [PRIMARY], "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash"]}
     with pytest.raises(RuntimeError, match="controlled startup failure"):
         asyncio.run(entry.run(config))
     assert closed == ["intake", "owner"]

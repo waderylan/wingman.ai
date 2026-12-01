@@ -1,12 +1,12 @@
 """E3 (owner app isolation and the owner write path): is each owner's app reachable only by its owner, do chat
 and direct edits take the same path, and does the coordinator see no chat text?
 
-    python infra/local/seed.py   (agents stopped), start the coordinator and every agent, then:
+    python infra/local/seed.py   (service stopped), start the coordinator and the representative service, then:
     python experiments/e3_owner_chat.py --coordinator-log <coordinator log file>
 
 Simulated owners over real HTTP and real model calls:
-1. Access: each app's own password, another owner's password and session, a foreign hostname, a change
-   without the CSRF token.
+1. Access, on the service's one origin: an owner's username with another owner's password, a session cookie
+   carrying another owner's name, a foreign hostname, a change without the CSRF token.
 2. Chat as Alice: a busy event and a lowered must-have, held until she confirms; both verified in her records.
 3. Parity: in a dinner group awaiting decisions, Alice adds a busy event over the plan directly in the
    Calendar API and Bob adds one by chat; both re-check the group the same way.
@@ -29,7 +29,7 @@ from google.cloud import firestore
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from evals.harness import OwnerApp, agent_config, create, credentials, load, view, wait  # noqa: E402
+from evals.harness import OwnerApp, agent_config, create, load, view, wait  # noqa: E402
 from representative.tools import preferences  # noqa: E402
 
 results: list[tuple[str, bool, str]] = []
@@ -52,18 +52,20 @@ def raw_app(persona: str) -> httpx.Client:
 def access_checks():
     for persona, other in (("alice", "bob"), ("bob", "alice")):
         app = raw_app(persona)
-        check(f"{persona}'s app refuses {other}'s password",
-              app.post("/api/session", json={"password": credentials(other)["owner_password"]}).status_code == 401)
-        own = app.post("/api/session", json={"password": credentials(persona)["owner_password"]})
+        check(f"{persona}'s account refuses {other}'s password",
+              app.post("/api/session", json={"username": persona, "password": other}).status_code == 401)
+        own = app.post("/api/session", json={"username": persona, "password": persona})
         cookie = own.headers.get("set-cookie", "")
         check(f"{persona} signs in with a host-only, HttpOnly, SameSite=Strict cookie",
               own.status_code == 200 and "domain=" not in cookie.lower() and "httponly" in cookie.lower()
               and "samesite=strict" in cookie.lower())
-        session = own.cookies.get(f"owner_session_{persona}")
+        session = own.cookies.get("owner_session")
         foreign = raw_app(other)
-        foreign.cookies.set(f"owner_session_{other}", session)
-        check(f"{persona}'s session does not open {other}'s app", foreign.get("/api/me").status_code == 401)
+        foreign.cookies.set("owner_session", session.replace(f"{persona}:", f"{other}:", 1))
+        check(f"{persona}'s session cookie renamed to {other} does not open {other}'s app",
+              foreign.get("/api/me").status_code == 401)
         app.cookies = own.cookies
+        check(f"{persona}'s session opens {persona}'s records", app.get("/api/me").json()["id"] == persona)
         check(f"a change in {persona}'s app without the CSRF token is refused",
               app.put("/api/sharing", json={"reasons": True, "availability": True, "limits": []}).status_code == 403)
         port = httpx.URL(agent_config(persona)["owner_page_url"]).port

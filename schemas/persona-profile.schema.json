@@ -4,12 +4,12 @@
   "title": "Persona profile",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "timezone", "purpose", "simulated"],
+  "required": ["id", "name", "timezone", "simulated"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
     "name": { "type": "string", "minLength": 1 },
     "timezone": { "type": "string", "description": "IANA timezone, e.g. America/Los_Angeles" },
-    "purpose": { "type": "string", "description": "What this persona exists to exercise" },
-    "simulated": { "const": true }
+    "purpose": { "type": "string", "description": "What a simulated persona exists to exercise; signed-up accounts have none" },
+    "simulated": { "type": "boolean", "description": "True for seeded fictional personas, false for people who signed up" }
   }
 }

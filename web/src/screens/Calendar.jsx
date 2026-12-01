@@ -16,6 +16,11 @@ const dayLabel = (day, options = {}) => new Date(`${day}T12:00:00Z`).toLocaleDat
   timeZone: "UTC", weekday: "long", month: "long", day: "numeric", ...options,
 });
 
+const WEEKDAYS = [["MO", "Mon"], ["TU", "Tue"], ["WE", "Wed"], ["TH", "Thu"], ["FR", "Fri"], ["SA", "Sat"], ["SU", "Sun"]];
+const REPEATS = [["never", "Never"], ["daily", "Every day"], ["weekly", "Weekly"]];
+const weekdayOf = (local) => WEEKDAYS[(new Date(`${local.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7][0];
+const locked = (event) => event.repeats && !event.repeat;
+
 function EventEditor({ draft, timeZone, onClose, onSaved }) {
   const dialog = useRef(null);
   const [operationId] = useState(newId);
@@ -23,6 +28,9 @@ function EventEditor({ draft, timeZone, onClose, onSaved }) {
   const [start, setStart] = useState(toLocalInput(draft.start, timeZone));
   const [end, setEnd] = useState(toLocalInput(draft.end, timeZone));
   const [tentative, setTentative] = useState(Boolean(draft.tentative));
+  const [repeat, setRepeat] = useState(!draft.repeat ? "never" : draft.repeat.days.length === 7 ? "daily" : "weekly");
+  const [days, setDays] = useState(draft.repeat?.days ?? [weekdayOf(toLocalInput(draft.start, timeZone))]);
+  const [until, setUntil] = useState(draft.repeat?.until ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -44,34 +52,58 @@ function EventEditor({ draft, timeZone, onClose, onSaved }) {
       setError("End must be after start");
       return;
     }
+    if (repeat === "weekly" && !days.length) {
+      setError("Choose at least one day");
+      return;
+    }
+    const rule = repeat === "never" ? null : { days: repeat === "daily" ? WEEKDAYS.map(([day]) => day) : WEEKDAYS.map(([day]) => day).filter((day) => days.includes(day)), until: until || null };
+    const body = { summary: summary.trim(), start: zonedIso(start, timeZone), end: zonedIso(end, timeZone), tentative };
     run(() => (draft.uid
-      ? api(`/api/calendar/${encodeURIComponent(draft.uid)}`, { method: "PATCH", body: { summary: summary.trim(), start: zonedIso(start, timeZone), end: zonedIso(end, timeZone), tentative, etag: draft.etag } })
-      : api("/api/calendar", { method: "POST", body: { id: operationId, summary: summary.trim(), start: zonedIso(start, timeZone), end: zonedIso(end, timeZone), tentative } })));
+      ? api(`/api/calendar/${encodeURIComponent(draft.uid)}`, { method: "PATCH", body: { ...body, etag: draft.etag, ...(JSON.stringify(rule) === JSON.stringify(draft.repeat ?? null) ? {} : { repeat: rule }) } })
+      : api("/api/calendar", { method: "POST", body: { ...body, id: operationId, repeat: rule } })));
   };
+  const toggleDay = (day) => setDays((chosen) => (chosen.includes(day) ? chosen.filter((d) => d !== day) : [...chosen, day]));
+  const everyOccurrence = Boolean(draft.repeat) && repeat !== "never";
   const remove = () => run(() => api(`/api/calendar/${encodeURIComponent(draft.uid)}?etag=${encodeURIComponent(draft.etag)}`, { method: "DELETE" }));
   return (
     <dialog ref={dialog} className="calendar-editor" aria-label={draft.uid ? "Event details" : "New event"}
       onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}>
-      <div className="calendar-editor-head"><span className="calendar-editor-icon"><Icon name={draft.repeats ? "lock" : "calendar"} /></span>
+      <div className="calendar-editor-head"><span className="calendar-editor-icon"><Icon name={locked(draft) ? "lock" : "calendar"} /></span>
         <h2 className="grow">{draft.uid ? "Event details" : "New event"}</h2>
         <button type="button" className="btn ghost icon-only" aria-label="Close event" disabled={busy} onClick={onClose}><Icon name="x" /></button>
       </div>
-      {draft.repeats ? (
+      {locked(draft) ? (
         <div className="calendar-editor-body stack">
           <h1>{summary}</h1>
           <div className="small muted">{dayLabel(start.slice(0, 10))}</div>
           <div>{new Date(draft.start).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })} – {new Date(draft.end).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })}</div>
-          <div className="row small muted"><Icon name="lock" />Repeats, read-only</div>
+          <div className="row small muted"><Icon name="lock" />Has changed occurrences, read-only</div>
         </div>
       ) : (
         <form className="calendar-editor-body" onSubmit={save}>
           <label className="field"><span>Title</span><input className="input calendar-event-title" aria-label="Title" placeholder="Event name" value={summary} autoFocus required disabled={busy} onChange={(e) => setSummary(e.target.value)} /></label>
-          <label className="field"><span>Start</span><input className="input" type="datetime-local" aria-label="Start" value={start} required disabled={busy} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="field"><span>End</span><input className="input" type="datetime-local" aria-label="End" value={end} required disabled={busy} onChange={(e) => setEnd(e.target.value)} /></label>
+          {everyOccurrence ? <>
+            <label className="field"><span>Starts at</span><input className="input" type="time" aria-label="Start time" value={start.slice(11, 16)} required disabled={busy} onChange={(e) => setStart(`${start.slice(0, 10)}T${e.target.value}`)} /></label>
+            <label className="field"><span>Ends at</span><input className="input" type="time" aria-label="End time" value={end.slice(11, 16)} required disabled={busy} onChange={(e) => setEnd(`${end.slice(0, 10)}T${e.target.value}`)} /></label>
+          </> : <>
+            <label className="field"><span>Start</span><input className="input" type="datetime-local" aria-label="Start" value={start} required disabled={busy} onChange={(e) => setStart(e.target.value)} /></label>
+            <label className="field"><span>End</span><input className="input" type="datetime-local" aria-label="End" value={end} required disabled={busy} onChange={(e) => setEnd(e.target.value)} /></label>
+          </>}
+          <div className="field"><span id="repeat-label">Repeats</span>
+            <div className="segmented calendar-repeat" role="group" aria-labelledby="repeat-label">
+              {REPEATS.map(([value, label]) => <button key={value} type="button" aria-pressed={repeat === value} disabled={busy} onClick={() => setRepeat(value)}>{label}</button>)}
+            </div>
+          </div>
+          {repeat === "weekly" && <div className="calendar-repeat-days" role="group" aria-label="Days">
+            {WEEKDAYS.map(([day, label]) => <button key={day} type="button" className="chip" aria-pressed={days.includes(day)} disabled={busy} onClick={() => toggleDay(day)}>{label}</button>)}
+          </div>}
+          {repeat !== "never" && <label className="field"><span>Last day <span className="field-optional">Optional</span></span>
+            <input className="input" type="date" aria-label="Last day" value={until} disabled={busy} onChange={(e) => setUntil(e.target.value)} /></label>}
+          {everyOccurrence && <div className="small muted">Changes apply to every occurrence.</div>}
           <div className="calendar-event-availability"><span>Tentative</span>
             <Switch label="Tentative" checked={tentative} onChange={(value) => !busy && setTentative(value)} /></div>
           {error && <div className="small text-bad" role="alert">{error}</div>}
-          {deleting ? <div className="calendar-delete-confirm"><strong>Delete this event?</strong><div className="row">
+          {deleting ? <div className="calendar-delete-confirm"><strong>{everyOccurrence ? "Delete this event and every repeat?" : "Delete this event?"}</strong><div className="row">
             <button type="button" className="btn" disabled={busy} onClick={() => setDeleting(false)}>Keep</button>
             <button type="button" className="btn danger" disabled={busy} onClick={remove}>Delete</button>
           </div></div> : <div className="calendar-editor-actions">
@@ -160,7 +192,7 @@ export function CalendarPage() {
   const plans = groupEvents.map((g) => ({ ...g, start: toLocalInput(g.start, tz), end: toLocalInput(g.end, tz) }));
   const items = events.map((e) => ({
     id: `${e.uid}-${e.start}`, title: eventTitle(e), start: toLocalInput(e.start, tz), end: toLocalInput(e.end, tz), editable: !e.repeats && !e.linked_group,
-    classNames: [e.linked_group ? "agreed-plan" : e.tentative ? "tentative" : "busy", e.repeats ? "locked" : ""],
+    classNames: [e.linked_group ? "agreed-plan" : e.tentative ? "tentative" : "busy", locked(e) ? "locked" : ""],
     extendedProps: { ...e, ...(e.linked_group ? { group: e.group_id, state: "Agreed" } : {}) },
   }));
   const api_ = () => ref.current?.getApi();
@@ -266,7 +298,7 @@ export function CalendarPage() {
         eventContent={(arg) => (
           <div className="fc-event-inner">
             {arg.event.extendedProps.group && <Icon name="message-square" />}
-            {arg.event.extendedProps.repeats && <Icon name="lock" />}
+            {locked(arg.event.extendedProps) && <Icon name="lock" />}
             <span className="truncate">{arg.timeText && arg.view.type === "dayGridMonth" ? `${arg.timeText} ` : ""}{arg.event.title}</span>
           </div>
         )}
@@ -287,7 +319,7 @@ export function CalendarPage() {
         <div className="calendar-agenda-head"><h2>{selectedDay ? dayLabel(selectedDay) : "Schedule"}</h2><span className="small muted">{agenda.length} {agenda.length === 1 ? "event" : "events"}</span></div>
         <div className="calendar-agenda-items">{agenda.length ? agenda.map((event) => {
           const body = <><div className="calendar-agenda-meta">
-            <span>{event.state}</span>{event.repeats && <Icon name="lock" />}<span className="grow" />{event.group && <Icon name="chevron-right" />}</div>
+            <span>{event.state}</span>{locked(event) && <Icon name="lock" />}<span className="grow" />{event.group && <Icon name="chevron-right" />}</div>
             <strong>{event.title}</strong><span className="calendar-agenda-time">{eventTime(event)}</span></>;
           return event.group ? <a key={event.id} className={`calendar-agenda-item ${event.state.toLowerCase()}`} href={`/groups/${event.group}`}
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(`/groups/${event.group}`); } }}>{body}</a>

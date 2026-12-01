@@ -79,7 +79,7 @@ Compare the system with a shared preference form plus one planning AI. Give the 
 | Public web research | Optional, off by default, switched on by a globe button beside each message box; in a group only the organizer switches it. Supported within the request's public criteria through the existing agents' Tavily MCP tools. Search finds options and checks sources; bookings, payments and unrestricted source access remain excluded. |
 | Purchases, bookings, payments, and signing agreements | Deferred. Proposal approval does not authorize these actions. |
 | Arbitrary third-party agent integrations | Deferred. Begin with the default representative; preserve a path to external agents. |
-| Discovery of strangers or a roommate marketplace | Outside the first workflow. Initial groups contain invited participants; this does not solve finding people in the first place. |
+| Discovery of strangers or a roommate marketplace | Outside the first workflow. Initial groups contain invited participants who are the organizer's accepted friends; this does not solve finding people in the first place. |
 | Extra AI features added only for grading | Avoid. Reliability, evaluation, and depth take priority over a longer feature list. |
 | Automatically turning a clarification into a lasting preference | Deferred. A one-plan judgment does not create a general rule; lasting must-haves use the owner's explicit confirmation. |
 
@@ -92,14 +92,14 @@ The stories describe three roles: the organizer who creates a group, the partici
 | ID | User story | What “working” looks like |
 | --- | --- | --- |
 | **1. Create a coordinator for my purpose** | As an organizer, I want to describe what my group needs to accomplish so I can use the system for my own topic. | I enter a goal. The system proposes what needs to be decided, what information is needed, and how agreement will be determined. I review and edit that setup. |
-| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | An invitation lets someone join using the default personal agent. The group shows who has joined and whose representative is available. |
+| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | I invite people from my friends, whom I added by username and who accepted. An invitation lets someone join using the default personal agent. The group shows who has joined and whose representative is available. |
 | **3. Choose permissions for this group** | As a participant, I want to control what my agent can share so joining one group doesn’t expose unrelated information. | Before joining, I review the requested scope. I can allow availability but exclude event details, for example. Requests outside my permissions are blocked or brought to me for approval. |
 
 ### Setting up my personal agent
 
 | ID | User story | What “working” looks like |
 | --- | --- | --- |
-| **4. Give my agent useful context** | As a participant, I want to provide preferences and selected information sources so my agent can represent me without repeatedly asking basic questions. | I enter explicit preferences and enable supported sources. The agent can consult them, and I can inspect, correct, or remove what it uses. |
+| **4. Give my agent useful context** | As a participant, I want to provide preferences and selected information sources so my agent can represent me without repeatedly asking basic questions. | After signing up with a username and password, a short setup asks about my weekly routine, firm requirements, preferences and notes. I review the proposed records, edit or remove any, and save them together. The agent can consult them, and I can inspect, correct, or remove what it uses. |
 | **5. Set its authority** | As a participant, I want to distinguish firm requirements, flexible preferences, and decisions requiring approval so my agent knows when to act and when to ask. | “Never exceed $500” is treated differently from “prefer under $400.” The agent cannot relax a firm requirement without authorization. Inferred preferences are not silently treated as instructions. |
 
 ### Coordinating toward an outcome

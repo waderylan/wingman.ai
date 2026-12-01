@@ -1,6 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { completeStart, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, startDraftKey, startFromHome } from "./start.js";
+import { completeStart, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey, startFromHome } from "./start.js";
 
 const values = new Map();
 globalThis.sessionStorage = {
@@ -107,4 +107,20 @@ test("Form edits after submission survive its response and hydration", () => {
   assert.deepEqual(merged.date_only, local.date_only);
   assert.equal(merged.requestDirty, true);
   assert.equal(mergeIntakeDraft({ ...local, requestDirty: false }, reply).request, reply.request);
+});
+
+test("friends chosen on Home travel with the start and join the new draft once", () => {
+  const url = startFromHome("alice", "message", "Dinner", false, ["bob", "carol"]);
+  const start = readStart("alice", tokenOf(url));
+  assert.deepEqual(start.invitees, ["bob", "carol"]);
+  assert.equal(startFromHome("alice", "message", "Dinner", false, ["bob", "carol"]), url);
+  assert.notEqual(startFromHome("alice", "message", "Dinner", false, ["bob"]), url);
+
+  const seeded = seedInvitees({ request: null, turns: [] }, start.invitees, "plan");
+  assert.deepEqual(seeded.request, { domain: "plan", title: "", values: {}, details: "", invitees: ["bob", "carol"] });
+  assert.equal(seeded.requestDirty, true);
+  const edited = { ...seeded, request: { ...seeded.request, invitees: ["bob"] } };
+  assert.equal(seedInvitees(edited, start.invitees, "plan"), edited);
+  const existing = seedInvitees({ request: { domain: "plan", title: "Dinner", values: {}, details: "", invitees: ["dave"] } }, ["bob"], "plan");
+  assert.deepEqual(existing.request.invitees, ["dave", "bob"]);
 });

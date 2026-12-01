@@ -42,6 +42,8 @@
 .calendar-editor .calendar-editor-body { display: flex; flex-direction: column; gap: 18px; padding: 22px; }
 .calendar-editor .calendar-event-title { height: 46px; font-size: 17px; }
 .calendar-editor .calendar-event-availability { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--panel); border-radius: var(--control); font-size: 14px; }
+.calendar-editor .calendar-repeat { align-self: flex-start; }
+.calendar-editor .calendar-repeat-days { display: flex; flex-wrap: wrap; gap: 8px; }
 .calendar-editor .calendar-editor-actions { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
 .calendar-editor .calendar-delete-confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--bad); }
 @media (max-width: 1180px) {

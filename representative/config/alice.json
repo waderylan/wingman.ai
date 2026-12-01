@@ -1,9 +1,0 @@
-{
-  "persona": "alice",
-  "data_dir": "infra/local/state/alice",
-  "a2a": { "host": "127.0.0.1", "port": 9101, "public_url": "http://127.0.0.1:9101" },
-  "owner_page_url": "http://alice.localhost:9201",
-  "coordinator_url": "http://127.0.0.1:8010",
-  "models": ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/Nemotron-3.5-Super-VL"],
-  "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash", "minimaxai/minimax-m3.1-flash"]
-}

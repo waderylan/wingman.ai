@@ -2,6 +2,8 @@ const validToken = (value) => /^[a-f0-9]{32}$/.test(value ?? "");
 const transferKey = (owner, token) => `home-start:${owner}:${token}`;
 export const startDraftKey = (owner, token) => `group-draft:${owner}:start:${token}`;
 
+const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+
 export function groupCreationOperation(previous, request) {
   return previous ?? { operation_id: crypto.randomUUID(), request: structuredClone(request) };
 }
@@ -11,7 +13,6 @@ export function restoreIntakeComposer(draft, message) {
 }
 
 export function mergeIntakeDraft(current, reply, acknowledged = null) {
-  const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   const submitted = acknowledged && Object.hasOwn(acknowledged, "request")
     && same(current.request ?? null, acknowledged.request)
     && same(current.date_only ?? [], acknowledged.date_only ?? []);
@@ -24,6 +25,14 @@ export function mergeIntakeDraft(current, reply, acknowledged = null) {
     requestDirty: preserve };
 }
 
+// Adds the friends chosen on Home to a new draft's request, once: the draft marks that it has taken them.
+export function seedInvitees(draft, invitees, domain) {
+  if (!invitees.length || draft.inviteesSeeded) return draft;
+  const request = draft.request ?? { domain, title: "", values: {}, details: "", invitees: [] };
+  return { ...draft, inviteesSeeded: true, requestDirty: true,
+    request: { ...request, invitees: [...new Set([...request.invitees, ...invitees])] } };
+}
+
 export function readStart(owner, token) {
   if (!validToken(token)) return null;
   try {
@@ -32,14 +41,15 @@ export function readStart(owner, token) {
   } catch { return null; }
 }
 
-export function startFromHome(owner, intent, message = "", webSearch = false) {
+export function startFromHome(owner, intent, message = "", webSearch = false, invitees = []) {
   if (!["plan", "ideas", "message", "check"].includes(intent)) throw new Error("Unknown start");
   const activeKey = `home-start-active:${owner}:${intent}`;
   const active = readStart(owner, sessionStorage.getItem(activeKey));
-  let value = active?.message === message && active.web_search === webSearch && !active.completed ? active : null;
+  let value = active?.message === message && active.web_search === webSearch && !active.completed
+    && same(active.invitees ?? [], invitees) ? active : null;
   if (!value) {
     const token = crypto.randomUUID().replaceAll("-", "");
-    value = { owner, token, intent, message, web_search: webSearch, operation_id: crypto.randomUUID(), at: Date.now() };
+    value = { owner, token, intent, message, web_search: webSearch, invitees, operation_id: crypto.randomUUID(), at: Date.now() };
     sessionStorage.setItem(transferKey(owner, token), JSON.stringify(value));
     sessionStorage.setItem(activeKey, token);
   }

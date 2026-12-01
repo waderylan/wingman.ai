@@ -51,7 +51,7 @@ def test_failed_model_work_releases_no_semantic_answer_or_owner_question(tmp_pat
     grant_path = tmp_path / "grants.json"
     grant_path.write_text(json.dumps({"g1": {"revision": 1, "domain": "plan", "operations": ["verdict"]}}))
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    app = build_a2a_app("Bob", "http://rep.test", worker, grant_path, ledger, "token")
+    app = build_a2a_app("Bob", True, "http://rep.test", worker, grant_path, ledger, "token")
     request = {**dinner_request(), "schema_version": "1", "correlation_id": "m1"}
     task = asyncio.run(send(app, request))
     assert task.status.state == TaskState.TASK_STATE_FAILED and not task.artifacts
@@ -148,7 +148,7 @@ def test_a_completed_missing_information_judgment_is_semantic_uncertainty(tmp_pa
     grant_path = tmp_path / "grants.json"
     grant_path.write_text(json.dumps({"g1": {"revision": 1, "domain": "plan", "operations": ["verdict"]}}))
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    app = build_a2a_app("Bob", "http://rep.test", worker, grant_path, ledger, "token")
+    app = build_a2a_app("Bob", True, "http://rep.test", worker, grant_path, ledger, "token")
     task = asyncio.run(send(app, {**dinner_request(), "schema_version": "1", "correlation_id": "m1"}))
     assert task.status.state == TaskState.TASK_STATE_COMPLETED
     assert get_data_parts(task.artifacts[0].parts)[0]["verdict"] == "unknown"

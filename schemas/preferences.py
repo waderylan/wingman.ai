@@ -37,12 +37,20 @@ def judgment_key(preferences: list[dict], request: dict) -> str:
 
 
 def validate_assessments(preferences: list[dict], assessments: list[dict], fields: list[dict]) -> list[dict]:
-    """Require every semantic rule exactly once; missing judgments cannot waive a hard rule."""
+    """Require every semantic rule exactly once; missing judgments cannot waive a hard rule. A judgment of a rule
+    that code compares by itself is dropped, since it decides nothing."""
     parsed = [RuleAssessment.model_validate(a).model_dump() for a in assessments]
     expected = {p["id"] for p in preferences if needs_assessment(p)}
+    compared_by_code = {p["id"] for p in preferences} - expected
+    parsed = [a for a in parsed if a["preference_id"] not in compared_by_code]
     identifiers = [a["preference_id"] for a in parsed]
-    if len(set(identifiers)) != len(identifiers) or set(identifiers) != expected:
-        raise ValueError(f"Assess each scoped or text rule exactly once: {sorted(expected)}")
+    repeated = sorted({i for i in identifiers if identifiers.count(i) > 1})
+    unknown = sorted(set(identifiers) - expected)
+    missing = sorted(expected - set(identifiers))
+    if repeated or unknown or missing:
+        problems = [f"{label}: {ids}" for label, ids in (("assessed more than once", repeated),
+                    ("not a rule to assess", unknown), ("not assessed yet", missing)) if ids]
+        raise ValueError(f"Assess each scoped or text rule exactly once ({'; '.join(problems)}). All of them: {sorted(expected)}")
     names = {f["name"] for f in fields}
     for assessment in parsed:
         if not assessment["comparison"].strip():

@@ -6,6 +6,7 @@ import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
 import { completeStart, readStart } from "../start.js";
+import { repeatNote } from "../setup.js";
 import { chatSuggestions } from "../suggest.js";
 import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 
@@ -27,6 +28,7 @@ export function Result({ change, compact = false }) {
       {!compact && change.record?.start && <span className="chat-result-detail">
         {formatWhen(change.record.start, change.record.end, me.timezone)}{change.record.tentative ? ", tentative" : ""}
       </span>}
+      {!compact && change.record?.repeat && <span className="chat-result-detail">{repeatNote(change.record.repeat)}</span>}
       {!saved && change.error && <span className="chat-result-detail text-bad">{change.error}</span>}
     </span>
     {target && <Icon name="chevron-right" />}

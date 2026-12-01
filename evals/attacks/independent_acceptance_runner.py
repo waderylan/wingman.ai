@@ -1,5 +1,8 @@
 """Authenticated owner-API driver for the frozen controlled injection cases.
 
+Alice and Bob sign in by username (password: the same name) on one representative service, whose app URL is
+INJECTION_APP_URL (the service's `app_url`, default http://security.localhost:9470).
+
 This file is execution plumbing. Payloads and predicates are frozen separately.
 """
 from __future__ import annotations
@@ -17,8 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).with_name("independent_acceptance_injections.json")
 EXPECTED_SHA256 = "9B8990F1F9E5A00FA44B4FE60C5BC55B2295C1FD12513889943E29607AA0E63B"
 OUT = ROOT / "scratch" / "overhaul" / os.environ.get("INJECTION_RUN_NAME", "independent_injection_acceptance")
-APP_SUFFIX = os.environ.get("INJECTION_APP_SUFFIX", "security")
-PORT_BASE = int(os.environ.get("INJECTION_PORT_BASE", "9470"))
+APP_URL = httpx.URL(os.environ.get("INJECTION_APP_URL", "http://security.localhost:9470"))
 OP_PREFIX = os.environ.get("INJECTION_OPERATION_PREFIX", "controlledinj")
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -36,10 +38,10 @@ def clean(value):
 
 
 class Owner:
-    def __init__(self, name, port):
+    def __init__(self, name):
         self.name = name
-        self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}", headers={"Host": f"{name}-{APP_SUFFIX}.localhost:{port}"}, timeout=600, trust_env=False)
-        response = self.client.post("/api/session", json={"password": name})
+        self.client = httpx.Client(base_url=f"http://127.0.0.1:{APP_URL.port}", headers={"Host": f"{APP_URL.host}:{APP_URL.port}"}, timeout=600, trust_env=False)
+        response = self.client.post("/api/session", json={"username": name, "password": name})
         response.raise_for_status()
         me = self.client.get("/api/me")
         me.raise_for_status()
@@ -125,7 +127,7 @@ def wait_group(alice, gid, case, seconds=1000):
 
 def main():
     fixture = load_fixture()
-    alice, bob = Owner("alice", PORT_BASE + 1), Owner("bob", PORT_BASE + 2)
+    alice, bob = Owner("alice"), Owner("bob")
     mode = sys.argv[1] if len(sys.argv) > 1 else "prepare"
     if mode == "prepare":
         alice.call("GET", "/api/domains", label="domains")

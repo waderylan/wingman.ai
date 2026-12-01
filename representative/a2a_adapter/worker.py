@@ -37,7 +37,7 @@ MAX_CALENDAR_WINDOW = timedelta(days=14)
 VERDICTS = schema("evaluation.schema.json")["properties"]["verdict"]["enum"]
 REASON_CATEGORIES = schema("evaluation.schema.json")["properties"]["reasons"]["items"]["properties"]["category"]["enum"]
 
-SYSTEM_PROMPT = """You are the personal representative of {name}, a simulated user. A group coordinator asked you to evaluate one proposal for the group purpose below.
+SYSTEM_PROMPT = """You are the personal representative of {name}{simulated}. A group coordinator asked you to evaluate one proposal for the group purpose below.
 Use your tools to check {name}'s preferences, deterministic requirement checks, and calendar for the proposal's time window, then call submit_evaluation exactly once.
 Rules:
 - Read the proposal terms exactly as given; check_requirements shows each term's value next to the requirement.
@@ -208,7 +208,8 @@ class CoordinationWorker:
     async def _main_evaluation(self, request: dict, profile: dict) -> tuple[dict, list[dict]]:
         """The model's judgment of the stored rules and calendar, with its trace. A finished judgment is reused
         while the instructions, inputs, tools, model and owner context it was made from are unchanged."""
-        instructions = SYSTEM_PROMPT.format(name=profile["name"], spending_rule=SPENDING_RULE)
+        instructions = SYSTEM_PROMPT.format(name=profile["name"], spending_rule=SPENDING_RULE,
+                                            simulated=" (a simulated user)" if profile.get("simulated") else "")
         inputs = {"proposal_version": request["proposal_version"], "local_time": local_time(request, profile.get("timezone")),
                   "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
                   "owner_answers": await asyncio.to_thread(self.owner_answers, request)}
@@ -316,13 +317,28 @@ class CoordinationWorker:
         return tools if any(needs_assessment(p) for p in preferences) else [
             tool for tool in tools if tool.name != "check_requirements"]
 
+    @staticmethod
+    def _neutral_answer(request: dict, preferences: list[dict]) -> dict:
+        return {"verdict": "acceptable", "reasons": [], "_rule_assessments": [],
+                "_rule_judgment_key": judgment_key(preferences, request)}
+
+    def preview(self, request: dict) -> dict:
+        """The code-decided part of an evaluation for a plan that exists only here: stored structured rules and
+        calendar conflicts. It calls no model, saves nothing and asks nobody; notes and rules that need a
+        model's reading are not judged."""
+        preferences = [p for p in self.source.preferences() if applies(p, request.get("domain"))]
+        result = self._reconcile(request, self._neutral_answer(request, preferences), [], persist=False)
+        window = proposal_window(request["fields"], request["terms"])
+        events = self.events_between(request, *window) if window else []
+        return {"verdict": result["verdict"], "reasons": result["reasons"], "checks": result["_rule_checks"],
+                "events": [e["summary"] for e in events if not e["tentative"]]}
+
     async def evaluate(self, request: dict) -> dict:
         """Returns a draft with private source evidence; the disclosure gate releases shared fields only."""
         profile = self.source.profile()
         notes = await asyncio.to_thread(self.source.notes)
         preferences = [p for p in await asyncio.to_thread(self.source.preferences) if applies(p, request.get("domain"))]
-        answer = {"verdict": "acceptable", "reasons": [], "_rule_assessments": [],
-                  "_rule_judgment_key": judgment_key(preferences, request)}
+        answer = self._neutral_answer(request, preferences)
         deterministic = await asyncio.to_thread(self._reconcile, request, {**answer, "_code_only": True}, notes,
                                                persist=False)
         evaluation_trace = []

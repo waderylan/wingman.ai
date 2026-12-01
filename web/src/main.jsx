@@ -2,15 +2,18 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, setCsrf } from "./api.js";
 import { Icon } from "./icons.jsx";
-import { Avatar, Link, ThemeToggle, usePath, usePoll } from "./ui.jsx";
+import { Avatar, Link, ThemeToggle, navigate, usePath, usePoll } from "./ui.jsx";
 import { CalendarPage } from "./screens/Calendar.jsx";
 import { ChatPage } from "./screens/Chat.jsx";
+import { FriendsPage } from "./screens/Friends.jsx";
 import { GroupPage } from "./screens/Group.jsx";
 import { Home } from "./screens/Home.jsx";
 import { NewGroup } from "./screens/NewGroup.jsx";
 import { NotesPage } from "./screens/Notes.jsx";
 import { RulesPage } from "./screens/Rules.jsx";
 import { SignIn } from "./screens/SignIn.jsx";
+import { SetupPage } from "./screens/Setup.jsx";
+import { SignUp } from "./screens/SignUp.jsx";
 import "./styles.css";
 import "./screens/Chat.css";
 import "./screens/Calendar.css";
@@ -25,6 +28,7 @@ const TABS = [
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/notes", label: "Notes", icon: "file-text" },
   { to: "/chat", label: "Chat", icon: "message-square" },
+  { to: "/friends", label: "Friends", icon: "users" },
 ];
 
 function route(location) {
@@ -36,6 +40,8 @@ function route(location) {
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", bare: true };
   if (path === "/chat") return { screen: <ChatPage key={location} />, tab: "/chat", bare: true };
+  if (path === "/friends") return { screen: <FriendsPage />, tab: "/friends" };
+  if (path === "/setup") return { screen: <SetupPage />, tab: "/" };
   if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", wide: true };
   return { screen: <Home />, tab: "/" };
 }
@@ -43,7 +49,7 @@ function route(location) {
 function needsYou(home) {
   if (!home) return 0;
   return (home.approvals?.length ?? 0) + (home.reopen?.length ?? 0) + (home.confirmations?.length ?? 0)
-    + (home.lockouts?.length ?? 0) + (home.questions?.length ?? 0);
+    + (home.lockouts?.length ?? 0) + (home.questions?.length ?? 0) + (home.friend_requests?.length ?? 0);
 }
 
 function Shell({ me: signedIn, signOut }) {
@@ -68,7 +74,7 @@ function Shell({ me: signedIn, signOut }) {
           </nav>
           <div className="account">
             {home.data?.offline && <span className="small muted">Offline</span>}
-            <span className="small faint">Simulated data</span>
+            {me.simulated && <span className="small faint">Simulated data</span>}
             <ThemeToggle />
             <Avatar name={me.name} />
             <span className="account-name hide-sm">{me.name}</span>
@@ -93,6 +99,7 @@ function Shell({ me: signedIn, signOut }) {
 
 function App() {
   const [me, setMe] = useState(undefined);
+  const [creating, setCreating] = useState(false);
   const load = async () => {
     try {
       const value = await api("/api/me");
@@ -109,7 +116,10 @@ function App() {
     return () => window.removeEventListener("signed-out", out);
   }, []);
   if (me === undefined) return null;
-  if (me === null) return <SignIn onSignedIn={load} />;
+  if (me === null) {
+    return creating ? <SignUp onSignedIn={async () => { await load(); navigate("/setup"); }} onSignIn={() => setCreating(false)} />
+      : <SignIn onSignedIn={load} onSignUp={() => setCreating(true)} />;
+  }
   const signOut = async () => {
     await api("/api/session", { method: "DELETE" }).catch(() => {});
     setMe(null);

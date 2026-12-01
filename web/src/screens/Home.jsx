@@ -3,10 +3,11 @@ import { api } from "../api.js";
 import { groupStatus, groupTone, relativeTime, windowOf } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { groupSummary, groupTitle } from "../conversation.js";
+import { groupSummary, groupTitle, joinNames } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
-import { homeSuggestions } from "../suggest.js";
-import { Avatars, ConfirmCard, GroupMark, Link, navigate, PlanProgress, Status, WebSearchToggle, useStartContext } from "../ui.jsx";
+import { frequentFriends, homeSuggestions } from "../suggest.js";
+import { Avatar, Avatars, ConfirmCard, FriendPicker, GroupMark, Link, navigate, PlanProgress, Status, WebSearchToggle, useStartContext } from "../ui.jsx";
+import { SetupCard } from "./Setup.jsx";
 import "./Home.css";
 
 const startOf = (group) => {
@@ -14,10 +15,11 @@ const startOf = (group) => {
   return start && group.terms?.[start.name] ? new Date(group.terms[start.name]) : null;
 };
 
-function Need({ group, title, asks, to, timeZone, children }) {
+function Need({ group, person, title, asks, to, timeZone, children }) {
   const body = <>
     {group ? <GroupMark group={group} title={title} timeZone={timeZone} size="sm" /> : null}
-    <div className="grow"><div className="home-need-title">{title}</div><div className="home-need-ask">{asks}</div></div>
+    {person ? <Avatar name={person} /> : null}
+    <div className="grow"><div className="home-need-title">{title}</div>{asks && <div className="home-need-ask">{asks}</div>}</div>
   </>;
   return to
     ? <Link to={to} className="item home-need">{body}<Icon name="chevron-right" /></Link>
@@ -62,13 +64,15 @@ export function Home() {
   const [startError, setStartError] = useState("");
   const [webSearch, setWebSearch] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [withFriends, setWithFriends] = useState([]);
+  const [picking, setPicking] = useState(false);
   useEffect(() => {
     try { sessionStorage.setItem(composerKey, message); }
     catch { setStartError("Browser storage is unavailable. Allow site data, then try again."); }
   }, [composerKey, message]);
   const start = (intent, text = "") => {
     try {
-      const url = startFromHome(me.id, intent, text, intent !== "check" && webSearch);
+      const url = startFromHome(me.id, intent, text, intent !== "check" && webSearch, intent === "check" ? [] : withFriends);
       if (intent === "message") sessionStorage.removeItem(composerKey);
       navigate(url);
     } catch {
@@ -79,11 +83,11 @@ export function Home() {
     event.preventDefault();
     if (message.trim()) start("message", message);
   };
-  const act = async (key, path, body) => {
+  const act = async (key, path, body, method = "POST") => {
     setBusy(key);
     setActionError("");
     try {
-      await api(path, { method: "POST", body });
+      await api(path, { method, body });
     } catch (error) {
       setActionError(error.message);
     } finally {
@@ -96,6 +100,10 @@ export function Home() {
   const waiting = new Set(home.approvals.map((a) => a.group_id));
   const statusOf = (g) => groupStatus(g, { waiting: waiting.has(g.id) });
   const needs = [
+    ...(home.friend_requests ?? []).map((f) => <Need key={`friend-${f.id}`} person={f.name} title={`${f.name} wants to be friends`}>
+      <button className="btn" disabled={busy === f.id} onClick={() => act(f.id, `/api/friends/${f.id}`, undefined, "DELETE")}>Decline</button>
+      <button className="btn primary" disabled={busy === f.id} onClick={() => act(f.id, `/api/friends/${f.id}/accept`)}>Accept</button>
+    </Need>),
     ...home.groups.filter((g) => g.suggested_request).map((g) => <Need timeZone={me.timezone} key={`suggestion-${g.id}`} group={g}
       title={titleFor(g.id, g.title)} asks="Review the suggested changes" to={`/groups/${g.id}`} />),
     ...(home.questions ?? []).map((q) => <Need timeZone={me.timezone} key={q.id} group={groupOf(q.group_id)}
@@ -121,10 +129,13 @@ export function Home() {
   const next = home.groups.filter((g) => !["Closed", "Blocked"].includes(g.state) && startOf(g) > now)
     .sort((a, b) => startOf(a) - startOf(b))[0];
   const others = home.groups.filter((g) => g !== next);
+  const friends = frequentFriends(home.groups, context.users, me.id);
+  const withNames = friends.filter((f) => withFriends.includes(f.id)).map((f) => f.name);
   const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: context.events, me });
   return (
     <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
       <div className="home-main">
+        <SetupCard />
         <section className="home-start" aria-labelledby="home-start-title">
           <h1 id="home-start-title">What would you like to do?</h1>
           <form className="home-composer" onSubmit={submit}>
@@ -142,6 +153,13 @@ export function Home() {
             <WebSearchToggle on={webSearch} onChange={setWebSearch} />
             <button className="btn primary home-submit" aria-label="Start" disabled={!message.trim()}><Icon name="arrow-up" /></button>
           </form>
+          {friends.length > 0 && <div className="home-with">
+            <button type="button" className="btn ghost" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+              <Icon name="users" />{withNames.length ? `With ${joinNames(withNames)}` : "With…"}
+            </button>
+            {picking && <FriendPicker friends={friends} chosen={withFriends}
+              onToggle={(id) => setWithFriends((chosen) => chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])} />}
+          </div>}
           {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}
           {ideas.length > 0 && <div className="home-ideas" role="group" aria-label="Suggestions">
             {ideas.map((idea, i) => <button key={idea.key} type="button" className={`home-idea g${(i * 2 + 1) % 6} ${i === 0 ? "featured" : ""}`}

@@ -40,7 +40,7 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 WEEKDAY = re.compile(r"\b(" + "|".join(WEEKDAYS) + r")\b", re.I)
 RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
-SYSTEM_PROMPT = """You help {name}, a simulated user, describe a group plan in ordinary language.
+SYSTEM_PROMPT = """You help {name}{simulated} describe a group plan in ordinary language.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. Upcoming dates: {days}.
 The current message's unambiguous relative date resolves to {relative_date}. A next weekday is strictly after today; the same weekday means seven days later. Explicit calendar dates take precedence.
 The owner's requested clock timezone is {clock_zone}. For a changed clock time, return the local wall-clock in {clock_zone}, without an offset; code converts it to the owner's storage timezone {zone}. Preserve unchanged timestamps exactly.
@@ -513,7 +513,9 @@ class Intake:
                 saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
                 kept = saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []}
                 result = {"request": {**kept, "web_search": web_search},
-                          "date_only": saved.get("date_only", []), "ready": False, "missing": ["Request details"], "action": "continue", "sources": [], "retryable": True}
+                          "date_only": saved.get("date_only", []), "ready": saved.get("ready", False),
+                          "missing": saved.get("missing", []) if saved.get("ready") else ["Request details"],
+                          "action": "continue", "sources": [], "retryable": True}
                 reply = "The reply took too long; your saved setup is retained. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
@@ -555,7 +557,7 @@ class Intake:
             if problems:
                 raise ToolInputError("; ".join(problems[:4]))
             if normalized != self.latest(draft_id):
-                self._append(draft_id, {"role": "intake", "text": "What should change?", "request": normalized,
+                self._append(draft_id, {"role": "edit", "text": "", "request": normalized,
                     "date_only": list(baseline_dates), "ready": False, "missing": [], "at": time.time()})
                 history = self.transcript(draft_id)
         clock_zone = explicit_zone(text) or ZoneInfo(next((e["clock_timezone"] for e in reversed(history)
@@ -698,7 +700,7 @@ class Intake:
                 if f.get("role") == "window_latest":
                     at -= timedelta(microseconds=1)
                 interpreted_request["values"][f["name"]] = at.date().isoformat()
-        system = SYSTEM_PROMPT.format(name=self.profile["name"], now=now, days=next_days(now), zone=zone.key,
+        system = SYSTEM_PROMPT.format(name=self.profile["name"], simulated=" (a simulated user)" if self.profile.get("simulated") else "", now=now, days=next_days(now), zone=zone.key,
                                       search="on" if web_search else "off",
                                       relative_date=relative_day(text, now.astimezone(explicit_zone(text) or zone)),
                                       clock_zone=clock_zone.key,
@@ -727,9 +729,11 @@ class Intake:
         if not submitted:
             research_turn["answer_provided"] = False
             problems = request_problems(request, self.domains, {u["id"] for u in others}, now)
-            submitted = {"request": request, "date_only": sorted(dates), "ready": False,
+            # A failed turn changes nothing: the last good review stays available.
+            submitted = {"request": request, "date_only": sorted(dates), "ready": bool(previous.get("ready")),
                          "retryable": True,
-                         "missing": _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
+                         "missing": [] if previous.get("ready") else
+                                    _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
                          "reply": "I could not update the draft. Please try that message again."}
         candidate = submitted["request"]
         submitted["sources"] = []

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { avatarHue, changedRows, groupTone, PLAN_STEPS, planStep, ruleText, webSources, windowOf } from "./format.js";
+import { joinNames } from "./conversation.js";
 import { Icon } from "./icons.jsx";
 
 export function ResearchSources({ sources = [], timeZone }) {
@@ -178,6 +179,23 @@ export function Avatar({ name, size = "" }) {
 
 export function Avatars({ names }) {
   return <span className="avatars">{names.map((n) => <Avatar key={n} name={n} />)}</span>;
+}
+
+// Friends as toggles. A chosen person who is no longer a friend stays listed with the reason, so it can be removed.
+export function FriendPicker({ friends, chosen, onToggle }) {
+  const strangers = chosen.filter((id) => !friends.some((friend) => friend.id === id));
+  const people = [...friends, ...strangers.map((id) => ({ id, name: id }))];
+  return <div className="friend-picker">
+    <div className="friend-picker-row" role="group" aria-label="Friends">
+      {people.map((person) => {
+        const on = chosen.includes(person.id);
+        return <button key={person.id} type="button" className="chip" aria-pressed={on} onClick={() => onToggle(person.id)}>
+          <Avatar name={person.name} size="sm" />{person.name}{on && <Icon name="check" />}
+        </button>;
+      })}
+    </div>
+    {strangers.length > 0 && <p role="alert" className="small text-bad">{joinNames(strangers)} {strangers.length > 1 ? "aren't" : "isn't"} your friend. Tap to remove.</p>}
+  </div>;
 }
 
 export function Status({ status }) {

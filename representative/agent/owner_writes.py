@@ -52,9 +52,9 @@ class OwnerWrites:
             return change(False, kind, action, title, error=str(exc))
         return change(True, kind, action, record.get("summary") or record.get("title") or title, record=record)
 
-    def create_event(self, uid: str, summary: str, start, end, tentative: bool = False) -> dict:
+    def create_event(self, uid: str, summary: str, start, end, tentative: bool = False, repeat: dict | None = None) -> dict:
         return self._write("event", "created", summary,
-                           lambda: self.calendar.create(single_event(uid, summary, start, end, tentative)))
+                           lambda: self.calendar.create(single_event(uid, summary, start, end, tentative, repeat)))
 
     def _mutation(self, operation_id, kind, action, identity, changes, etag, read, write):
         if operation_id is None:
@@ -71,7 +71,8 @@ class OwnerWrites:
             expected = {**value["before"], **values}
             def same(key):
                 if key in ("start", "end"):
-                    return datetime.fromisoformat(current[key]) == datetime.fromisoformat(expected[key])
+                    saved, wanted = datetime.fromisoformat(current[key]), datetime.fromisoformat(expected[key])
+                    return saved == wanted or bool(current.get("repeat")) and saved.time() == wanted.time()
                 return current.get(key) == expected[key]
             if (action == "deleted" and current is None) or (action == "updated" and current and
                     all(same(k) for k in expected if k != "etag")):

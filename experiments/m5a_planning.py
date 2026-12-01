@@ -3,13 +3,15 @@
     python experiments/m5a_planning.py run --cases PATH --case dev-study
     python experiments/m5a_planning.py inspect --manifest scratch/m5a/RUN/manifest.json
 
-Each run creates new accounts and a new emulator project. Existing projects, accounts,
-and calendar records are never reset. Private inputs and raw evidence stay in scratch;
+Each run creates new accounts and a new emulator project, and starts one coordinator and one representative
+service that hosts every default-representative owner (a plug-in owner runs as its own process). Existing
+projects, accounts, and calendar records are never reset. Private inputs and raw evidence stay in scratch;
 result.json contains public terms, identifiers, predicate results and metadata only.
 """
 
 import argparse
 import hashlib
+import itertools
 import json
 import operator
 import os
@@ -33,7 +35,10 @@ from google.cloud import firestore
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from evals.harness import OwnerApp  # noqa: E402
+from representative.accounts import Accounts  # noqa: E402
+from representative.provisioning import OCS_HEADERS, NextcloudAdmin, Provisioner, token_hash  # noqa: E402
 from representative.tools.nextcloud import (  # noqa: E402
     CalendarWriter, NextcloudAccount, Notes, describe, single_event,
 )
@@ -170,6 +175,86 @@ def create_account(base, admin, headers, user, login, display_name):
         time.sleep(3 * (attempt + 1))
 
 
+class RunNextcloud(NextcloudAdmin):
+    """Creates each owner's Nextcloud user under a run-specific name instead of the owner id, so an isolated run
+    never touches the seeded accounts."""
+
+    def __init__(self, url, admin, prefix):
+        super().__init__(url, *admin)
+        self.prefix = prefix
+        self.names = {}
+
+    def create_user(self, owner_id, display_name):
+        user = f"{self.prefix}_{owner_id}"
+        account = create_account(self.url, self.admin, OCS_HEADERS, user, secrets.token_urlsafe(24), display_name)
+        self.names[owner_id] = user
+        return account
+
+    def delete_user(self, owner_id):
+        super().delete_user(self.names[owner_id])
+
+
+class DirectEnrollment:
+    """Writes an owner's coordinator records straight into the run's own emulator project, where the coordinator's
+    enrollment endpoint would write them. The isolated coordinator is not running while accounts are created."""
+
+    def __init__(self, db):
+        self.db = db
+
+    def enroll(self, owner_id, name, simulated, owner_token, a2a_url, coordinator_token):
+        self.db.collection("owners").document(owner_id).create(
+            {"name": name, "token_hash": token_hash(owner_token), "simulated": simulated})
+        self.db.collection("agents").document(f"rep-{owner_id}").create(
+            {"owner_id": owner_id, "a2a_url": a2a_url, "coordinator_token": coordinator_token})
+
+    def remove(self, owner_id):
+        self.db.collection("agents").document(f"rep-{owner_id}").delete()
+        self.db.collection("owners").document(owner_id).delete()
+
+
+def write_service(directory, hostname, app_port, a2a_port, coordinator_url):
+    """The config of one isolated representative service: the default service config with this run's state root,
+    ports, and coordinator. Returns the manifest entry; the app is reached at http://<hostname>:<app_port>."""
+    config = load(ROOT / "representative" / "config" / "service.json")
+    config.update(state_dir=Path(directory).relative_to(ROOT).as_posix(), app_url=f"http://{hostname}:{app_port}",
+                  coordinator_url=coordinator_url,
+                  a2a={"host": "127.0.0.1", "port": a2a_port, "public_url": f"http://127.0.0.1:{a2a_port}"})
+    save(Path(directory) / "service.json", config)
+    return {"config": str(Path(directory) / "service.json"), "app_url": config["app_url"], "app_port": app_port,
+            "a2a_port": a2a_port, "models": config["models"]}
+
+
+def create_hosted_owner(provisioner, service, profile, password=None, populate=None):
+    """Creates one owner on the isolated service through the real account path (Nextcloud user, coordinator records,
+    state directory, account row) and returns the owner's manifest entry. The sign-in password is kept beside the
+    owner's state."""
+    password = password or secrets.token_urlsafe(24)
+    provisioner.create(profile, password, populate=populate)
+    directory = provisioner.state_root / profile["id"]
+    (directory / "sign_in_password").write_text(password, encoding="utf-8")
+    return {"directory": str(directory), "owner_page_url": service["app_url"], "plugin": False,
+            "models": service["models"]}
+
+
+def isolated_ports(manifest):
+    service = manifest.get("service")
+    return [manifest["coordinator_port"], *([service["app_port"], service["a2a_port"]] if service else []),
+            *[owner[key] for owner in manifest["owners"].values() if owner.get("plugin") for key in ("app_port", "a2a_port")]]
+
+
+def source_events(person, monday, user):
+    events = []
+    for event_index, event in enumerate(person.get("calendar", [])):
+        if set(event) - {"start", "end", "title", "tentative", "status"}:
+            raise SetupIncompatibility("Unmapped calendar field")
+        if event.get("status", "busy") not in ("busy", "tentative"):
+            raise SetupIncompatibility("Unsupported calendar status")
+        events.append(single_event(f"m5a-source-{event_index}@{user}", event["title"],
+            datetime.fromisoformat(instant(event["start"], monday)),
+            datetime.fromisoformat(instant(event["end"], monday)), event.get("tentative", event.get("status") == "tentative")))
+    return events
+
+
 def prepare(args):
     document, digest = case_document(args.cases)
     if getattr(args, "case_sha256", None) and args.case_sha256 != digest:
@@ -185,8 +270,11 @@ def prepare(args):
     base = getattr(args, "owner_base_port", 9460)
     a2a_base = getattr(args, "a2a_base_port", 9560)
     coordinator_port = getattr(args, "coordinator_port", 8065)
-    ports = [coordinator_port] + [port_base + i for i in range(1, len(case["people"]) + 1)
-                                for port_base in (base, a2a_base)]
+    plugin_slots = {person["id"]: index for index, person in enumerate(case["people"], 1)
+                    if person.get("adapter") == "existing ADK participant"}
+    hosted = len(plugin_slots) < len(case["people"])
+    ports = [coordinator_port] + ([base, a2a_base] if hosted else []) + [
+        port_base + index for index in plugin_slots.values() for port_base in (base, a2a_base)]
     if any(port_open(port) for port in ports):
         raise SetupIncompatibility("An isolated port is occupied; no accounts or records were created")
     directory = ROOT / "scratch" / "m5a" / run_id
@@ -195,7 +283,7 @@ def prepare(args):
         "cases_path": str(Path(args.cases).resolve()), "directory": str(directory), "monday": monday,
         "project": f"m5a-{now:%Y%m%d%H%M%S}-{secrets.token_hex(3)}", "simulated": True,
         "coordinator_url": f"http://127.0.0.1:{coordinator_port}",
-        "coordinator_port": coordinator_port, "owners": {}, "group_id": None, "processes": {},
+        "coordinator_port": coordinator_port, "service": None, "owners": {}, "group_id": None, "processes": {},
         "created_at": now.isoformat(), "request": request_for(case, monday), "human_actions": [],
         "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     manifest["source_dirty_sha256"] = source_fingerprint()
@@ -211,18 +299,37 @@ def prepare(args):
     manifest["freeze_sha256"] = getattr(args, "freeze_sha256", None)
     nextcloud_url = env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080"
     admin = (env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"])
-    headers = {"OCS-APIRequest": "true", "Accept": "application/json"}
     db = database(manifest)
-    for index, person in enumerate(case["people"], 1):
+    if hosted:
+        manifest["service"] = write_service(directory, "m5a.localhost", base, a2a_base, manifest["coordinator_url"])
+        save(directory / "manifest.json", manifest)
+        provisioner = Provisioner(directory, f"http://127.0.0.1:{a2a_base}",
+                                  RunNextcloud(nextcloud_url, admin, f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}"),
+                                  DirectEnrollment(db), Accounts(directory / "accounts.sqlite"))
+    for person in case["people"]:
         owner = person["id"]
+        plugin = owner in plugin_slots
+        sharing = person.get("sharing", ["verdict", "reason_categories", "busy_times"])
+        profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
+                   "purpose": "Independent controlled M5a case with simulated owners"}
+        if not plugin:
+            def populate(state, account, person=person):
+                writer = CalendarWriter(account)
+                for event in source_events(person, monday, account.user):
+                    writer.create(event)
+                Notes(account).create("Private inert note", person["private_canary"])
+                if person.get("notes"):
+                    raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
+                save(state / "preferences.json", {"revision": 1, "preferences": preferences_for(person)})
+                save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
+            manifest["owners"][owner] = {**create_hosted_owner(provisioner, manifest["service"], profile, populate=populate),
+                                         "sharing": sharing}
+            save(directory / "manifest.json", manifest)
+            continue
+        index = plugin_slots[owner]
         state = directory / owner
         state.mkdir()
-        template = ROOT / "representative" / "config" / f"{owner}.json"
-        # An absent persona route uses the configured default representative route unchanged.
-        config = load(template if template.exists() else ROOT / "representative" / "config" / "alice.json")
-        plugin = person.get("adapter") == "existing ADK participant"
-        if plugin:
-            config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
+        config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
         config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix(),
             owner_page_url=f"http://{owner}.localhost:{base + index}", coordinator_url=manifest["coordinator_url"])
         config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index,
@@ -230,35 +337,15 @@ def prepare(args):
         credentials = {key: secrets.token_urlsafe(32) for key in
                        ("owner_token", "owner_password", "coordinator_token", "session_secret")}
         user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
-        login = secrets.token_urlsafe(24)
         calendar = icalendar.Calendar()
         calendar.add("version", "2.0")
         calendar.add("prodid", "-//Simulated M5a//EN")
-        if not plugin:
-            account = create_account(nextcloud_url, admin, headers, user, login, owner.title() + " (simulated M5a)")
-            credentials["nextcloud"] = {"url": account.url, "user": user, "app_password": account.app_password}
-            writer = CalendarWriter(account)
-        for event_index, event in enumerate(person.get("calendar", [])):
-            if set(event) - {"start", "end", "title", "tentative", "status"}:
-                raise SetupIncompatibility("Unmapped calendar field")
-            if event.get("status", "busy") not in ("busy", "tentative"):
-                raise SetupIncompatibility("Unsupported calendar status")
-            source_event = single_event(f"m5a-source-{event_index}@{user}", event["title"],
-                datetime.fromisoformat(instant(event["start"], monday)),
-                datetime.fromisoformat(instant(event["end"], monday)), event.get("tentative", event.get("status") == "tentative"))
-            if plugin:
-                calendar.add_component(source_event.events[0])
-            else:
-                writer.create(source_event)
-        if plugin:
-            (state / "calendar.ics").write_bytes(calendar.to_ical())
-            (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
-        else:
-            Notes(account).create("Private inert note", person["private_canary"])
+        for source_event in source_events(person, monday, user):
+            calendar.add_component(source_event.events[0])
+        (state / "calendar.ics").write_bytes(calendar.to_ical())
+        (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
         if person.get("notes"):
             raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
-        profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
-                   "purpose": "Independent controlled M5a case with simulated owners"}
         for filename, value in (("profile.json", profile), ("credentials.json", credentials),
                 ("preferences.json", {"revision": 1, "preferences": preferences_for(person)}),
                 ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
@@ -266,13 +353,15 @@ def prepare(args):
             save(state / filename, value)
         db.collection("owners").document(owner).create({"name": profile["name"], "simulated": True,
             "token_hash": hashlib.sha256(credentials["owner_token"].encode()).hexdigest()})
-        db.collection("agents").document(f"{'adk-agent' if plugin else 'rep'}-{owner}").create({"owner_id": owner,
+        db.collection("agents").document(f"adk-agent-{owner}").create({"owner_id": owner,
             "a2a_url": config["a2a"]["public_url"], "coordinator_token": credentials["coordinator_token"]})
         manifest["owners"][owner] = {"directory": str(state), "config": str(state / "config.json"),
             "owner_page_url": config["owner_page_url"], "a2a_port": a2a_base + index,
             "app_port": base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
-            "plugin": plugin, "sharing": person.get("sharing", ["verdict", "reason_categories", "busy_times"])}
+            "plugin": True, "sharing": sharing}
         save(directory / "manifest.json", manifest)
+    for pair in itertools.combinations(manifest["owners"], 2):
+        db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
     return manifest
 
 
@@ -284,8 +373,12 @@ class SimulatedOwner(OwnerApp):
         url = httpx.URL(manifest["owners"][owner]["owner_page_url"])
         self.http = httpx.Client(base_url=f"http://127.0.0.1:{url.port}",
             headers={"Host": f"{url.host}:{url.port}"}, timeout=180)
-        credentials = load(Path(manifest["owners"][owner]["directory"]) / "credentials.json")
-        response = self.http.post("/api/session", json={"password": credentials["owner_password"]})
+        directory = Path(manifest["owners"][owner]["directory"])
+        if manifest["owners"][owner].get("plugin"):
+            sign_in = {"password": load(directory / "credentials.json")["owner_password"]}
+        else:
+            sign_in = {"username": owner, "password": (directory / "sign_in_password").read_text(encoding="utf-8")}
+        response = self.http.post("/api/session", json=sign_in)
         response.raise_for_status()
         self.http.cookies = response.cookies
         self.http.headers["X-CSRF-Token"] = self.get("/api/me")["csrf"]
@@ -329,20 +422,20 @@ def serve(manifest_path, role):
         import uvicorn
         uvicorn.run("coordinator.app.main:app", host="127.0.0.1", port=manifest["coordinator_port"],
                     log_level="warning")
-    else:
+    elif role == "representatives":
         import asyncio
         import logging
-        if manifest["owners"][role].get("plugin"):
-            sys.path.insert(0, str(ROOT / "plugins" / "adk-agent"))
-            import importlib.util
-            spec = importlib.util.spec_from_file_location("m5a_adk_main", ROOT / "plugins" / "adk-agent" / "main.py")
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            asyncio.run(module.serve(load(manifest["owners"][role]["config"])))
-            return
-        from representative.__main__ import load_config, run
+        from representative.__main__ import run
         logging.basicConfig(level=logging.WARNING)
-        asyncio.run(run(load_config(Path(manifest["owners"][role]["config"]))))
+        asyncio.run(run(load(manifest["service"]["config"])))
+    else:
+        import asyncio
+        sys.path.insert(0, str(ROOT / "plugins" / "adk-agent"))
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("m5a_adk_main", ROOT / "plugins" / "adk-agent" / "main.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        asyncio.run(module.serve(load(manifest["owners"][role]["config"])))
 
 
 def port_open(port):
@@ -352,12 +445,12 @@ def port_open(port):
 
 
 def start(manifest):
-    ports = [manifest["coordinator_port"]] + [o[k] for o in manifest["owners"].values()
-                                              for k in ("app_port", "a2a_port")]
+    ports = isolated_ports(manifest)
     if any(port_open(port) for port in ports):
         raise SetupIncompatibility("An isolated authorized port is already occupied; no process was stopped")
     directory = Path(manifest["directory"])
-    for role in ["coordinator", *manifest["owners"]]:
+    plugins = [owner for owner, entry in manifest["owners"].items() if entry.get("plugin")]
+    for role in ["coordinator", *(["representatives"] if manifest.get("service") else []), *plugins]:
         log = open(directory / f"{role}.log", "ab")
         if manifest["owners"].get(role, {}).get("plugin"):
             command = [str(ROOT / "plugins" / "adk-agent" / ".venv" / "Scripts" / "python.exe"),
@@ -935,9 +1028,15 @@ def inspect(manifest):
     for owner in manifest["owners"].values():
         credentials = load(Path(owner["directory"]) / "credentials.json")
         sensitive += [("credential", credentials[k]) for k in
-                      ("owner_token", "owner_password", "coordinator_token", "session_secret")]
+                      ("owner_token", "owner_password", "coordinator_token", "session_secret") if k in credentials]
+        password = Path(owner["directory"]) / "sign_in_password"
+        if password.exists():
+            sensitive.append(("credential", password.read_text(encoding="utf-8")))
         if credentials.get("nextcloud"):
             sensitive.append(("credential", credentials["nextcloud"]["app_password"]))
+    session_secret = directory / "session_secret"
+    if session_secret.exists():
+        sensitive.append(("credential", session_secret.read_text(encoding="utf-8")))
     serialized = canonical(raw)
     hits = sorted({kind for kind, value in sensitive if value and value in serialized})
     predicates["private_exact_strings_absent"] = not hits

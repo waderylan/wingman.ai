@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 from google.cloud.firestore import AsyncClient
 
+from coordinator.app.friends import friendship, friendship_id
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.main import app
 from coordinator.tests.groups import all_evaluate, decide, evaluating, request
@@ -38,6 +39,9 @@ def client(monkeypatch):
             await app.state.db.collection("owners").document(owner).set({
                 "name": owner.title(), "token_hash": hashlib.sha256(f"{owner}-token".encode()).hexdigest()})
             await app.state.db.collection("agents").document(f"rep-{owner}").set({"owner_id": owner})
+        for one, other in (("a", "b"), ("b", "eve")):
+            await app.state.db.collection("friendships").document(friendship_id(one, other)).set(
+                friendship(one, other, one, "accepted"))
         yield
 
     monkeypatch.setattr(app.router, "lifespan_context", test_store)
@@ -77,23 +81,43 @@ def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_re
     assert len(calls) == 2
 
 
+def test_an_unchanged_status_is_not_posted_again_after_the_next_message(client, monkeypatch):
+    from coordinator.app import conversation
+
+    async def answer(*args, **kwargs):
+        return "Everyone approved the plan.", None, []
+
+    monkeypatch.setattr(conversation, "answer", answer)
+    client.app.state.conversation_model = object()
+    route = f"/api/groups/{client.post('/api/groups', headers=as_('a'), json=request()).json()['id']}"
+    first = client.post(route + "/messages", headers=as_("a"), json={"message": "Sounds great", "operation_id": "message-one"})
+    second = client.post(route + "/messages", headers=as_("a"), json={"message": "See you there", "operation_id": "message-two"})
+    assert [e["role"] for e in first.json()["entries"]] == ["owner", "coordinator"]
+    assert [e["role"] for e in second.json()["entries"]] == ["owner"]
+    texts = [(e["role"], e["text"]) for e in client.get(route, headers=as_("a")).json()["conversation"]]
+    assert texts == [("owner", "Sounds great"), ("coordinator", "Everyone approved the plan."), ("owner", "See you there")]
+
+
 def test_every_route_needs_an_owner_credential(client):
     for method, path in (("get", "/api/users"), ("get", "/api/owner/home"), ("post", "/api/groups"),
-                         ("get", "/api/groups/g"), ("post", "/api/groups/g/close")):
+                         ("get", "/api/groups/g"), ("post", "/api/groups/g/close"), ("get", "/api/friends"),
+                         ("post", "/api/friends/b/accept"), ("delete", "/api/friends/b")):
         assert getattr(client, method)(path).status_code == 401, path
+    assert client.post("/api/friends/requests", json={"username": "b"}).status_code == 401
     assert client.get("/api/users", headers={"Authorization": "Bearer forged"}).status_code == 401
     assert client.post("/api/session", json={"owner_id": "a", "password": "a"}).status_code in (404, 405)
     assert client.get("/groups/g").status_code == 404  # the coordinator serves no pages
 
 
 def test_create_validates_the_request_and_invites_platform_users_only(client):
-    assert [u["id"] for u in client.get("/api/users", headers=as_("a")).json()["users"]] == ["a", "b", "eve"]
     bad = client.post("/api/groups", headers=as_("a"), json={**request(), "values": {"activity": "Stats"}})
     assert bad.status_code == 422 and "earliest: required" in bad.json()["detail"]["errors"]
     unknown = client.post("/api/groups", headers=as_("a"), json={**request(), "invitees": ["mallory"]})
     assert unknown.status_code == 422 and "no user 'mallory'" in unknown.json()["detail"]["errors"][0]
     alone = client.post("/api/groups", headers=as_("a"), json={**request(), "invitees": ["a"]})
     assert alone.status_code == 422
+    stranger = client.post("/api/groups", headers=as_("a"), json={**request(), "invitees": ["b", "eve"]})
+    assert stranger.status_code == 422 and stranger.json()["detail"]["errors"] == ["invitees: Eve isn't your friend yet"]
 
     group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
     home = client.get("/api/owner/home", headers=as_("b")).json()
@@ -110,6 +134,88 @@ def test_create_validates_the_request_and_invites_platform_users_only(client):
     assert view["viewer"] == "b" and view["group"]["request"]["values"]["activity"] == "Stats"
     assert [(m["owner_id"], m["joined"]) for m in view["group"]["members"]] == [("a", False), ("b", True)]
     assert "agent_id" not in view["group"]["members"][0]
+
+
+def listed(client, owner: str) -> dict:
+    return client.get("/api/friends", headers=as_(owner)).json()
+
+
+def test_friend_requests_are_accepted_declined_cancelled_and_removed(client):
+    people = lambda owner, key: [p["id"] for p in listed(client, owner)[key]]
+    assert [u["id"] for u in client.get("/api/users", headers=as_("a")).json()["users"]] == ["b"]
+    assert [u["id"] for u in client.get("/api/users", headers=as_("b")).json()["users"]] == ["a", "eve"]
+
+    ask = lambda owner, username: client.post("/api/friends/requests", headers=as_(owner), json={"username": username})
+    assert ask("a", "eve").json() == {"status": "requested", "friend": {"id": "eve", "name": "Eve"}}
+    assert ask("a", "eve").json()["status"] == "requested"
+    assert people("a", "outgoing") == ["eve"] and people("eve", "incoming") == ["a"]
+    assert client.post("/api/friends/eve/accept", headers=as_("a")).status_code == 404
+
+    assert client.post("/api/friends/a/accept", headers=as_("eve")).json() == {"friend": {"id": "a", "name": "A"}}
+    assert people("a", "friends") == ["b", "eve"] and listed(client, "a")["outgoing"] == []
+    assert [u["id"] for u in client.get("/api/users", headers=as_("eve")).json()["users"]] == ["a", "b"]
+    assert client.post("/api/friends/a/accept", headers=as_("eve")).status_code == 200
+    again = ask("a", "eve")
+    assert again.status_code == 409 and "already friends" in again.json()["detail"]
+
+    assert client.delete("/api/friends/eve", headers=as_("a")).json() == {"removed": "eve"}
+    assert people("eve", "friends") == ["b"]
+    assert client.delete("/api/friends/eve", headers=as_("a")).status_code == 404
+
+    ask("a", "eve")
+    assert client.delete("/api/friends/a", headers=as_("eve")).status_code == 200
+    assert people("a", "outgoing") == [] and people("eve", "incoming") == []
+    ask("a", "eve")
+    assert client.delete("/api/friends/eve", headers=as_("a")).status_code == 200
+    assert listed(client, "eve")["incoming"] == []
+
+    assert ask("a", "a").status_code == 422
+    missing = ask("a", "mallory")
+    assert missing.status_code == 404 and "mallory" in missing.json()["detail"]
+    assert ask("a", "Bad/Id").status_code == 404
+    assert client.delete("/api/friends/Bad..Id", headers=as_("a")).status_code == 404
+
+
+def test_friend_requests_are_limited_per_owner_including_unknown_usernames(client, monkeypatch):
+    monkeypatch.setattr("coordinator.app.friends.MAX_FRIEND_REQUESTS_PER_HOUR", 3)
+    ask = lambda owner, username: client.post("/api/friends/requests", headers=as_(owner), json={"username": username})
+    assert [ask("a", name).status_code for name in ("nobody", "nobody2", "eve")] == [404, 404, 200]
+    blocked = ask("a", "eve")
+    assert blocked.status_code == 429 and "friend requests" in blocked.json()["detail"]
+    assert ask("a", "mallory").status_code == 429
+    assert ask("eve", "a").status_code == 200
+
+
+def test_asking_someone_who_already_asked_you_makes_you_friends(client):
+    ask = lambda owner, username: client.post("/api/friends/requests", headers=as_(owner), json={"username": username})
+    assert ask("a", "eve").json()["status"] == "requested"
+    assert ask("eve", "a").json()["status"] == "accepted"
+    assert [p["id"] for p in listed(client, "a")["friends"]] == ["b", "eve"]
+    assert listed(client, "a")["outgoing"] == listed(client, "eve")["incoming"] == []
+
+
+def test_removing_a_friend_keeps_their_shared_group_but_blocks_new_ones(client):
+    group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    assert client.delete("/api/friends/b", headers=as_("a")).status_code == 200
+    view = client.get(f"/api/groups/{group_id}", headers=as_("b")).json()
+    assert [m["owner_id"] for m in view["group"]["members"]] == ["a", "b"]
+    assert client.post(f"/api/groups/{group_id}/join", headers=as_("b"), json={"operations": []}).status_code == 200
+    again = client.post("/api/groups", headers=as_("a"), json=request())
+    assert again.status_code == 422 and again.json()["detail"]["errors"] == ["invitees: B isn't your friend yet"]
+
+
+def test_applying_a_request_change_cannot_add_a_person(client):
+    group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+
+    async def draft():
+        await client.app.state.lifecycle.group_ref(group_id).collection("conversation").document("d1").set({
+            "request_draft": {"id": "d1", "request": {**request(), "invitees": ["b", "eve"]},
+                              "request_revision": 1, "research_revision": 0}})
+    client.portal.call(draft)
+    applied = client.post(f"/api/groups/{group_id}/request-drafts/d1/apply", headers=as_("a"), json={})
+    assert applied.status_code == 409
+    members = client.get(f"/api/groups/{group_id}", headers=as_("a")).json()["group"]["members"]
+    assert [m["owner_id"] for m in members] == ["a", "b"]
 
 
 def test_create_operation_replays_the_same_group_and_rejects_changed_requests(client):

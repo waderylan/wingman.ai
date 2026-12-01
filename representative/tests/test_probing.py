@@ -116,7 +116,7 @@ def test_blocked_and_malformed_requests_are_refused_at_the_a2a_boundary_without_
     source = PersonaFiles(ROOT / "data" / "personas" / "alice")
     model = ScriptedModel([])  # any model call would fail: no turns are scripted
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    app = build_a2a_app("Alice", "http://rep.test", CoordinationWorker(source, model), grants, ledger, "token")
+    app = build_a2a_app("Alice", True, "http://rep.test", CoordinationWorker(source, model), grants, ledger, "token")
 
     async def scenario():
         refused = await send(app, context("limit", "cost_per_person_usd"))
@@ -159,7 +159,7 @@ def test_simultaneous_numeric_probes_cannot_bypass_the_limit(tmp_path):
             await asyncio.sleep(0.01)
             return {"verdict": "acceptable", "reasons": []}
 
-    app = build_a2a_app("Alice", "http://rep.test", SlowWorker(source, None), grants,
+    app = build_a2a_app("Alice", True, "http://rep.test", SlowWorker(source, None), grants,
                         RequestLedger(tmp_path / "requests.sqlite"), "token")
 
     async def scenario():
@@ -184,7 +184,7 @@ def test_disclosure_uses_the_grant_after_evaluation_finishes(tmp_path):
             return {"verdict": "objection", "reasons": [{"category": "hard_requirement",
                                                          "field": "cost_per_person_usd"}]}
 
-    app = build_a2a_app("Alice", "http://rep.test", NarrowingWorker(source, None), grants,
+    app = build_a2a_app("Alice", True, "http://rep.test", NarrowingWorker(source, None), grants,
                         RequestLedger(tmp_path / "requests.sqlite"), "token")
     task = asyncio.run(send(app, {**evaluate(350), "schema_version": "1", "correlation_id": "m1"}))
     answer = get_data_parts(task.artifacts[0].parts)[0]
@@ -195,7 +195,7 @@ def test_missing_renamed_or_mistyped_terms_are_refused_before_the_model(tmp_path
     grants = tmp_path / "grants.json"
     grants.write_text(json.dumps({"g1": GRANT}))
     source = PersonaFiles(ROOT / "data" / "personas" / "alice")
-    app = build_a2a_app("Alice", "http://rep.test", CoordinationWorker(source, ScriptedModel([])), grants,
+    app = build_a2a_app("Alice", True, "http://rep.test", CoordinationWorker(source, ScriptedModel([])), grants,
                         RequestLedger(tmp_path / "requests.sqlite"), "token")
 
     async def scenario():

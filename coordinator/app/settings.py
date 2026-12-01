@@ -13,6 +13,8 @@ class Settings:
     region: str
     public_url: str
     tasks_service_account: str
+    enrollment_token: str  # empty disables enrollment
+    allow_local_agent_urls: bool  # local development only: http and loopback or private agent endpoints
 
 
 def load_settings() -> Settings:
@@ -24,4 +26,6 @@ def load_settings() -> Settings:
         region=os.environ.get("GCP_REGION", ""),
         public_url=os.environ.get("COORDINATOR_URL", "").rstrip("/"),
         tasks_service_account=os.environ.get("TASKS_SERVICE_ACCOUNT", ""),
+        enrollment_token=os.environ.get("ENROLLMENT_TOKEN", ""),
+        allow_local_agent_urls=os.environ.get("ALLOW_LOCAL_AGENT_URLS") == "1",
     )

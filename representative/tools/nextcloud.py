@@ -6,7 +6,7 @@ from Nextcloud; a write whose outcome is unknown is reconciled before it is trie
 
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -14,7 +14,7 @@ import httpx
 import icalendar
 import recurring_ical_events
 
-from representative.tools.calendar import group_metadata, is_tentative
+from representative.tools.calendar import WEEKDAYS, group_metadata, is_tentative, repeat_of
 
 DAV = "{DAV:}"
 CALDAV = "{urn:ietf:params:xml:ns:caldav}"
@@ -85,7 +85,9 @@ class CalendarReader:
         return ET.fromstring(response.content).findtext(".//{http://calendarserver.org/ns/}getctag") or ""
 
 
-def single_event(uid: str, summary: str, start: datetime, end: datetime, tentative: bool) -> icalendar.Calendar:
+def single_event(uid: str, summary: str, start: datetime, end: datetime, tentative: bool,
+                 repeat: dict | None = None) -> icalendar.Calendar:
+    """One calendar object holding one event, or one weekly series when `repeat` is given."""
     # Fixed offsets have no IANA name for TZID; UTC preserves their instant on round trips.
     if start.tzinfo is not None and not isinstance(start.tzinfo, ZoneInfo):
         start = start.astimezone(timezone.utc)
@@ -94,11 +96,42 @@ def single_event(uid: str, summary: str, start: datetime, end: datetime, tentati
     event = icalendar.Event()
     event.add("uid", uid)
     event.add("dtstamp", datetime.now(timezone.utc))
-    event.add("dtstart", start)
-    event.add("dtend", end)
     event.add("summary", summary)
     set_tentative(event, tentative)
+    place(event, start, end, repeat)
     return wrap(event)
+
+
+def place(event: icalendar.Event, start, end, repeat: dict | None):
+    """Sets the event's times and repeat. A series starts on its first matching weekday."""
+    for prop in ("DTSTART", "DTEND", "DURATION", "RRULE"):
+        event.pop(prop, None)
+    if repeat:
+        wanted = [WEEKDAYS.index(d) for d in repeat["days"]]
+        shift = timedelta(days=min((d - start.weekday()) % 7 for d in wanted))
+        start, end = start + shift, end + shift
+        rule = {"FREQ": ["WEEKLY"], "BYDAY": repeat["days"]}
+        if repeat["until"]:
+            last = date.fromisoformat(repeat["until"])
+            if last < (start.date() if isinstance(start, datetime) else start):
+                raise WriteError("the repeat ends before its first occurrence")
+            if isinstance(start, datetime):
+                close = datetime.combine(last, time(23, 59, 59), start.tzinfo)
+                last = close.astimezone(timezone.utc) if start.tzinfo else close
+            rule["UNTIL"] = [last]
+        event.add("rrule", rule)
+    event.add("dtstart", start)
+    event.add("dtend", end)
+
+
+def series_times(event: icalendar.Event, start: datetime, end: datetime) -> tuple[datetime, datetime]:
+    """A series keeps its first date: a new start and end set the time of day and length of every occurrence."""
+    first = event.start
+    if not isinstance(first, datetime):
+        raise WriteError("the times of an all-day repeating event can't be changed here")
+    zone = first.tzinfo or start.tzinfo
+    first = datetime.combine(first.date(), start.astimezone(zone).time(), zone)
+    return first, first + (end - start)
 
 
 def set_tentative(event: icalendar.Event, tentative: bool):
@@ -117,10 +150,17 @@ def wrap(event: icalendar.Event) -> icalendar.Calendar:
     return cal
 
 
+def edit_rule(events: list) -> dict | None:
+    """The repeat rule of a series this app can edit: one event with no changed occurrences. Else None."""
+    first = events[0]
+    return repeat_of(first) if len(events) == 1 and not any(k in first for k in ("RDATE", "EXDATE")) else None
+
+
 def describe(event: icalendar.Event) -> dict:
+    repeat = repeat_of(event)
     return {"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
             "start": event.start.isoformat(), "end": event.end.isoformat(), "tentative": is_tentative(event),
-            **group_metadata(event)}
+            **({"repeat": repeat} if repeat else {}), **group_metadata(event)}
 
 
 class CalendarWriter(CalendarReader):
@@ -135,7 +175,7 @@ class CalendarWriter(CalendarReader):
 
     def events(self, start: datetime, end: datetime, zone) -> list[dict]:
         """Occurrences overlapping [start, end) for the owner's calendar view, each with its object's ETag;
-        a repeating event's occurrences are marked so the view keeps them read-only."""
+        a repeating event's occurrences are marked, and carry its `repeat` rule when the app can edit the series."""
         found = []
         for obj in self.objects():
             repeats = len(obj["ical"].events) > 1 or any(k in e for e in obj["ical"].events for k in ("RRULE", "RDATE"))
@@ -145,8 +185,8 @@ class CalendarWriter(CalendarReader):
                 ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
                 found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
                               "start": ev_start.isoformat(), "end": ev_end.isoformat(),
-                              "tentative": is_tentative(event), "repeats": repeats, "etag": obj["etag"],
-                              **group_metadata(event)})
+                              "tentative": is_tentative(event), "repeats": repeats, "repeat": edit_rule(obj["ical"].events),
+                              "etag": obj["etag"], **group_metadata(event)})
         return sorted(found, key=lambda e: e["start"])
 
     def _get(self, href: str) -> icalendar.Event | None:
@@ -212,28 +252,40 @@ class CalendarWriter(CalendarReader):
             raise WriteError(f"Nextcloud refused the agreed plan (HTTP {response.status_code})")
         return self._verified(obj["href"], event)
 
-    def _single(self, uid: str, etag: str | None) -> dict:
-        """The calendar object of one non-repeating event, checked against the ETag the owner saw."""
+    def _object(self, uid: str, etag: str | None) -> dict:
+        """The calendar object of one event or series, checked against the ETag the owner saw."""
         obj = next((o for o in self.objects() if any(str(e.get("UID")) == uid for e in o["ical"].events)), None)
         if obj is None:
             raise WriteError(f"no event with uid {uid}")
-        events = obj["ical"].events
-        if group_metadata(events[0]):
+        if group_metadata(obj["ical"].events[0]):
             raise WriteError("This event belongs to an agreed group plan. Open the group to change it")
-        if len(events) > 1 or any(k in events[0] for k in ("RRULE", "RDATE")):
-            raise WriteError("this event repeats; repeating events are read-only here")
         if etag and etag != obj["etag"]:
             raise Stale("the event changed since it was read")
         return obj
 
     def update(self, uid: str, changes: dict, etag: str | None = None) -> dict:
-        """Changes summary, start, end, or tentative of one non-repeating event, if it is unchanged since read."""
-        obj = self._single(uid, etag)
-        event = obj["ical"].events[0]
-        for key, prop in (("summary", "SUMMARY"), ("start", "DTSTART"), ("end", "DTEND")):
-            if key in changes:
-                event.pop(prop, None)
-                event.add(prop, changes[key])
+        """Changes summary, start, end, repeat, or tentative of one event or whole series, if it is unchanged since read.
+
+        A series keeps its first date: its start and end (given together) set the time of day and length of every
+        occurrence. A series with changed occurrences or another repeat pattern is refused.
+        """
+        obj = self._object(uid, etag)
+        events = obj["ical"].events
+        event = events[0]
+        repeating = len(events) > 1 or any(k in event for k in ("RRULE", "RDATE"))
+        if repeating and edit_rule(events) is None:
+            raise WriteError("this repeating event has changed occurrences or an unusual pattern; it can't be edited here")
+        if "summary" in changes:
+            event.pop("SUMMARY", None)
+            event.add("SUMMARY", changes["summary"])
+        if {"start", "end", "repeat"} & set(changes):
+            repeat = changes["repeat"] if "repeat" in changes else edit_rule(events)
+            start, end = changes.get("start", event.start), changes.get("end", event.end)
+            if repeat and "RRULE" in event and ("start" in changes or "end" in changes):
+                if "start" not in changes or "end" not in changes:
+                    raise WriteError("give both start and end to change the time of a repeating event")
+                start, end = series_times(event, start, end)
+            place(event, start, end, repeat)
         if "tentative" in changes:
             set_tentative(event, changes["tentative"])
         if not event.start < event.end:
@@ -254,8 +306,8 @@ class CalendarWriter(CalendarReader):
         return self._verified(obj["href"], event)
 
     def delete(self, uid: str, etag: str | None = None) -> dict:
-        """Deletes one non-repeating event if it is unchanged since read; verified by reading it back."""
-        obj = self._single(uid, etag)
+        """Deletes one event, or a whole series with any changed occurrences, if unchanged since read; verified by reading it back."""
+        obj = self._object(uid, etag)
         gone = describe(obj["ical"].events[0])
         try:
             response = self.http.delete(obj["href"], headers={"If-Match": obj["etag"]})
