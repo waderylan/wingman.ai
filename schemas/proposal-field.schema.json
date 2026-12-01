@@ -10,7 +10,7 @@
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
     "type": { "enum": ["string", "number", "datetime", "enum", "list"], "description": "list is for request fields only: a list of choices for the proposal field named in choices_for" },
     "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Short name shown to people" },
-    "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
     "values": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Allowed values for an enum field" },
     "minimum": { "type": "number" },
     "maximum": { "type": "number" },
