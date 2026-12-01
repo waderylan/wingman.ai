@@ -1,6 +1,6 @@
 import pytest
 
-from coordinator.app.a2a_client import enrolled_endpoint
+from schemas.agent_urls import enrolled_endpoint
 
 
 @pytest.mark.parametrize("endpoint", ["https://agent.example/rpc", "https://agent.example:443/rpc"])

@@ -21,6 +21,7 @@ from schemas.proposals import unresolved_fields
 
 TERMINAL_STATES = ("Agreed", "Blocked", "Closed")
 REEVALUATED_STATES = ("Evaluating", "AwaitingOwners", "Agreed")
+REPLY_TEXT_KEPT = 2000
 REQUEST_KEYS = ("title", "timezone", "values", "details", "web_search", "research")
 MAX_CONTEXT_REQUESTS_PER_HOUR = 10
 LIMITS = {"max_revision_rounds": 5, "max_delivery_attempts": 3, "max_request_retries": 3,
@@ -855,7 +856,7 @@ class Lifecycle:
         return await run(self.db.transaction())
 
     async def record_evaluation(self, op_id: str, evaluation: dict, task_id: str, context_id: str,
-                                claim_generation: int | None = None) -> list[str]:
+                                claim_generation: int | None = None, reply_text: str | None = None) -> list[str]:
         @async_transactional
         async def run(tx: AsyncTransaction):
             op_ref = self.db.collection("outbox").document(op_id)
@@ -883,6 +884,8 @@ class Lifecycle:
                       "context_revision": evaluation["context_revision"], "message_id": evaluation["message_id"],
                       "a2a_task_id": task_id, "a2a_context_id": context_id, "received_at": now(),
                       "late": not current}
+            if reply_text is not None:
+                record["reply_text"] = reply_text[:REPLY_TEXT_KEPT]
             tx.set(self.group_ref(group["id"]).collection("evaluations").document(op_id), record)
             tx.update(op_ref, {"status": "done", "lease_until": None})
             reasons = ", ".join(r["category"] + (f" on {r['field']}" if r.get("field") else "")

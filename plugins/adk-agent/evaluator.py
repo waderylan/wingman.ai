@@ -9,7 +9,6 @@ judgments bound to the exact inputs. A tentative event is never a hard objection
 import hashlib
 import json
 import os
-import sqlite3
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -29,7 +28,7 @@ from schemas.proposals import SPENDING_RULE, free_fields, only_free_costs, unres
 from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key,
                            note_check_model, note_check_state, note_evidence, note_passages, note_reasons)
 from schemas.preferences import (RuleAssessment, check_preferences, judgment_key, needs_assessment, validate_assessments)
-from personal_context import PrivateEvidence, committed_events, uid_for_group
+from personal_context import PrivateEvidence
 
 MAX_CALENDAR_WINDOW = timedelta(days=14)
 MAX_MODEL_CALLS = 8
@@ -72,11 +71,6 @@ class OwnerRecords:
         for name in ("preferences.json", "calendar.ics"):
             digest.update((self.dir / name).read_bytes())
         digest.update(json.dumps(self.notes(), sort_keys=True).encode())
-        commitments = self.dir / "commitments.sqlite"
-        if commitments.exists():
-            with sqlite3.connect(commitments) as db:
-                rows = db.execute("SELECT group_id, event FROM commitments ORDER BY group_id").fetchall()
-            digest.update(json.dumps(rows).encode())
         return digest.hexdigest()[:16]
 
     def events_between(self, start: datetime, end: datetime, group_id: str | None = None) -> list[dict]:
@@ -92,10 +86,7 @@ class OwnerRecords:
                                "summary": str(event.get("SUMMARY", "")), "start": ev_start.isoformat(),
                                "end": ev_end.isoformat(),
                                "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
-        commitments, groups = committed_events(self.dir, start, end)
-        events = [e for e in events if e.get("group_id") not in groups] + commitments
-        return sorted([e for e in events if not group_id or (
-            e.get("group_id") != group_id and e.get("uid") != uid_for_group(group_id))], key=lambda e: e["start"])
+        return sorted([e for e in events if not group_id or e["group_id"] != group_id], key=lambda e: e["start"])
 
 
 def check_requirements(preferences: list[dict], terms: dict, fields: list[dict] = (),
@@ -202,6 +193,12 @@ def single_terminal_result(callback_context, llm_response):
     return llm_response.model_copy(update={"content": llm_response.content.model_copy(update={"parts": kept})})
 
 
+def build_model(model_config: dict) -> LiteLlm:
+    return LiteLlm(model=model_config["name"], api_base=os.environ[model_config["base_url_env"]],
+                   api_key=os.environ[model_config["key_env"]], temperature=0.2, max_tokens=2048,
+                   extra_body=model_config.get("extra_body", {}))
+
+
 class Evaluator:
     def __init__(self, records: OwnerRecords, model_config: dict):
         self.records = records
@@ -209,9 +206,7 @@ class Evaluator:
         self.model_name = model_config["name"]
         self.model_identity = hashlib.sha256(json.dumps({"config": model_config, "max_tokens": 2048,
             "temperature": 0.2, "base_url": os.environ[model_config["base_url_env"]]}, sort_keys=True).encode()).hexdigest()
-        self.model = LiteLlm(model=model_config["name"], api_base=os.environ[model_config["base_url_env"]],
-                             api_key=os.environ[model_config["key_env"]], temperature=0.2, max_tokens=2048,
-                             extra_body=model_config.get("extra_body", {}))
+        self.model = build_model(model_config)
 
     def agent(self, request: dict, submitted: dict) -> LlmAgent:
         records, terms, domain = self.records, request["terms"], request.get("domain")
@@ -288,7 +283,6 @@ class Evaluator:
         result = {**reconcile(self.records, request, submitted or None),
                   "model_calls": model_calls + note_calls,
                   "tokens": tokens if not note_calls else None if tokens is None or note_tokens is None else tokens + note_tokens}
-        self.evidence.save(self.records, request, result)
         return result
 
     async def _check_notes(self, request):
@@ -387,9 +381,3 @@ class Evaluator:
                  "provider": None, "measurement": "adk_events", "underlying_attempts": "unmeasured", **metadata}
         with (self.records.dir / "model_calls.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(entry) + "\n")
-
-    def private_evaluation(self, group_id, proposal_id=None):
-        saved = self.evidence.get(group_id, proposal_id)
-        if saved:
-            saved["context_changed"] = saved.pop("context_revision") != self.records.revision()
-        return saved

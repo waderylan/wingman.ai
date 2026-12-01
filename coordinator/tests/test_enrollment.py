@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from google.cloud.firestore import AsyncClient
 
 import coordinator.app.main as main_module
-from coordinator.app.enrollment import agent_url_error
+from schemas.agent_urls import agent_url_error
 from coordinator.app.main import app
 
 emulator = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
@@ -126,3 +126,31 @@ def test_removing_an_enrollment_needs_the_credential_and_refuses_an_owner_in_a_g
     assert client.delete("/api/enrollments/dana", headers=ENROLLMENT).status_code == 200
     assert stored(client, "owners", "dana") is None and stored(client, "agents", "rep-dana") is None
     assert client.get("/api/friends", headers={"Authorization": f"Bearer {OWNER_TOKEN}"}).status_code == 401
+
+
+@emulator
+def test_replacing_an_agent_needs_the_credential_a_valid_url_and_a_known_owner(client):
+    new = {"a2a_url": "https://moved.example.com/a2a/dana", "coordinator_token": "another-coordinator-token"}
+    client.post("/api/enrollments", json=BODY, headers=ENROLLMENT)
+    assert client.put("/api/enrollments/dana/agent", json=new).status_code == 401
+    assert client.put("/api/enrollments/dana/agent", json=new, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert client.put("/api/enrollments/dana/agent", json={**new, "a2a_url": "https://10.0.0.5/a2a"},
+                      headers=ENROLLMENT).status_code == 422
+    assert client.put("/api/enrollments/nobody/agent", json=new, headers=ENROLLMENT).status_code == 404
+    assert stored(client, "agents", "rep-dana")["a2a_url"] == BODY["a2a_url"]
+
+    response = client.put("/api/enrollments/dana/agent", json=new, headers=ENROLLMENT)
+    assert (response.status_code, response.json()) == (200, {"owner_id": "dana"})
+    assert stored(client, "agents", "rep-dana") == {"owner_id": "dana", **new}
+
+
+@emulator
+def test_replacing_an_agent_finds_the_record_by_owner_not_by_id(client):
+    client.post("/api/enrollments", json=BODY, headers=ENROLLMENT)
+    record = stored(client, "agents", "rep-dana")
+    client.portal.call(client.app.state.db.collection("agents").document("rep-dana").delete)
+    client.portal.call(client.app.state.db.collection("agents").document("adk-agent-dana").set, record)
+    new = {"a2a_url": "https://moved.example.com/a2a/dana", "coordinator_token": "another-coordinator-token"}
+    assert client.put("/api/enrollments/dana/agent", json=new, headers=ENROLLMENT).status_code == 200
+    assert stored(client, "agents", "adk-agent-dana")["a2a_url"] == new["a2a_url"]
+    assert stored(client, "agents", "rep-dana") is None

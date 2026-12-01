@@ -1,0 +1,24 @@
+[
+  {
+    "id": "vegetarian-meals",
+    "kind": "hard",
+    "source": "explicit",
+    "text": "Only joins a meal if the place has a vegetarian main course.",
+    "domain": "plan",
+    "scope": "Meals out"
+  },
+  {
+    "id": "prefer-near-home",
+    "kind": "soft",
+    "source": "explicit",
+    "domain": "plan",
+    "text": "Prefers places within 20 minutes of her apartment on the east side."
+  },
+  {
+    "id": "prefer-days-off",
+    "kind": "soft",
+    "source": "explicit",
+    "domain": "plan",
+    "text": "Prefers Sunday afternoons and Mondays before 6 pm, her days off."
+  }
+]

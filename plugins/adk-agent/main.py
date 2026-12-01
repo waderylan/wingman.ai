@@ -1,15 +1,16 @@
-"""Example plug-in agent built with Google ADK that joins groups through the participant contract.
+"""Example plug-in agent built with Google ADK: a connected representative reached only over A2A.
 
     python plugins/adk-agent/main.py --config plugins/adk-agent/config/dave.json
 
-It is a separate program: it uses only the message formats in schemas/messages/, the A2A protocol
-(a2a-sdk, JSON-RPC binding), and the coordinator's owner API, and imports nothing from coordinator/ or
-representative/. It answers EvaluateProposal with an Evaluation data artifact and rejects RequestContext.
-Every A2A request except the Agent Card needs the coordinator's bearer credential issued for this agent.
-It also joins the groups its owner is invited to and serves the owner's approvals app (owner_app.py).
+It is a separate program: it uses only the message formats in schemas/messages/ and the A2A protocol
+(a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/. It holds two bearer
+keys in credentials.json and never the owner token. Requests with the groups key (coordinator_token) go to
+the coordination handler, which answers EvaluateProposal with an Evaluation data artifact and rejects
+RequestContext and text. Requests with the chat key (chat_token) go to a separate chat handler with its own
+task store, which answers the owner's text and rejects data parts. Any other key is refused; only the Agent
+Card is public.
 """
 
-import argparse
 import asyncio
 import hmac
 import json
@@ -24,27 +25,26 @@ from a2a.helpers import get_data_parts, new_data_part, new_task_from_user_messag
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.routes import add_a2a_routes_to_fastapi, create_agent_card_routes, create_jsonrpc_routes
+from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
 from a2a.types import (AgentCapabilities, AgentCard, AgentInterface, AgentSkill, HTTPAuthSecurityScheme,
                        SecurityRequirement, SecurityScheme, StringList)
 from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from evaluator import Evaluator, OwnerRecords
-from owner_app import Coordinator, build_owner_app, join_invitations
-from personal_context import Commitments, ParticipantLedger, PrivateEvidence
+from chat import ChatExecutor
+from evaluator import Evaluator, OwnerRecords, build_model
+from personal_context import ParticipantLedger
 from schemas.proposals import proposal_errors
 
 RPC_PATH = "/a2a/jsonrpc"
-SYNC_SECONDS = 5
 log = logging.getLogger("adk-agent")
 
 
@@ -75,6 +75,9 @@ class ContractExecutor(AgentExecutor):
         await event_queue.enqueue_event(task)
         updater = TaskUpdater(event_queue, task.id, task.context_id)
         parts = get_data_parts(context.message.parts)
+        if not parts:
+            await updater.reject(new_text_message("this key answers coordination messages only, not chat"))
+            return
         request = parts[0] if len(parts) == 1 and isinstance(parts[0], dict) else {}
         if request.get("type") == "RequestContext" and not errors("request-context.schema.json", request):
             await updater.reject(new_text_message("this agent does not answer context requests"))
@@ -163,82 +166,64 @@ def agent_card(name: str, public_url: str) -> AgentCard:
     return AgentCard(
         name=f"{name}'s representative (Google ADK)",
         description=f"Personal agent of {name} (simulated persona), built with Google ADK. Evaluates group "
-                    "proposals through the participant contract.",
-        version="0.1.0",
+                    "proposals through the participant contract and answers its owner's text chat.",
+        version="0.2.0",
         supported_interfaces=[AgentInterface(url=public_url.rstrip("/") + RPC_PATH, protocol_binding="JSONRPC",
                                              protocol_version="1.0")],
         capabilities=AgentCapabilities(streaming=False, push_notifications=False),
-        default_input_modes=["application/json"],
-        default_output_modes=["application/json"],
+        default_input_modes=["text/plain", "application/json"],
+        default_output_modes=["text/plain", "application/json"],
         skills=[AgentSkill(id="evaluate-proposal", name="Evaluate proposal",
-                           description="Accepts one EvaluateProposal data part and returns an Evaluation data "
-                                       "artifact. RequestContext is rejected.",
-                           tags=["coordination"])],
-        security_schemes={"coordinator": SecurityScheme(http_auth_security_scheme=HTTPAuthSecurityScheme(scheme="Bearer"))},
-        security_requirements=[SecurityRequirement(schemes={"coordinator": StringList()})],
+                           description="Groups key. Accepts one EvaluateProposal data part and returns an "
+                                       "Evaluation data artifact. RequestContext is rejected.",
+                           tags=["coordination"], input_modes=["application/json"], output_modes=["application/json"]),
+                AgentSkill(id="chat", name="Chat",
+                           description="Chat key. Answers the owner's text messages about their calendar and "
+                                       "preferences in one text artifact. Cannot change anything.",
+                           tags=["chat"], input_modes=["text/plain"], output_modes=["text/plain"])],
+        security_schemes={key: SecurityScheme(http_auth_security_scheme=HTTPAuthSecurityScheme(scheme="Bearer"))
+                          for key in ("groups_key", "chat_key")},
+        security_requirements=[SecurityRequirement(schemes={key: StringList()}) for key in ("groups_key", "chat_key")],
     )
 
 
-def build_app(config: dict) -> FastAPI:
+class KeyRouter:
+    """Sends each request to the app for its bearer key: the card is public, any other key is refused."""
+
+    def __init__(self, card_app, groups_app, chat_app, groups_key: str, chat_key: str):
+        self.card_app = card_app
+        self.keyed = [(f"Bearer {groups_key}".encode(), groups_app), (f"Bearer {chat_key}".encode(), chat_app)]
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "lifespan":
+            while (await receive())["type"] != "lifespan.shutdown":
+                await send({"type": "lifespan.startup.complete"})
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+        if scope["path"] == AGENT_CARD_WELL_KNOWN_PATH:
+            return await self.card_app(scope, receive, send)
+        presented = dict(scope["headers"]).get(b"authorization", b"")
+        matches = [app for expected, app in self.keyed if hmac.compare_digest(presented, expected)]
+        if matches:
+            return await matches[0](scope, receive, send)
+        await JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})(
+            scope, receive, send)
+
+
+def build_app(config: dict) -> KeyRouter:
     data_dir = ROOT / config["data_dir"]
     credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
     records = OwnerRecords(data_dir)
     card = agent_card(records.profile["name"], config["a2a"]["public_url"])
-    handler = DefaultRequestHandler(
+    groups = DefaultRequestHandler(
         agent_executor=ContractExecutor(Evaluator(records, config["model"]), data_dir / "grants.json"),
         task_store=InMemoryTaskStore(), agent_card=card)
-    app = FastAPI(title=card.name)
-    expected = f"Bearer {credentials['coordinator_token']}".encode()
-
-    @app.middleware("http")
-    async def require_coordinator(request: Request, call_next):
-        if request.url.path != AGENT_CARD_WELL_KNOWN_PATH and not hmac.compare_digest(
-                request.headers.get("authorization", "").encode(), expected):
-            return JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
-        return await call_next(request)
-
-    add_a2a_routes_to_fastapi(app, agent_card_routes=create_agent_card_routes(card),
-                              jsonrpc_routes=create_jsonrpc_routes(handler, rpc_url=RPC_PATH))
-    return app
-
-
-async def serve(config: dict):
-    data_dir = ROOT / config["data_dir"]
-    credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
-    coordinator = Coordinator(config["coordinator_url"], credentials["owner_token"])
-    profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
-    name = profile["name"]
-    commitments = Commitments(data_dir)
-    evidence = PrivateEvidence(data_dir)
-
-    def private_evaluation(group_id, proposal_id=None):
-        saved = evidence.get(group_id, proposal_id)
-        if saved:
-            saved["context_changed"] = saved.pop("context_revision") != OwnerRecords(data_dir).revision()
-        return saved
-
-    owner_app = build_owner_app(name, config["persona"], config["owner_page_url"], credentials, coordinator,
-                                profile["timezone"], commitments=commitments, private_evaluation=private_evaluation,
-                                grants_path=data_dir / "grants.json")
-    join = join_invitations(coordinator, data_dir / "grants.json")
-
-    async def keep_joining():
-        while True:
-            await asyncio.sleep(SYNC_SECONDS)
-            try:
-                await join()
-                home = await coordinator.call("GET", "/api/owner/home")
-                views = [await coordinator.call("GET", f"/api/groups/{g['id']}") for g in home["groups"] if not g.get("left")]
-                await commitments.reconcile(views)
-            except Exception:
-                await commitments.reconcile([])
-                log.exception("joining invitations failed; trying again")
-
-    servers = [uvicorn.Server(uvicorn.Config(build_app(config), host=config["a2a"]["host"],
-                                             port=config["a2a"]["port"], log_level="info")),
-               uvicorn.Server(uvicorn.Config(owner_app, host="127.0.0.1",
-                                             port=int(config["owner_page_url"].rsplit(":", 1)[1]), log_level="warning"))]
-    await asyncio.gather(keep_joining(), *(s.serve() for s in servers))
+    chat = DefaultRequestHandler(agent_executor=ChatExecutor(records, build_model(config["model"])),
+                                 task_store=InMemoryTaskStore(), agent_card=card)
+    return KeyRouter(Starlette(routes=create_agent_card_routes(card)),
+                     Starlette(routes=create_jsonrpc_routes(groups, rpc_url=RPC_PATH)),
+                     Starlette(routes=create_jsonrpc_routes(chat, rpc_url=RPC_PATH)),
+                     credentials["coordinator_token"], credentials["chat_token"])
 
 
 def main():
@@ -249,7 +234,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     for noisy in ("httpx", "LiteLLM", "google_adk", "google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
-    asyncio.run(serve(config))
+    uvicorn.run(build_app(config), host=config["a2a"]["host"], port=config["a2a"]["port"], log_level="info")
 
 
 if __name__ == "__main__":

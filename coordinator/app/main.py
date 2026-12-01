@@ -93,6 +93,11 @@ class EnrollmentBody(BaseModel):
     coordinator_token: str = Field(min_length=16, max_length=256)
 
 
+class AgentBody(BaseModel):
+    a2a_url: str = Field(max_length=512)
+    coordinator_token: str = Field(min_length=16, max_length=256)
+
+
 class DecisionBody(BaseModel):
     proposal_id: str = Field(max_length=128)
     proposal_version: int = Field(ge=1)
@@ -163,6 +168,16 @@ async def enroll_owner(body: EnrollmentBody, request: Request):
     await enrollment.enroll(request.app.state.db, body.owner_id, body.name, body.simulated, body.owner_token_hash,
                             body.a2a_url, body.coordinator_token, settings.allow_local_agent_urls)
     return {"owner_id": body.owner_id}
+
+
+@app.put("/api/enrollments/{owner_id}/agent")
+async def replace_enrolled_agent(body: AgentBody, request: Request, owner_id: str = Path(pattern=OWNER_ID_PATTERN)):
+    """Replaces an enrolled owner's A2A URL and coordinator token (reconnect, switch to hosted); 404 for an
+    unknown owner. Needs the enrollment credential."""
+    verify_enrollment(request, settings)
+    await enrollment.replace_agent(request.app.state.db, owner_id, body.a2a_url, body.coordinator_token,
+                                   settings.allow_local_agent_urls)
+    return {"owner_id": owner_id}
 
 
 @app.delete("/api/enrollments/{owner_id}")
@@ -283,7 +298,9 @@ async def group_view(group_id: str, request: Request):
         add("evaluations", e, {"name": names[e["agent_id"]], "owner_id": owners[e["agent_id"]],
                               **{k: e.get(k) for k in (
             "purpose", "verdict", "reasons", "received_at", "late", "a2a_task_id", "a2a_context_id",
-            "message_id", "grant_revision", "context_revision")}})
+            "message_id", "grant_revision", "context_revision")},
+                              **({"reply_text": e["reply_text"]} if settings.inspect and e.get("reply_text") and
+                                 owners[e["agent_id"]] == owner["id"] else {})})
     for d in (s.to_dict() for s in await group_ref.collection("decisions").get()):
         add("decisions", d, {"name": names[d["owner_id"]], "owner_id": d["owner_id"],
                              "decision": d["decision"], "reason": d.get("reason"), "at": d["at"]})

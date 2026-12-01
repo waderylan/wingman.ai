@@ -18,7 +18,7 @@ from a2a.types import TaskState
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 
-from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound, answer_from
+from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound, answer_from, reply_text
 from coordinator.app import planner
 from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
 from coordinator.app.model_client import CoordinatorModel, ModelError
@@ -490,17 +490,28 @@ class Dispatcher:
         await self.enqueue_all(await self.lifecycle.record_ask(op_id, outcome, op["claim_generation"]))
 
     async def _completed(self, op_id: str, op: dict, task):
-        evaluation = answer_from(task)
-        errors = validation_errors("evaluation.schema.json", evaluation) if evaluation else ["no Evaluation artifact"]
+        evaluation, reply = answer_from(task), None
+        if evaluation is not None:
+            errors = validation_errors("evaluation.schema.json", evaluation)
+            permanent = True
+        elif (reply := reply_text(task)) is None:
+            errors, permanent = ["no Evaluation artifact"], True
+        else:
+            group = (await self.lifecycle.group_ref(op["group_id"]).get()).to_dict()
+            member = next(m for m in group["members"] if m["agent_id"] == op["agent_id"])
+            evaluation, errors = evaluation_from_text(reply, op, [f["name"] for f in group["proposal_fields"]],
+                                                      member.get("grant_revision", 1))
+            permanent = False
         if not errors and (evaluation["correlation_id"] != op["message_id"]
                            or evaluation["proposal_id"] != op["proposal_id"]
                            or evaluation["group_id"] != op["group_id"]
                            or evaluation["proposal_version"] != op["proposal_version"]):
             errors = ["Evaluation does not answer this request"]
         if errors:
-            await self._failed(op_id, f"invalid Evaluation: {errors[:2]}", permanent=True, op=op)
+            await self._failed(op_id, f"{'answer rejected' if reply else 'invalid Evaluation'}: {errors[:2]}",
+                               permanent=permanent, op=op)
             return
-        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id, op["claim_generation"])
+        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id, op["claim_generation"], reply)
         await self.enqueue_all(ops)
 
     async def _failed(self, op_id: str, error: str, permanent: bool, op: dict | None = None,
@@ -516,6 +527,39 @@ class Dispatcher:
 def status_text(task) -> str:
     parts = task.status.message.parts if task.status.HasField("message") else []
     return " ".join(p.text for p in parts if p.text)[:200]
+
+
+def last_json_object(text: str) -> dict | None:
+    """The last top-level JSON object in free text, or None."""
+    decoder, found, i = json.JSONDecoder(), None, text.find("{")
+    while i != -1:
+        try:
+            value, end = decoder.raw_decode(text, i)
+        except ValueError:
+            i = text.find("{", i + 1)
+            continue
+        found = value if isinstance(value, dict) else found
+        i = text.find("{", end)
+    return found
+
+
+def evaluation_from_text(text: str, op: dict, field_names: list[str], grant_revision: int) -> tuple[dict | None, list[str]]:
+    """The Evaluation for an agent's text answer: the coordinator's own request supplies the envelope, and only
+    the verdict and each reason's category and field are taken from the text."""
+    answer = last_json_object(text)
+    if answer is None:
+        return None, ["no JSON object in the reply"]
+    reasons = []
+    for reason in answer["reasons"] if isinstance(answer.get("reasons"), list) else []:
+        if isinstance(reason, dict) and ("field" not in reason or reason["field"] in field_names):
+            reasons.append({k: reason[k] for k in ("category", "field") if k in reason})
+    content = {"verdict": answer.get("verdict"), "reasons": reasons}
+    evaluation = {"schema_version": "1", "message_id": str(uuid.uuid4()), "group_id": op["group_id"],
+                  "type": "Evaluation", "correlation_id": op["message_id"], "proposal_id": op["proposal_id"],
+                  "proposal_version": op["proposal_version"], **content, "grant_revision": grant_revision,
+                  "context_revision": hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]}
+    errors = validation_errors("evaluation.schema.json", evaluation)
+    return (None, errors) if errors else (evaluation, [])
 
 
 def context_answer_matches(message: dict, answer: dict | None) -> bool:

@@ -36,6 +36,11 @@ PREFERENCES = [{"id": "remote-only", "kind": "hard", "source": "explicit", "text
                 "field": "cost_per_person_usd", "op": "<=", "value": 25}]
 
 
+@pytest.fixture(autouse=True)
+def no_chat_model(monkeypatch):
+    monkeypatch.setattr(main, "build_model", lambda config: "unused-chat-model")
+
+
 @pytest.fixture
 def state(tmp_path) -> Path:
     persona = ROOT / "data" / "personas" / "dave"
@@ -43,7 +48,7 @@ def state(tmp_path) -> Path:
     shutil.copy(persona / "calendar.ics", tmp_path)  # anchor week, like the scenario's options
     (tmp_path / "preferences.json").write_text(json.dumps(
         {"revision": 1, "preferences": PREFERENCES}))
-    (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token"}))
+    (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token", "chat_token": "chat"}))
     (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "plan",
                                                         "operations": ["verdict"]}}))
     return tmp_path
@@ -215,21 +220,6 @@ def test_changed_context_and_sharing_fail_stale_transport_replays(state, monkeyp
 
     asyncio.run(scenario())
     assert calls == ["m1", "fresh-2", "fresh-3"]
-
-
-def test_owner_sign_in_is_limited_and_redirect_keeps_the_query():
-    from fastapi.testclient import TestClient
-    from owner_app import SIGN_IN_LIMIT, build_owner_app
-
-    app = build_owner_app("Dave", "dave", "http://dave.localhost:9204",
-                          {"owner_password": "dave", "session_secret": "test-secret"}, None)
-    client = TestClient(app, base_url="http://dave.localhost:9204")
-    moved = client.get("/?group=one", headers={"Host": "127.0.0.1:9204"}, follow_redirects=False)
-    assert moved.headers["location"] == "http://dave.localhost:9204/?group=one"
-    for _ in range(SIGN_IN_LIMIT):
-        assert client.post("/api/session", json={"password": "wrong"}).status_code == 401
-    response = client.post("/api/session", json={"password": "dave"})
-    assert response.status_code == 429 and response.headers["Retry-After"] == "60"
 
 
 def test_a_free_plan_has_no_missing_cost(state):
