@@ -40,7 +40,7 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 WEEKDAY = re.compile(r"\b(" + "|".join(WEEKDAYS) + r")\b", re.I)
 RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
-SYSTEM_PROMPT = """You help {name}, a simulated user, describe a group plan in ordinary language.
+SYSTEM_PROMPT = """You help {name}{simulated} describe a group plan in ordinary language.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. Upcoming dates: {days}.
 The current message's unambiguous relative date resolves to {relative_date}. A next weekday is strictly after today; the same weekday means seven days later. Explicit calendar dates take precedence.
 The owner's requested clock timezone is {clock_zone}. For a changed clock time, return the local wall-clock in {clock_zone}, without an offset; code converts it to the owner's storage timezone {zone}. Preserve unchanged timestamps exactly.
@@ -698,7 +698,7 @@ class Intake:
                 if f.get("role") == "window_latest":
                     at -= timedelta(microseconds=1)
                 interpreted_request["values"][f["name"]] = at.date().isoformat()
-        system = SYSTEM_PROMPT.format(name=self.profile["name"], now=now, days=next_days(now), zone=zone.key,
+        system = SYSTEM_PROMPT.format(name=self.profile["name"], simulated=" (a simulated user)" if self.profile.get("simulated") else "", now=now, days=next_days(now), zone=zone.key,
                                       search="on" if web_search else "off",
                                       relative_date=relative_day(text, now.astimezone(explicit_zone(text) or zone)),
                                       clock_zone=clock_zone.key,

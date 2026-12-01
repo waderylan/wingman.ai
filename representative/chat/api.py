@@ -1,29 +1,21 @@
-"""The owner's app: a JSON API plus the React app in web/dist, served by each representative copy on
-localhost only, under its own hostname (for example alice.localhost).
+"""One owner's app: a JSON API behind the service's host app (chat/host.py), which signs people in and passes
+each /api request to the app of the owner its session names.
 
-A request under any other host is redirected to that hostname, so the browser keeps each owner's
-host-only session cookie to that owner's app. The owner signs in with the password issued at seeding;
-the session is signed with this copy's own secret and every change needs the CSRF token from /api/me.
-Calendar, notes, rules, chat, and the New group chat stay on this copy. Group operations go to the
-coordinator with the owner's credential, which the coordination worker never holds. Owner decisions run
-through the durable approval graph (agent/approval.py).
+This app checks again that the session belongs to its owner, and every change needs the session's CSRF
+token from /api/me. Calendar, notes, rules, chat, and the New group chat stay on this owner's records. Group
+operations go to the coordinator with the owner's credential, which the coordination worker never holds.
+Owner decisions run through the durable approval graph (agent/approval.py).
 """
 
 import asyncio
-import hashlib
 import hmac
 import inspect
-import time
 import uuid
-from collections import deque
-from pathlib import Path
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
@@ -36,16 +28,12 @@ from representative.agent.owner_writes import OwnerWrites
 from representative.disclosure.probing import RequestLedger
 from representative.disclosure.gate import load_grants
 from representative.tools import preferences
+from representative.tools.calendar import repeat_rule
 from representative.tools.nextcloud import MissingRecord
 from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
 from representative.schemas import validation_errors
-from schemas.runtime import source_identity
 
-SESSION_SECONDS = 8 * 3600
-WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 MAX_CALENDAR_DAYS = 62
-SIGN_IN_LIMIT = 10
-SIGN_IN_WINDOW = 60
 # The coordinator's server (uvicorn) closes a connection idle for 5 s, which is also the poll interval. The
 # client drops its idle connections well before that, so no request goes out on a closing connection.
 IDLE_CONNECTION_SECONDS = 2.0
@@ -115,10 +103,6 @@ class CoordinatorOwnerAPI:
         await self._http.aclose()
 
 
-class Password(BaseModel):
-    password: str = Field(max_length=256)
-
-
 class Message(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     draft_id: str | None = Field(default=None, max_length=32)
@@ -144,13 +128,25 @@ class Decision(BaseModel):
     reason: str | None = Field(default=None, pattern="^(day|time|other)$")
 
 
+class RepeatBody(BaseModel):
+    days: list[str] = Field(max_length=7)
+    until: str | None = Field(default=None, max_length=10)
+
+
 class EventBody(BaseModel):
     id: str | None = Field(default=None, pattern="^[A-Za-z0-9-]{8,64}$")
     summary: str | None = Field(default=None, min_length=1, max_length=200)
     start: str | None = Field(default=None, max_length=64)
     end: str | None = Field(default=None, max_length=64)
     tentative: bool | None = None
+    repeat: RepeatBody | None = None
     etag: str | None = Field(default=None, max_length=200)
+
+    def repeat_or_none(self) -> dict | None:
+        try:
+            return repeat_rule(self.repeat.days, self.repeat.until) if self.repeat else None
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
 
 
 class NoteBody(BaseModel):
@@ -179,20 +175,15 @@ class Operations(BaseModel):
     operations: list[str] = Field(max_length=40)
 
 
-def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator: CoordinatorOwnerAPI,
+def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
                     checkpointer, writes: OwnerWrites, chat: OwnerChat, intake: Intake, membership: Membership,
-                    ledger: RequestLedger, web_dist: Path = WEB_DIST, commitments=None,
+                    ledger: RequestLedger, commitments=None,
                     private_evaluation=None, worker=None) -> FastAPI:
     chat.coordinator = coordinator
     chat.private_evaluation = private_evaluation
     graph = build_approval_graph(coordinator.decide, checkpointer)
-    secret = credentials["session_secret"].encode()
-    cookie = f"owner_session_{profile['id']}"
-    page_host = urlsplit(page_url).netloc
     zone = ZoneInfo(profile["timezone"])
     app = FastAPI(title=f"{profile['name']}", docs_url=None, redoc_url=None, openapi_url=None)
-    runtime = source_identity()
-    sign_ins = deque()
 
     def questions(group_id=None):
         if not worker or not worker.evidence:
@@ -236,70 +227,25 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         if load_grants(membership.grants_path).get(group_id, {}).get("withdrawn"):
             raise HTTPException(409, "You have left this group")
 
-    @app.middleware("http")
-    async def own_hostname(request: Request, call_next):
-        if request.headers.get("host") != page_host:
-            query = f"?{request.url.query}" if request.url.query else ""
-            return RedirectResponse(f"{page_url.rstrip('/')}{request.url.path}{query}", status_code=307)
-        return await call_next(request)
-
     @app.exception_handler(httpx.HTTPError)
     async def coordinator_down(request: Request, exc: httpx.HTTPError):
         return JSONResponse({"detail": "offline"}, status_code=503)
 
-    def sign(value: str) -> str:
-        return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
-
-    def session_of(request: Request) -> str | None:
-        raw = request.cookies.get(cookie, "")
-        value, _, signature = raw.rpartition(".")
-        if not value or not hmac.compare_digest(signature, sign(value)):
-            return None
-        return value if float(value.split(":")[1]) > time.time() else None
-
     def owner(request: Request) -> str:
-        """The signed-in session; a change also needs this session's CSRF token in X-CSRF-Token."""
-        session = session_of(request)
-        if not session:
+        """The signed-in session of this owner; a change also needs this session's CSRF token in X-CSRF-Token."""
+        session = sessions.read(request)
+        if not session or sessions.owner_id(session) != profile["id"]:
             raise HTTPException(401, "sign in")
         if request.method != "GET" and not hmac.compare_digest(request.headers.get("x-csrf-token", ""),
-                                                               sign("csrf:" + session)):
+                                                               sessions.csrf(session)):
             raise HTTPException(403, "missing or wrong CSRF token")
         return session
-
-    @app.post("/api/session")
-    async def sign_in(body: Password):
-        at = time.monotonic()
-        while sign_ins and sign_ins[0] <= at - SIGN_IN_WINDOW:
-            sign_ins.popleft()
-        if len(sign_ins) >= SIGN_IN_LIMIT:
-            raise HTTPException(429, "Too many sign-in attempts. Try again in a minute.",
-                                headers={"Retry-After": str(SIGN_IN_WINDOW)})
-        sign_ins.append(at)
-        if not hmac.compare_digest(body.password.encode(), credentials["owner_password"].encode()):
-            raise HTTPException(401, "wrong password")
-        value = f"{profile['id']}:{time.time() + SESSION_SECONDS:.0f}"
-        response = JSONResponse({"signed_in": True})
-        response.set_cookie(cookie, f"{value}.{sign(value)}", httponly=True, samesite="strict", max_age=SESSION_SECONDS)
-        return response
-
-    @app.delete("/api/session")
-    async def sign_out(request: Request):
-        owner(request)
-        response = JSONResponse({"signed_in": False})
-        response.delete_cookie(cookie)
-        return response
-
-    @app.get("/api/hello")
-    async def hello():
-        """The owner's first name for the sign-in screen; the hostname already names this owner."""
-        return {"name": profile["name"], "runtime": runtime}
 
     @app.get("/api/me")
     async def me(request: Request):
         session = owner(request)
         return {"id": profile["id"], "name": profile["name"], "timezone": profile["timezone"],
-                "csrf": sign("csrf:" + session), "simulated": True}
+                "csrf": sessions.csrf(session), "simulated": profile["simulated"]}
 
     @app.get("/api/domains")
     async def domains(request: Request):
@@ -519,13 +465,15 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
         if not start < end:
             raise HTTPException(422, "the event must end after it starts")
         return await outcome(await asyncio.to_thread(writes.create_event, f"{body.id}@representative", body.summary, start, end,
-                                                     bool(body.tentative)))
+                                                     bool(body.tentative), body.repeat_or_none()))
 
     @app.patch("/api/calendar/{uid}")
     async def update_event(uid: str, body: EventBody, request: Request):
         owner(request)
         changes = {k: v for k, v in (("summary", body.summary), ("tentative", body.tentative)) if v is not None}
         changes |= {k: api_time(v, zone) for k, v in (("start", body.start), ("end", body.end)) if v}
+        if "repeat" in body.model_fields_set:
+            changes["repeat"] = body.repeat_or_none()
         if not changes:
             raise HTTPException(422, "nothing to change")
         if not body.etag:
@@ -682,17 +630,5 @@ def build_owner_app(profile: dict, page_url: str, credentials: dict, coordinator
     async def refused(request: Request):
         owner(request)
         return {"refused": ledger.refused()[:50]}
-
-    if (web_dist / "index.html").exists():
-        app.mount("/assets", StaticFiles(directory=web_dist / "assets"), name="assets")
-
-        @app.get("/{path:path}", include_in_schema=False)
-        async def web_app(path: str):
-            if path.startswith("api/"):
-                raise HTTPException(404)
-            file = (web_dist / path).resolve()
-            if path and file.is_file() and web_dist.resolve() in file.parents:
-                return FileResponse(file)
-            return FileResponse(web_dist / "index.html")
 
     return app

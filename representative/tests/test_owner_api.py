@@ -1,23 +1,30 @@
-"""The owner's app API: own hostname, own password and session, CSRF on every change, direct edits on the same
-write path as chat (they notify affected groups), must-haves held for confirmation, and auto-join with the
-owner's default sharing. No servers or models run."""
+"""The owner's app API behind the host app: one session per signed-in owner that reaches only that owner's app,
+CSRF on every change, direct edits on the same write path as chat (they notify affected groups), must-haves
+held for confirmation, and auto-join with the owner's default sharing. No servers or models run."""
 
 import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 
+from representative.accounts import Accounts
 from representative.agent.membership import Membership
 from representative.agent.owner_writes import OwnerWrites
 from representative.chat.api import build_owner_app
+from representative.chat.host import SIGN_INS_PER_USERNAME, build_host
+from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
 from representative.tools import preferences
 from representative.tools.nextcloud import Stale
 
 ROOT = Path(__file__).resolve().parents[2]
+URL = "http://localhost:9200"
+SESSIONS = Sessions(b"test-session-secret")
 DOMAINS = {p.stem: json.loads(p.read_text()) for p in (ROOT / "domains").glob("*.json")}
 
 
@@ -65,27 +72,48 @@ class NoChat:
         return {"changes": [await self.writes.resolve(thread, choice)]}
 
 
-def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
+def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
     prefs = tmp_path / f"{persona}-preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
-    profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles"}
-    credentials = {"owner_password": persona, "session_secret": f"{persona}-secret"}
+    profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles", "simulated": True}
     writes = OwnerWrites(Calendar(), None, prefs, DOMAINS, notifier or Notifier(), InMemorySaver())
     chat = NoChat()
     chat.writes = writes
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
-    url = f"http://{persona}.localhost:9201"
-    app = build_owner_app(profile, url, credentials, coordinator, InMemorySaver(), writes, chat, intake, membership,
-                          RequestLedger(tmp_path / f"{persona}.sqlite"), web_dist=tmp_path / "no-dist")
-    return TestClient(app, base_url=url), prefs
+    app = build_owner_app(profile, SESSIONS, coordinator, InMemorySaver(), writes, chat, intake, membership,
+                          RequestLedger(tmp_path / f"{persona}.sqlite"))
+    return app, prefs
 
 
-def signed_in(client: TestClient, password: str) -> dict:
-    response = client.post("/api/session", json={"password": password})
+def host_for(tmp_path: Path, owner_apps: dict, accounts: list[str] | None = None) -> TestClient:
+    """The host app with accounts (password = username) and running owner apps; the two differ only when a test
+    needs an account whose app is not running."""
+    store = Accounts(tmp_path / "accounts.sqlite")
+    for username in accounts or owner_apps:
+        store.add(username, username.title(), "America/Los_Angeles", username)
+    runtimes = {persona: SimpleNamespace(owner_app=app) for persona, app in owner_apps.items()}
+    host = build_host(store, SESSIONS, runtimes, None, URL, web_dist=tmp_path / "no-dist")
+    return TestClient(host, base_url=URL)
+
+
+def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
+    app, prefs = owner_app_for(persona, tmp_path, coordinator, notifier, intake)
+    return host_for(tmp_path, {persona: app}), prefs
+
+
+def signed_in(client: TestClient, username: str) -> dict:
+    """Signs in with the password equal to the username and returns the session's CSRF header."""
+    response = client.post("/api/session", json={"username": username, "password": username})
     assert response.status_code == 200
     assert "domain=" not in response.headers["set-cookie"].lower()  # host-only cookie
     return {"X-CSRF-Token": client.get("/api/me").json()["csrf"]}
+
+
+def session_cookie(sessions: Sessions, owner_id: str) -> str:
+    response = JSONResponse({})
+    sessions.start(response, owner_id)
+    return response.headers["set-cookie"].split(";")[0].split("=", 1)[1]
 
 
 @pytest.mark.parametrize("failure", ["store", "network"])
@@ -178,18 +206,44 @@ def test_the_group_search_switch_is_forwarded_with_the_owners_credential(tmp_pat
     assert coordinator.actions == [("g1", "web-search", {"enabled": True})]
 
 
-def test_each_app_answers_its_own_owner_on_its_own_hostname(tmp_path):
-    alice, _ = app_for("alice", tmp_path)
-    bob, _ = app_for("bob", tmp_path)
-    moved = alice.get("/api/me", headers={"Host": "127.0.0.1:9201"}, follow_redirects=False)
-    assert moved.status_code == 307 and moved.headers["location"] == "http://alice.localhost:9201/api/me"
-    assert alice.get("/api/me").status_code == 401
-    assert alice.post("/api/session", json={"password": "bob"}).status_code == 401
-    signed_in(alice, "alice")
-    assert alice.get("/api/me").json()["name"] == "Alice"
-    bob.cookies.set("owner_session_bob", alice.cookies.get("owner_session_alice"))
-    assert bob.get("/api/me").status_code == 401  # Alice's session is not signed with Bob's secret
-    assert alice.put("/api/sharing", json={"reasons": True, "availability": False, "limits": []}).status_code == 403
+def test_a_session_reaches_only_its_own_owners_app(tmp_path):
+    alice_app, _ = owner_app_for("alice", tmp_path)
+    bob_app, _ = owner_app_for("bob", tmp_path)
+    host = host_for(tmp_path, {"alice": alice_app, "bob": bob_app})
+    moved = host.get("/api/me", headers={"Host": "127.0.0.1:9200"}, follow_redirects=False)
+    assert moved.status_code == 307 and moved.headers["location"] == f"{URL}/api/me"
+    assert host.get("/api/me").status_code == 401
+    assert host.post("/api/session", json={"username": "alice", "password": "bob"}).status_code == 401
+    assert host.post("/api/session", json={"username": "nobody", "password": "alice"}).status_code == 401
+    signed_in(host, "alice")
+    assert host.get("/api/me").json()["name"] == "Alice"
+    assert host.put("/api/sharing", json={"reasons": True, "availability": False, "limits": []}).status_code == 403
+
+    # Bob's own app refuses Alice's session even if a request reached it.
+    alices = {"Cookie": f"owner_session={host.cookies.get('owner_session')}"}
+    direct = TestClient(bob_app, base_url=URL)
+    assert direct.get("/api/me", headers=alices).status_code == 401
+    assert direct.get("/api/rules", headers=alices).status_code == 401
+    assert TestClient(alice_app, base_url=URL).get("/api/me", headers=alices).status_code == 200
+
+
+def test_a_forged_or_orphaned_session_is_refused(tmp_path):
+    alice_app, _ = owner_app_for("alice", tmp_path)
+    host = host_for(tmp_path, {"alice": alice_app}, accounts=["alice", "carol"])
+    for value in (session_cookie(Sessions(b"another-secret"), "alice"),  # signed by someone else
+                  session_cookie(SESSIONS, "carol"),  # valid, but Carol's app is not running
+                  session_cookie(SESSIONS, "nobody")):  # valid, but no such account
+        cookie = {"Cookie": f"owner_session={value}"}
+        assert host.get("/api/me", headers=cookie).status_code == 401
+    assert host.post("/api/session", json={"username": "carol", "password": "carol"}).status_code == 503
+
+
+def test_sign_out_clears_the_session_and_needs_its_csrf_token(tmp_path):
+    client, _ = app_for("alice", tmp_path)
+    csrf = signed_in(client, "alice")
+    assert client.delete("/api/session").status_code == 403
+    assert client.delete("/api/session", headers=csrf).status_code == 200
+    assert client.get("/api/me").status_code == 401
 
 
 def test_a_direct_calendar_edit_takes_the_same_path_as_chat(tmp_path):
@@ -202,6 +256,27 @@ def test_a_direct_calendar_edit_takes_the_same_path_as_chat(tmp_path):
     assert response.json()["change"]["record"]["start"] == "2030-01-08T15:00:00-08:00" and notifier.calls == 1
     stale = client.patch("/api/calendar/dentist", json=move, headers=csrf)  # the ETag the owner saw is old
     assert stale.status_code == 412 and notifier.calls == 1
+
+
+def test_a_direct_series_edit_carries_a_validated_repeat_rule(tmp_path, monkeypatch):
+    seen = []
+
+    def update(self, uid, changes, etag=None):
+        seen.append(changes)
+        return {"uid": uid, "summary": "Yoga", "start": changes["start"].isoformat(), "end": changes["end"].isoformat(),
+                "tentative": False}
+
+    monkeypatch.setattr(Calendar, "update", update)
+    client, _ = app_for("alice", tmp_path)
+    csrf = signed_in(client, "alice")
+    times = {"start": "2030-01-08T19:00", "end": "2030-01-08T20:00", "etag": '"1"'}
+    assert client.patch("/api/calendar/yoga", json={**times, "repeat": {"days": ["TH", "TU"], "until": "2030-02-01"}},
+                        headers=csrf).status_code == 200
+    assert client.patch("/api/calendar/yoga", json={**times, "repeat": None}, headers=csrf).status_code == 200
+    assert client.patch("/api/calendar/yoga", json=times, headers=csrf).status_code == 200
+    assert [c.get("repeat", "unchanged") for c in seen] == [{"days": ["TU", "TH"], "until": "2030-02-01"}, None, "unchanged"]
+    bad = client.patch("/api/calendar/yoga", json={**times, "repeat": {"days": ["FUNDAY"]}}, headers=csrf)
+    assert bad.status_code == 422 and len(seen) == 3
 
 
 def test_a_must_have_from_the_rules_view_waits_for_confirm(tmp_path):
@@ -257,16 +332,15 @@ def test_rules_api_rejects_unknown_fields_and_invalid_scope_without_preparing_a_
     assert client.get("/api/home").json()["confirmations"] == []
 
 
-def test_sign_in_attempts_are_limited_per_owner_app(tmp_path):
-    from representative.chat.api import SIGN_IN_LIMIT
-
-    alice, _ = app_for("alice", tmp_path)
-    bob, _ = app_for("bob", tmp_path)
-    for _ in range(SIGN_IN_LIMIT):
-        assert alice.post("/api/session", json={"password": "wrong"}).status_code == 401
-    limited = alice.post("/api/session", json={"password": "alice"})
+def test_sign_in_attempts_are_limited_per_username(tmp_path):
+    alice_app, _ = owner_app_for("alice", tmp_path)
+    bob_app, _ = owner_app_for("bob", tmp_path)
+    host = host_for(tmp_path, {"alice": alice_app, "bob": bob_app})
+    for _ in range(SIGN_INS_PER_USERNAME):
+        assert host.post("/api/session", json={"username": "alice", "password": "wrong"}).status_code == 401
+    limited = host.post("/api/session", json={"username": "alice", "password": "alice"})
     assert limited.status_code == 429 and limited.headers["Retry-After"] == "60"
-    signed_in(bob, "bob")
+    signed_in(host, "bob")
 
 
 def test_overlapping_syncs_join_once_and_a_refused_share_preserves_the_grant(tmp_path):

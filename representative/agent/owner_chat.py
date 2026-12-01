@@ -24,6 +24,7 @@ from representative.agent.owner_writes import OwnerWrites
 from representative.agent.rule_compiler import compile_rule
 from representative.models.client import ModelClient, usage_scope
 from representative.tools import preferences
+from representative.tools.calendar import WEEKDAYS, repeat_rule
 from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 from schemas.timezones import explicit_zone
@@ -41,7 +42,7 @@ NO_TOOL = "No tool was called, so nothing was saved. Call the tool now, or ask o
 MARKDOWN = re.compile(r"\*\*|__|`|^#+\s*", re.MULTILINE)
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
 
-SYSTEM_PROMPT = """You manage the calendar, notes, and rules of {name}, a simulated user, in their private chat.
+SYSTEM_PROMPT = """You manage the calendar, notes, and rules of {name}{simulated} in their private chat.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. The next days: {days}.
 - Turn relative dates such as "next Saturday" into exact dates from the current date above. Tool times are always wall-clock times in {zone}; convert an explicitly requested other zone into {zone} first and omit the offset.
 - If a request is ambiguous (which event, which date or time, a must-have or only a wish, when a rule applies), ask one short question instead of writing.
@@ -338,15 +339,27 @@ class OwnerChat:
             self.state.put("records", {"records": self._records})
             return {"events": events}
 
+        def repeat_arg(args: dict) -> dict | None:
+            raw = args.get("repeat")
+            if raw is None:
+                return None
+            if not isinstance(raw, dict):
+                raise ToolInputError("repeat must be an object with days and an optional until date")
+            try:
+                return repeat_rule(raw.get("days", []), raw.get("until"))
+            except ValueError as exc:
+                raise ToolInputError(str(exc))
+
         def create_event(args: dict) -> dict:
             start, end = owner_time(args.get("start"), zone), owner_time(args.get("end"), zone)
             summary = str(args.get("summary", "")).strip()
             if not summary or not start < end:
                 raise ToolInputError("summary is required and the event must end after it starts")
             # The same request repeated within one chat turn maps to the same event.
-            key = hashlib.sha256(f"{summary}|{start.isoformat()}|{end.isoformat()}".encode()).hexdigest()[:12]
+            repeat = repeat_arg(args)
+            key = hashlib.sha256(f"{summary}|{start.isoformat()}|{end.isoformat()}|{repeat}".encode()).hexdigest()[:12]
             return record(writes.create_event(f"{turn_id}-{key}@representative", summary, start, end,
-                                              bool(tentative_flag(args))))
+                                              bool(tentative_flag(args)), repeat))
 
         def update_event(args: dict) -> dict:
             changed = {}
@@ -355,6 +368,8 @@ class OwnerChat:
             for key in ("start", "end"):
                 if args.get(key):
                     changed[key] = owner_time(args[key], zone)
+            if args.get("repeat"):
+                changed["repeat"] = repeat_arg(args)
             flag = tentative_flag(args)
             if flag is not None:
                 changed["tentative"] = flag
@@ -438,21 +453,29 @@ class OwnerChat:
 
         times = {"type": "string", "description": "ISO 8601 wall-clock date-time in the owner's timezone; omit the offset"}
         tentative = {"type": "boolean", "description": "true only when the owner says the event is tentative"}
+        repeat = {"type": "object", "required": ["days"],
+                  "description": "Repeats every week on these days, such as every weekday or every day. Omit for a single event.",
+                  "properties": {"days": {"type": "array", "items": {"type": "string", "enum": WEEKDAYS}},
+                                 "until": {"type": "string", "description": "last date, YYYY-MM-DD; omit to repeat without end"}}}
         field_names = sorted({f["name"] for d in self.domains.values() for f in d["proposal_fields"]})
         return [
             Tool("get_calendar", "List the owner's calendar events overlapping a time range (at most 31 days). "
-                                 "Each event has a uid used to change it.",
+                                 "Each event has a uid used to change it; occurrences of one repeating event share its uid.",
                  {"type": "object", "required": ["start", "end"], "properties": {"start": times, "end": times}},
                  get_calendar),
             Tool("create_event", "Add an event to the owner's calendar. Every event is busy.",
                  {"type": "object", "required": ["summary", "start", "end"],
-                  "properties": {"summary": {"type": "string"}, "start": times, "end": times, "tentative": tentative}},
+                  "properties": {"summary": {"type": "string"}, "start": times, "end": times, "tentative": tentative,
+                                 "repeat": repeat}},
                  create_event),
-            Tool("update_event", "Change the title, times, or tentative flag of one non-repeating event by uid.",
+            Tool("update_event", "Change the title, times, repeat, or tentative flag of one event by uid. "
+                                 "On a repeating event every occurrence changes: start and end (both) set the time of day "
+                                 "and length, repeat sets the days.",
                  {"type": "object", "required": ["uid"],
                   "properties": {"uid": {"type": "string"}, "summary": {"type": "string"}, "start": times,
-                                 "end": times, "tentative": tentative, "etag": {"type": "string"}}}, update_event),
-            Tool("delete_event", "Delete one non-repeating event by uid.",
+                                 "end": times, "tentative": tentative, "repeat": repeat, "etag": {"type": "string"}}},
+                 update_event),
+            Tool("delete_event", "Delete one event by uid; a repeating event is deleted with all its occurrences.",
                  {"type": "object", "required": ["uid"], "properties": {"uid": {"type": "string"}, "etag": {"type": "string"}}}, delete_event),
             Tool("list_notes", "List the owner's notes (id and title).", {"type": "object", "properties": {}},
                  list_notes),
@@ -521,7 +544,8 @@ class OwnerChat:
                 return await self.check_plans_reply(turn_id)
             if mode.get("group_status"):
                 return await self.check_plans_reply(turn_id, **mode["group_status"])
-            name = self.context.profile()["name"]
+            profile = self.context.profile()
+            name = profile["name"]
             changes: list[dict] = self.state.get(f"turn:{turn_id}").get("changes", [])
             links: list[dict] = []
             read_views: list[dict] = []
@@ -600,7 +624,7 @@ class OwnerChat:
             now = datetime.now(self.zone)
             fields = {d["id"]: [{**f, "operators": preferences.OPS_BY_TYPE.get(f["type"], [])}
                                 for f in d["proposal_fields"]] for d in self.domains.values()}
-            system = SYSTEM_PROMPT.format(name=name, now=now, days=next_days(now), zone=self.zone.key,
+            system = SYSTEM_PROMPT.format(name=name, simulated=" (a simulated user)" if profile.get("simulated") else "", now=now, days=next_days(now), zone=self.zone.key,
                                           fields=json.dumps(fields))
             system += "\nActive owner-local task and selected records: " + json.dumps({**self.task, "records": self._records})
             system += "\nPending PRIVATE questions: " + json.dumps(questions)

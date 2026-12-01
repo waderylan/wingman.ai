@@ -6,22 +6,22 @@ $python = Join-Path $projectRoot '.venv/Scripts/python.exe'
 $basePython = (& $python -c 'import sys; print(sys._base_executable)').Trim().Replace('\', '/')
 $env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085'
 $env:PYTHONUTF8 = '1'
-$components = @(@{ Name = 'coordinator'; Python = $python; Port = 8010; Health = '/health'; Hostname = '127.0.0.1:8010';
+$components = @(@{ Name = 'coordinator'; Python = $python; Ports = @(8010); Health = '/health'; Hostname = '127.0.0.1:8010';
     Arguments = @('-m', 'uvicorn', 'coordinator.app.main:app', '--host', '127.0.0.1', '--port', '8010', '--env-file', '.env') })
-foreach ($name in @('alice', 'bob', 'carol', 'dave')) {
-    $plugin = $name -eq 'dave'
-    $configPath = if ($plugin) { 'plugins/adk-agent/config/dave.json' } else { "representative/config/$name.json" }
-    $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-    $url = [uri]$config.owner_page_url
-    $componentPython = if ($plugin) { Join-Path $projectRoot 'plugins/adk-agent/.venv/Scripts/python.exe' } else { $python }
-    $arguments = if ($plugin) { @('plugins/adk-agent/main.py', '--config', $configPath) } else { @('-m', 'representative', '--config', $configPath) }
-    $components += @{ Name = $name; Python = $componentPython; Port = $url.Port; Health = '/api/hello';
-        Hostname = $url.Authority; Arguments = $arguments }
-}
+$serviceConfigPath = 'representative/config/service.json'
+$serviceConfig = Get-Content -LiteralPath $serviceConfigPath -Raw | ConvertFrom-Json
+$appUrl = [uri]$serviceConfig.app_url
+$components += @{ Name = 'representatives'; Python = $python; Ports = @($appUrl.Port, $serviceConfig.a2a.port); Health = '/api/hello';
+    Hostname = $appUrl.Authority; Arguments = @('-m', 'representative', '--config', $serviceConfigPath) }
+$plugin = Get-Content -LiteralPath 'plugins/adk-agent/config/dave.json' -Raw | ConvertFrom-Json
+$pluginUrl = [uri]$plugin.owner_page_url
+$components += @{ Name = 'dave'; Python = Join-Path $projectRoot 'plugins/adk-agent/.venv/Scripts/python.exe'; Ports = @($pluginUrl.Port);
+    Health = '/api/hello'; Hostname = $pluginUrl.Authority; Arguments = @('plugins/adk-agent/main.py', '--config', 'plugins/adk-agent/config/dave.json') }
+foreach ($component in $components) { $component.Port = $component.Ports[0] }
+$listeners = { param($component) Get-NetTCPConnection -LocalPort $component.Ports -State Listen -ErrorAction SilentlyContinue }
 if ($Action -in @('Stop', 'Restart')) {
     foreach ($component in $components) {
-        $listeners = Get-NetTCPConnection -LocalPort $component.Port -State Listen -ErrorAction SilentlyContinue
-        foreach ($processId in @($listeners.OwningProcess | Select-Object -Unique)) {
+        foreach ($processId in @((& $listeners $component).OwningProcess | Select-Object -Unique)) {
             $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId"
             $actualPython = [IO.Path]::GetFullPath($process.ExecutablePath).Replace('\', '/')
             $expectedPython = [IO.Path]::GetFullPath($component.Python).Replace('\', '/')
@@ -30,13 +30,12 @@ if ($Action -in @('Stop', 'Restart')) {
                 ($component.Name -eq 'coordinator' -and $process.CommandLine -notlike '*coordinator.app.main:app*') -or
                 ($component.Name -ne 'coordinator' -and $command -notlike "*$($component.Arguments[-1]) *" -and
                  $command -notlike "*$($component.Arguments[-1])")) {
-                throw "Port $($component.Port) belongs to an unverified process. Nothing is stopped."
+                throw "Port $($component.Ports -join '/') belongs to an unverified process. Nothing is stopped."
             }
         }
     }
     foreach ($component in $components) {
-        Get-NetTCPConnection -LocalPort $component.Port -State Listen -ErrorAction SilentlyContinue |
-            Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
+        (& $listeners $component) | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
     }
 }
 if ($Action -in @('Start', 'Restart')) {
@@ -44,8 +43,8 @@ if ($Action -in @('Start', 'Restart')) {
     New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     foreach ($component in $components) {
-        if (Get-NetTCPConnection -LocalPort $component.Port -State Listen -ErrorAction SilentlyContinue) {
-            throw "Port $($component.Port) is occupied. Use Restart to replace verified project processes."
+        if (& $listeners $component) {
+            throw "Port $($component.Ports -join '/') is occupied. Use Restart to replace verified project processes."
         }
         Start-Process -FilePath $component.Python -ArgumentList $component.Arguments -WorkingDirectory $projectRoot -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $logDirectory "$($component.Name)-$stamp.out.log") `
@@ -63,7 +62,7 @@ foreach ($component in $components) {
             break
         } catch { if ($attempt + 1 -lt $attempts) { Start-Sleep -Milliseconds 500 } }
     }
-    $listening = Get-NetTCPConnection -LocalPort $component.Port -State Listen -ErrorAction SilentlyContinue
-    $state = if (!$listening) { 'Stopped' } elseif (!$result) { 'Running; health unavailable' } elseif ($result.runtime.source_sha256 -eq $expected) { 'Running current source' } else { 'Running; source differs or is unidentified' }
+    $listening = @(& $listeners $component | Select-Object -ExpandProperty LocalPort -Unique)
+    $state = if ($listening.Count -ne $component.Ports.Count) { 'Stopped' } elseif (!$result) { 'Running; health unavailable' } elseif ($result.runtime.source_sha256 -eq $expected) { 'Running current source' } else { 'Running; source differs or is unidentified' }
     Write-Output "$($component.Name): $state | http://$($component.Hostname)"
 }

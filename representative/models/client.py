@@ -5,6 +5,7 @@ so agent code sees a single call. Rules: docs/research/providers.md.
 """
 
 import asyncio
+import copy
 import hashlib
 import json
 import logging
@@ -139,10 +140,19 @@ class ModelClient:
         self.routes = routes
         self.purpose = purpose
         self.ledger = ledger
+        self.owner_id: str | None = None
         self.pacer = Pacer()
         self._unavailable_until: dict[str, float] = {}
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=min(10.0, timeout_seconds)),
                                       transport=transport)
+
+    def for_owner(self, owner_id: str, ledger: Path) -> "ModelClient":
+        """A view that shares this client's connections, pacing, and cooldowns, and records each call with the
+        owner id in that owner's ledger."""
+        view = copy.copy(self)
+        view.owner_id = owner_id
+        view.ledger = ledger
+        return view
 
     async def close(self):
         await self._http.aclose()
@@ -268,7 +278,8 @@ class ModelClient:
                  "completion_tokens": count("completion_tokens"), "total_tokens": count("total_tokens"),
                  "cached_tokens": count("cached_tokens", "prompt_tokens_details"),
                  "reasoning_tokens": count("reasoning_tokens", "completion_tokens_details"),
-                 "cause": cause, "purpose": self.purpose, **_USAGE_SCOPE.get(), **metadata}
+                 "cause": cause, "purpose": self.purpose, **({"owner_id": self.owner_id} if self.owner_id else {}),
+                 **_USAGE_SCOPE.get(), **metadata}
         log.info("model call %s", entry)
         if self.ledger:
             with self.ledger.open("a", encoding="utf-8") as f:

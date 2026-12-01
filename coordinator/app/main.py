@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from a2a.types import TaskState
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
-from coordinator.app import conversation
+from coordinator.app import conversation, friends
 from coordinator.app.planning_view import public_planning, public_planning_events
 from coordinator.app.auth import owner_from, verify_cloud_task
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited, open_suggestion
@@ -113,6 +113,10 @@ class JoinBody(BaseModel):
     operations: list[str] = Field(max_length=40)
 
 
+class FriendRequestBody(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+
+
 class ContextRequestBody(BaseModel):
     member: str = Field(max_length=128, description="owner id of the member whose representative is asked")
     item: Literal["availability", "limit"]
@@ -142,16 +146,47 @@ async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
 
 @app.get("/api/users")
 async def users(request: Request):
-    """Every platform user (id and name), for the people picker."""
+    """The caller's accepted friends (id and name), for the people picker."""
     db: AsyncClient = request.app.state.db
-    await owner_from(request, db)
-    return {"users": sorted(({"id": s.id, "name": s.get("name")} for s in await db.collection("owners").get()),
-                            key=lambda u: u["name"])}
+    owner = await owner_from(request, db)
+    return {"users": (await friends.listing(db, owner["id"]))["friends"]}
+
+
+@app.get("/api/friends")
+async def friend_list(request: Request):
+    """The caller's friends, friend requests received (incoming) and friend requests sent (outgoing)."""
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    return await friends.listing(db, owner["id"])
+
+
+@app.post("/api/friends/requests")
+async def friend_request(body: FriendRequestBody, request: Request):
+    """Asks the user with this exact username to be friends; accepts at once if they already asked the caller."""
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    return await friends.request(db, owner["id"], body.username)
+
+
+@app.post("/api/friends/{username}/accept")
+async def friend_accept(username: str, request: Request):
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    return await friends.accept(db, owner["id"], username)
+
+
+@app.delete("/api/friends/{username}")
+async def friend_remove(username: str, request: Request):
+    """Removes a friend, declines a request received, or cancels a request sent. Shared groups are unchanged."""
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    return await friends.remove(db, owner["id"], username)
 
 
 @app.post("/api/groups")
 async def create_group(request: Request):
-    """Creates a group from a request; the caller is its organizer and every invitee must be a platform user."""
+    """Creates a group from a request; the caller is its organizer and every invitee must be a platform user
+    and one of the organizer's friends."""
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
     payload = await request.json()
@@ -182,6 +217,9 @@ async def create_group(request: Request):
         people.append({"id": owner_id, "name": snap.get("name"), "agent_id": agents[0].id})
     if len(people) < 2:
         raise HTTPException(422, {"errors": ["invitees: invite at least one other person"]})
+    friend_ids = {f["id"] for f in (await friends.listing(db, owner["id"]))["friends"]}
+    if strangers := [p["name"] for p in people[1:] if p["id"] not in friend_ids]:
+        raise HTTPException(422, {"errors": [f"invitees: {name} isn't your friend yet" for name in strangers]})
     try:
         group_id, ops = await request.app.state.lifecycle.create(people[0], body, domain, people[1:], operation_id=operation_id)
     except Conflict as exc:

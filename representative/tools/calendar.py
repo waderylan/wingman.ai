@@ -33,6 +33,37 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
     return sorted(events, key=lambda e: e["start"])
 
 
+WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
+
+
+def repeat_rule(days, until=None) -> dict:
+    """A weekly repeat: the weekdays it falls on and an optional last date (YYYY-MM-DD)."""
+    days = list(days)
+    if not days or not set(days) <= set(WEEKDAYS):
+        raise ValueError(f"days must be a non-empty list of {', '.join(WEEKDAYS)}")
+    if until:
+        try:
+            until = date.fromisoformat(str(until)).isoformat()
+        except ValueError:
+            raise ValueError("until must be a date like 2030-03-01")
+    return {"days": [d for d in WEEKDAYS if d in days], "until": until or None}
+
+
+def repeat_of(event) -> dict | None:
+    """The repeat rule when the event repeats weekly in the shape `repeat_rule` makes, else None."""
+    rule = event.get("RRULE")
+    if not isinstance(rule, dict) or set(rule) - {"FREQ", "BYDAY", "UNTIL"} or rule.get("FREQ") != ["WEEKLY"]:
+        return None
+    until = rule["UNTIL"][0] if "UNTIL" in rule else None
+    if isinstance(until, datetime):
+        zone = getattr(event.start, "tzinfo", None)
+        until = (until.astimezone(zone) if zone and until.tzinfo else until).date()
+    try:
+        return repeat_rule([str(d) for d in rule.get("BYDAY", [])] or [WEEKDAYS[event.start.weekday()]], until)
+    except ValueError:
+        return None
+
+
 def group_metadata(event) -> dict:
     """Only application-owned calendar events carry a link to an agreed group."""
     group_id = str(event.get("X-CAPSTONE-GROUP-ID", ""))

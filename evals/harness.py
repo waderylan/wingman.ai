@@ -39,9 +39,11 @@ def load(path: Path):
 
 
 def agent_config(persona: str) -> dict:
+    """The persona's state directory and app URL: its plug-in config, or the representative service's."""
     for path in (ROOT / "plugins").glob(f"*/config/{persona}.json"):
         return load(path)
-    return load(ROOT / "representative" / "config" / f"{persona}.json")
+    service = load(ROOT / "representative" / "config" / "service.json")
+    return {"data_dir": f"{service['state_dir']}/{persona}", "owner_page_url": service["app_url"]}
 
 
 def credentials(persona: str) -> dict:
@@ -81,13 +83,16 @@ def coordinator(persona: str, method: str, path: str, body: dict | None = None) 
 
 
 class OwnerApp:
-    """A simulated owner signed in to their own app over HTTP (127.0.0.1 with the app's Host header)."""
+    """A simulated owner signed in over HTTP (127.0.0.1 with the app's Host header): by username and demo password
+    (the persona id) on the representative service, by the plug-in's own password on its app."""
 
     def __init__(self, persona: str):
         url = httpx.URL(agent_config(persona)["owner_page_url"])
         self.http = httpx.Client(base_url=f"http://127.0.0.1:{url.port}", headers={"Host": f"{url.host}:{url.port}"},
                                  timeout=180)
-        response = self.http.post("/api/session", json={"password": credentials(persona)["owner_password"]})
+        sign_in = ({"password": credentials(persona)["owner_password"]} if persona_is_plugin(persona)
+                   else {"username": persona, "password": persona})
+        response = self.http.post("/api/session", json=sign_in)
         response.raise_for_status()
         self.http.cookies = response.cookies
         me = self.http.get("/api/home" if persona_is_plugin(persona) else "/api/me").json()
@@ -125,6 +130,17 @@ def wait(group_id: str, persona: str, done, timeout: float = 600) -> dict:
     raise TimeoutError(f"{group_id} is still {state['group']['state']}")
 
 
+def befriend(organizer: str, invitees: list[str]) -> None:
+    """Makes each invitee the organizer's friend through the friend API, as the two owners, if they are not yet."""
+    friends = {f["id"] for f in coordinator(organizer, "GET", "/api/friends").json()["friends"]}
+    for invitee in set(invitees) - friends:
+        for sender, target in ((organizer, invitee), (invitee, organizer)):
+            response = coordinator(sender, "POST", "/api/friends/requests", {"username": target})
+            response.raise_for_status()
+            if response.json()["status"] == "accepted":
+                break
+
+
 def create(fixture: dict) -> str:
     errors = validation_errors("scenario.schema.json", fixture)
     if errors:
@@ -134,6 +150,7 @@ def create(fixture: dict) -> str:
             OwnerApp(member["persona"]).send("PUT", "/api/sharing", member["sharing"]).raise_for_status()
     request = {**shifted(fixture), "domain": fixture["domain"],
                "invitees": [m["persona"] for m in fixture["members"] if m["persona"] != fixture["organizer"]]}
+    befriend(fixture["organizer"], request["invitees"])
     response = coordinator(fixture["organizer"], "POST", "/api/groups", request)
     response.raise_for_status()
     return response.json()["id"]

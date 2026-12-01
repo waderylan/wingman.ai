@@ -10,6 +10,7 @@ result.json contains public terms, identifiers, predicate results and metadata o
 
 import argparse
 import hashlib
+import itertools
 import json
 import operator
 import os
@@ -33,6 +34,7 @@ from google.cloud import firestore
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from evals.harness import OwnerApp  # noqa: E402
 from representative.tools.nextcloud import (  # noqa: E402
     CalendarWriter, NextcloudAccount, Notes, describe, single_event,
@@ -273,6 +275,8 @@ def prepare(args):
             "app_port": base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
             "plugin": plugin, "sharing": person.get("sharing", ["verdict", "reason_categories", "busy_times"])}
         save(directory / "manifest.json", manifest)
+    for pair in itertools.combinations(manifest["owners"], 2):
+        db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
     return manifest
 
 

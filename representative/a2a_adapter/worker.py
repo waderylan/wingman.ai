@@ -36,7 +36,7 @@ MAX_CALENDAR_WINDOW = timedelta(days=14)
 VERDICTS = schema("evaluation.schema.json")["properties"]["verdict"]["enum"]
 REASON_CATEGORIES = schema("evaluation.schema.json")["properties"]["reasons"]["items"]["properties"]["category"]["enum"]
 
-SYSTEM_PROMPT = """You are the personal representative of {name}, a simulated user. A group coordinator asked you to evaluate one proposal for the group purpose below.
+SYSTEM_PROMPT = """You are the personal representative of {name}{simulated}. A group coordinator asked you to evaluate one proposal for the group purpose below.
 Use your tools to check {name}'s preferences, deterministic requirement checks, and calendar for the proposal's time window, then call submit_evaluation exactly once.
 Rules:
 - Read the proposal terms exactly as given; check_requirements shows each term's value next to the requirement.
@@ -207,7 +207,7 @@ class CoordinationWorker:
     async def _main_evaluation(self, request: dict, profile: dict) -> tuple[dict, list[dict]]:
         """The model's judgment of the stored rules and calendar, with its trace. A finished judgment is reused
         while the instructions, inputs, tools, model and owner context it was made from are unchanged."""
-        instructions = SYSTEM_PROMPT.format(name=profile["name"])
+        instructions = SYSTEM_PROMPT.format(name=profile["name"], simulated=" (a simulated user)" if profile.get("simulated") else "")
         inputs = {"proposal_version": request["proposal_version"], "local_time": local_time(request, profile.get("timezone")),
                   "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
                   "owner_answers": await asyncio.to_thread(self.owner_answers, request)}

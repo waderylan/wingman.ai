@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from dotenv import dotenv_values
 from google.cloud import firestore
+from coordinator.app.friends import friendship, friendship_id
 from experiments.m5a_planning import create_account, start, stop, SimulatedOwner, save
 from representative.tools.nextcloud import Notes
 
@@ -374,6 +376,8 @@ def prepare():
             "owner_page_url": config["owner_page_url"], "app_port": app_port, "a2a_port": a2a_port,
             "plugin": False, "models": config["models"]}
         save(MANIFEST, manifest)
+    for pair in itertools.combinations(manifest["owners"], 2):
+        db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
     return manifest
 
 

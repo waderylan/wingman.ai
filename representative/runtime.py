@@ -1,0 +1,117 @@
+"""One owner's representative inside the service: Nextcloud clients, coordination worker, request ledger,
+LangGraph savers, owner writes, owner chat, intake, membership, commitments, and the owner app and A2A app.
+
+The coordination worker gets a read-only view of the owner's Nextcloud calendar and preferences; only the
+owner write path gets write access. The service calls `join_invitations` every few seconds, so the
+representative joins groups its owner was invited to, and `resend_and_poll` less often, so undelivered
+context-change notices are resent and an edit made directly in Nextcloud is checked against the groups.
+"""
+
+import asyncio
+import json
+import logging
+from contextlib import AsyncExitStack
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Awaitable, Callable
+
+from fastapi import FastAPI
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from representative.a2a_adapter.server import build_a2a_app
+from representative.a2a_adapter.worker import CoordinationWorker
+from representative.agent.commitments import AgreedCommitments
+from representative.agent.context_changes import ContextChanges
+from representative.agent.intake import Intake
+from representative.agent.membership import Membership
+from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_writes import OwnerWrites
+from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
+from representative.chat.sessions import Sessions
+from representative.disclosure.probing import RequestLedger
+from representative.models.client import ModelClient
+from representative.tools.nextcloud import CalendarReader, CalendarWriter, NextcloudAccount, Notes, NotesReader
+from representative.tools.personal_context import NextcloudContext
+from schemas.proposals import domains as load_domains
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class OwnerRuntime:
+    owner_id: str
+    owner_app: FastAPI
+    a2a_app: FastAPI
+    join_invitations: Callable[[], Awaitable[None]]
+    resend_and_poll: Callable[[], Awaitable[None]]
+    close: Callable[[], Awaitable[None]]
+
+
+async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessions: Sessions, model: ModelClient,
+                       intake_model: ModelClient) -> OwnerRuntime:
+    """Builds the runtime from the owner's state directory; `a2a_url` is where the coordinator reaches its A2A app."""
+    credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
+    profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
+    owner_id = profile["id"]
+    ledger_path = data_dir / "model_calls.jsonl"
+    model = model.for_owner(owner_id, ledger_path)
+    intake_model = intake_model.for_owner(owner_id, ledger_path)
+    domains = load_domains()
+    account = NextcloudAccount(**credentials["nextcloud"])
+    preferences_path = data_dir / "preferences.json"
+    grants_path = data_dir / "grants.json"
+
+    reader = CalendarReader(account)
+    calendar_writer = CalendarWriter(account)
+    commitments = AgreedCommitments(data_dir / "commitments.sqlite", calendar_writer, owner_id=owner_id)
+    source = NextcloudContext(profile, reader, preferences_path, NotesReader(account), commitments.readonly())
+    worker = CoordinationWorker(source, model, evidence_path=data_dir / "private_evidence.sqlite")
+    source.judgment_revision = worker.evidence.answers_revision
+    ledger = RequestLedger(data_dir / "requests.sqlite")
+    a2a_app = build_a2a_app(profile["name"], profile["simulated"], a2a_url, worker, grants_path, ledger,
+                            credentials["coordinator_token"])
+    coordinator = CoordinatorOwnerAPI(coordinator_url, credentials["owner_token"])
+    notifier = ContextChanges(worker, ledger, grants_path, coordinator, data_dir / "pending_notices.json")
+    commitments.after = notifier.context_changed
+    membership = Membership(coordinator, grants_path, data_dir / "sharing.json")
+    seen = {"revision": None}
+
+    async def resend_and_poll():
+        await notifier.send_pending()
+        revision = await asyncio.to_thread(source.context_revision)
+        if seen["revision"] != revision:
+            await notifier.context_changed()
+        seen["revision"] = revision
+
+    async def join_invitations():
+        await chat.recover_pending()
+        home = await coordinator.home()
+        await membership.sync(home)
+        views = []
+        for group in home["groups"]:
+            if group["state"] != "Agreed" or group.get("left"):
+                continue
+            saved = commitments.status(group["id"])
+            if (saved and saved["event"]["proposal_id"] == group["current_proposal_id"]
+                    and saved["event"]["summary"] == commitments.title_for(group)):
+                continue
+            try:
+                views.append(await coordinator.group(group["id"]))
+            except Exception:
+                log.warning("could not read an agreed group; calendar sync retries")
+        await commitments.reconcile(views)
+
+    async with AsyncExitStack() as stack:
+        stack.push_async_callback(coordinator.close)
+        checkpointer = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")))
+        confirmations = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")))
+        chat_checkpointer = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "chat_work.sqlite")))
+        writes = OwnerWrites(calendar_writer, Notes(account), preferences_path, domains, notifier, confirmations)
+        chat = OwnerChat(NextcloudContext(profile, CalendarReader(account), preferences_path, NotesReader(account),
+                                          commitments.readonly()), writes, model,
+                         data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
+        intake = Intake(profile, domains, intake_model, data_dir / "intake")
+        owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, writes, chat, intake, membership,
+                                    ledger, commitments=commitments, private_evaluation=worker.private_evaluation,
+                                    worker=worker)
+        return OwnerRuntime(owner_id, owner_app, a2a_app, join_invitations, resend_and_poll, stack.pop_all().aclose)

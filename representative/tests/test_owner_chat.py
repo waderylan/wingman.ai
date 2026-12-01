@@ -264,6 +264,19 @@ def test_repeated_create_in_one_turn_makes_one_event(prefs):
     assert len(calendar.events) == 2
 
 
+def test_a_repeating_create_makes_one_busy_series_and_rejects_a_bad_repeat(prefs):
+    calendar = RecordingCalendar()
+    run, _ = tools(prefs, "Add work every weekday 9 to 6", calendar)
+    work = {"summary": "Work", "start": "2030-01-07T09:00", "end": "2030-01-07T18:00",
+            "repeat": {"days": ["MO", "TU", "WE", "TH", "FR"]}}
+    first, second = run["create_event"](work), run["create_event"](work)
+    assert len(calendar.events) == 1 and first["uid"] == second["uid"]
+    saved = describe(calendar.events[first["uid"]])
+    assert saved["repeat"] == {"days": ["MO", "TU", "WE", "TH", "FR"], "until": None} and saved["tentative"] is False
+    with pytest.raises(ToolInputError):
+        run["create_event"]({**work, "summary": "Gym", "repeat": {"days": ["FUNDAY"]}})
+
+
 class Claims:
     """A model that says it saved something without calling any tool."""
 

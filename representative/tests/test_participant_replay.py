@@ -48,7 +48,7 @@ def setup(tmp_path):
     grants.write_text(json.dumps({"g1": GRANT, "g2": GRANT}))
     worker = Worker()
     ledger = RequestLedger(tmp_path / "requests.sqlite")
-    return grants, worker, ledger, build_a2a_app("Alice", "http://rep.test", worker, grants, ledger, "token")
+    return grants, worker, ledger, build_a2a_app("Alice", True, "http://rep.test", worker, grants, ledger, "token")
 
 
 def proposal(**overrides):
@@ -69,7 +69,7 @@ def test_repeated_refusal_is_one_request_while_distinct_ids_still_lock_out(tmp_p
     assert not ledger.locked("g1")
     assert len(ledger.refused()) == 1
     reopened = RequestLedger(tmp_path / "requests.sqlite")
-    restarted = build_a2a_app("Alice", "http://rep.test", Worker(), grants, reopened, "token")
+    restarted = build_a2a_app("Alice", True, "http://rep.test", Worker(), grants, reopened, "token")
     assert asyncio.run(send(restarted, payload)).status.state == TaskState.TASK_STATE_REJECTED
     assert len(reopened.refused()) == 1
     changed = {**payload, "field": "option"}
@@ -93,7 +93,7 @@ def test_concurrent_retries_and_restart_preserve_one_released_answer_and_count(t
     assert worker.calls == 1
     reopened = RequestLedger(tmp_path / "requests.sqlite")
     restarted_worker = Worker()
-    restarted = build_a2a_app("Alice", "http://rep.test", restarted_worker, grants, reopened, "token")
+    restarted = build_a2a_app("Alice", True, "http://rep.test", restarted_worker, grants, reopened, "token")
     assert answer(asyncio.run(send(restarted, proposal()))) == answer(first)
     assert restarted_worker.calls == 0
     assert ledger.db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 1

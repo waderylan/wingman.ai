@@ -1,0 +1,238 @@
+"""Accounts: password hashing, sign-up checks, provisioning that leaves nothing behind when a step fails, one
+A2A endpoint per account that accepts only that account's coordinator credential, and one shared model client
+that records each call under its owner. No servers or models run."""
+
+import asyncio
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from a2a.client import A2ACardResolver, ClientConfig, create_client
+from a2a.types import Message, Role, SendMessageConfiguration, SendMessageRequest
+from a2a.helpers import new_data_part
+from fastapi.testclient import TestClient
+from starlette.applications import Starlette
+
+from representative.a2a_adapter.server import build_a2a_app
+from representative.accounts import Accounts, Taken, check_password, hash_password, valid_timezone
+from representative.chat.host import build_host
+from representative.chat.sessions import Sessions
+from representative.disclosure.probing import RequestLedger
+from representative.models.client import ModelClient
+from representative.provisioning import Provisioner
+from representative.service import Service
+from representative.tests.test_participant_replay import Worker, answer, proposal
+from representative.tests.test_probing import GRANT
+from representative.tools.nextcloud import NextcloudAccount
+
+URL = "http://localhost:9200"
+
+
+def test_a_password_is_stored_salted_and_checked_with_its_own_parameters(tmp_path):
+    first, second = hash_password("correct horse"), hash_password("correct horse")
+    assert first != second and first.startswith("scrypt$16384$8$1$")
+    assert check_password("correct horse", first) and not check_password("correct horse!", first)
+
+    accounts = Accounts(tmp_path / "accounts.sqlite")
+    accounts.add("alice", "Alice", "America/Los_Angeles", "correct horse")
+    assert accounts.verify("alice", "correct horse")
+    assert not accounts.verify("alice", "wrong") and not accounts.verify("nobody", "correct horse")
+    with pytest.raises(Taken):
+        accounts.add("alice", "Someone else", "UTC", "another password")
+    assert Accounts(tmp_path / "accounts.sqlite").get("alice")["display_name"] == "Alice"
+
+
+def test_sign_up_refuses_bad_input_and_a_taken_username(tmp_path):
+    accounts = Accounts(tmp_path / "accounts.sqlite")
+    created = []
+
+    async def sign_up(username, name, password, timezone):
+        if accounts.get(username):
+            raise Taken(username)
+        accounts.add(username, name, timezone, password)
+        created.append(username)
+        runtimes[username] = SimpleNamespace(owner_app=None)
+
+    runtimes = {}
+    host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, URL, web_dist=tmp_path / "none"), base_url=URL)
+    good = {"username": "dana", "display_name": "Dana", "password": "long enough", "timezone": "America/New_York"}
+    for change in ({"username": "Dana"}, {"username": "1dana"}, {"username": "d"}, {"username": "a" * 33},
+                   {"username": "dana_x"}, {"password": "short"}, {"timezone": "Mars/Base"}, {"display_name": "  "}):
+        assert host.post("/api/signup", json={**good, **change}).status_code == 422, change
+    assert created == []
+    response = host.post("/api/signup", json=good)
+    assert response.status_code == 200 and "owner_session" in response.cookies and created == ["dana"]
+    assert host.post("/api/signup", json=good).status_code == 409
+    assert valid_timezone("America/New_York") and not valid_timezone("../etc/passwd")
+
+
+class FakeNextcloud:
+    def __init__(self, existing=()):
+        self.users = set(existing)
+
+    def create_user(self, user, display_name):
+        if user in self.users:
+            raise Taken(user)
+        self.users.add(user)
+        return NextcloudAccount("http://nextcloud.test", user, "app-password")
+
+    def delete_user(self, user):
+        self.users.discard(user)
+
+
+class FakeFirestore:
+    """Documents by collection and id; `fail_on` names a collection whose next write fails once."""
+
+    def __init__(self):
+        self.documents = {}
+        self.fail_on = None
+
+    def collection(self, name):
+        store = self
+
+        class Document:
+            def __init__(self, doc_id):
+                self.key = (name, doc_id)
+
+            def set(self, data, merge=False):
+                if store.fail_on == name:
+                    store.fail_on = None
+                    raise RuntimeError("Firestore is unavailable")
+                store.documents[self.key] = data
+
+            def delete(self):
+                store.documents.pop(self.key, None)
+
+        return SimpleNamespace(document=Document)
+
+
+PROFILE = {"id": "dana", "name": "Dana", "timezone": "America/New_York", "simulated": False}
+
+
+def provisioner(tmp_path, nextcloud=None, db=None):
+    return Provisioner(tmp_path / "state", "http://a2a.test/", nextcloud or FakeNextcloud(), db or FakeFirestore(),
+                       Accounts(tmp_path / "accounts.sqlite")), tmp_path / "state" / "dana"
+
+
+def test_a_failed_step_leaves_no_account_and_a_retry_completes(tmp_path):
+    nextcloud, db = FakeNextcloud(), FakeFirestore()
+    db.fail_on = "agents"
+    made, state = provisioner(tmp_path, nextcloud, db)
+    with pytest.raises(RuntimeError):
+        made.create(PROFILE, "long enough")
+    assert not state.exists() and nextcloud.users == set() and db.documents == {}
+    assert made.accounts.get("dana") is None and not made.accounts.verify("dana", "long enough")
+
+    made.create(PROFILE, "long enough")
+    credentials = json.loads((state / "credentials.json").read_text())
+    assert "owner_password" not in credentials and credentials["nextcloud"]["user"] == "dana"
+    assert json.loads((state / "profile.json").read_text()) == PROFILE
+    assert db.documents[("agents", "rep-dana")]["a2a_url"] == "http://a2a.test/a2a/dana"
+    assert db.documents[("owners", "dana")]["simulated"] is False
+    assert made.accounts.verify("dana", "long enough")
+
+
+def test_a_failure_while_loading_records_undoes_the_account_too(tmp_path):
+    nextcloud, db = FakeNextcloud(), FakeFirestore()
+    made, state = provisioner(tmp_path, nextcloud, db)
+
+    def fail(state_dir, account):
+        raise RuntimeError("calendar unavailable")
+
+    with pytest.raises(RuntimeError):
+        made.create(PROFILE, "long enough", populate=fail)
+    assert not state.exists() and nextcloud.users == set() and db.documents == {}
+    assert made.accounts.get("dana") is None
+
+
+def test_a_name_in_use_is_refused_and_what_exists_is_left_alone(tmp_path):
+    made, state = provisioner(tmp_path, FakeNextcloud(existing={"dana"}))
+    with pytest.raises(Taken):
+        made.create(PROFILE, "long enough")
+    assert not state.exists() and made.nextcloud.users == {"dana"}
+
+    made, state = provisioner(tmp_path)
+    state.mkdir(parents=True)
+    (state / "credentials.json").write_text("{}")
+    with pytest.raises(Taken):
+        made.create(PROFILE, "long enough")
+    assert (state / "credentials.json").read_text() == "{}"
+
+
+def a2a_host(tmp_path, owners=("alice", "bob")) -> Starlette:
+    host = Starlette()
+    for owner in owners:
+        grants = tmp_path / f"{owner}-grants.json"
+        grants.write_text(json.dumps({"g1": GRANT}))
+        app = build_a2a_app(owner.title(), True, f"http://rep.test/a2a/{owner}", Worker(), grants,
+                            RequestLedger(tmp_path / f"{owner}.sqlite"), f"{owner}-token")
+        host.mount(f"/a2a/{owner}", app)
+    return host
+
+
+async def evaluate_at(host, owner: str, token: str):
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host), base_url="http://rep.test",
+                                 headers={"Authorization": f"Bearer {token}"}) as http:
+        card = await A2ACardResolver(http, f"http://rep.test/a2a/{owner}").get_agent_card()
+        assert [i.url for i in card.supported_interfaces] == [f"http://rep.test/a2a/{owner}/a2a/jsonrpc"]
+        async with await create_client(card, client_config=ClientConfig(streaming=False, httpx_client=http)) as client:
+            payload = proposal()
+            message = Message(role=Role.ROLE_USER, message_id=payload["message_id"], parts=[new_data_part(payload)])
+            async for event in client.send_message(SendMessageRequest(
+                    message=message, configuration=SendMessageConfiguration(return_immediately=False))):
+                if event.HasField("task"):
+                    return event.task
+
+
+def test_each_account_has_its_own_a2a_path_and_accepts_only_its_own_credential(tmp_path):
+    host = a2a_host(tmp_path)
+    assert answer(asyncio.run(evaluate_at(host, "alice", "alice-token")))["verdict"] == "acceptable"
+    assert answer(asyncio.run(evaluate_at(host, "bob", "bob-token")))["verdict"] == "acceptable"
+
+    client = TestClient(host, base_url="http://rep.test")
+    assert client.get("/a2a/bob/.well-known/agent-card.json").status_code == 200  # the card is public
+    body = {"jsonrpc": "2.0", "id": "1", "method": "GetTask", "params": {"id": "x"}}
+    assert client.post("/a2a/bob/a2a/jsonrpc", json=body, headers={"Authorization": "Bearer alice-token"}).status_code == 401
+    assert client.post("/a2a/bob/a2a/jsonrpc", json=body).status_code == 401
+    assert client.post("/a2a/nobody/a2a/jsonrpc", json=body, headers={"Authorization": "Bearer alice-token"}).status_code == 404
+    assert client.get("/api/me").status_code == 404  # the A2A server serves nothing but the accounts' A2A apps
+
+
+def test_one_runtime_failing_does_not_stop_the_others():
+    ran = []
+
+    class Broken:
+        async def join_invitations(self):
+            raise RuntimeError("coordinator unreachable")
+
+    class Working:
+        async def join_invitations(self):
+            ran.append("bob")
+
+    async def both():
+        await asyncio.gather(Service._run("alice", Broken(), "join_invitations"),
+                             Service._run("bob", Working(), "join_invitations"))
+
+    asyncio.run(both())
+    assert ran == ["bob"]
+
+
+def test_a_shared_model_client_records_each_call_under_its_owner(tmp_path, monkeypatch):
+    for provider in ("NEBIUS", "NVIDIA"):
+        monkeypatch.setenv(f"{provider}_BASE_URL", f"https://{provider.lower()}.test/v1")
+        monkeypatch.setenv(f"{provider}_API_KEY", "test-key")
+    reply = httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+                                      "usage": {"prompt_tokens": 5, "completion_tokens": 2}})
+    shared = ModelClient(["nvidia/Nemotron-3_5-Lightning"], transport=httpx.MockTransport(lambda request: reply))
+
+    async def calls():
+        for owner in ("alice", "bob"):
+            await shared.for_owner(owner, tmp_path / f"{owner}.jsonl").complete([{"role": "user", "content": "hi"}], [])
+        await shared.close()
+
+    asyncio.run(calls())
+    for owner in ("alice", "bob"):
+        entries = [json.loads(line) for line in (tmp_path / f"{owner}.jsonl").read_text().splitlines()]
+        assert entries and {entry["owner_id"] for entry in entries} == {owner}
+    assert shared.ledger is None and shared.owner_id is None
