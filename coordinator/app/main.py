@@ -12,7 +12,7 @@ from datetime import timedelta
 from typing import Literal
 from zoneinfo import available_timezones
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Path, Request
 from google.cloud.firestore import AsyncClient
 from google.cloud.firestore_v1 import FieldFilter
 from pydantic import BaseModel, Field
@@ -20,9 +20,9 @@ from pydantic import BaseModel, Field
 from a2a.types import TaskState
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
-from coordinator.app import conversation, friends
+from coordinator.app import conversation, enrollment, friends
 from coordinator.app.planning_view import public_planning, public_planning_events
-from coordinator.app.auth import owner_from, verify_cloud_task
+from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollment
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited, open_suggestion
 from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher, status_text
@@ -79,6 +79,18 @@ app = FastAPI(title="Coordinator", lifespan=lifespan)
 async def health(request: Request):
     await request.app.state.db.collection("owners").limit(1).get()
     return {"status": "ready", "runtime": request.app.state.runtime, "project": settings.project}
+
+
+OWNER_ID_PATTERN = "^[a-z][a-z0-9-]{1,31}$"
+
+
+class EnrollmentBody(BaseModel):
+    owner_id: str = Field(pattern=OWNER_ID_PATTERN)
+    name: str = Field(min_length=1, max_length=128)
+    simulated: bool
+    owner_token_hash: str = Field(pattern="^[0-9a-f]{64}$")
+    a2a_url: str = Field(max_length=512)
+    coordinator_token: str = Field(min_length=16, max_length=256)
 
 
 class DecisionBody(BaseModel):
@@ -142,6 +154,23 @@ async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
     if not snap.exists or owner_id not in snap.get("member_owner_ids"):
         raise HTTPException(403, "only members of this group can view it")
     return snap.to_dict()
+
+
+@app.post("/api/enrollments", status_code=201)
+async def enroll_owner(body: EnrollmentBody, request: Request):
+    """Creates the owner and agent records for a new owner id; 409 when the id is taken. Needs the enrollment credential."""
+    verify_enrollment(request, settings)
+    await enrollment.enroll(request.app.state.db, body.owner_id, body.name, body.simulated, body.owner_token_hash,
+                            body.a2a_url, body.coordinator_token, settings.allow_local_agent_urls)
+    return {"owner_id": body.owner_id}
+
+
+@app.delete("/api/enrollments/{owner_id}")
+async def remove_enrollment(request: Request, owner_id: str = Path(pattern=OWNER_ID_PATTERN)):
+    """Removes an enrollment that never became an account; 409 when the owner is in a group. Needs the enrollment credential."""
+    verify_enrollment(request, settings)
+    await enrollment.remove(request.app.state.db, owner_id)
+    return {"removed": owner_id}
 
 
 @app.get("/api/users")

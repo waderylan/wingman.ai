@@ -1,10 +1,11 @@
-"""Caller authentication: owner bearer tokens and Cloud Tasks OIDC tokens.
+"""Caller authentication: owner bearer tokens, the enrollment credential, and Cloud Tasks OIDC tokens.
 
 People never call the coordinator from a browser. Each person's own representative calls it with
 that owner's bearer credential.
 """
 
 import hashlib
+import hmac
 
 from fastapi import HTTPException, Request
 from google.cloud.firestore import AsyncClient
@@ -30,6 +31,14 @@ async def owner_from(request: Request, db: AsyncClient) -> dict:
     if len(found) != 1:
         raise HTTPException(401, "unknown credential", headers={"WWW-Authenticate": "Bearer"})
     return {"id": found[0].id, **found[0].to_dict()}
+
+
+def verify_enrollment(request: Request, settings: Settings):
+    """Enrollment is open only to the holder of the configured enrollment credential."""
+    if not settings.enrollment_token:
+        raise HTTPException(503, "enrollment is not configured")
+    if not hmac.compare_digest(_bearer(request).encode(), settings.enrollment_token.encode()):
+        raise HTTPException(401, "unknown credential", headers={"WWW-Authenticate": "Bearer"})
 
 
 def verify_cloud_task(request: Request, settings: Settings):

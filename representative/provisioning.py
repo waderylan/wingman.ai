@@ -1,5 +1,5 @@
-"""Creates one account's records: the Nextcloud user, the coordinator's owner and agent records, and the state
-directory. Sign-up and infra/local/seed.py both call it.
+"""Creates one account's records: the Nextcloud user, the coordinator enrollment (owner and agent records, made
+through the coordinator's enrollment endpoint), and the state directory. Sign-up and infra/local/seed.py both call it.
 
 The account row is written last, so a failure at any step leaves nothing that can sign in; the steps already
 done are undone, and a retry starts clean. A name that already has an account, a state directory, or a
@@ -15,7 +15,6 @@ import shutil
 from pathlib import Path
 
 import httpx
-from google.cloud import firestore
 
 from representative.accounts import Accounts, Taken
 from representative.schemas import validation_errors
@@ -55,29 +54,41 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def register_with_coordinator(db, owner_id: str, name: str, simulated: bool, owner_token: str, agent_id: str,
-                              a2a_url: str, coordinator_token: str):
-    db.collection("owners").document(owner_id).set(
-        {"name": name, "token_hash": token_hash(owner_token), "simulated": simulated}, merge=True)
-    db.collection("agents").document(agent_id).set(
-        {"owner_id": owner_id, "a2a_url": a2a_url, "coordinator_token": coordinator_token}, merge=True)
+class CoordinatorEnrollment:
+    """The coordinator's enrollment endpoint, called with the enrollment credential."""
+
+    def __init__(self, coordinator_url: str, credential: str):
+        self.url = f"{coordinator_url.rstrip('/')}/api/enrollments"
+        self.headers = {"Authorization": f"Bearer {credential}"}
+
+    def enroll(self, owner_id: str, name: str, simulated: bool, owner_token: str, a2a_url: str, coordinator_token: str):
+        response = httpx.post(self.url, headers=self.headers, timeout=ADMIN_TIMEOUT, json={
+            "owner_id": owner_id, "name": name, "simulated": simulated, "owner_token_hash": token_hash(owner_token),
+            "a2a_url": a2a_url, "coordinator_token": coordinator_token})
+        if response.status_code == 409:
+            raise Taken(owner_id)
+        response.raise_for_status()
+
+    def remove(self, owner_id: str):
+        httpx.delete(f"{self.url}/{owner_id}", headers=self.headers, timeout=ADMIN_TIMEOUT).raise_for_status()
 
 
 class Provisioner:
-    def __init__(self, state_root: Path, a2a_url: str, nextcloud: NextcloudAdmin, db, accounts: Accounts):
+    def __init__(self, state_root: Path, a2a_url: str, nextcloud: NextcloudAdmin, coordinator: CoordinatorEnrollment,
+                 accounts: Accounts):
         self.state_root = state_root
         self.a2a_url = a2a_url.rstrip("/")
         self.nextcloud = nextcloud
-        self.db = db
+        self.coordinator = coordinator
         self.accounts = accounts
 
     @classmethod
-    def from_environment(cls, state_root: Path, a2a_url: str, accounts: Accounts) -> "Provisioner":
-        """Nextcloud from NEXTCLOUD_* and Firestore from GCP_PROJECT_ID (the emulator when FIRESTORE_EMULATOR_HOST is set)."""
+    def from_environment(cls, state_root: Path, a2a_url: str, coordinator_url: str, accounts: Accounts) -> "Provisioner":
+        """Nextcloud from NEXTCLOUD_* and the coordinator enrollment credential from ENROLLMENT_TOKEN."""
         nextcloud = NextcloudAdmin(os.environ.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080",
                                    os.environ.get("NEXTCLOUD_ADMIN_USER", ""), os.environ.get("NEXTCLOUD_ADMIN_PASSWORD", ""))
-        return cls(state_root, a2a_url, nextcloud, firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone"),
-                   accounts)
+        return cls(state_root, a2a_url, nextcloud,
+                   CoordinatorEnrollment(coordinator_url, os.environ.get("ENROLLMENT_TOKEN", "")), accounts)
 
     def agent_url(self, owner_id: str) -> str:
         return f"{self.a2a_url}/a2a/{owner_id}"
@@ -104,10 +115,9 @@ class Provisioner:
             credentials = {"owner_token": secrets.token_urlsafe(32), "coordinator_token": secrets.token_urlsafe(32),
                            "nextcloud": {"url": account.url, "user": account.user, "app_password": account.app_password}}
             (state_dir / "credentials.json").write_text(json.dumps(credentials, indent=2), encoding="utf-8")
-            undo.append(lambda: [self.db.collection("agents").document(f"rep-{owner_id}").delete(),
-                                 self.db.collection("owners").document(owner_id).delete()])
-            register_with_coordinator(self.db, owner_id, name, profile["simulated"], credentials["owner_token"],
-                                      f"rep-{owner_id}", self.agent_url(owner_id), credentials["coordinator_token"])
+            self.coordinator.enroll(owner_id, name, profile["simulated"], credentials["owner_token"],
+                                    self.agent_url(owner_id), credentials["coordinator_token"])
+            undo.append(lambda: self.coordinator.remove(owner_id))
             (state_dir / "profile.json").write_text(json.dumps(profile, indent=2), encoding="utf-8")
             (state_dir / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": []}, indent=2),
                                                         encoding="utf-8")

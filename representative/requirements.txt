@@ -11,4 +11,3 @@ pydantic-ai-slim[jsonschema]==2.77.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
 mcp==1.30.0
-google-cloud-firestore==2.34.1

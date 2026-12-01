@@ -555,7 +555,7 @@ class Intake:
             if problems:
                 raise ToolInputError("; ".join(problems[:4]))
             if normalized != self.latest(draft_id):
-                self._append(draft_id, {"role": "intake", "text": "What should change?", "request": normalized,
+                self._append(draft_id, {"role": "edit", "text": "", "request": normalized,
                     "date_only": list(baseline_dates), "ready": False, "missing": [], "at": time.time()})
                 history = self.transcript(draft_id)
         clock_zone = explicit_zone(text) or ZoneInfo(next((e["clock_timezone"] for e in reversed(history)

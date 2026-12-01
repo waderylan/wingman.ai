@@ -4,7 +4,7 @@
 .private-chat-header h1 { font-size: 24px; margin-bottom: 4px; }
 .private-chat-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
 .private-chat-label .icon { width: 14px; height: 14px; }
-.private-thread { flex: 1; min-height: 0; overflow: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: 26px; }
+.private-thread { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 26px; }
 .private-messages { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
 .private-message { display: flex; flex-direction: column; align-items: flex-start; align-self: flex-start; gap: 6px; max-width: 80%; min-width: 0; }
 .private-message .message-bubble { background: var(--surface); box-shadow: none; }

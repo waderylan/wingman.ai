@@ -26,6 +26,7 @@ from representative.agent.intake import Intake
 from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
+from representative.agent.setup import Setup
 from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
@@ -111,7 +112,8 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
                                           commitments.readonly()), writes, model,
                          data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
         intake = Intake(profile, domains, intake_model, data_dir / "intake")
+        setup = Setup(profile, domains, intake_model, writes, data_dir / "setup.json", worker.preview)
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, writes, chat, intake, membership,
                                     ledger, commitments=commitments, private_evaluation=worker.private_evaluation,
-                                    worker=worker)
+                                    worker=worker, setup=setup)
         return OwnerRuntime(owner_id, owner_app, a2a_app, join_invitations, resend_and_poll, stack.pop_all().aclose)

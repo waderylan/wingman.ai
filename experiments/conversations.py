@@ -1,7 +1,7 @@
-"""Real conversations with simulated owners in isolated accounts and a separate coordinator store."""
+"""Real conversations with simulated owners in isolated accounts and a separate coordinator store, served by one
+isolated representative service."""
 
 import argparse
-import hashlib
 import itertools
 import json
 import os
@@ -22,7 +22,11 @@ sys.path.insert(0, str(ROOT))
 from dotenv import dotenv_values
 from google.cloud import firestore
 from coordinator.app.friends import friendship, friendship_id
-from experiments.m5a_planning import create_account, start, stop, SimulatedOwner, save
+from experiments.m5a_planning import (
+    DirectEnrollment, RunNextcloud, SimulatedOwner, create_hosted_owner, save, start, stop, write_service,
+)
+from representative.accounts import Accounts
+from representative.provisioning import Provisioner
 from representative.tools.nextcloud import Notes
 
 BASE = ROOT / "scratch" / "reliability" / "system"
@@ -342,39 +346,26 @@ def prepare():
     db = firestore.Client(project=project)
     manifest = {"run_id": project, "project": project, "directory": str(BASE), "simulated": True,
                 "coordinator_url": "http://127.0.0.1:8056", "coordinator_port": 8056,
-                "owners": {}, "processes": {}, "created_at": datetime.now(ZoneInfo("America/Los_Angeles")).isoformat()}
+                "service": None, "owners": {}, "processes": {},
+                "created_at": datetime.now(ZoneInfo("America/Los_Angeles")).isoformat()}
+    service = manifest["service"] = write_service(BASE, "conversations.localhost", 9361, 9261, manifest["coordinator_url"])
     save(MANIFEST, manifest)
-    for index, owner in enumerate(("alice", "bob", "carol"), 1):
-        directory = BASE / owner
-        directory.mkdir(exist_ok=True)
-        config = json.loads((ROOT / f"representative/config/{owner}.json").read_text(encoding="utf-8"))
-        app_port, a2a_port = 9360 + index, 9260 + index
-        config.update(data_dir=directory.relative_to(ROOT).as_posix(), owner_page_url=f"http://{owner}-check.localhost:{app_port}",
-                      coordinator_url=manifest["coordinator_url"],
-                      a2a={"host": "127.0.0.1", "port": a2a_port, "public_url": f"http://127.0.0.1:{a2a_port}"})
-        credentials = {key: secrets.token_urlsafe(32) for key in ("owner_token", "coordinator_token", "session_secret")}
-        credentials["owner_password"] = owner
-        account = create_account(env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080",
-            (env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"]),
-            {"OCS-APIRequest": "true", "Accept": "application/json"},
-            f"conversation_{secrets.token_hex(6)}_{owner}", secrets.token_urlsafe(24), owner.title() + " (simulated)")
-        credentials["nextcloud"] = {"url": account.url, "user": account.user, "app_password": account.app_password}
+    provisioner = Provisioner(BASE, f"http://127.0.0.1:{service['a2a_port']}",
+                              RunNextcloud(env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080",
+                                           (env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"]),
+                                           f"conversation_{secrets.token_hex(6)}"),
+                              DirectEnrollment(db), Accounts(BASE / "accounts.sqlite"))
+    for owner in ("alice", "bob", "carol"):
         marker = f"PRIVATE-CONVERSATION-{secrets.token_hex(12)}"
-        note = Notes(account).create("Private reference", marker)
+
+        def populate(state, account, marker=marker):
+            note = Notes(account).create("Private reference", marker)
+            save(state / "private-marker.json", {"marker": marker, "note_id": note["id"]})
+            save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
+
         profile = {"id": owner, "name": owner.title(), "timezone": "America/Los_Angeles", "simulated": True,
                    "purpose": "Controlled conversation evaluation with simulated people and data"}
-        for filename, value in (("config.json", config), ("credentials.json", credentials), ("profile.json", profile),
-                ("preferences.json", {"revision": 1, "preferences": []}), ("grants.json", {}),
-                ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
-                ("private-marker.json", {"marker": marker, "note_id": note["id"]})):
-            save(directory / filename, value)
-        db.collection("owners").document(owner).create({"name": profile["name"], "simulated": True,
-            "token_hash": hashlib.sha256(credentials["owner_token"].encode()).hexdigest()})
-        db.collection("agents").document(f"rep-{owner}").create({"owner_id": owner,
-            "a2a_url": config["a2a"]["public_url"], "coordinator_token": credentials["coordinator_token"]})
-        manifest["owners"][owner] = {"directory": str(directory), "config": str(directory / "config.json"),
-            "owner_page_url": config["owner_page_url"], "app_port": app_port, "a2a_port": a2a_port,
-            "plugin": False, "models": config["models"]}
+        manifest["owners"][owner] = create_hosted_owner(provisioner, service, profile, password=owner, populate=populate)
         save(MANIFEST, manifest)
     for pair in itertools.combinations(manifest["owners"], 2):
         db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))

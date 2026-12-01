@@ -11,6 +11,7 @@ import asyncio
 import hmac
 import inspect
 import uuid
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -31,6 +32,7 @@ from representative.tools import preferences
 from representative.tools.calendar import repeat_rule
 from representative.tools.nextcloud import MissingRecord
 from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
+from representative.chat.setup_routes import add_setup_routes
 from representative.schemas import validation_errors
 
 MAX_CALENDAR_DAYS = 62
@@ -69,6 +71,18 @@ class CoordinatorOwnerAPI:
 
     async def users(self) -> dict:
         return await self._json("GET", "/api/users")
+
+    async def friends(self) -> dict:
+        return await self._json("GET", "/api/friends")
+
+    async def request_friend(self, username: str) -> dict:
+        return await self._json("POST", "/api/friends/requests", {"username": username})
+
+    async def accept_friend(self, username: str) -> dict:
+        return await self._json("POST", f"/api/friends/{quote(username, safe='')}/accept")
+
+    async def remove_friend(self, username: str) -> dict:
+        return await self._json("DELETE", f"/api/friends/{quote(username, safe='')}")
 
     async def group(self, group_id: str) -> dict:
         return await self._json("GET", f"/api/groups/{group_id}")
@@ -114,6 +128,10 @@ class Message(BaseModel):
 
 class WebSearch(BaseModel):
     enabled: bool
+
+
+class FriendRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
 
 
 class Start(BaseModel):
@@ -178,7 +196,7 @@ class Operations(BaseModel):
 def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
                     checkpointer, writes: OwnerWrites, chat: OwnerChat, intake: Intake, membership: Membership,
                     ledger: RequestLedger, commitments=None,
-                    private_evaluation=None, worker=None) -> FastAPI:
+                    private_evaluation=None, worker=None, setup=None) -> FastAPI:
     chat.coordinator = coordinator
     chat.private_evaluation = private_evaluation
     graph = build_approval_graph(coordinator.decide, checkpointer)
@@ -257,6 +275,26 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         owner(request)
         return await coordinator.users()
 
+    @app.get("/api/friends")
+    async def friends(request: Request):
+        owner(request)
+        return await coordinator.friends()
+
+    @app.post("/api/friends/requests")
+    async def request_friend(body: FriendRequest, request: Request):
+        owner(request)
+        return await coordinator.request_friend(body.username.strip().lower())
+
+    @app.post("/api/friends/{username}/accept")
+    async def accept_friend(username: str, request: Request):
+        owner(request)
+        return await coordinator.accept_friend(username)
+
+    @app.delete("/api/friends/{username}")
+    async def remove_friend(username: str, request: Request):
+        owner(request)
+        return await coordinator.remove_friend(username)
+
     async def approvals(home: dict) -> list[dict]:
         """Each pending decision gets a durable approval thread; returns the threads that wait for the owner,
         including decisions not sent yet."""
@@ -286,6 +324,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         owner(request)
         try:
             data = await coordinator.home()
+            data["friend_requests"] = (await coordinator.friends())["incoming"]
         except httpx.HTTPError:
             data = None
         if data:
@@ -296,7 +335,8 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
                 group["left"] = group.get("left") or grants.get(group["id"], {}).get("withdrawn", False)
             data["pending"] = [item for item in data["pending"] if not grants.get(item["group_id"], {}).get("withdrawn")]
         titles = {g["id"]: g["title"] for g in (data or {}).get("groups", [])}
-        return {**(data or {"groups": [], "pending": [], "reopen": [], "approvals": []}), "offline": data is None,
+        return {**(data or {"groups": [], "pending": [], "reopen": [], "approvals": [],
+                                      "friend_requests": []}), "offline": data is None,
                 "starters": [{"id": key, "question": question} for key, question in STARTERS.items()],
                 "questions": [public_question(q) for q in questions() if any(
                     g["id"] == q["group_id"] and g["current_proposal_id"] == q["proposal_id"]
@@ -631,4 +671,6 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         owner(request)
         return {"refused": ledger.refused()[:50]}
 
+    if setup:
+        add_setup_routes(app, owner, setup, coordinator)
     return app

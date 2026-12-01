@@ -20,7 +20,7 @@ from representative.chat.host import build_host
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import ModelClient
-from representative.provisioning import Provisioner
+from representative.provisioning import CoordinatorEnrollment, Provisioner, token_hash
 from representative.service import Service
 from representative.tests.test_participant_replay import Worker, answer, proposal
 from representative.tests.test_probing import GRANT
@@ -81,68 +81,62 @@ class FakeNextcloud:
         self.users.discard(user)
 
 
-class FakeFirestore:
-    """Documents by collection and id; `fail_on` names a collection whose next write fails once."""
+class FakeEnrollment:
+    """The coordinator's enrollment by owner id; `fail_next` makes the next enrollment fail once."""
 
-    def __init__(self):
-        self.documents = {}
-        self.fail_on = None
+    def __init__(self, existing=()):
+        self.owners = {owner: {} for owner in existing}
+        self.fail_next = False
 
-    def collection(self, name):
-        store = self
+    def enroll(self, owner_id, name, simulated, owner_token, a2a_url, coordinator_token):
+        if self.fail_next:
+            self.fail_next = False
+            raise RuntimeError("the coordinator is unavailable")
+        if owner_id in self.owners:
+            raise Taken(owner_id)
+        self.owners[owner_id] = {"name": name, "simulated": simulated, "a2a_url": a2a_url, "owner_token": owner_token}
 
-        class Document:
-            def __init__(self, doc_id):
-                self.key = (name, doc_id)
-
-            def set(self, data, merge=False):
-                if store.fail_on == name:
-                    store.fail_on = None
-                    raise RuntimeError("Firestore is unavailable")
-                store.documents[self.key] = data
-
-            def delete(self):
-                store.documents.pop(self.key, None)
-
-        return SimpleNamespace(document=Document)
+    def remove(self, owner_id):
+        self.owners.pop(owner_id, None)
 
 
 PROFILE = {"id": "dana", "name": "Dana", "timezone": "America/New_York", "simulated": False}
 
 
-def provisioner(tmp_path, nextcloud=None, db=None):
-    return Provisioner(tmp_path / "state", "http://a2a.test/", nextcloud or FakeNextcloud(), db or FakeFirestore(),
+def provisioner(tmp_path, nextcloud=None, coordinator=None):
+    return Provisioner(tmp_path / "state", "http://a2a.test/", nextcloud or FakeNextcloud(), coordinator or FakeEnrollment(),
                        Accounts(tmp_path / "accounts.sqlite")), tmp_path / "state" / "dana"
 
 
 def test_a_failed_step_leaves_no_account_and_a_retry_completes(tmp_path):
-    nextcloud, db = FakeNextcloud(), FakeFirestore()
-    db.fail_on = "agents"
-    made, state = provisioner(tmp_path, nextcloud, db)
+    nextcloud, coordinator = FakeNextcloud(), FakeEnrollment()
+    coordinator.fail_next = True
+    made, state = provisioner(tmp_path, nextcloud, coordinator)
     with pytest.raises(RuntimeError):
         made.create(PROFILE, "long enough")
-    assert not state.exists() and nextcloud.users == set() and db.documents == {}
+    assert not state.exists() and nextcloud.users == set() and coordinator.owners == {}
     assert made.accounts.get("dana") is None and not made.accounts.verify("dana", "long enough")
 
     made.create(PROFILE, "long enough")
     credentials = json.loads((state / "credentials.json").read_text())
     assert "owner_password" not in credentials and credentials["nextcloud"]["user"] == "dana"
     assert json.loads((state / "profile.json").read_text()) == PROFILE
-    assert db.documents[("agents", "rep-dana")]["a2a_url"] == "http://a2a.test/a2a/dana"
-    assert db.documents[("owners", "dana")]["simulated"] is False
+    assert coordinator.owners["dana"]["a2a_url"] == "http://a2a.test/a2a/dana"
+    assert coordinator.owners["dana"]["simulated"] is False
+    assert coordinator.owners["dana"]["owner_token"] == credentials["owner_token"]
     assert made.accounts.verify("dana", "long enough")
 
 
 def test_a_failure_while_loading_records_undoes_the_account_too(tmp_path):
-    nextcloud, db = FakeNextcloud(), FakeFirestore()
-    made, state = provisioner(tmp_path, nextcloud, db)
+    nextcloud, coordinator = FakeNextcloud(), FakeEnrollment()
+    made, state = provisioner(tmp_path, nextcloud, coordinator)
 
     def fail(state_dir, account):
         raise RuntimeError("calendar unavailable")
 
     with pytest.raises(RuntimeError):
         made.create(PROFILE, "long enough", populate=fail)
-    assert not state.exists() and nextcloud.users == set() and db.documents == {}
+    assert not state.exists() and nextcloud.users == set() and coordinator.owners == {}
     assert made.accounts.get("dana") is None
 
 
@@ -152,12 +146,36 @@ def test_a_name_in_use_is_refused_and_what_exists_is_left_alone(tmp_path):
         made.create(PROFILE, "long enough")
     assert not state.exists() and made.nextcloud.users == {"dana"}
 
+    made, state = provisioner(tmp_path, coordinator=FakeEnrollment(existing={"dana"}))
+    with pytest.raises(Taken):
+        made.create(PROFILE, "long enough")
+    assert not state.exists() and made.nextcloud.users == set() and "dana" in made.coordinator.owners
+
     made, state = provisioner(tmp_path)
     state.mkdir(parents=True)
     (state / "credentials.json").write_text("{}")
     with pytest.raises(Taken):
         made.create(PROFILE, "long enough")
     assert (state / "credentials.json").read_text() == "{}"
+
+
+def test_enrollment_sends_the_credential_and_a_token_hash_never_the_owner_token(monkeypatch):
+    sent = []
+    status = [201]
+
+    def post(url, headers, timeout, json):
+        sent.append((url, headers, json))
+        return httpx.Response(status[0], request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    coordinator = CoordinatorEnrollment("http://coordinator.test/", "enrollment-secret")
+    coordinator.enroll("dana", "Dana", False, "owner-secret", "http://a2a.test/a2a/dana", "agent-secret")
+    url, headers, body = sent[0]
+    assert url == "http://coordinator.test/api/enrollments" and headers == {"Authorization": "Bearer enrollment-secret"}
+    assert body["owner_token_hash"] == token_hash("owner-secret") and "owner-secret" not in str(body)
+    status[0] = 409
+    with pytest.raises(Taken):
+        coordinator.enroll("dana", "Dana", False, "owner-secret", "http://a2a.test/a2a/dana", "agent-secret")
 
 
 def a2a_host(tmp_path, owners=("alice", "bob")) -> Starlette:

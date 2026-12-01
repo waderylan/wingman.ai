@@ -37,6 +37,9 @@ class Coordinator:
                                                "fields": ["activity", "cost_per_person_usd"]}]
         return {"groups": [], "pending": [], "reopen": [], "invitations": invitations}
 
+    async def friends(self):
+        return {"friends": [], "incoming": [], "outgoing": []}
+
     async def join(self, group_id, operations):
         self.joined.append((group_id, operations))
 
@@ -204,6 +207,48 @@ def test_the_group_search_switch_is_forwarded_with_the_owners_credential(tmp_pat
     csrf = signed_in(client, "alice")
     assert client.post("/api/groups/g1/web-search", headers=csrf, json={"enabled": True}).status_code == 200
     assert coordinator.actions == [("g1", "web-search", {"enabled": True})]
+
+
+def test_friend_routes_pass_through_with_the_owners_credential_and_show_requests_on_home(tmp_path):
+    from fastapi import HTTPException
+
+    class FriendCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+
+        async def friends(self):
+            return {"friends": [], "incoming": [{"id": "bob", "name": "Bob"}], "outgoing": []}
+
+        async def request_friend(self, username):
+            self.calls.append(("request", username))
+            if username == "nobody":
+                raise HTTPException(404, "No user named 'nobody'")
+            return {"status": "requested", "friend": {"id": username, "name": username.title()}}
+
+        async def accept_friend(self, username):
+            self.calls.append(("accept", username))
+            return {"friend": {"id": username, "name": username.title()}}
+
+        async def remove_friend(self, username):
+            self.calls.append(("remove", username))
+            return {"removed": username}
+
+    coordinator = FriendCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator)
+    assert client.get("/api/friends").status_code == 401
+    csrf = signed_in(client, "alice")
+    assert client.post("/api/friends/requests", json={"username": "carol"}).status_code == 403
+    assert client.delete("/api/friends/bob").status_code == 403
+    assert coordinator.calls == []
+    assert client.get("/api/friends").json()["incoming"] == [{"id": "bob", "name": "Bob"}]
+    assert client.post("/api/friends/requests", headers=csrf, json={"username": " Carol "}).json()["status"] == "requested"
+    missing = client.post("/api/friends/requests", headers=csrf, json={"username": "nobody"})
+    assert missing.status_code == 404 and missing.json()["detail"] == "No user named 'nobody'"
+    assert client.post("/api/friends/bob/accept", headers=csrf).json()["friend"]["name"] == "Bob"
+    assert client.delete("/api/friends/bob", headers=csrf).json() == {"removed": "bob"}
+    assert coordinator.calls == [("request", "carol"), ("request", "nobody"), ("accept", "bob"), ("remove", "bob")]
+    assert client.get("/api/home").json()["friend_requests"] == [{"id": "bob", "name": "Bob"}]
 
 
 def test_a_session_reaches_only_its_own_owners_app(tmp_path):
