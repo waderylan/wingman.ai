@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.proposals import field_applies
+from schemas.proposals import free_fields
 
 OPS = {"<=": operator.le, "<": operator.lt, ">=": operator.ge, ">": operator.gt,
        "==": operator.eq, "!=": operator.ne,
@@ -60,7 +60,6 @@ def check_preferences(preferences: list[dict], terms: dict, fields: list[dict] =
                       assessments: list[dict] = ()) -> list[dict]:
     """Models interpret scope/text; code compares structured terms once the rule applies."""
     by_id = {a["preference_id"]: a for a in assessments}
-    metadata = {f["name"]: f for f in fields}
     default_field = next((f["name"] for f in fields if f.get("generated")), "plan")
     checks = []
     for preference in preferences:
@@ -68,7 +67,14 @@ def check_preferences(preferences: list[dict], terms: dict, fields: list[dict] =
         field = preference.get("field") or (assessment or {}).get("field") or default_field
         actual = terms.get(field)
         status, question, basis = "unknown", "", "proposal"
-        if needs_assessment(preference) and assessment is None:
+        # This is monetary exposure of the approved terms, not an invented market price.
+        free = preference.get("field") in free_fields(fields, terms)
+        if free:
+            actual, basis = 0, "spending_obligation"
+        if free and OPS[preference["op"]](0, preference["value"]):
+            # Spending nothing satisfies the limit, so whether its scope covers this plan changes nothing.
+            status = "met"
+        elif needs_assessment(preference) and assessment is None:
             pass
         elif assessment and assessment["resolution"] != "checked":
             question = assessment["owner_question"] if assessment["resolution"] == "owner_input" else ""
@@ -77,10 +83,6 @@ def check_preferences(preferences: list[dict], terms: dict, fields: list[dict] =
         elif "field" not in preference:
             status = "not_met" if assessment["violates"] else "met"
         else:
-            declared = metadata.get(field, {})
-            # This is monetary exposure of the approved terms, not an invented market price.
-            if declared.get("unit", "").casefold() == "usd" and not field_applies(declared, terms):
-                actual, basis = 0, "spending_obligation"
             try:
                 if actual is not None:
                     status = "met" if OPS[preference["op"]](actual, preference["value"]) else "not_met"
@@ -91,5 +93,6 @@ def check_preferences(preferences: list[dict], terms: dict, fields: list[dict] =
                        "requirement": (f"{preference['op']} {preference['value']}" if "field" in preference
                                        else preference["text"]),
                        "proposal_value": actual, "value_basis": basis, "status": status,
-                       "owner_question": question, "comparison": (assessment or {}).get("comparison", "")})
+                       "owner_question": question, "comparison": "" if free and status == "met"
+                                     else (assessment or {}).get("comparison", "")})
     return checks

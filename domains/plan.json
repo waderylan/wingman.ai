@@ -50,7 +50,7 @@
       "unresolved_values": [
         "unresolved"
       ],
-      "description": "No required spending excludes purchases, paid admission, rentals and other monetary commitments. It does not assert a zero market price. Uncertain applicability is unresolved."
+      "description": "No required spending excludes purchases, paid admission, rentals and other monetary commitments: the plan is free. It makes no claim about market prices. Uncertain applicability is unresolved."
     },
     {
       "name": "cost_per_person_usd",
@@ -65,7 +65,7 @@
           "unresolved"
         ]
       },
-      "description": "Supported total required spending per person, including mandatory components; null when unknown. Null under no_required_spending excludes a monetary commitment rather than asserting zero."
+      "description": "Supported total required spending per person, including mandatory components; null when unknown. Under no_required_spending the plan is free and this is 0."
     }
   ],
   "request_fields": [

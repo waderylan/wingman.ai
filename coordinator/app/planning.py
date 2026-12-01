@@ -9,7 +9,7 @@ from coordinator.app import planner
 from coordinator.app.lifecycle import terms_digest
 from coordinator.app.proposals import bound_errors
 from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
-from schemas.proposals import aware_time, same_value, unresolved_fields
+from schemas.proposals import aware_time, free_fields, same_value, unresolved_fields, with_free_costs
 from schemas.requests import choice_sets, fixed_fields, fixed_values
 
 
@@ -37,8 +37,9 @@ Copy each target object VERBATIM from available_targets. Target field identifies
 reason field; null stays null. Never replace a null reason field with fields you plan to change.
 For example a recorded schedule conflict with field null remains one target with field null,
 while proposal.change may contain the configured start/end field names used to address that conflict.
-Address every target by changing its field, changing time for schedule conflicts, or first asking its
-member for a useful shared item. Do not change request-fixed fields. Never infer a private threshold.
+Address targets by changing a field, changing time for schedule conflicts, or first asking the
+member for a useful shared item. List a target that nothing permitted can change, and address the others.
+Do not change request-fixed fields. Never infer a private threshold.
 After feedback, cite the supplied external trigger. Keep a useful policy when fresh untried terms
 remain, or revise its executable restrictions, dependencies, asks, targets or choice order.
 Continuing a policy is valid but does not count as a genuine strategy change.
@@ -309,6 +310,7 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
         if time["kind"] == "retain" or times & set(proposal["preserve"]):
             errors.append("a declined day or time cannot be retained")
     existing = _objections(versions)
+    unaddressed = []
     for target in output["targets"]:
         if not any(_same_target(target, old) for old in existing):
             errors.append("target must cite a current recorded objection or rejection")
@@ -322,7 +324,12 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
         if target["field"] is None and target["category"] not in ("schedule_conflict", "tentative_conflict"):
             changed = bool(proposal["change"])
         if not changed and not relevant_ask:
-            errors.append("each target needs a relevant requested change or authorized ask")
+            unaddressed.append(target)
+    # A recorded reason that no change can answer stays listed; the next check judges the new plan afresh.
+    if unaddressed and len(unaddressed) == len(output["targets"]):
+        named = ", ".join(f"{t['member']} {t['category']}" + (f" on {t['field']}" if t["field"] else "")
+                          for t in unaddressed)
+        errors.append(f"change a field or ask a member to address at least one target: {named}")
     if any(not any(_same_target(t, old) for t in output["targets"]) for old in existing):
         errors.append("strategy must target every current objection and rejection")
     if previous:
@@ -425,8 +432,9 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
     errors = []
     if check_base and (proposal["preserve"] or proposal["change"] or proposal["time_source"]["kind"] == "retain") and base is None:
         errors.append("base proposal is unavailable")
+    free = free_fields(group["proposal_fields"], terms)
     def same(field):
-        before, after = base.get(field), terms.get(field)
+        before, after = (with_free_costs(group["proposal_fields"], t).get(field) for t in (base, terms))
         configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
         return same_value(configured, before, after)
 
@@ -434,7 +442,7 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
         if base is not None and not same(field):
             errors.append(f"{field}: strategy preserves its base value")
     for field in proposal["change"]:
-        if base is not None and same(field):
+        if base is not None and field not in free and same(field):
             errors.append(f"{field}: strategy requires changing its base value")
     time_fields = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
     time = proposal["time_source"]

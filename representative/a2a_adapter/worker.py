@@ -19,8 +19,8 @@ from representative.tools.preferences import applies
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 from representative.tools.calendar import group_uid
-from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, domains, shown_value, spending_assessment_errors,
-                               unresolved_fields)
+from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, domains, free_fields, only_free_costs, shown_value,
+                               spending_assessment_errors, unresolved_fields)
 from schemas.requests import fixed_values
 from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key,
                            note_check_schema, note_check_state, note_evidence, note_passages, question_answered)
@@ -47,7 +47,7 @@ Rules:
 - List reasons only for requirements or preferences the proposal does not satisfy. Do not list satisfied ones.
 - Calendar events with "tentative": true are not hard conflicts; they are reported as "tentative_conflict" and do not make the verdict an objection.
 - Inferred preferences are tentative and never decide the verdict.
-- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments without asserting a zero market price. Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
+- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
 - Private notes are checked separately against the exact proposal. Evaluate the stored rules and calendar here; do not invent note-based reasons or citations.
 - Use "unknown" when the information needed is missing, and "owner_input_required" when only {name} can decide.
 - When only the owner can resolve a concrete uncertainty, supply owner_question and question_field with owner_input_required. Ask one specific question about these exact terms. Prior owner_answers resolve only their stated judgment for those terms; they cannot relax a rule, grant disclosure, or approve a plan. Do not repeat an answered question.
@@ -322,11 +322,12 @@ class CoordinationWorker:
         preferences = [p for p in await asyncio.to_thread(self.source.preferences) if applies(p, request.get("domain"))]
         answer = {"verdict": "acceptable", "reasons": [], "_rule_assessments": [],
                   "_rule_judgment_key": judgment_key(preferences, request)}
-        deterministic = await asyncio.to_thread(self._reconcile, request, answer, notes, persist=False)
+        deterministic = await asyncio.to_thread(self._reconcile, request, {**answer, "_code_only": True}, notes,
+                                               persist=False)
         evaluation_trace = []
         if deterministic["verdict"] == "objection":
             result = await asyncio.to_thread(self._reconcile, request,
-                {**answer, "verdict": "objection", "reasons": deterministic["reasons"]}, notes)
+                {**answer, "verdict": "objection", "reasons": deterministic["reasons"], "_code_only": True}, notes)
             return {**result, "trace": [{"deterministic": True, "verdict": "objection"}]}
         elif preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
             answer, evaluation_trace = await self._main_evaluation(request, profile)
@@ -448,12 +449,16 @@ class CoordinationWorker:
         if rule_question:
             answer = {**answer, "owner_question": rule_question["owner_question"], "question_field": rule_question["field"]}
         window = proposal_window(request["fields"], request["terms"])
+        free = free_fields(request["fields"], request["terms"])
         events = self.events_between(request, *window) if window else []
         notes = notes if notes is not None else self.source.notes()
         spending = answer.get("_spending_assessment") if answer.get("_spending_judgment_key") == judgment_key([], request) else None
         if "_spending_judgment_key" in answer:
             unknown.update(error.split(":", 1)[0] for error in spending_assessment_errors(request["terms"], spending))
         evidence, note_incomplete = note_check_state(request, notes, answer.get("_note_checks", []))
+        if answer.get("_code_only"):
+            # Code already found an objection; judgments that never ran are not missing information.
+            rule_unknown, note_incomplete = [], False
         asking = []
         if self.evidence:
             by_id, requested, kept = {str(n["id"]): n for n in notes}, requested_fields(request), []
@@ -475,6 +480,8 @@ class CoordinationWorker:
         def contradicted(reason: dict) -> bool:
             if reason["category"] in ("schedule_conflict", "tentative_conflict"):
                 return window is not None
+            if reason["category"] == "missing_information":
+                return reason.get("field") in free
             kind = {"hard_requirement": "hard", "soft_preference": "soft"}.get(reason["category"])
             if kind is None:
                 return False
@@ -530,6 +537,8 @@ class CoordinationWorker:
             verdict = "unknown"
         elif verdict == "objection" and all(r["category"] in ("soft_preference", "tentative_conflict")
                                             for r in reasons):
+            verdict = "acceptable"
+        elif not reasons and only_free_costs(answer["reasons"], free):
             verdict = "acceptable"
         fingerprint = self._fingerprint(request, preferences, events, notes, self._answers(request, preferences, events, notes))
         reconciled = {**answer, "verdict": verdict, "reasons": reasons, "_inputs_fingerprint": fingerprint,

@@ -26,12 +26,12 @@ def terms(**changes):
         "spending_scope":"no_required_spending","cost_per_person_usd":None,**changes}
 
 
-def test_ordinary_plan_needs_no_options_fixed_duration_or_invented_zero():
+def test_ordinary_plan_needs_no_options_or_fixed_duration_and_may_record_its_cost_as_free():
     draft=request()
     assert domain_errors(PLAN)==[] and request_errors(PLAN,draft)==[]
     assert bound_errors(PLAN,draft,terms())==[]
     assert unresolved_fields(PLAN["proposal_fields"],terms())==[]
-    assert bound_errors(PLAN,draft,terms(cost_per_person_usd=0))
+    assert bound_errors(PLAN,draft,terms(cost_per_person_usd=0))==[]
     assert term_errors(PLAN["proposal_fields"],terms(cost_per_person_usd=35))
     group={**PLAN,"request":draft,"domain_title":"Plan","members":[],"limits":{"max_revision_rounds":5},"round":0}
     schema=planner.output_schema(group)

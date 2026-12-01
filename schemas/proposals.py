@@ -64,6 +64,21 @@ def field_applies(field: dict, terms: dict) -> bool:
     return not condition or terms.get(condition["field"]) in condition["values"]
 
 
+def free_fields(fields: list[dict], terms: dict) -> set[str]:
+    """Amounts the plan's declared scope excludes: nobody must pay them for this plan."""
+    return {f["name"] for f in fields if f.get("unit") == "usd" and f.get("applicable_when")
+            and f["applicable_when"]["field"] in terms and not field_applies(f, terms)}
+
+
+def with_free_costs(fields: list[dict], terms: dict) -> dict:
+    return {**terms, **{name: 0 for name in free_fields(fields, terms)}}
+
+
+def only_free_costs(reasons: list[dict], free: set[str]) -> bool:
+    """Whether a model's only complaint is a missing amount on a free plan."""
+    return bool(reasons) and all(r["category"] == "missing_information" and r.get("field") in free for r in reasons)
+
+
 def shown_value(field: dict, value) -> str:
     """A plan value as people read it, for any field of the contract."""
     if field.get("unit") == "usd" and isinstance(value, (int, float)):

@@ -313,3 +313,24 @@ def test_owner_rejection_target_requires_authenticated_exact_term_approval():
     decision["terms_digest"] = "stale"
     result = planning.verify_strategy(configured(), value, proposal(), evaluations(), [], [decision])
     assert result["targets"][0]["status"] == "unresolved"
+
+
+def test_a_target_no_change_can_answer_does_not_reject_a_plan_that_addresses_another():
+    g = configured()
+    versions = history("schedule_conflict", None)
+    unanswerable = target("missing_information", "cost_per_person_usd")
+    versions[-1]["evaluations"][0]["reasons"].append({"category": "missing_information", "field": "cost_per_person_usd"})
+    targets = [target("schedule_conflict", None), unanswerable]
+    assert planning.strategy_errors(g, strategy(base=1, change=["start", "end"], targets=targets), versions, []) == []
+    [error] = planning.strategy_errors(g, strategy(base=1, change=["option"], targets=targets), versions, [])
+    assert "alice schedule_conflict" in error and "alice missing_information on cost_per_person_usd" in error
+
+
+def test_a_free_cost_is_neither_a_change_nor_a_preservation_failure():
+    g = configured()
+    free = {"spending_scope": "no_required_spending", "cost_per_person_usd": 0}
+    base = [{**history()[0], "terms": terms(option="in_person", spending_scope="no_required_spending",
+                                            cost_per_person_usd=None)}]
+    for field in ("preserve", "change"):
+        plan = strategy(base=1, **{field: ["cost_per_person_usd"]})
+        assert planning._restriction_errors(g, terms(option="in_person", **free), plan, base, []) == []
