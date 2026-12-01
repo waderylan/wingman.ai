@@ -1,4 +1,4 @@
-"""The owner app's setup routes: the draft the owner reviews, the one Save, the local preview, and what is still missing."""
+"""The owner app's setup routes: the draft the owner reviews, the one Save, and what is still missing."""
 
 import httpx
 import pydantic_ai.exceptions
@@ -81,8 +81,3 @@ def add_setup_routes(app: FastAPI, owner, setup: Setup, coordinator):
     async def save(request: Request):
         owner(request)
         return await changed(setup.save())
-
-    @app.get("/api/setup/preview")
-    async def preview(request: Request):
-        owner(request)
-        return {"examples": await setup.preview()}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { DAY_NAMES, STEP_ORDER, currentStep, exampleWhen, missingLine, outcomeText, repeatText, sharingLine } from "../setup.js";
+import { DAY_NAMES, STEP_ORDER, currentStep, missingLine, repeatText, sharingLine } from "../setup.js";
 import { Avatar, ConfirmCard, Link, navigate, usePath, usePoll } from "../ui.jsx";
 import { Result } from "./Chat.jsx";
 import { SharingDefaults } from "./Rules.jsx";
@@ -234,21 +234,9 @@ function ReviewStep({ data, reload, next, go }) {
   </div>;
 }
 
-function PreviewStep() {
-  const { me, domains } = useApp();
-  const { data } = usePoll("/api/setup/preview", 0);
-  if (!data) return <div className="setup-step"><Head title="Trying a few sample plans" /><div className="progress" role="status" aria-label="Checking" /></div>;
-  const fields = domains?.[0]?.proposal_fields;
+function DoneStep() {
   return <div className="setup-step">
-    {data.examples.length ? <>
-      <Head title="How sample plans fit" hint="A few made-up plans checked against what you saved. Nobody else sees these." />
-      <div className="list">
-        {data.examples.map((example) => <div key={example.start} className="item setup-example">
-          <div className="setup-example-when">{exampleWhen(example, me.timezone)}</div>
-          <div className="setup-example-outcome">{outcomeText(example, fields)}</div>
-        </div>)}
-      </div>
-    </> : <Head title="You're set up" hint="New plans will follow what you saved." />}
+    <Head title="You're set up" />
     <div className="setup-actions"><button className="btn primary" onClick={() => navigate("/")}>Done</button></div>
   </div>;
 }
@@ -265,13 +253,13 @@ export function SetupPage() {
   return <div className="setup">
     <div className="setup-top">
       {index > 0 ? <button className="btn ghost" onClick={() => go(STEP_ORDER[index - 1])}><Icon name="chevron-left" />Back</button> : <span />}
-      {id !== "preview" && <Link to="/" className="btn ghost">Skip for now</Link>}
+      {id !== "done" && <Link to="/" className="btn ghost">Skip for now</Link>}
     </div>
     {question ? <TextStep key={id} step={question} {...props} />
       : id === "sharing" ? <SharingStep {...props} />
       : id === "friends" ? <FriendsStep {...props} />
       : id === "review" ? <ReviewStep {...props} />
-      : <PreviewStep />}
+      : <DoneStep />}
     <p className="small muted">{index + 1} of {STEP_ORDER.length}</p>
   </div>;
 }

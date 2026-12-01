@@ -322,17 +322,6 @@ class CoordinationWorker:
         return {"verdict": "acceptable", "reasons": [], "_rule_assessments": [],
                 "_rule_judgment_key": judgment_key(preferences, request)}
 
-    def preview(self, request: dict) -> dict:
-        """The code-decided part of an evaluation for a plan that exists only here: stored structured rules and
-        calendar conflicts. It calls no model, saves nothing and asks nobody; notes and rules that need a
-        model's reading are not judged."""
-        preferences = [p for p in self.source.preferences() if applies(p, request.get("domain"))]
-        result = self._reconcile(request, self._neutral_answer(request, preferences), [], persist=False)
-        window = proposal_window(request["fields"], request["terms"])
-        events = self.events_between(request, *window) if window else []
-        return {"verdict": result["verdict"], "reasons": result["reasons"], "checks": result["_rule_checks"],
-                "events": [e["summary"] for e in events if not e["tentative"]]}
-
     async def evaluate(self, request: dict) -> dict:
         """Returns a draft with private source evidence; the disclosure gate releases shared fields only."""
         profile = self.source.profile()

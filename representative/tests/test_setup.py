@@ -1,10 +1,8 @@
 """First-run setup: the model proposes into a saved draft and writes nothing; Save applies each item through the
-owner write path once, however often it is pressed; must-haves stay confirmations; the preview uses only the
-owner's saved records and sends nothing anywhere. No servers or real models run."""
+owner write path once, however often it is pressed; must-haves stay confirmations. No servers or real models run."""
 
 import asyncio
 import json
-import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -13,7 +11,6 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 
-from representative.a2a_adapter.worker import CoordinationWorker
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.setup import Locked, Setup
 from representative.models.client import Completion, ToolCall
@@ -91,7 +88,7 @@ def owner(tmp_path, *outputs, notes=None):
         prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
     writes = OwnerWrites(Calendar(), notes or Notes(), prefs, DOMAINS, Notifier(), InMemorySaver())
     model = Model(*outputs)
-    return Setup(PROFILE, DOMAINS, model, writes, tmp_path / "setup.json", None), writes, model
+    return Setup(PROFILE, DOMAINS, model, writes, tmp_path / "setup.json"), writes, model
 
 
 def stored(writes):
@@ -227,41 +224,6 @@ class Source:
         return events_between(self.writes.calendar.cal, start, end, ZONE)
 
 
-class NoModel:
-    calls = 0
-
-    async def complete(self, messages, tools):
-        NoModel.calls += 1
-        raise AssertionError("the preview calls no model")
-
-
-def previewing(tmp_path, rules):
-    setup, writes, _ = owner(tmp_path)
-    for number, rule in enumerate(rules, 1):
-        preferences.save(writes.preferences_path, {"source": "explicit", **rule}, number, DOMAINS)
-    start = datetime.now(ZONE).replace(hour=7, minute=0, second=0, microsecond=0)
-    writes.create_event("a@representative", "Climbing", start, start.replace(hour=8), repeat=repeat_rule(WEEKDAYS))
-    worker = CoordinationWorker(Source(writes), NoModel(), evidence_path=tmp_path / "evidence.sqlite")
-    setup.preview_check = worker.preview
-    return setup, worker
-
-
-def test_the_preview_uses_saved_records_and_makes_no_model_call_or_saved_evaluation(tmp_path):
-    cap = {"id": "cap", "kind": "hard", "text": "At most $50 per person", "field": "cost_per_person_usd", "op": "<=", "value": 50}
-    setup, worker = previewing(tmp_path, [cap])
-    examples = asyncio.run(setup.preview())
-    assert [(e["works"], e.get("event"), e.get("rule", {}).get("id")) for e in examples] == [
-        (False, "Climbing", None), (True, None, None), (False, None, "cap")]
-    assert NoModel.calls == 0
-    assert sqlite3.connect(tmp_path / "evidence.sqlite").execute("SELECT COUNT(*) FROM private_evaluations").fetchone() == (0,)
-
-
-def test_a_rule_only_a_model_could_read_leaves_that_example_out_rather_than_guessing(tmp_path):
-    never = {"id": "sundays", "kind": "hard", "text": "Never on Sundays"}
-    setup, _ = previewing(tmp_path, [never])
-    assert [(e["works"], e.get("event")) for e in asyncio.run(setup.preview())] == [(False, "Climbing")]
-
-
 def test_the_setup_routes_need_the_owners_session_and_report_what_is_missing(tmp_path):
     from types import SimpleNamespace
 
@@ -305,24 +267,3 @@ def test_answering_again_after_saving_proposes_only_what_is_new_and_replaces_fai
         await setup.answer("routine", "Yoga Mondays 7 to 8 am")
         assert [(i["summary"], i["state"]) for i in (await setup.view())["items"]] == [("Climbing", "saved"), ("Yoga", "proposed")]
     asyncio.run(run())
-
-
-def test_example_plans_use_the_fields_the_planning_contract_declares(tmp_path):
-    outing = {"id": "outing", "title": "Outing", "proposal_fields": [
-        {"name": "what", "label": "What", "type": "string"},
-        {"name": "begins", "label": "Begins", "type": "datetime", "role": "window_start"},
-        {"name": "ends", "label": "Ends", "type": "datetime", "role": "window_end"},
-        {"name": "note", "label": "Note", "type": "string", "required": False},
-        {"name": "payment", "label": "Payment", "type": "enum", "values": ["free", "paid", "unclear"], "unresolved_values": ["unclear"]},
-        {"name": "price_usd", "label": "Price", "type": "number", "unit": "usd", "minimum": 0,
-         "applicable_when": {"field": "payment", "values": ["paid", "unclear"]}}]}
-    setup, writes, _ = owner(tmp_path)
-    setup = Setup(PROFILE, {"outing": outing}, None, writes, tmp_path / "other.json", None)
-    now = datetime.now(ZONE)
-    limit = {"kind": "hard", "field": "price_usd", "op": "<=", "value": 20}
-    plans = setup._example_plans(now, [], [limit, {**limit, "field": "cost_per_person_usd"}])
-    assert [p["terms"]["payment"] for p in plans] == ["free", "paid"] and plans[1]["terms"]["price_usd"] == 30
-    assert set(plans[0]["terms"]) == {"what", "begins", "ends", "payment"} and plans[0]["terms"]["what"] == "Example what"
-
-    without_window = {**outing, "proposal_fields": [f for f in outing["proposal_fields"] if "role" not in f]}
-    assert Setup(PROFILE, {"outing": without_window}, None, writes, tmp_path / "x.json", None)._example_plans(now, [], [limit]) == []

@@ -112,7 +112,7 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
                                           commitments.readonly()), writes, model,
                          data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
         intake = Intake(profile, domains, intake_model, data_dir / "intake")
-        setup = Setup(profile, domains, intake_model, writes, data_dir / "setup.json", worker.preview)
+        setup = Setup(profile, domains, intake_model, writes, data_dir / "setup.json")
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, writes, chat, intake, membership,
                                     ledger, commitments=commitments, private_evaluation=worker.private_evaluation,
                                     worker=worker, setup=setup)

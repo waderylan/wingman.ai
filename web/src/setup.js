@@ -1,6 +1,4 @@
-import { formatWhen, ruleText } from "./format.js";
-
-export const STEP_ORDER = ["routine", "must_haves", "preferences", "notes", "sharing", "friends", "review", "preview"];
+export const STEP_ORDER = ["routine", "must_haves", "preferences", "notes", "sharing", "friends", "review", "done"];
 export const DAY_NAMES = { MO: "Mon", TU: "Tue", WE: "Wed", TH: "Thu", FR: "Fri", SA: "Sat", SU: "Sun" };
 const MISSING = { routine: "weekly routine", rules: "rules", friends: "friends" };
 
@@ -29,14 +27,6 @@ export function repeatText(event) {
 export function repeatNote({ days, until }) {
   return `Repeats ${days.length === 7 ? "every day" : `on ${days.map((d) => DAY_NAMES[d]).join(", ")}`}${until ? `, until ${until}` : ""}`;
 }
-
-// The example plan's outcome in the person's terms.
-export function outcomeText(example, fields) {
-  if (example.works) return "Works for you";
-  return example.event ? `Doesn't work: you have ${example.event} then` : `Doesn't work: ${ruleText(example.rule, fields)}`;
-}
-
-export const exampleWhen = (example, timeZone) => formatWhen(example.start, example.end, timeZone);
 
 export function sharingLine(sharing) {
   const parts = ["whether a plan works", ...(sharing.reasons ? ["your reasons"] : []), ...(sharing.availability ? ["your busy times"] : [])];

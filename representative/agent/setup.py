@@ -3,13 +3,11 @@
 The model only proposes records into a draft kept in the owner's state directory; it has no write tools and
 every proposal is checked by the same validators the write path uses. Nothing is saved until the owner has
 reviewed and edited the draft and presses Save, which applies each item through agent/owner_writes.py: a
-must-have still becomes a confirmation, and a repeated Save never creates an item twice. The preview checks
-example plans against the saved records locally; it makes no model call and sends nothing to the coordinator.
+must-have still becomes a confirmation, and a repeated Save never creates an item twice.
 """
 
 import asyncio
 import json
-import math
 import os
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -23,7 +21,6 @@ from representative.agent.rule_compiler import compile_rule
 from representative.models.structured import structured_result
 from representative.tools import preferences
 from representative.tools.calendar import WEEKDAYS, repeat_rule
-from schemas.proposals import term_errors
 
 TURN_SECONDS = 45
 MAX_RECORDS = 12
@@ -70,14 +67,13 @@ def clock(value) -> time:
 
 
 class Setup:
-    def __init__(self, profile: dict, domains: dict[str, dict], model, writes: OwnerWrites, path: Path, preview_check):
+    def __init__(self, profile: dict, domains: dict[str, dict], model, writes: OwnerWrites, path: Path):
         self.profile = profile
         self.domains = domains
         self.domain = next(iter(domains.values()))  # the planning contract
         self.model = model
         self.writes = writes
         self.path = path
-        self.preview_check = preview_check
         self.zone = ZoneInfo(profile["timezone"])
         self._lock = asyncio.Lock()
 
@@ -318,90 +314,3 @@ class Setup:
         found = {"routine": await asyncio.to_thread(self._has_routine),
                  "rules": bool(preferences.load(self.writes.preferences_path)["preferences"]), "friends": has_friends}
         return [name for name, present in found.items() if present is False]
-
-    def _money_field(self) -> dict | None:
-        return next((f for f in self.domain["proposal_fields"]
-                     if f["type"] == "number" and f.get("unit") == "usd" and f.get("applicable_when")), None)
-
-    def _example_terms(self, start: datetime, end: datetime, cost: int | None) -> dict | None:
-        """Terms for an example plan, filled from the planning contract's declared fields: its time window roles,
-        its required text fields, and the money field with the value of the field that says whether it applies.
-        None when the contract cannot express the example."""
-        fields, money = self.domain["proposal_fields"], self._money_field()
-        roles = {f.get("role"): f["name"] for f in fields if f.get("role")}
-        if not {"window_start", "window_end"} <= roles.keys() or (cost is not None and not money):
-            return None
-        terms = {roles["window_start"]: start.isoformat(), roles["window_end"]: end.isoformat()}
-        for field in fields:
-            if field["name"] in terms or field is money or field.get("required") is False:
-                continue
-            if field["type"] == "string":
-                terms[field["name"]] = f"Example {field['label'].lower()}"
-            elif money and field["name"] == money["applicable_when"]["field"]:
-                values = [v for v in field["values"] if (v in money["applicable_when"]["values"]) == (cost is not None)
-                          and v not in field.get("unresolved_values", [])]
-                if not values:
-                    return None
-                terms[field["name"]] = values[0]
-            else:
-                return None
-        if cost is not None:
-            terms[money["name"]] = cost
-        return None if term_errors(fields, terms) else terms
-
-    def _example_plans(self, now: datetime, events: list[dict], rules: list[dict]) -> list[dict]:
-        """Example plans built from the saved records: one over a repeating event, one in a free evening, and
-        one that costs more than a saved must-have limit on the plan's money field."""
-        def plan(start: datetime, end: datetime, cost: int | None = None) -> list[dict]:
-            terms = self._example_terms(start, end, cost)
-            return [{"start": start, "end": end, "terms": terms}] if terms else []
-
-        def free_evening() -> datetime | None:
-            for day in range(1, 8):
-                start = datetime.combine(now.date() + timedelta(days=day), time(18), self.zone)
-                if not any(datetime.fromisoformat(e["start"]) < start + timedelta(hours=2) and datetime.fromisoformat(e["end"]) > start
-                           for e in events):
-                    return start
-            return None
-
-        plans = []
-        series = next((e for e in events if e["repeats"] and datetime.fromisoformat(e["start"]) > now), None)
-        if series:
-            start = datetime.fromisoformat(series["start"])
-            plans += plan(start, min(datetime.fromisoformat(series["end"]), start + timedelta(hours=3)))
-        evening = free_evening()
-        if evening:
-            plans += plan(evening, evening + timedelta(hours=2))
-            money = self._money_field()
-            limit = next((r for r in rules if r["kind"] == "hard" and money and r.get("field") == money["name"]
-                          and r["op"] in ("<", "<=") and isinstance(r["value"], (int, float))), None)
-            if limit:
-                plans += plan(evening, evening + timedelta(hours=2), max(math.floor(limit["value"]) + 1, math.ceil(limit["value"] * 1.5)))
-        return plans
-
-    def _preview(self) -> list[dict]:
-        now = datetime.now(self.zone)
-        rules = preferences.load(self.writes.preferences_path)["preferences"]
-        fields = self.domain["proposal_fields"]
-        examples = []
-        for example in self._example_plans(now, self._events(now), rules):
-            request = {"group_id": "setup-preview", "proposal_id": "setup-preview", "proposal_version": 1,
-                       "domain": self.domain["id"], "group_purpose": "Preview", "fields": fields, "terms": example["terms"]}
-            check = self.preview_check(request)
-            failed = next((c for c in check["checks"] if c["kind"] == "hard" and c["source"] == "explicit"
-                           and c["status"] == "not_met"), None)
-            if check["events"]:
-                outcome = {"works": False, "event": ", ".join(dict.fromkeys(check["events"]))}
-            elif failed:
-                outcome = {"works": False, "rule": next(r for r in rules if r["id"] == failed["preference_id"])}
-            elif not check["reasons"] and all(c["status"] in ("met", "out_of_scope") for c in check["checks"]):
-                outcome = {"works": True}
-            else:
-                continue
-            examples.append({"activity": self.domain["title"], "start": example["start"].isoformat(),
-                             "end": example["end"].isoformat(), **outcome})
-        return examples
-
-    async def preview(self) -> list[dict]:
-        """Example plans the owner's own checks can decide from the saved records; empty when none can be."""
-        return await asyncio.to_thread(self._preview)

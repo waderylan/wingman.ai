@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentStep, missingLine, outcomeText, repeatNote, repeatText, sharingLine } from "./setup.js";
+import { currentStep, missingLine, repeatNote, repeatText, sharingLine } from "./setup.js";
 
 const steps = [{ id: "routine", answer: "x" }, { id: "must_haves", answer: null, skipped: true }, { id: "preferences", answer: null }];
 
@@ -24,14 +24,6 @@ test("a repeating event reads as days and times", () => {
 test("a repeat reads as the days it falls on", () => {
   assert.equal(repeatNote({ days: ["WE"], until: null }), "Repeats on Wed");
   assert.equal(repeatNote({ days: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], until: "2030-03-01" }), "Repeats every day, until 2030-03-01");
-});
-
-test("each preview outcome says why in the person's terms", () => {
-  const fields = [{ name: "cost_per_person_usd", label: "Cost per person", type: "number", unit: "usd" }];
-  assert.equal(outcomeText({ works: true }, fields), "Works for you");
-  assert.equal(outcomeText({ works: false, event: "Climbing" }, fields), "Doesn't work: you have Climbing then");
-  assert.equal(outcomeText({ works: false, rule: { field: "cost_per_person_usd", op: "<=", value: 50, text: "x" } }, fields),
-    "Doesn't work: Cost per person ≤ $50");
 });
 
 test("the sharing summary lists only what new groups see", () => {
