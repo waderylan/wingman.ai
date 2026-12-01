@@ -33,7 +33,6 @@ function Groups({ me, onSignOut }) {
   const waiting = new Set(home.data?.pending.map((p) => p.group_id));
   return <main className="participant-page">
     <header className="participant-header"><Link to="/" className="wordmark">Groups</Link><span className="grow muted">{me.name}</span>
-      <span className="small faint">Simulated data</span>
       <ThemeToggle />
       <button className="btn ghost icon-only" aria-label="Sign out" onClick={onSignOut}><Icon name="log-out" /></button>
     </header>

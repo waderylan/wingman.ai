@@ -179,7 +179,7 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
       peopleEdits: pending === d.pending ? d.peopleEdits : {} }));
     setWorking(true);
     try {
-      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", timeoutMs: 60000, body: {
+      const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", timeoutMs: 120000, body: {
         ...pending, draft_id: draftId } });
       // A submit confirms the setup the model saw, so people changed meanwhile wait for the person to confirm.
       const touched = Object.keys(draftRef.current.peopleEdits ?? {}).length > 0;

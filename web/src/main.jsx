@@ -74,7 +74,6 @@ function Shell({ me: signedIn, signOut }) {
           </nav>
           <div className="account">
             {home.data?.offline && <span className="small muted">Offline</span>}
-            {me.simulated && <span className="small faint">Simulated data</span>}
             <ThemeToggle />
             <Avatar name={me.name} />
             <span className="account-name hide-sm">{me.name}</span>

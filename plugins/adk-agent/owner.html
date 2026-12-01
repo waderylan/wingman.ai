@@ -54,7 +54,7 @@
     return r.json();
   }
   function signIn(failed) {
-    app.innerHTML = `<form class="signin"><h1>Groups</h1><div>Dave</div><input type="password" aria-label="Password" placeholder="Password" class="${failed ? "invalid" : ""}" autofocus required><button class="btn primary">Sign in</button><span class="small faint" style="text-align:center">Simulated data</span></form>`;
+    app.innerHTML = `<form class="signin"><h1>Groups</h1><div>Dave</div><input type="password" aria-label="Password" placeholder="Password" class="${failed ? "invalid" : ""}" autofocus required><button class="btn primary">Sign in</button></form>`;
     app.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
       const r = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: app.querySelector("input").value }) });
@@ -70,7 +70,7 @@
       <div class="actions"><button class="btn" data-reopen="0" data-group="${esc(r.group_id)}">Keep</button><button class="btn primary" data-reopen="1" data-group="${esc(r.group_id)}">Reopen</button></div></div>`)).join("");
     const groups = home.groups.map((g) => { const [tone, text] = g.state === "AwaitingOwners" && home.pending.some((p) => p.group_id === g.id) ? ["accent", "Your turn"] : STATUS[g.state] ?? ["", g.state];
       return `<div class="item"><span class="grow">${esc(g.title)}<div class="small muted">${esc(g.domain_title)}</div></span><span class="small"><span class="dot ${tone}"></span>${text}</span></div>`; }).join("");
-    app.innerHTML = `<main><div class="head"><h1>${esc(home.name)}</h1><span class="small faint">Simulated data</span></div>
+    app.innerHTML = `<main><div class="head"><h1>${esc(home.name)}</h1></div>
       ${cards ? `<section style="display:flex;flex-direction:column;gap:8px"><h3>Needs you</h3>${cards}</section>` : ""}
       <section style="display:flex;flex-direction:column;gap:8px"><h3>Groups</h3>${groups ? `<div class="list">${groups}</div>` : `<div class="muted">No groups</div>`}</section></main>`;
     app.querySelectorAll("[data-decide]").forEach((b) => b.onclick = async () => { b.disabled = true; await call("/api/decide", { group_id: b.dataset.group, proposal_id: b.dataset.proposal, decision: b.dataset.decide }); render(); });

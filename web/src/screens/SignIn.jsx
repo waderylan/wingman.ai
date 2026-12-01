@@ -43,7 +43,6 @@ export function SignIn({ onSignedIn, onSignUp }) {
         {error && <p className="small text-bad" role="alert" id="signin-error">{error}</p>}
         <button className="btn primary lg" disabled={busy || !password || (!owner && !username.trim())}>Sign in</button>
         {onSignUp && !owner && <button type="button" className="btn ghost" onClick={onSignUp}>Create an account</button>}
-        {owner && <span className="small faint signin-note">Simulated data</span>}
       </form>
     </div>
   );

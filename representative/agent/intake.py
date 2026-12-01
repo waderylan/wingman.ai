@@ -29,6 +29,7 @@ from web_search import Tavily, SearchUnavailable, discover_options
 MAX_MESSAGE_CHARS = 2000
 NO_PEOPLE_CHANGES = {"add": [], "remove": []}
 TURN_SECONDS = 45
+SEARCH_SECONDS = 60  # a web search, its page reads and the option extraction, on top of the turn
 STARTERS = {
     "plan": "What would you like to plan, and who's joining?",
     "ideas": "What would you like ideas for?",
@@ -509,7 +510,8 @@ class Intake:
         async with self._lock:
             try:
                 return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
-                                                          operation_id, web_search), TURN_SECONDS)
+                                                          operation_id, web_search),
+                                              TURN_SECONDS + (SEARCH_SECONDS if web_search else 0))
             except TimeoutError:
                 saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
                 kept = saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []}

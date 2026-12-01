@@ -466,7 +466,6 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .signin form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; padding: 36px 32px 28px; border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow-card); }
 .signin .wordmark { margin-bottom: 18px; font-size: 24px; }
 .signin h1 { margin-bottom: 8px; font-size: 26px; }
-.signin-note { margin-top: 8px; text-align: center; }
 
 /* Calendar (FullCalendar) */
 .calendar-page { display: flex; flex-direction: column; height: 100%; padding: 20px 24px 16px; gap: 12px; }
