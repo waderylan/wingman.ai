@@ -25,7 +25,6 @@
 ## Open items
 
 - Existing groups cannot add people; the request edit has no friend picker.
-- `representative/config/alice.json`, `bob.json` and `carol.json` are unused and await approval to delete.
 
 ## Running services
 
