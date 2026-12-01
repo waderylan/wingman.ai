@@ -267,6 +267,34 @@ export function suggestedChange(data, timeZone) {
   return { draft, when: row?.before ? row.value : "" };
 }
 
+// The step a working group is on, from the shared state already polled; null when there is nothing to say.
+export function progressLabel(data, viewer) {
+  const { group, proposals = [], planner_asks = [] } = data;
+  const who = (member) => member.owner_id === viewer ? "you" : member.name;
+  if (group.state === "Gathering") {
+    const waiting = group.members.filter((m) => !m.joined);
+    return waiting.length ? `Waiting for ${joinNames(waiting.map(who))} to join` : null;
+  }
+  if (group.state === "Revising") {
+    const ask = planner_asks.at(-1);
+    if (ask?.status === "pending") {
+      const member = group.members.find((m) => m.owner_id === ask.owner_id);
+      const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+      return member?.owner_id === viewer ? `Asking your representative for your ${item}` : `Asking ${ask.member} for their ${item}`;
+    }
+    return proposals.length ? "Making a new plan" : "Making a plan";
+  }
+  const proposal = proposals.find((p) => p.id === group.current_proposal_id);
+  if (!proposal || !(group.state === "Evaluating" || (group.state === "AwaitingOwners" && group.rechecking))) return null;
+  const purpose = group.rechecking ? "recheck" : "evaluate";
+  const answered = new Set(proposal.evaluations.filter((e) => e.purpose === purpose && !e.late).map((e) => e.owner_id));
+  const waiting = proposal.deliveries.filter((d) => d.purpose === purpose && !answered.has(d.owner_id))
+    .map((d) => group.members.find((m) => m.owner_id === d.owner_id) ?? { name: d.name });
+  if (!waiting.length) return null;
+  if (waiting.length > 1) return `Waiting on checks from ${joinNames(waiting.map(who))}`;
+  return waiting[0].owner_id === viewer ? "Waiting on your check" : `Waiting on ${waiting[0].name}’s check`;
+}
+
 export function waitingText(group, proposal) {
   if (group.state !== "AwaitingOwners" || group.rechecking || !proposal) return null;
   const approved = new Set(proposal.decisions.filter((d) => d.decision === "approve").map((d) => d.owner_id ?? d.name));

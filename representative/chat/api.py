@@ -14,7 +14,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import JSONResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
@@ -25,12 +25,14 @@ from representative.agent.loop import ToolInputError
 from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat, owner_time
 from representative.agent.owner_writes import OwnerWrites
+from representative.agent.progress import Progress
 from representative.disclosure.probing import RequestLedger
 from representative.disclosure.gate import load_grants
 from representative.tools import preferences
 from representative.tools.calendar import repeat_rule
 from representative.tools.nextcloud import MissingRecord
 from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
+from representative.chat.inspector import Inspector
 from representative.chat.setup_routes import add_setup_routes
 from representative.schemas import validation_errors
 
@@ -85,6 +87,15 @@ class CoordinatorOwnerAPI:
 
     async def group(self, group_id: str) -> dict:
         return await self._json("GET", f"/api/groups/{group_id}")
+
+    async def model_calls(self, group_id: str) -> list[dict] | None:
+        """The coordinator's model calls for a group, or None when its inspector is off."""
+        try:
+            return (await self._json("GET", f"/api/groups/{group_id}/model-calls"))["calls"]
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                return None
+            raise
 
     async def create(self, request: dict) -> dict:
         return await self._json("POST", "/api/groups", request)
@@ -195,8 +206,13 @@ class Operations(BaseModel):
 def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
                     checkpointer, writes: OwnerWrites, chat: OwnerChat, intake: Intake, membership: Membership,
                     ledger: RequestLedger, commitments=None,
-                    private_evaluation=None, worker=None, setup=None) -> FastAPI:
+                    private_evaluation=None, worker=None, setup=None, inspector: Inspector | None = None) -> FastAPI:
+    """`inspector` is set only when the service config turns the under-the-hood inspector on."""
     chat.coordinator = coordinator
+    progress = Progress()
+    chat.progress = progress
+    if intake:
+        intake.progress = progress
     chat.private_evaluation = private_evaluation
     graph = build_approval_graph(coordinator.decide, checkpointer)
     zone = ZoneInfo(profile["timezone"])
@@ -261,7 +277,13 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
     async def me(request: Request):
         session = owner(request)
         return {"id": profile["id"], "name": profile["name"], "timezone": profile["timezone"],
-                "csrf": sessions.csrf(session), "simulated": profile["simulated"]}
+                "csrf": sessions.csrf(session), "simulated": profile["simulated"], "inspect": inspector is not None}
+
+    @app.get("/api/progress/{operation_id}")
+    async def turn_progress(operation_id: str, request: Request):
+        """The current step of this owner's chat or setup turn, while it runs."""
+        owner(request)
+        return progress.get(operation_id)
 
     @app.get("/api/domains")
     async def domains(request: Request):
@@ -677,6 +699,24 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
     async def refused(request: Request):
         owner(request)
         return {"refused": ledger.refused()[:50]}
+
+    def inspecting(request: Request):
+        owner(request)
+        if inspector is None:
+            raise HTTPException(404)
+
+    @app.get("/api/turns/{operation_id}/details")
+    async def turn_details(request: Request, operation_id: str = PathParam(pattern="^[A-Za-z0-9-]{8,64}$"),
+                           draft_id: str | None = Query(default=None, pattern="^[A-Za-z0-9]{1,64}$")):
+        inspecting(request)
+        return {"steps": await asyncio.to_thread(inspector.turn, operation_id, draft_id)}
+
+    @app.get("/api/groups/{group_id}/details")
+    async def group_details(group_id: str, request: Request):
+        """The coordinator's calls for the group (members only) and this owner's own representative's calls."""
+        inspecting(request)
+        coordinator_calls = await coordinator.model_calls(group_id)
+        return {"coordinator": coordinator_calls, "representative": await asyncio.to_thread(inspector.group, group_id)}
 
     if setup:
         add_setup_routes(app, owner, setup, coordinator)

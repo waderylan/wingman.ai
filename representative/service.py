@@ -33,13 +33,14 @@ def session_secret(state_dir: Path) -> bytes:
 
 class Service:
     def __init__(self, state_dir: Path, app_url: str, coordinator_url: str, accounts: Accounts, provisioner: Provisioner,
-                 model: ModelClient, intake_model: ModelClient):
+                 model: ModelClient, intake_model: ModelClient, inspect: bool = False):
         self.state_dir = state_dir
         self.coordinator_url = coordinator_url
         self.accounts = accounts
         self.provisioner = provisioner
         self.model = model
         self.intake_model = intake_model
+        self.inspect = inspect
         self.sessions = Sessions(session_secret(state_dir), accounts.session_generation, secure=app_url.startswith("https://"))
         self.runtimes: dict[str, OwnerRuntime] = {}
         self.a2a_host = Starlette()
@@ -47,7 +48,7 @@ class Service:
 
     async def start_runtime(self, owner_id: str):
         runtime = await open_runtime(self.state_dir / owner_id, self.provisioner.agent_url(owner_id),
-                                     self.coordinator_url, self.sessions, self.model, self.intake_model)
+                                     self.coordinator_url, self.sessions, self.model, self.intake_model, self.inspect)
         self.a2a_host.mount(f"/a2a/{owner_id}", runtime.a2a_app)
         self.runtimes[owner_id] = runtime
 

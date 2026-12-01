@@ -112,6 +112,7 @@ scratch/             git-ignored one-off scripts and output
 - Frame only surfaces that are objects (the plan, a dialog, a menu); everything else is laid out with spacing and plain dividers. Controls are at least 36 px tall (44 px at phone width).
 - Copy is short and plain. One-line hints and inviting empty states are allowed where a first-time user needs them; no marketing copy, filler, or exclamation marks.
 - Icons from one consistent SVG set, only for actions and navigation where they add meaning, always inline.
+- The under-the-hood inspector (off by default, on for the local demo) is the only place model names, token counts, timings and raw A2A messages appear.
 - No AI-isms: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots, no sparkle motifs. Working state shows as a quiet progress cue.
 - Must not appear (common AI design tells): eyebrow or uppercase letter-spaced labels above headings; dots or pills before status words; icons in tinted squares or circles; "A · B · C" meta strings; colored stripes on card or banner edges; rows of identical cards; gradients, glows, glass, orbs, or background patterns; bounce or overshoot easing; greeting heroes ("Good evening, Alice"); emoji; faint grey for content people need to read; trendy default fonts (Inter, Space Grotesk, Geist, Instrument Sans or Serif, Fraunces, Bricolage Grotesque).
 - Motion is brief and purposeful (sheet and card transitions, state changes, a clear moment when a plan is agreed) and is disabled under `prefers-reduced-motion`.

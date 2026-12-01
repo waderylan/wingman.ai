@@ -28,6 +28,7 @@ from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.setup import Setup
 from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
+from representative.chat.inspector import Inspector
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import ModelClient
@@ -49,8 +50,9 @@ class OwnerRuntime:
 
 
 async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessions: Sessions, model: ModelClient,
-                       intake_model: ModelClient) -> OwnerRuntime:
-    """Builds the runtime from the owner's state directory; `a2a_url` is where the coordinator reaches its A2A app."""
+                       intake_model: ModelClient, inspect: bool = False) -> OwnerRuntime:
+    """Builds the runtime from the owner's state directory; `a2a_url` is where the coordinator reaches its A2A app.
+    `inspect` turns on the owner's under-the-hood inspector."""
     credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
     profile = json.loads((data_dir / "profile.json").read_text(encoding="utf-8"))
     owner_id = profile["id"]
@@ -115,5 +117,5 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
         setup = Setup(profile, domains, intake_model, writes, data_dir / "setup.json")
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, writes, chat, intake, membership,
                                     ledger, commitments=commitments, private_evaluation=worker.private_evaluation,
-                                    worker=worker, setup=setup)
+                                    worker=worker, setup=setup, inspector=Inspector(data_dir) if inspect else None)
         return OwnerRuntime(owner_id, owner_app, a2a_app, join_invitations, resend_and_poll, stack.pop_all().aclose)

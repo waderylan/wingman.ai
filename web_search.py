@@ -27,6 +27,16 @@ class SearchUnavailable(Exception):
     pass
 
 
+def searching(query: str) -> str:
+    """The progress label for a search: its query, cut to 40 characters."""
+    query = " ".join(query.split())
+    return "Searching for " + (query if len(query) <= 40 else query[:39].rstrip() + "…")
+
+
+def reading(pages: int) -> str:
+    return f"Reading {pages} page{'' if pages == 1 else 's'}"
+
+
 def public_url(value: str) -> bool:
     try:
         parsed = urlsplit(value)
@@ -98,7 +108,8 @@ class Tavily:
         if self.authorize and not await self.authorize():
             raise SearchUnavailable("Public search permission is no longer active")
         attempt = {"id": identity, "attempt_id": uuid.uuid4().hex, "tool": tool, "arguments": arguments,
-                   "status": "connecting", "retrieved_at": datetime.now(timezone.utc).isoformat(), "sources": []}
+                   "status": "connecting", "started_at": datetime.now(timezone.utc).isoformat(),
+                   "retrieved_at": datetime.now(timezone.utc).isoformat(), "sources": []}
         try:
             async with asyncio.timeout(40):
                 async with httpx.AsyncClient(headers={"Authorization": f"Bearer {key}"}, timeout=35) as http:
@@ -160,8 +171,9 @@ class Tavily:
         return await self._call("tavily_extract", arguments)
 
 
-async def discover_options(search, domain, request, complete_json):
-    """Find actual options using public criteria; extracted passages fence every proposed fact."""
+async def discover_options(search, domain, request, complete_json, step=lambda label: None):
+    """Find actual options using public criteria; extracted passages fence every proposed fact. `step` receives
+    a short plain label as each stage starts."""
     from schemas.research import grounded_options, research_criteria, research_schema, validate_result, quoted_usd_amounts, source_passages
     public = research_criteria(domain, request)
     if not public:
@@ -188,12 +200,14 @@ async def discover_options(search, domain, request, complete_json):
     if "question" in compiled:
         return validate_result({"status": "complete", "choices": [], "sources": [],
                                 "question": compiled["question"].strip(), "errors": []})
+    step(searching(compiled["query"]))
     found = await search.search(compiled["query"])
     query = compiled["query"]
     sources = [{**s, "retrieved_at": found["retrieved_at"], "page_content": ""} for s in found["sources"]]
     errors = []
     urls = [s["url"] for s in sources[:3]]
     if urls:
+        step(reading(len(urls)))
         try:
             extracted = await search.extract(urls, set(urls), query=query)
             sources += [{**s, "retrieved_at": extracted["retrieved_at"], "page_content": s["content"]} for s in extracted["sources"]]
@@ -257,6 +271,7 @@ async def discover_options(search, domain, request, complete_json):
             selected.remove(largest)
         else:
             raise SearchUnavailable("The available source text exceeds the research input limit")
+    step("Picking options")
     for attempt in range(2):
         output = await complete_json(messages, schema)
         try:

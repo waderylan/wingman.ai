@@ -8,7 +8,7 @@ import { useApp } from "../main.jsx";
 import { completeStart, readStart } from "../start.js";
 import { repeatNote } from "../setup.js";
 import { chatSuggestions } from "../suggest.js";
-import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { ConfirmCard, Link, OwnerQuestion, Status, ResearchSources, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 
 const KIND = { event: "calendar", note: "file-text", rule: "list-checks", question: "message-square" };
 const VERB = { created: "Added", updated: "Updated", deleted: "Deleted", set: "Saved", removed: "Removed", cancelled: "Cancelled", answered: "Answered" };
@@ -58,6 +58,7 @@ function Message({ entry, me, optimistic = false }) {
     {entry.changes?.map((change, i) => <Result key={i} change={change} />)}
     {entry.links?.map((link) => <Link key={link.group_id} to={`/groups/${encodeURIComponent(link.group_id)}`} className="chat-notice"><Icon name="message-square" />{link.status || link.title}<Icon name="chevron-right" /></Link>)}
     {entry.notices?.map((text, i) => <Notice key={i} text={text} />)}
+    {me.inspect && !own && !optimistic && <TurnDetails operationId={entry.operation_id} />}
   </article>;
 }
 
@@ -242,7 +243,7 @@ export function ChatPage() {
             <Message entry={entry} me={me} />
           </Fragment>)}
           {optimistic && <Message entry={sending} me={me} optimistic />}
-          {sending?.waiting && <WorkingIndicator />}
+          {sending?.waiting && <WorkingIndicator poll={`/api/progress/${sending.operation_id}`} />}
           {pending.map((item) => <ConfirmCard key={item.thread_id} item={item} domains={domains} onDone={() => { load(); reloadHome(); }} />)}
           {home?.questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={() => { load(); reloadHome(); }} />)}
         </div>

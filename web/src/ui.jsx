@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "./api.js";
 import { avatarHue, changedRows, groupTone, PLAN_STEPS, planStep, ruleText, webSources, windowOf } from "./format.js";
 import { Icon } from "./icons.jsx";
+import { inspectRow } from "./inspect.js";
 
 export function ResearchSources({ sources = [], timeZone }) {
   const safe = webSources(sources);
@@ -231,17 +232,65 @@ export function Status({ status }) {
   return <span className={`status ${status.tone}`}>{status.text}</span>;
 }
 
-export function WorkingIndicator() {
+const STALLED_MS = 20000;
+
+// The current step while a request is in flight: `label` from the caller, or the step `poll` returns once a
+// second. After 20 seconds on one step it says so.
+export function WorkingIndicator({ label, poll }) {
   const started = useRef(Date.now());
-  const [seconds, setSeconds] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [polled, setPolled] = useState(null);
   useEffect(() => {
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started.current) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    let alive = true;
+    const tick = () => {
+      setNow(Date.now());
+      if (poll) api(poll).then((step) => { if (alive) setPolled(step.label); }).catch(() => {});
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [poll]);
+  const current = label ?? polled ?? "Working";
+  const changed = useRef({ label: current, at: Date.now() });
+  if (changed.current.label !== current) changed.current = { label: current, at: Date.now() };
+  const text = now - changed.current.at > STALLED_MS ? "Taking longer than usual" : current;
   return <div className="chat-working" role="status" aria-live="polite">
-    <span className="chat-working-spinner" aria-hidden="true" /><span>Working…</span>
-    <span className="chat-working-time" aria-hidden="true">{seconds}s</span>
+    <span className="chat-working-spinner" aria-hidden="true" /><span>{text}</span>
+    <span className="chat-working-time" aria-hidden="true">{Math.max(0, Math.floor((now - started.current) / 1000))}s</span>
   </div>;
+}
+
+// The under-the-hood inspector's rows; shown only when the owner's service turns the inspector on.
+export function InspectRows({ steps }) {
+  if (!steps.length) return <p className="inspect-empty">No model calls recorded.</p>;
+  return <ol className="inspect-rows">{steps.map((step, i) => {
+    const row = inspectRow(step);
+    return <li key={i}>
+      <span className="inspect-job">{row.job}</span>
+      {row.detail && <span className="inspect-detail">{row.detail}</span>}
+      {row.seconds != null && <span className="inspect-num">{row.seconds.toFixed(1)} s</span>}
+      {(row.tokens || row.count) && <span className="inspect-num">{row.tokens || row.count}</span>}
+      {row.note && <span className="inspect-note">{row.note}</span>}
+      {row.reasons?.map((reason, j) => <span key={j} className="inspect-reason">Rejected: {reason}</span>)}
+    </li>;
+  })}</ol>;
+}
+
+export function InspectFold({ children }) {
+  return <details className="fold inspect"><summary><Icon name="chevron-right" />Details</summary>{children}</details>;
+}
+
+// One chat or setup turn's steps, read when the fold opens.
+export function TurnDetails({ operationId, draftId }) {
+  const [steps, setSteps] = useState(null);
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(operationId ?? "")) return null;
+  const query = draftId ? `?draft_id=${encodeURIComponent(draftId)}` : "";
+  return <details className="fold inspect" onToggle={(event) => {
+    if (event.currentTarget.open) api(`/api/turns/${operationId}/details${query}`).then((d) => setSteps(d.steps)).catch(() => setSteps([]));
+  }}>
+    <summary><Icon name="chevron-right" />Details</summary>
+    {steps && <InspectRows steps={steps} />}
+  </details>;
 }
 
 // A group's color tile: the planned day when there is one, otherwise the title's first letter.

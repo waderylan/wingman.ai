@@ -328,6 +328,16 @@ class Dispatcher:
                 "planning_revision": op.get("planning_revision", 0), "claim_generation": op.get("claim_generation", 0),
                 "purpose": purpose, "strategy_id": op.get("strategy_id"), "step_id": op.get("step_id")}
 
+    async def _record_rejection(self, op_id, purpose, correction_turn, errors):
+        """Keeps the planner's rejected-answer reasons on that answer's model call record."""
+        calls = [(s.reference, s.to_dict()) for s in
+                 await self.db.collection("model_calls").where(filter=FieldFilter("op_id", "==", op_id)).get()]
+        calls = [(ref, call) for ref, call in calls if call.get("purpose") == purpose
+                 and call.get("correction_turn") == correction_turn and call.get("status") == "completed"]
+        if calls:
+            ref, _ = max(calls, key=lambda pair: pair[1]["at"])
+            await ref.set({"rejected": errors}, merge=True)
+
     async def _strategy_draft(self, op_id, op, group):
         from coordinator.app import planning
         versions, context = await self._history(group)
@@ -411,6 +421,7 @@ class Dispatcher:
                     errors = ["Public requirements conflict: " + json.dumps(check, ensure_ascii=False)]
             if not errors:
                 break
+            await self._record_rejection(op_id, purpose, correction_turn, errors[:6])
             messages += [{"role": "assistant", "content": answer.text}, {"role": "user", "content":
                          "Rejected: " + "; ".join(errors[:6]) + ". Return one corrected JSON object."}]
             output = None

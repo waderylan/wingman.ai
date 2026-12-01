@@ -14,6 +14,8 @@ from pydantic_ai import ModelRetry
 
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.owner_chat import next_days
+from representative.agent.progress import Progress
+from representative.models.client import usage_scope
 from representative.models.structured import structured_result
 from representative.schemas import validation_errors
 from schemas.requests import (
@@ -306,6 +308,7 @@ class Intake:
         self.dir.mkdir(exist_ok=True)
         self._lock = asyncio.Lock()
         self.search = Tavily(self.dir.parent / "web_search.sqlite")
+        self.progress = Progress()
 
     def transcript(self, draft_id: str) -> list[dict]:
         path = self.dir / f"{draft_id}.jsonl"
@@ -508,10 +511,12 @@ class Intake:
                     date_only: list[str] = (), operation_id: str | None = None, web_search: bool = False) -> dict:
         draft_id = draft_id if draft_id and draft_id.isalnum() and len(draft_id) <= 64 else uuid.uuid4().hex[:12]
         async with self._lock:
+            self.progress.step(operation_id, "Reading your message")
             try:
-                return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
-                                                          operation_id, web_search),
-                                              TURN_SECONDS + (SEARCH_SECONDS if web_search else 0))
+                with usage_scope(operation=operation_id):
+                    return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
+                                                              operation_id, web_search),
+                                                  TURN_SECONDS + (SEARCH_SECONDS if web_search else 0))
             except TimeoutError:
                 saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
                 kept = saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []}
@@ -522,6 +527,8 @@ class Intake:
                 reply = "That took too long, but your setup is saved. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
+            finally:
+                self.progress.done(operation_id)
 
     async def _reply(self, draft_id: str | None, text: str, users: list[dict], baseline=None,
                      baseline_dates=(), operation_id=None, web_search=False) -> dict:
@@ -720,7 +727,8 @@ class Intake:
             try:
                 return update_draft(output)
             except ToolInputError as exc:
-                self._append(draft_id, {"role": "rejection", "error": str(exc), "at": time.time()})
+                self._append(draft_id, {"role": "rejection", "error": str(exc), "operation_id": operation_id, "at": time.time()})
+                self.progress.step(operation_id, "Checking that again")
                 raise ModelRetry(str(exc)) from exc
 
         def observe(arguments, parse_error):
@@ -763,7 +771,9 @@ class Intake:
                         raise SearchUnavailable("The source results could not be read")
                     return result["result"]
                 try:
-                    found = await discover_options(self.search, domain, candidate, complete_json)
+                    self.progress.step(operation_id, "Preparing the search")
+                    found = await discover_options(self.search, domain, candidate, complete_json,
+                                                   lambda label: self.progress.step(operation_id, label))
                     if config["choices_field"]:
                         current = candidate["values"].get(config["choices_field"], [])
                         candidate["values"][config["choices_field"]] = merge_options(current, found["choices"], research)

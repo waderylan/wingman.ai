@@ -36,7 +36,8 @@ async def run(config: dict):
         intake_model = ModelClient(config.get("intake_models", config["models"]), purpose="intake", timeout_seconds=15.0)
         resources.push_async_callback(intake_model.close)
         provisioner = Provisioner.from_environment(state_dir, config["a2a"]["public_url"], config["coordinator_url"], accounts)
-        service = Service(state_dir, config["app_url"], config["coordinator_url"], accounts, provisioner, model, intake_model)
+        service = Service(state_dir, config["app_url"], config["coordinator_url"], accounts, provisioner, model, intake_model,
+                          config.get("inspect", False))
         resources.push_async_callback(service.close)
         await service.start_all()
         host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, config["app_url"])

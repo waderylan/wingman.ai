@@ -6,7 +6,7 @@ import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupR
 import { useApp } from "../main.jsx";
 import { completeStart, editPeople, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, ToLine, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, Link, domainOf, navigate, ResearchSources, ToLine, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -177,7 +177,7 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
     // People edits made while this message is out are kept over the reply's changes to the same people.
     setDraft((d) => ({ ...d, id: draftId, pending, autosend: null, composer: "", turns,
       peopleEdits: pending === d.pending ? d.peopleEdits : {} }));
-    setWorking(true);
+    setWorking(pending.operation_id);
     try {
       const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", timeoutMs: 120000, body: {
         ...pending, draft_id: draftId } });
@@ -205,8 +205,9 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
             <div className="message-bubble"><p>{t.text}</p></div>
             <ResearchSources sources={t.sources} timeZone={me.timezone} />
+            {me.inspect && t.role !== "owner" && <TurnDetails operationId={t.operation_id} draftId={draft.id} />}
           </div>)}
-          {working && <WorkingIndicator />}
+          {working && <WorkingIndicator poll={`/api/progress/${working}`} />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
           {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
             {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}

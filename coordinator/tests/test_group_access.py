@@ -443,3 +443,24 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
     assert [entry["sources"] for entry in responses] == [[source], []]
     assert [entry["operation_id"] for entry in view["conversation"]] == [
         "public-source-turn", "public-source-turn", "public-status-turn", "public-status-turn"]
+
+
+def test_model_call_inspector_is_off_by_default_members_only_and_never_returns_prompts(client, monkeypatch):
+    from dataclasses import replace
+    import coordinator.app.main as main_module
+    created = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{created}/model-calls"
+    assert client.get(route, headers=as_("a")).status_code == 404
+
+    async def record():
+        await client.app.state.db.collection("model_calls").document("call-1").set({
+            "group_id": created, "purpose": "binding", "model": "m", "provider": "p", "seconds": 3.5,
+            "prompt_tokens": 1200, "completion_tokens": 8192, "status": "failed", "cause": "finish_length",
+            "correction_turn": 0, "at": datetime.now(timezone.utc), "rejected": ["start: outside the window"],
+            "messages": "[{\"role\": \"system\", \"content\": \"private planner prompt\"}]", "output": "{}"})
+    client.portal.call(record)
+    monkeypatch.setattr(main_module, "settings", replace(main_module.settings, inspect=True))
+    assert client.get(route, headers=as_("eve")).status_code == 403
+    [call] = client.get(route, headers=as_("a")).json()["calls"]
+    assert call["cause"] == "finish_length" and call["rejected"] == ["start: outside the window"]
+    assert "messages" not in call and "output" not in call

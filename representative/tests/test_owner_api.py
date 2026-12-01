@@ -75,7 +75,8 @@ class NoChat:
         return {"changes": [await self.writes.resolve(thread, choice)]}
 
 
-def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None, sessions=SESSIONS):
+def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None, sessions=SESSIONS,
+                  inspector=None):
     prefs = tmp_path / f"{persona}-preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
     profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles", "simulated": True}
@@ -85,7 +86,7 @@ def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None,
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
     app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), writes, chat, intake, membership,
-                          RequestLedger(tmp_path / f"{persona}.sqlite"))
+                          RequestLedger(tmp_path / f"{persona}.sqlite"), inspector=inspector)
     return app, prefs
 
 
@@ -510,3 +511,47 @@ def test_a_cookie_with_non_ascii_text_is_refused_and_a_copied_cookie_dies_at_sig
     signed_in(client, "alice")
     assert client.get("/api/me").status_code == 200
     assert TestClient(host, base_url=URL).get("/api/me", headers=copied).status_code == 401
+
+
+def test_turn_progress_is_read_only_by_its_signed_in_owner(tmp_path):
+    from types import SimpleNamespace
+    alice_intake, bob_intake = SimpleNamespace(), SimpleNamespace()
+    alice_app, _ = owner_app_for("alice", tmp_path, intake=alice_intake)
+    bob_app, _ = owner_app_for("bob", tmp_path, intake=bob_intake)
+    client = host_for(tmp_path, {"alice": alice_app, "bob": bob_app})
+    alice_intake.progress.step("turn-operation-01", "Searching for board game cafes")
+    assert client.get("/api/progress/turn-operation-01").status_code == 401
+    signed_in(client, "bob")
+    assert client.get("/api/progress/turn-operation-01").json()["label"] is None
+    signed_in(client, "alice")
+    assert client.get("/api/progress/turn-operation-01").json()["label"] == "Searching for board game cafes"
+
+
+def test_inspector_is_absent_unless_switched_on_and_never_returns_prompts(tmp_path):
+    from representative.chat.inspector import Inspector
+    client, _ = app_for("alice", tmp_path)
+    signed_in(client, "alice")
+    assert client.get("/api/me").json()["inspect"] is False
+    assert client.get("/api/turns/turn-operation-01/details").status_code == 404
+    assert client.get("/api/groups/g1/details").status_code == 404
+
+    data = tmp_path / "state"
+    (data / "intake").mkdir(parents=True)
+    (data / "intake" / "draft01.jsonl").write_text("\n".join(json.dumps(e) for e in [
+        {"role": "owner", "text": "Dinner Friday", "operation_id": "turn-operation-01", "at": 10.0},
+        {"role": "rejection", "error": "dates: required", "operation_id": "turn-operation-01", "at": 11.0},
+        {"role": "intake", "text": "Who's coming?", "operation_id": "turn-operation-01", "at": 13.0}]), encoding="utf-8")
+    (data / "model_calls.jsonl").write_text("\n".join(json.dumps(e) for e in [
+        {"event": "intent", "operation": "turn-operation-01", "model": "m", "at": 10.5},
+        {"event": "outcome", "outcome": "completed", "operation": "turn-operation-01", "purpose": "intake", "model": "m",
+         "provider": "p", "seconds": 1.2, "prompt_tokens": 900, "completion_tokens": 80, "at": 10.9, "messages": "secret"},
+        {"event": "outcome", "outcome": "completed", "operation": "other-operation", "model": "m", "at": 12.0}]), encoding="utf-8")
+    app, _ = owner_app_for("carol", tmp_path, inspector=Inspector(data))
+    client = host_for(tmp_path, {"carol": app})
+    signed_in(client, "carol")
+    assert client.get("/api/me").json()["inspect"] is True
+    steps = client.get("/api/turns/turn-operation-01/details?draft_id=draft01").json()["steps"]
+    assert [s["kind"] for s in steps] == ["model", "rejected"]
+    assert steps[0]["prompt_tokens"] == 900 and "messages" not in steps[0]
+    assert steps[1]["reasons"] == ["dates: required"]
+    assert client.get("/api/turns/turn-operation-01/details?draft_id=../x").status_code == 422

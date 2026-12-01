@@ -354,6 +354,26 @@ async def group_view(group_id: str, request: Request):
     return view
 
 
+INSPECTED_CALL_FIELDS = ("purpose", "model", "provider", "seconds", "prompt_tokens", "completion_tokens", "status",
+                         "cause", "error", "correction_turn", "binding_turn", "rejected", "started_at", "at")
+
+
+@app.get("/api/groups/{group_id}/model-calls")
+async def group_model_calls(group_id: str, request: Request):
+    """The under-the-hood inspector: timing, model, tokens, outcome and rejection reasons of the coordinator's
+    model calls for a group, for its members only. Prompts, messages and outputs are never returned."""
+    if not settings.inspect:
+        raise HTTPException(404)
+    db: AsyncClient = request.app.state.db
+    owner = await owner_from(request, db)
+    await member_view(db, group_id, owner["id"])
+    calls = [{k: record[k] for k in INSPECTED_CALL_FIELDS if k in record}
+             for record in (s.to_dict() for s in await db.collection("model_calls").where(
+                 filter=FieldFilter("group_id", "==", group_id)).get())
+             if record.get("status") != "intent" and record.get("at")]
+    return {"calls": sorted(calls, key=lambda c: c["at"])}
+
+
 @app.get("/api/owner/home")
 async def owner_home(request: Request):
     """The owner's groups, the versions waiting for the owner's decision (exact terms, digest, and the terms of

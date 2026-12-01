@@ -57,7 +57,8 @@ def argument_error(error) -> str:
 
 
 def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | None, max_turns: int = 8, checkpointer=None,
-                    *, tool_filter=None):
+                    *, tool_filter=None, on_tool=None):
+    """`on_tool(name, arguments)` runs before each valid tool call, so the caller can report the step."""
     by_name = {tool.name: tool for tool in tools}
 
     async def call_model(state: LoopState) -> dict:
@@ -104,6 +105,8 @@ def build_tool_loop(model: ModelClient, tools: list[Tool], finish_tool: str | No
                     errors = list(Draft202012Validator(tool.parameters).iter_errors(call["arguments"]))
                     if errors:
                         raise ToolInputError("; ".join(map(argument_error, errors[:3])))
+                    if on_tool:
+                        on_tool(tool.name, call["arguments"])
                     if inspect.iscoroutinefunction(tool.run):
                         content = await tool.run(call["arguments"])
                     else:

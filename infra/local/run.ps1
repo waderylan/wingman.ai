@@ -6,6 +6,7 @@ $python = Join-Path $projectRoot '.venv/Scripts/python.exe'
 $basePython = (& $python -c 'import sys; print(sys._base_executable)').Trim().Replace('\', '/')
 $env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085'
 $env:PYTHONUTF8 = '1'
+$env:COORDINATOR_INSPECT = '1'  # the local demo shows the under-the-hood inspector
 $components = @(@{ Name = 'coordinator'; Python = $python; Ports = @(8010); Health = '/health'; Hostname = '127.0.0.1:8010';
     Arguments = @('-m', 'uvicorn', 'coordinator.app.main:app', '--host', '127.0.0.1', '--port', '8010', '--env-file', '.env') })
 $serviceConfigPath = 'representative/config/service.json'

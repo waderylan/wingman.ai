@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { groupConversation } from "../conversation.js";
+import { groupConversation, progressLabel } from "../conversation.js";
+import { attachCalls } from "../inspect.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges } from "../intake.js";
-import { Plan, ResearchSources, WebSearchToggle, WorkingIndicator, usePoll } from "../ui.jsx";
+import { InspectFold, InspectRows, Plan, ResearchSources, WebSearchToggle, WorkingIndicator, usePoll } from "../ui.jsx";
 import "./GroupConversation.css";
 
 export function Speaker({ actor, viewer, colors, small = false }) {
@@ -42,6 +43,10 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
   }, [me.id, groupId]);
   const refused = usePoll(ownerApp ? "/api/refused" : null, 10);
   const entries = groupConversation(data, { refusals: refused.data?.refused, viewer: me.id, timeZone: me.timezone });
+  const inspecting = ownerApp && me.inspect && view === "activity";
+  const inspected = usePoll(inspecting ? `/api/groups/${encodeURIComponent(groupId)}/details` : null, 5);
+  const calls = inspecting ? attachCalls(entries, inspected.data, me.id) : { byEntry: {}, waiting: [] };
+  const step = progressLabel(data, me.id);
   const [pending, setPending] = useState(null);
   const scroll = useRef(null);
   const follow = useRef(true);
@@ -94,14 +99,11 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
             </div>
             <ResearchSources sources={entry.sources} timeZone={me.timezone} />
             {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
-            {view === "activity" && entry.exchange && <div className="exchange">
-              <p>{entry.exchange}</p>
-              <details className="fold">
-                <summary><Icon name="chevron-right" />Show message</summary>
-                <div className="small muted">A2A message</div>
-                <pre>{JSON.stringify(entry.details, null, 2)}</pre>
-              </details>
-            </div>}
+            {view === "activity" && entry.exchange && <p className="exchange">{entry.exchange}</p>}
+            {inspecting && (entry.exchange || calls.byEntry[entry.id]) && <InspectFold>
+              {calls.byEntry[entry.id] && <InspectRows steps={calls.byEntry[entry.id]} />}
+              {entry.exchange && <><div className="small muted">A2A message</div><pre>{JSON.stringify(entry.details, null, 2)}</pre></>}
+            </InspectFold>}
           </div>
         </li>)}
         {pending && !(data.conversation ?? []).some(entry => entry.operation_id === pending.operation_id && entry.role === "owner") &&
@@ -111,10 +113,13 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
               <span className="small muted">{pending.waiting ? "Sending" : "Reply unavailable"}</span></div>
             <div className="conversation-body"><div className="message-bubble"><p>{pending.message}</p></div></div>
           </li>}
+        {calls.waiting.length > 0 && <li className="conversation-entry coordinator incoming">
+          <div className="conversation-body"><InspectFold><InspectRows steps={calls.waiting} /></InspectFold></div>
+        </li>}
       </ol>
     </div>
-    {!messagingAvailable && working && <WorkingIndicator />}
-    {messagingAvailable && <GroupComposer group={data.group} entries={data.conversation ?? []} me={me} onReload={onReload} working={working} onPending={setPending} />}
+    {!messagingAvailable && working && <WorkingIndicator label={step ?? undefined} />}
+    {messagingAvailable && <GroupComposer group={data.group} entries={data.conversation ?? []} me={me} onReload={onReload} working={working} step={step} onPending={setPending} />}
   </section>;
 }
 
@@ -134,7 +139,7 @@ function GroupSearchToggle({ group, me, onReload, onError }) {
     hint={mine ? undefined : `Web search is ${on ? "on" : "off"}. Only ${organizer.name} can change it.`} />;
 }
 
-function GroupComposer({ group, entries, me, onReload, working, onPending }) {
+function GroupComposer({ group, entries, me, onReload, working, step, onPending }) {
   const draftKey = `shared-chat-draft:${me.id}:${group.id}`;
   const pendingKey = `shared-chat-pending:${me.id}:${group.id}`;
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
@@ -196,7 +201,7 @@ function GroupComposer({ group, entries, me, onReload, working, onPending }) {
       <GroupSearchToggle group={group} me={me} onReload={onReload} onError={setError} />
       <button className="btn primary icon-only lg" aria-label="Send to group" disabled={!text.trim() || busy || Boolean(operation) || group.state === "Closed"}><Icon name="arrow-up" /></button>
     </form>
-    {(busy || working) && <WorkingIndicator />}
+    {(busy || working) && <WorkingIndicator label={busy ? "Reading your message" : step ?? undefined} />}
   </div>;
 }
 

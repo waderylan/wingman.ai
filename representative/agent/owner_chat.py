@@ -21,6 +21,7 @@ from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.conversation_state import ConversationState, history_message
 from representative.agent.group_conversation import group_reply, group_title, route_owner_message
 from representative.agent.owner_writes import OwnerWrites
+from representative.agent.progress import Progress
 from representative.agent.rule_compiler import compile_rule
 from representative.models.client import ModelClient, usage_scope
 from representative.tools import preferences
@@ -28,7 +29,7 @@ from representative.tools.calendar import WEEKDAYS, repeat_rule
 from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 from schemas.timezones import explicit_zone
-from web_search import Tavily, SearchUnavailable
+from web_search import Tavily, SearchUnavailable, reading, searching
 from schemas.research import search_off_reply, source_passages
 
 MAX_MESSAGE_CHARS = 2000
@@ -40,6 +41,13 @@ CLAIMS_WRITE = re.compile(r"\b(saved|stored|added|created|updated|changed|moved|
                           re.IGNORECASE)
 NO_TOOL = "No tool was called, so nothing was saved. Call the tool now, or ask one short question."
 MARKDOWN = re.compile(r"\*\*|__|`|^#+\s*", re.MULTILINE)
+TOOL_STEPS = {"get_calendar": "Looking at your calendar", "create_event": "Saving the event",
+              "update_event": "Saving the event", "delete_event": "Deleting the event",
+              "list_notes": "Reading your notes", "read_note": "Reading your notes", "create_note": "Saving the note",
+              "update_note": "Saving the note", "delete_note": "Deleting the note", "get_rules": "Reading your rules",
+              "set_rule": "Saving the rule", "remove_rule": "Removing the rule", "list_groups": "Looking at your groups",
+              "read_group": "Looking at the group", "answer_owner_question": "Saving your answer",
+              "answer_research": "Checking the sources"}
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
 
 SYSTEM_PROMPT = """You manage the calendar, notes, and rules of {name}{simulated} in their private chat.
@@ -118,6 +126,16 @@ class OwnerChat:
         self.owner_questions = lambda: []
         self.answer_question = None
         self.search = Tavily(writes.preferences_path.with_name("web_search.sqlite"))
+        self.progress = Progress()
+
+    def tool_step(self, turn_id: str):
+        """Reports each tool call as the turn's current step."""
+        def report(name: str, args: dict):
+            label = (searching(args["query"]) if name == "tavily_search" else reading(len(args["urls"]))
+                     if name == "tavily_extract" else TOOL_STEPS.get(name))
+            if label:
+                self.progress.step(turn_id, label)
+        return report
 
     async def research_reply(self, text, turn_id):
         """Public research has no tools for reading or changing personal records."""
@@ -211,7 +229,8 @@ class OwnerChat:
             "Do not invent source URLs or claim a search succeeded when it failed."},
             {"role": "user", "content": json.dumps({"message": text, "public_task": previous})}]
         result = await build_tool_loop(self.model, tools, "answer_research", max_turns=6,
-            tool_filter=lambda name: name == "answer_research" or len(calls) < 3).ainvoke({"messages": messages})
+            tool_filter=lambda name: name == "answer_research" or len(calls) < 3,
+            on_tool=self.tool_step(turn_id)).ainvoke({"messages": messages})
         self.state.put(f"research:{turn_id}", {"messages": result["messages"], "trace": result.get("trace", [])})
         verified = result.get("result") or {"reply": "Couldn't finish the search. Your request is saved. Try again.", "sources": []}
         answer, shown = verified["reply"], verified["sources"]
@@ -517,9 +536,17 @@ class OwnerChat:
     async def reply(self, text: str, operation_id: str | None = None, *, read_only: bool = False,
                     web_search: bool = False) -> dict:
         """Runs one owner turn: returns the transcript entry with the reply and every write attempted."""
+        turn_id = operation_id or uuid.uuid4().hex
+        self.progress.step(turn_id, "Reading your message")
+        try:
+            with usage_scope(operation=turn_id):
+                return await self._reply(text, turn_id, read_only, web_search)
+        finally:
+            self.progress.done(turn_id)
+
+    async def _reply(self, text: str, turn_id: str, read_only: bool, web_search: bool) -> dict:
         text = text.strip()[:MAX_MESSAGE_CHARS]
         async with self._lock:
-            turn_id = operation_id or uuid.uuid4().hex
             mode = self.state.get(f"mode:{turn_id}")
             if mode and mode["read_only"] != read_only:
                 raise ValueError("This message identifier already belongs to another action")
@@ -595,6 +622,7 @@ class OwnerChat:
                 read = next((t.run for t in tools if t.name == "read_group"), None)
                 for gid in route.get("group_ids", []):
                     if read:
+                        self.progress.step(turn_id, TOOL_STEPS["read_group"])
                         await read({"group_id": gid})
             elif routing_failed:
                 tools = [t for t in tools if t.name in ("get_calendar", "list_notes", "read_note", "get_rules")]
@@ -620,7 +648,8 @@ class OwnerChat:
                     {"type": "object", "required": ["question_id", "answer"], "properties": {
                         "question_id": {"type": "string", "enum": [q["id"] for q in questions]},
                         "answer": {"type": "string", "minLength": 1, "maxLength": 2000}}}, answer_owner_question))
-            loop = build_tool_loop(self.model, tools, finish_tool=None, checkpointer=self.checkpointer)
+            loop = build_tool_loop(self.model, tools, finish_tool=None, checkpointer=self.checkpointer,
+                                   on_tool=self.tool_step(turn_id))
             now = datetime.now(self.zone)
             fields = {d["id"]: [{**f, "operators": preferences.OPS_BY_TYPE.get(f["type"], [])}
                                 for f in d["proposal_fields"]] for d in self.domains.values()}
@@ -708,6 +737,7 @@ class OwnerChat:
 
     async def check_plans_reply(self, turn_id: str, group_ids: list[str] | None = None, *, only_needing_decision=False) -> dict:
         links, views = [], []
+        self.progress.step(turn_id, "Checking your plans")
         try:
             if self.coordinator is None:
                 raise ToolInputError("Current plans are unavailable. Try again.")

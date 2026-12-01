@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
+import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, progressLabel, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -250,4 +250,16 @@ test("the viewer's declined requests join this group's timeline in time order", 
   assert.equal(lines[1].text, "Declined a request for your limit on budget. Further requests from this group are declined until you resume sharing.");
   assert.ok(entries.indexOf(lines[0]) < entries.findIndex((e) => e.id === "evaluation:dinner-v1:bob:evaluate"));
   assert.equal(groupConversation({ group, proposals: [p] }, { refusals, viewer: "nobody" }).some((e) => e.guardrail), false);
+});
+
+test("the working step names whose check or answer the group waits on", () => {
+  const members = [{ owner_id: "alice", name: "Alice", joined: true }, { owner_id: "bob", name: "Bob", joined: true }];
+  const proposal = { id: "p1", evaluations: [{ owner_id: "alice", purpose: "evaluate" }],
+    deliveries: [{ owner_id: "alice", name: "Alice", purpose: "evaluate" }, { owner_id: "bob", name: "Bob", purpose: "evaluate" }] };
+  const group = { state: "Evaluating", members, current_proposal_id: "p1", proposal_fields: [] };
+  assert.equal(progressLabel({ group, proposals: [proposal] }, "alice"), "Waiting on Bob’s check");
+  const revising = { ...group, state: "Revising" };
+  assert.equal(progressLabel({ group: revising, proposals: [proposal], planner_asks: [{ owner_id: "bob", member: "Bob", item: "availability", status: "pending" }] }, "alice"),
+    "Asking Bob for their busy times");
+  assert.equal(progressLabel({ group: revising, proposals: [proposal], planner_asks: [] }, "alice"), "Making a new plan");
 });
