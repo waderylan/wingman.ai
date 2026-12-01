@@ -3,9 +3,8 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from schemas.proposals import aware_time as _aware, domains, term_errors
+from schemas.proposals import aware_time as _aware, domains, field_applies, free_fields, term_errors
 from schemas.requests import choice_price, compare_bound, domain_errors, request_duration, request_errors, request_window
-from schemas.proposals import field_applies
 
 
 def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
@@ -58,7 +57,8 @@ def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
                        or (rf.get("prices") == name and values.get(rf["name"])) for rf in domain["request_fields"])
         if field.get("required") is False and name in terms and not supplied and not field.get("generated"):
             errors.append(f"{name}: not included in the request")
-        if field.get("unit") == "usd" and terms.get(name) is not None and not supplied:
+        if field.get("unit") == "usd" and terms.get(name) is not None and not supplied \
+                and name not in free_fields(domain["proposal_fields"], terms):
             errors.append(f"{name}: no supplied or sourced amount")
     return errors
 

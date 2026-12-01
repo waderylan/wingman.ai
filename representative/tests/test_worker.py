@@ -434,3 +434,43 @@ def test_note_pass_never_uses_an_unrecognized_passage(tmp_path):
     model = ScriptedModel([invalid] * 4)  # two turns in each of the step's two attempts
     with pytest.raises(RuntimeError, match="did not produce a valid result"):
         asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
+
+
+def test_a_calendar_conflict_reports_nothing_it_did_not_check(tmp_path):
+    source = note_source(tmp_path)
+    (tmp_path / "preferences.json").write_text(json.dumps([
+        {"id": "trip-cap", "kind": "hard", "source": "explicit", "text": "Never over $400 on a trip",
+         "scope": "Weekend trips", "field": "cost_per_person_usd", "op": "<=", "value": 400},
+        {"id": "no-flying", "kind": "hard", "source": "explicit", "text": "No flights", "scope": "Weekend trips"}]))
+    (tmp_path / "calendar.ics").write_text("\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:brunch", "SUMMARY:Brunch",
+        "DTSTART:20300111T180000Z", "DTEND:20300111T190000Z", "END:VEVENT", "END:VCALENDAR", ""]))
+    req = dinner_request()
+    req["terms"].update(spending_scope="spending_required", cost_per_person_usd=15)
+    result = asyncio.run(CoordinationWorker(source, ScriptedModel([])).evaluate(req))
+    assert result["verdict"] == "objection"
+    assert result["reasons"] == [{"category": "schedule_conflict"}]
+
+
+def test_a_free_plan_has_no_missing_cost(tmp_path):
+    source = note_source(tmp_path)
+    source.notes = lambda: []
+    req = dinner_request()
+    req["terms"].update(spending_scope="no_required_spending", cost_per_person_usd=0)
+    model = ScriptedModel([[("submit_evaluation", {"verdict": "unknown",
+        "reasons": [{"category": "missing_information", "field": "cost_per_person_usd"}],
+        "spending_assessment": {"scope": "no_required_spending", "complete_total": True, "reason": "Nothing is bought"}})]])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(req))
+    assert result["verdict"] == "acceptable" and result["reasons"] == []
+
+
+def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path):
+    source = note_source(tmp_path)
+    note = {"id": "class", "title": "Class", "content": "My class runs during that evening."}
+    source.notes = lambda: [note]
+    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "start",
+        "comparison": "The class overlaps the proposed time", "passage_ids": [note_passages(note)[0][0]["id"]]})]
+    result = asyncio.run(CoordinationWorker(source, ScriptedModel([conflict])).evaluate(dinner_request()))
+    assert result["verdict"] == "objection"
+    assert result["reasons"] == [{"category": "schedule_conflict"}]
+

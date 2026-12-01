@@ -50,7 +50,7 @@
       "unresolved_values": [
         "unresolved"
       ],
-      "description": "No required spending excludes purchases, paid admission, rentals and other monetary commitments. It does not assert a zero market price. Uncertain applicability is unresolved."
+      "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure."
     },
     {
       "name": "cost_per_person_usd",
@@ -65,7 +65,7 @@
           "unresolved"
         ]
       },
-      "description": "Supported total required spending per person, including mandatory components; null when unknown. Null under no_required_spending excludes a monetary commitment rather than asserting zero."
+      "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending."
     }
   ],
   "request_fields": [

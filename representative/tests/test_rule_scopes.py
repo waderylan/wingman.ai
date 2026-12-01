@@ -130,3 +130,12 @@ def test_numeric_probing_ignores_generated_wording_across_restart(tmp_path):
         ledger.record(candidate, "released")
     request["terms"].update(cost_per_person_usd=40, plan="Another paraphrase")
     assert "differ only in cost_per_person_usd" in RequestLedger(path).refusal(request, {"operations": ["verdict"]})
+
+
+def test_a_free_plan_meets_a_scoped_spending_limit_without_a_judgment():
+    terms = {**proposal()["terms"], "spending_scope": "no_required_spending", "cost_per_person_usd": 0}
+    assert check_preferences([RULE], terms, FIELDS)[0]["status"] == "met"
+    # A rule that nothing spent cannot satisfy still needs its scope judged.
+    assert check_preferences([{**RULE, "op": ">="}], terms, FIELDS)[0]["status"] == "unknown"
+    paid = {**terms, "spending_scope": "spending_required", "cost_per_person_usd": None}
+    assert check_preferences([RULE], paid, FIELDS)[0]["status"] == "unknown"

@@ -24,7 +24,7 @@ from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict
 from coordinator.app.model_client import CoordinatorModel, ModelError
 from coordinator.app.schemas import validation_errors
 from schemas.proposals import aware_time
-from schemas.proposals import domains
+from schemas.proposals import domains, with_free_costs
 from schemas.research import research_criteria, prepare_research
 from web_search import Tavily, SearchUnavailable, discover_options
 
@@ -388,6 +388,8 @@ class Dispatcher:
                 await self._failed(op_id, f"planner model unavailable ({exc.cause})", permanent=False, op=op)
                 return
             output, errors = planner.parse(answer.text)
+            if purpose == "binding" and not errors and isinstance(output.get("terms"), dict):
+                output["terms"] = with_free_costs(group["proposal_fields"], output["terms"])
             errors = errors or validate(output)
             if not errors and purpose == "binding":
                 from coordinator.app.consistency import allows_proposal, check_public_plan
