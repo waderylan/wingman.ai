@@ -114,9 +114,21 @@ function RequestForm({ domains, form, setForm, errors, me, people }) {
   );
 }
 
-function Preview({ request, domains, users, me, dateOnly = [], editing, children }) {
+// Optional facts that apply and are still empty: the card offers each as an Add button, except the one a question just asked about.
+function openFields(request, domain, followUp) {
+  const empty = (value) => value == null || value === "" || (Array.isArray(value) && !value.length);
+  const fields = domain.request_fields.filter((f) => !f.required && f.type !== "datetime" && empty(request.values[f.name])
+    && requestFieldApplies(f, domain.proposal_fields, request.values));
+  return [...fields, ...(request.details ? [] : [{ name: "details", label: "Details", type: "string" }])]
+    .filter((f) => f.name !== followUp);
+}
+
+function Preview({ request, domains, users, me, dateOnly = [], editing, followUp, onAdd, children }) {
   const domain = domainOf(domains, request?.domain);
+  const [adding, setAdding] = useState(null);
   if (!request || !domain) return null;
+  const open = onAdd && !editing ? openFields(request, domain, followUp) : [];
+  const field = adding && [...domain.request_fields, { name: "details", label: "Details", type: "string" }].find((f) => f.name === adding);
   const rows = setupReviewRows(request, domain, me.timezone, dateOnly);
   const longDetails = request.details?.length > 160;
   const people = [me, ...(request.invitees ?? []).map((id) => users.find((user) => user.id === id)).filter(Boolean)];
@@ -136,6 +148,15 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
         <summary>More details<Icon name="chevron-right" /></summary>
         <dl className="setup-review-terms"><div><dt>Details</dt><dd>{request.details}</dd></div></dl>
       </details>}
+      {field ? <div className="setup-review-add-field">
+          <RequestField field={field} value={field.name === "details" ? request.details : request.values[field.name]} timeZone={me.timezone}
+            onChange={(value) => onAdd(field.name, value)} />
+          <button type="button" className="btn ghost" onClick={() => setAdding(null)}>Done</button>
+        </div>
+        : open.length > 0 && <div className="setup-review-add">
+          {open.map((f) => <button key={f.name} type="button" className="chip" onClick={() => setAdding(f.name)}>
+            <Icon name="plus" />Add {f.label.toLowerCase()}</button>)}
+        </div>}
       <ResearchSources sources={request.research?.sources} timeZone={me.timezone} />
       {children}
     </article>
@@ -152,6 +173,11 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
   const sending = useRef(false);
   const [error, setError] = useState("");
   const end = useRef(null);
+  const addFact = (name, value) => setDraft((current) => {
+    const request = name === "details" ? { ...current.request, details: value ?? "" }
+      : { ...current.request, values: Object.fromEntries(Object.entries({ ...current.request.values, [name]: value }).filter(([, v]) => v !== undefined && v !== "")) };
+    return { ...current, request, requestDirty: true, ready: !requestMissing(domainOf(domains, request.domain), request, users) };
+  });
   const hasThread = draft.turns.length > 0 || draft.ready || working || error;
   const started = draft.turns.some((t) => t.role === "owner");
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working, draft.ready]);
@@ -177,7 +203,7 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
       // A submit confirms the setup the model saw, so people changed meanwhile wait for the person to confirm.
       const touched = Object.keys(draftRef.current.peopleEdits ?? {}).length > 0;
       const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending, isComplete), pending: null,
-        request_revision: reply.request_revision, research_revision: reply.research_revision,
+        request_revision: reply.request_revision, research_revision: reply.research_revision, followUp: reply.follow_up ?? null,
         turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
           { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
       if (reply.action === "submit" && next.ready && !next.requestDirty && !touched) await onSubmit(next);
@@ -202,7 +228,8 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
           </div>)}
           {working && <WorkingIndicator poll={`/api/progress/${working}`} />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
-          {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
+          {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}
+            followUp={draft.followUp} onAdd={working || submitting || creationPending ? null : addFact}>
             {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
             {!creationPending && <div className="setup-review-actions">
               <button className="btn primary lg" disabled={working || submitting || Boolean(editId && draft.request_revision == null) || requestMissing(domainOf(domains, draft.request?.domain), draft.request, users)} onClick={() => onSubmit()}>

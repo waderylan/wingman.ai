@@ -764,3 +764,17 @@ def test_a_date_after_a_bound_word_is_one_end_of_the_window_not_the_whole_window
     now = datetime(2026, 12, 1, 12, tzinfo=ZoneInfo("America/Los_Angeles"))
     assert intake_module._date_bounds(text, now) is None
     assert intake_module._date_bounds("dinner on 12/8", now) == (date(2026, 12, 8), date(2026, 12, 8))
+
+
+def test_one_optional_follow_up_is_asked_once_when_ready_about_an_open_field(tmp_path):
+    ready = {"invitees": ["bob"], "values": {"activity": "Hike", "earliest": "2026-12-01T09:00", "latest": "2026-12-01T13:00"}}
+    model = Model({**ready, "follow_up": {"field": "activity", "question": "Which hike?"}},
+                  {**ready, "follow_up": {"field": "preferences", "question": "How hard a trail?"}},
+                  {"values": {"preferences": "Easy"}, "follow_up": {"field": "area", "question": "Where?"}})
+    agent = chat(tmp_path, model)
+    filled = turn(agent, "Hike with Bob December 1 from 9 to 1")
+    assert filled["ready"] and "Which hike?" not in filled["reply"] and filled["follow_up"] is None
+    asked = turn(agent, "Hike with Bob December 1 from 9 to 1", filled["draft_id"] + "x")
+    assert asked["ready"] and asked["reply"].endswith("How hard a trail?") and asked["follow_up"] == "preferences"
+    answered = turn(agent, "Easy", asked["draft_id"])
+    assert answered["request"]["values"]["preferences"] == "Easy" and "Where?" not in answered["reply"]
