@@ -63,7 +63,7 @@ export function FriendsPage() {
     <section className="friends-section" aria-labelledby="friends-list">
       <h2 id="friends-list">Your friends</h2>
       {data.friends.length === 0
-        ? <p className="friends-empty">Add friends by username, then invite them to plans.</p>
+        ? <p className="friends-empty">No friends yet.</p>
         : <div className="list">{data.friends.map((person) => confirming === person.id
           ? <Person key={person.id} person={person} note={`Remove ${person.name}? Groups you share stay as they are.`}>
             <button className="btn" disabled={busy === person.id} onClick={() => setConfirming(null)}>Keep</button>

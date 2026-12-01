@@ -94,7 +94,7 @@ function FriendsStep({ next }) {
   };
   const people = [...(friends.data?.friends ?? []).map((p) => [p, ""]), ...(friends.data?.outgoing ?? []).map((p) => [p, "Request sent"])];
   return <div className="setup-step">
-    <Head title="Who do you plan with?" hint="Add people by username. They need to accept first." />
+    <Head title="Add friends" />
     <form className="setup-add" onSubmit={add}>
       <input className="input" aria-label="Username" placeholder="Username" autoCapitalize="none" spellCheck={false} maxLength={64}
         value={username} disabled={busy} onChange={(event) => { setUsername(event.target.value); setError(""); }} />
