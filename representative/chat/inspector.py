@@ -44,7 +44,7 @@ class Inspector:
                          "seconds": round(finished - started, 3) if "started_at" in attempt else None,
                          "query": arguments.get("query") if attempt["tool"] == "tavily_search" else None,
                          "pages": len(arguments.get("urls", [])) if attempt["tool"] == "tavily_extract" else None,
-                         "results": len(attempt.get("sources", []))})
+                         "results": len(attempt.get("sources", [])), "cached": attempt.get("cache", False)})
         return rows
 
     def turn(self, operation_id: str, draft_id: str | None = None) -> list[dict]:

@@ -96,6 +96,11 @@ class Tavily:
         saved = self.cache.get(identity)
         if saved and saved.get("status") == "complete" and (datetime.now(timezone.utc) - datetime.fromisoformat(saved["retrieved_at"])).total_seconds() < 3600:
             self.calls.append({"tool": tool, "cache": True, "id": identity})
+            if self.path:
+                reused = {**saved, "attempt_id": uuid.uuid4().hex, "cache": True,
+                          "started_at": datetime.now(timezone.utc).isoformat(), "retrieved_at": datetime.now(timezone.utc).isoformat()}
+                with sqlite3.connect(self.path) as db:
+                    db.execute("INSERT INTO research_attempts VALUES (?, ?)", (reused["attempt_id"], json.dumps(reused)))
             return saved
         if self.path:
             with sqlite3.connect(self.path) as db:

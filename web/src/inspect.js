@@ -24,8 +24,9 @@ function problem(step) {
 export function inspectRow(step) {
   if (step.kind === "rejected") return { job: "Answer rejected", reasons: step.reasons ?? [] };
   if (step.kind === "search") {
-    return { job: "Web search", detail: step.query ? `“${step.query}”` : `${step.pages} page${step.pages === 1 ? "" : "s"}`,
-      seconds: step.seconds, count: `${step.results} result${step.results === 1 ? "" : "s"}`, note: problem(step) };
+    const what = step.query ? `“${step.query}”` : `${step.pages} page${step.pages === 1 ? "" : "s"}`;
+    return { job: "Web search", detail: step.cached ? `${what}, saved result` : what,
+      seconds: step.cached ? null : step.seconds, count: `${step.results} result${step.results === 1 ? "" : "s"}`, note: problem(step) };
   }
   const tokens = step.prompt_tokens != null && step.completion_tokens != null
     ? `${step.prompt_tokens.toLocaleString("en-US")} in, ${step.completion_tokens.toLocaleString("en-US")} out` : "";
