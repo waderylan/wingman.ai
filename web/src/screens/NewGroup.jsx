@@ -118,10 +118,6 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
   const domain = domainOf(domains, request?.domain);
   if (!request || !domain) return null;
   const rows = setupReviewRows(request, domain, me.timezone, dateOnly);
-  const primaryFields = new Set(domain.request_fields.filter((field) => field.required || field.unit === "usd"
-    || field.role === "duration" || domain.proposal_fields.find((term) => term.name === field.sets)?.type === "enum").map((field) => field.name));
-  const primaryRows = rows.filter((row) => row.key === "when" || primaryFields.has(row.key));
-  const extraRows = rows.filter((row) => row.key !== "when" && !primaryFields.has(row.key));
   const longDetails = request.details?.length > 160;
   const people = [me, ...(request.invitees ?? []).map((id) => users.find((user) => user.id === id)).filter(Boolean)];
   return (
@@ -132,16 +128,13 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
         {people.map((person) => <li key={person.id}><Avatar name={person.name} /><span>{person.id === me.id ? "You" : person.name}</span></li>)}
       </ul>
       <dl className="setup-review-terms">
-        {primaryRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {rows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
         {request.web_search && <div><dt>Web search</dt><dd>On</dd></div>}
       </dl>
       {request.details && <p className={`setup-review-description ${longDetails ? "abbreviated" : ""}`}>{request.details}</p>}
-      {(extraRows.length > 0 || longDetails) && <details className="setup-review-details">
+      {longDetails && <details className="setup-review-details">
         <summary>More details<Icon name="chevron-right" /></summary>
-        <dl className="setup-review-terms">
-          {extraRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
-          {longDetails && <div><dt>Details</dt><dd>{request.details}</dd></div>}
-        </dl>
+        <dl className="setup-review-terms"><div><dt>Details</dt><dd>{request.details}</dd></div></dl>
       </details>}
       <ResearchSources sources={request.research?.sources} timeZone={me.timezone} />
       {children}

@@ -277,7 +277,7 @@ export function InspectRows({ steps }) {
 }
 
 export function InspectFold({ children }) {
-  return <details className="fold inspect"><summary><Icon name="chevron-right" />Details</summary>{children}</details>;
+  return <details className="fold inspect"><summary><Icon name="chevron-right" />Agent details</summary>{children}</details>;
 }
 
 // One chat or setup turn's steps, read when the fold opens.
@@ -288,7 +288,7 @@ export function TurnDetails({ operationId, draftId }) {
   return <details className="fold inspect" onToggle={(event) => {
     if (event.currentTarget.open) api(`/api/turns/${operationId}/details${query}`).then((d) => setSteps(d.steps)).catch(() => setSteps([]));
   }}>
-    <summary><Icon name="chevron-right" />Details</summary>
+    <summary><Icon name="chevron-right" />Agent details</summary>
     {steps && <InspectRows steps={steps} />}
   </details>;
 }

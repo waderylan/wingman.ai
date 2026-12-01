@@ -137,6 +137,9 @@ def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
         match = explicit[0]
         if re.search(r"\b(?:not|except|avoid|instead of|rather than)\s*$", text[:match.start()], re.I):
             return None
+        # "till 12/8" or "after 12/8" names one end of the window, not a single day.
+        if re.search(r"\b(?:till|til|until|through|thru|by|before|after|from|starting|since|to)\s*$", text[:match.start()], re.I):
+            return None
         if re.match(r"\s*(?:-|to\b|through\b|until\b)", text[match.end():], re.I):
             return None
         literal = match.group()

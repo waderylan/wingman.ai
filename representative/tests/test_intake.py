@@ -755,3 +755,12 @@ def test_legitimate_primary_setup_clarification_does_not_search_before_its_answe
         "question_answer": question, "question_fields": ["preferences"]}))
     result = turn(agent, "Find good online resources for Bob and me December 1 from 6pm to 8pm", web_search=True)
     assert result["reply"] == question and not result["ready"] and result["sources"] == []
+
+
+@pytest.mark.parametrize("text", ["sushi anytime now till 12/8", "dinner after 12/3", "any day before 12/8"])
+def test_a_date_after_a_bound_word_is_one_end_of_the_window_not_the_whole_window(text):
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 12, 1, 12, tzinfo=ZoneInfo("America/Los_Angeles"))
+    assert intake_module._date_bounds(text, now) is None
+    assert intake_module._date_bounds("dinner on 12/8", now) == (date(2026, 12, 8), date(2026, 12, 8))
