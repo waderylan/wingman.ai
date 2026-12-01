@@ -27,7 +27,7 @@ def event(outcome="generated", strategy_id="s2"):
 def test_public_projection_excludes_model_prose_parameters_and_unapproved_result_fields():
     view = public_planning(GROUP, [STRATEGY], [STEP])
     events = public_planning_events(GROUP, [event()], [STRATEGY], [STEP])
-    assert events[0]["text"] == "Keep the time; try another option."
+    assert events[0]["text"] == "Keeping the time. Trying another option."
     assert events[0]["proposal_id"] == "p2"
     assert "PRIVATE" not in json.dumps([view, events])
     assert view["steps"][0] == {key: STEP[key] for key in ("id", "strategy_id", "action", "status", "proposal_id")}
@@ -50,7 +50,7 @@ def test_revision_text_uses_its_recorded_strategy_and_requires_durable_admission
     newer.update(id="s3")
     newer["steps"][0]["proposal"].update(preserve=["option"], change=["start", "end"])
     old = public_planning_events({**GROUP, "active_strategy_id": "s3"}, [event()], [STRATEGY, newer], [STEP])[0]
-    assert old["text"] == "Keep the time; try another option."
+    assert old["text"] == "Keeping the time. Trying another option."
     for strategies, steps in (([], [STEP]), ([STRATEGY], []), ([STRATEGY], [{**STEP, "strategy_id": "s3"}])):
         absent = public_planning_events(GROUP, [event()], strategies, steps)[0]
         assert absent["conversation_hidden"]
@@ -109,7 +109,7 @@ def test_binding_mismatch_requires_its_completed_step_and_projects_only_supplied
     step = {**STEP, "result": {"status": "mismatch", "conflicts": [proof], "reason": "PRIVATE MODEL"}}
     raw = {**event("binding_mismatch"), "step_id": step["id"]}
     projected = public_planning_events(GROUP, [raw], [STRATEGY], [step])[0]
-    assert projected["text"] == "No supplied option fits that revision."
+    assert projected["text"] == "None of the options fit that change."
     assert not projected["conversation_hidden"]
     assert "PRIVATE" not in json.dumps(projected)
     assert projected["conflicts"][0]["rejected"][0]["price"] == 22

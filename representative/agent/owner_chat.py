@@ -213,7 +213,7 @@ class OwnerChat:
         result = await build_tool_loop(self.model, tools, "answer_research", max_turns=6,
             tool_filter=lambda name: name == "answer_research" or len(calls) < 3).ainvoke({"messages": messages})
         self.state.put(f"research:{turn_id}", {"messages": result["messages"], "trace": result.get("trace", [])})
-        verified = result.get("result") or {"reply": "I couldn't complete the search. Your request is saved; try again.", "sources": []}
+        verified = result.get("result") or {"reply": "Couldn't finish the search. Your request is saved. Try again.", "sources": []}
         answer, shown = verified["reply"], verified["sources"]
         public_task = {"messages": (previous.get("messages", []) + [text])[-6:], "sources": shown,
                        "answer": answer, "status": "partial" if failed and result.get("result") else "complete" if result.get("result") else "failed"}
@@ -663,11 +663,11 @@ class OwnerChat:
                     answer = reply_text(state)
                 if not read_only_question and not any(c["saved"] or c.get("pending") for c in changes) and CLAIMS_WRITE.search(answer):
                     answer = "Nothing was saved. Try again."
-                answer = answer or ("" if changes else "Could not finish that. Try again.")
+                answer = answer or ("" if changes else "Couldn't finish that. Try again.")
                 if read_views and state.get("stop") == "turn_limit":
                     answer = " ".join(group_reply(view, self.context.profile()["id"], explicit_zone(text) or self.zone) for view in read_views)
             except Exception as exc:  # model or Nextcloud unreachable: the owner sees it, nothing is hidden
-                answer = f"Could not finish that ({type(exc).__name__}). Try again."
+                answer = f"Couldn't finish that ({type(exc).__name__}). Try again."
             for c in changes:
                 if c.get("pending"):
                     if c.get("thread_id"):

@@ -218,7 +218,7 @@ def test_shared_empty_busy_times_leave_untried_windows_and_stop_reasons_use_chec
     assert planner.output_errors(g, {"action": "stop", "reason": "No open times"}, [], [],
                                  open_times_left=bool(windows))
     assert planner.unresolved_reason(g, versions) == (
-        "No plan worked: Carol can't accept this cost per person. Change the request to try again.")
+        "No plan worked. Carol can't accept this cost per person. Change the request to try again.")
     assert planner.open_times(g, [], [{**availability[0], "status": "refused"}]) == []
 
 

@@ -55,11 +55,11 @@ export function whyLine(group, proposal, viewerId) {
     .map((row) => row.member.owner_id === viewerId ? "you" : row.member.name));
   const summary = [];
   if (members.length > 1 && checked.length) {
-    if (checked.length < members.length) summary.push(`Checked with ${checked.length} of ${members.length}${group.state === "Evaluating" ? " so far" : ""}`);
+    if (checked.length < members.length) summary.push(`${checked.length} of ${members.length} checked${group.state === "Evaluating" ? " so far" : ""}`);
     else if (checked.every((row) => row.check.verdict === "acceptable")) summary.push(`Works for all ${members.length} of you`);
     else {
       if (names(["objection"])) summary.push(`Doesn't work for ${names(["objection"])}`);
-      if (names(["unknown", "owner_input_required"])) summary.push(`Not confirmed yet for ${names(["unknown", "owner_input_required"])}`);
+      if (names(["unknown", "owner_input_required"])) summary.push(`Not sure yet for ${names(["unknown", "owner_input_required"])}`);
     }
   }
   return [...summary, proposal.note?.trim()].filter(Boolean).map(sentence).join(" ");
@@ -87,9 +87,9 @@ export function changeOptions(fields, terms) {
   return options;
 }
 
-const SHARE_LABELS = { reason_categories: "reasons", availability: "busy times" };
+const SHARE_LABELS = { reason_categories: "your reasons", availability: "your busy times" };
 
-// What the viewer's representative shares with the group, as a list of phrases.
+// What the group sees about the viewer, as a list of phrases.
 export function sharedItems(shares, fields) {
   if (!shares?.length) return [];
   return [

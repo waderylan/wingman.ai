@@ -71,7 +71,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
             <Speaker actor={{ role: "representative", name: me.name, owner_id: me.id, key: `representative:${me.id}` }} viewer={me.id} colors={colors} />
           </div>
           <div className="conversation-body"><div className="message-bubble">
-            <p>Your representative checks each plan against your calendar and rules, and shares only what you allow.</p>
+            <p>I'll tell you if a plan clashes with your calendar or rules.</p>
           </div></div>
         </li>}
         {entries.map((entry) => <li key={entry.id}
@@ -176,7 +176,7 @@ function GroupComposer({ group, entries, me, onReload, working, onPending }) {
       onReload();
     } catch (err) {
       if (active.current !== next.operation_id) return;
-      setError(err.message || "Connection interrupted. Check for a reply, or retry this message.");
+      setError(err.message || "Lost the connection. Check for a reply, or retry this message.");
       if ([400, 403, 404, 409, 422].includes(err.status)) {
         sessionStorage.removeItem(pendingKey);
         setOperation(null); setText(current => current || message);

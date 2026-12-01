@@ -131,7 +131,7 @@ export function askedText(asked, fields) {
   if (asked === "availability") return "Busy times";
   if (asked.startsWith("limit:")) return `Limit on ${fieldLabel(fields, asked.slice(6)).toLowerCase()}`;
   const version = asked.match(/^evaluate version (\d+)$/);
-  return version ? `Check of version ${version[1]}` : asked;
+  return version ? "Plan check" : asked;
 }
 
 // A group's status as a tone and a few words, from its shared state.

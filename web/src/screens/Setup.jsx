@@ -213,7 +213,7 @@ function ReviewStep({ data, reload, next, go }) {
   };
   return <div className="setup-step">
     <Head title={data.items.length ? "Check before saving" : "Nothing to review"}
-      hint={data.items.length ? "Nothing is saved until you press Save." : "Go back to answer a question, or finish here."} />
+      hint={data.items.length ? "Edit anything, then save." : "Go back to answer a question, or finish here."} />
     {SECTIONS.map(([name, belongs]) => {
       const items = data.items.filter(belongs);
       return items.length > 0 && <section key={name} className="setup-section">

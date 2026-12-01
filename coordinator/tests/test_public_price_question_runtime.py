@@ -91,7 +91,7 @@ def test_uncertain_public_price_check_saves_short_answer_context_without_approvi
             "a", "20", {"values": {"cost_per_person_usd": 20}, "details": saved_group["request"]["details"]})
         assert errors == [] and candidate["values"]["cost_per_person_usd"] == 20
         assert (await group(restarted, gid))["request"]["values"]["cost_per_person_usd"] is None
-        with pytest.raises(Conflict, match="monetary amount is unknown"):
+        with pytest.raises(Conflict, match="cost isn't known yet"):
             await decide(restarted, gid, "a", 1)
         assert await restarted.group_ref(gid).collection("decisions").get() == []
 

@@ -65,7 +65,7 @@ def test_failed_followup_cannot_claim_success_from_older_links(prefs, tmp_path):
     old = {"url": "https://example.org/menu", "title": "Cafe Verde", "quote": "Mexican food", "retrieved_at": datetime.now(timezone.utc).isoformat()}
     chat.state.put("research", {"messages": ["Mexican in Pasadena"], "sources": [old], "answer": "Cafe Verde"})
     result = asyncio.run(chat.reply("Thai instead", "failed-research", web_search=True))
-    assert "couldn't complete" in result["text"] and result["sources"] == []
+    assert "couldn't finish the search" in result["text"].lower() and result["sources"] == []
     assert chat.state.get("research")["status"] == "failed" and chat.state.get("research")["sources"] == [old]
 
 

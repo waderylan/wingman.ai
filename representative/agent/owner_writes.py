@@ -81,13 +81,13 @@ class OwnerWrites:
                 self.operations.complete_operation(operation_id, result)
                 return result
             if current is None or current.get("etag") != etag:
-                result = change(False, kind, action, "", stale=True, error="The record changed; read it before trying again")
+                result = change(False, kind, action, "", stale=True, error="That changed since you last looked. Check it and try again.")
                 self.operations.complete_operation(operation_id, result)
                 return result
         else:
             before = read()
             if before is None or before.get("etag") != etag:
-                return change(False, kind, action, "", stale=True, error="The record changed; read it before trying again")
+                return change(False, kind, action, "", stale=True, error="That changed since you last looked. Check it and try again.")
             self.operations.operation(operation_id, {"kind": kind, "action": action, "identity": identity,
                 "changes": values, "etag": etag, "before": before})
         result = self._write(kind, action, "", write)
@@ -109,7 +109,7 @@ class OwnerWrites:
         if previous:
             value = previous["value"]
             if (value["title"], value["content"]) != (title, content):
-                return change(False, "note", "created", title, error="This change already has different terms")
+                return change(False, "note", "created", title, error="That change was already made with different details")
             if previous["result"]:
                 return previous["result"]
             return self._recover_note(operation_id, value)
@@ -131,7 +131,7 @@ class OwnerWrites:
             self.operations.complete_operation(operation_id, result)
             return result
         return change(False, "note", "created", value["title"], pending_outcome=True,
-                      error="The saved change is still being checked; do not create it again")
+                      error="That change is still being saved. Don't add it again.")
 
     def update_note(self, note_id: int, content: str, etag: str | None = None, operation_id=None) -> dict:
         return self._mutation(operation_id, "note", "updated", note_id, {"content": content}, etag,
@@ -185,7 +185,7 @@ class OwnerWrites:
         if stored == preference:  # already applied: this step ran again after a restart
             return change(True, "rule", action, target["text"], record=rule_record(target))
         if stored != before:
-            return change(False, "rule", action, target["text"], error="changed after you were asked")
+            return change(False, "rule", action, target["text"], error="It changed after you were asked")
         try:
             preferences.save(self.preferences_path, preference, store["revision"], self.domains,
                              remove=None if preference else before["id"])

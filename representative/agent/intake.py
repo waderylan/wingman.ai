@@ -516,7 +516,7 @@ class Intake:
                           "date_only": saved.get("date_only", []), "ready": saved.get("ready", False),
                           "missing": saved.get("missing", []) if saved.get("ready") else ["Request details"],
                           "action": "continue", "sources": [], "retryable": True}
-                reply = "The reply took too long; your saved setup is retained. Try again."
+                reply = "That took too long, but your setup is saved. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
 
@@ -716,6 +716,7 @@ class Intake:
             try:
                 return update_draft(output)
             except ToolInputError as exc:
+                self._append(draft_id, {"role": "rejection", "error": str(exc), "at": time.time()})
                 raise ModelRetry(str(exc)) from exc
 
         def observe(arguments, parse_error):
@@ -734,7 +735,7 @@ class Intake:
                          "retryable": True,
                          "missing": [] if previous.get("ready") else
                                     _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
-                         "reply": "I could not update the draft. Please try that message again."}
+                         "reply": "Couldn't update the draft. Try that message again."}
         candidate = submitted["request"]
         submitted["sources"] = []
         domain = self.domains.get(candidate.get("domain"), {})
@@ -776,7 +777,7 @@ class Intake:
                     research_turn["answer_provided"] = bool(found["choices"])
                 except (SearchUnavailable, ValueError):
                     research_turn["answer_provided"] = False
-                    submitted.update(ready=False, retryable=True, sources=[], reply="I couldn't complete the search. Your details are saved; try again or name a place.")
+                    submitted.update(ready=False, retryable=True, sources=[], reply="Couldn't finish the search. Your details are saved. Try again, or name a place.")
         submitted["action"] = "continue"
         if submitted["ready"]:
             unchanged_review = previous.get("ready") and submitted["request"] == request and not research_turn["requested"]

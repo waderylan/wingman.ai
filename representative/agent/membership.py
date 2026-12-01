@@ -93,7 +93,7 @@ class Membership:
             if grant is None:
                 raise KeyError(group_id)
             if grant.get("withdrawn"):
-                raise HTTPException(409, "You have left this group")
+                raise HTTPException(409, "You left this group")
             await self._publish(group_id, operations, grant["domain"])
 
     async def _withdraw(self, group_id):

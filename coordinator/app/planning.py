@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator
 
 from coordinator.app import planner
 from coordinator.app.lifecycle import terms_digest
-from coordinator.app.proposals import bound_errors
+from coordinator.app.proposals import amount_supplied, bound_errors
 from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
 from schemas.proposals import aware_time, free_fields, same_value, unresolved_fields, with_free_costs
 from schemas.requests import choice_sets, fixed_fields, fixed_values
@@ -288,6 +288,10 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
     fixed = fixed_fields(group, group["request"], base["terms"] if base else {})
     if fixed & set(proposal["change"]):
         errors.append("strategy cannot change request-fixed fields")
+    for field in group["proposal_fields"]:
+        scope = field.get("applicable_when", {}).get("field")
+        if field.get("unit") == "usd" and field["name"] in proposal["change"] and scope not in proposal["change"]                 and not amount_supplied(group, group["request"]["values"], field["name"]):
+            errors.append(f"{field['name']}: no supplied or sourced amount, so it can only change with {scope}")
     choices = _choices(group)
     seen = set()
     for choice in proposal["choice_priority"]:

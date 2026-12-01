@@ -566,7 +566,7 @@ def test_a_failed_correction_keeps_the_last_draft_and_its_ready_review(tmp_path)
     failed = turn(chat(tmp_path, Model()), "Actually only Saturday", first["draft_id"])
     assert failed["request"] == first["request"]
     assert failed["retryable"] and failed["ready"] and failed["missing"] == []
-    assert "could not update" in failed["reply"]
+    assert "couldn't update" in failed["reply"].lower()
 
 
 def test_a_failed_turn_in_a_group_edit_keeps_its_ready_review_after_reload(tmp_path):
@@ -578,7 +578,7 @@ def test_a_failed_turn_in_a_group_edit_keeps_its_ready_review_after_reload(tmp_p
     seeded = agent.seed_group(view)
     assert seeded["ready"]
     failed = asyncio.run(agent.reply(seeded["draft_id"], "Make it $30", USERS))
-    assert failed["retryable"] and "try that message again" in failed["reply"]
+    assert failed["retryable"] and "try that message again" in failed["reply"].lower()
     reloaded = agent.seed_group(view)
     assert reloaded["ready"] and reloaded["request"] == seeded["request"]
 
@@ -697,7 +697,7 @@ def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_repla
     status = turn(agent, "Is it ready?", first["draft_id"], web_search=True)
     assert status["sources"] == [] and status["request"]["research"]["sources"] == [source]
     failed = turn(agent, "Check those public details again", first["draft_id"], web_search=True)
-    assert "couldn't complete" in failed["reply"] and failed["sources"] == []
+    assert "couldn't finish the search" in failed["reply"].lower() and failed["sources"] == []
     assert failed["request"]["research"]["sources"] == [source] and len(calls) == 2
 
 

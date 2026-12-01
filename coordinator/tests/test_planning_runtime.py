@@ -298,7 +298,7 @@ def test_invalid_model_response_stops_with_retry_preserving_request_strategy_and
             await dispatcher.run(queued.pop())
         stopped = await group(lifecycle, gid)
         assert stopped["state"] == "Blocked" and stopped["blocker_kind"] == "planner"
-        assert stopped["blocker"] == "Planning stopped because the model response was invalid."
+        assert stopped["blocker"] == "Couldn't come up with a plan. Try again."
         assert stopped["current_version"] == 0 and stopped["request_revision"] == 1
         assert stopped.get("active_strategy_id") == strategy_id
         [retry] = await lifecycle.resume(gid, "a")

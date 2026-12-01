@@ -40,8 +40,8 @@ export function groupCalendarEvents(groups, viewer, calendar = []) {
 const coordinator = { role: "coordinator", name: "Coordinator", key: "coordinator" };
 const representative = (name) => `${name}’s representative`;
 const representatives = (names) => names.length === 1 ? representative(names[0]) : `the representatives of ${joinNames(names)}`;
-const REFUSAL_REASONS = [[/too many refused/, "Further requests from this group are declined until you resume sharing."],
-  [/too many requests/, "Too many requests came from this group."], [/too many proposals/, "Too many similar plans were sent."]];
+const REFUSAL_REASONS = [[/too many refused/i, "Further requests from this group are declined until you resume sharing."],
+  [/too many requests/i, "This group asked too many times."], [/too many plans/i, "This group sent too many similar plans."]];
 
 function refusalText(refusal, fields) {
   const what = refusal.asked.startsWith("evaluate") ? "Declined to check a plan."
@@ -75,7 +75,7 @@ function verdictText(e, fields, when) {
   const reasons = (e.reasons ?? []).map((r) => reasonSentence(r, fields));
   if (reasons.length) text += ` ${reasons.join(" ")}`;
   if (e.purpose === "recheck") text = `Rechecked the plan. ${text}`;
-  if (e.late) text += " This response arrived after the plan was replaced.";
+  if (e.late) text += " This reply came in after the plan changed.";
   return text;
 }
 
@@ -103,7 +103,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     if (event.kind === "ask" && planner_asks.length) continue;
     if (event.to_state === "Evaluating") continue;
     let actor = coordinator, text = event.text;
-    if (event.to_state === "Blocked") text = event.text || "The group needs a change before planning can continue.";
+    if (event.to_state === "Blocked") text = event.text || "Something has to change before planning can go on.";
     if (event.from_state === "Draft") {
       actor = speaker(group.members.find((m) => m.role === "organizer"), "person");
       text = "Created the group.";
@@ -114,7 +114,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
       const asked = event.text?.match(/waiting for (.+) to answer a question/)?.[1];
       text = asked ? `Waiting for ${asked} to answer a question before anyone approves.` : "This plan is ready for everyone to approve.";
     } else if (event.to_state === "Agreed") {
-      text = "Everyone approved this plan. The final checks found no objections.";
+      text = "Everyone approved. The plan is set.";
     } else if (event.kind === "reopen") {
       const member = group.members.find((m) => event.text.startsWith(`${m.name}'s`));
       if (member) text = `${member.name}’s information changed after agreement.`;
@@ -123,7 +123,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     } else if (event.to_state === "Revising") {
       const changed = group.members.find((m) => event.text?.includes(`${m.name}'s information changed`));
       text = changed ? `${changed.name}’s information changed. Checking the plan again.`
-        : event.from_state === "Evaluating" ? "The checks found objections. Looking for another option."
+        : event.from_state === "Evaluating" ? "This plan didn't work for everyone. Looking for another option."
         : event.text?.includes("edited the request") ? "The request changed. Finding a plan that works for the group."
         : "Looking for another option.";
     } else if (event.kind === "recheck") {
@@ -132,8 +132,8 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     if (event.kind === "delivery") {
       const target = group.members.find((m) => event.text.startsWith(`delivery to ${m.name} `));
       text = event.text.includes("personal context changed during evaluation")
-        ? "The check stopped because personal information changed during evaluation."
-        : target ? `The check with ${target.name} could not finish.` : "The planning attempt could not finish.";
+        ? "The check stopped because someone's information changed."
+        : target ? `Couldn't finish checking with ${target.name}.` : "Couldn't finish planning.";
     }
     const planning = event.kind === "planning" && event.strategy_id
       ? { strategy_id: event.strategy_id,
@@ -181,23 +181,23 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     }
   }
   for (const ask of planner_asks) {
-    const item = ask.item === "availability" ? "available times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
-    add(`ask:${ask.id}`, ask.requested_at ?? ask.at, coordinator, `Asked ${ask.member} for shared ${item}.`,
-      { exchange: `Coordinator asked ${representative(ask.member)} for shared ${item}`,
+    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    add(`ask:${ask.id}`, ask.requested_at ?? ask.at, coordinator, `Asked ${ask.member} for their ${item}.`,
+      { exchange: `Coordinator asked ${representative(ask.member)} for ${item}`,
         details: { type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field } });
     if (ask.at) add(`answer:${ask.id}`, ask.at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
       { exchange: `${representative(ask.member)} answered: ${ANSWER_WORDS[ask.status] ?? "couldn't answer"}`,
         details: { status: ask.status, ...ask.answer } });
   }
   for (const ask of context_requests) {
-    const item = ask.item === "availability" ? "available times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
+    const item = ask.item === "availability" ? "busy times" : `limit on ${fieldLabel(group.proposal_fields, ask.field).toLowerCase()}`;
     add(`member-ask:${ask.id}`, ask.at, speaker(byOwner(ask.asker_id) ?? byName(ask.asker), "person"),
-      `Asked ${ask.member} for shared ${item}.`, { exchange: `${ask.asker} asked ${representative(ask.member)} for shared ${item}`, details: {
+      `Asked ${ask.member} for their ${item}.`, { exchange: `${ask.asker} asked ${representative(ask.member)} for ${item}`, details: {
         type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field,
         window_start: ask.window_start, window_end: ask.window_end } });
     if (ask.answered_at) add(`member-answer:${ask.id}`, ask.answered_at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined the request for ${item}.` : `Could not return ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
       { exchange: `${representative(ask.member)} answered: ${ANSWER_WORDS[ask.status] ?? "couldn't answer"}`,
         details: { status: ask.status, reason: ask.reason, ...ask.answer } });
   }
@@ -277,13 +277,13 @@ export function waitingText(group, proposal) {
 function sharedAnswerText(ask, fields) {
   const answer = ask.answer ?? {};
   if (ask.item === "availability") {
-    if (!Array.isArray(answer.busy)) return "No times were shared.";
+    if (!Array.isArray(answer.busy)) return "No busy times shared.";
     const busy = answer.busy;
-    return busy.length ? `Unavailable during ${busy.map((window) => formatWhen(window.start, window.end)).join("; ")}.` : "No busy times in the shared window.";
+    return busy.length ? busy.map((window) => `Busy ${formatWhen(window.start, window.end)}.`).join(" ") : "No busy times in that window.";
   }
-  if (!Array.isArray(answer.limits)) return "No limit was shared.";
+  if (!Array.isArray(answer.limits)) return "No limit shared.";
   const limits = answer.limits;
-  return limits.length ? `${limits.map((limit) => ruleText({ field: ask.field, ...limit }, fields)).join("; ")}.` : "No must-have limit on this field.";
+  return limits.length ? `Limit: ${limits.map((limit) => ruleText({ field: ask.field, ...limit }, fields)).join(", ")}.` : "No limit on this.";
 }
 
 // The plan's time and its first short detail (usually the place), for one-line summaries.

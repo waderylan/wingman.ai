@@ -43,7 +43,7 @@ test("a recheck in flight shows checking even after an earlier result", () => {
 });
 
 test("the why line counts only real checks and adds the planner's reason", () => {
-  assert.equal(whyLine(group("Evaluating"), proposal([check("a", "acceptable")])), "Checked with 1 of 2 so far.");
+  assert.equal(whyLine(group("Evaluating"), proposal([check("a", "acceptable")])), "1 of 2 checked so far.");
   assert.equal(whyLine(group("AwaitingOwners"), proposal([check("a", "acceptable"), check("b", "acceptable")], { note: "Fits everyone's evenings" })),
     "Works for all 2 of you. Fits everyone's evenings.");
   assert.equal(whyLine(group("AwaitingOwners"), proposal([check("a", "acceptable"), check("b", "objection")])), "Doesn't work for Bob.");
@@ -58,6 +58,6 @@ test("change options come from the plan's fields", () => {
 
 test("shared items read from the member's shares, skipping unknown fields", () => {
   assert.deepEqual(sharedItems(["verdict", "availability", "limit:cost", "limit:gone"], fields),
-    ["whether a plan works for you", "busy times", "your limit on cost per person"]);
+    ["whether a plan works for you", "your busy times", "your limit on cost per person"]);
   assert.deepEqual(sharedItems([], fields), []);
 });

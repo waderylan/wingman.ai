@@ -34,7 +34,7 @@ export async function api(path, { method = "GET", body, signal, timeoutMs = 0 } 
     if (!response.ok) throw new ApiError(response.status, data?.detail ?? response.statusText, data);
     return data;
   } catch (error) {
-    if (timedOut) throw new ApiError(0, "The reply is taking longer than expected. Check for a reply before retrying.");
+    if (timedOut) throw new ApiError(0, "The reply is taking a while. Check for it before you retry.");
     throw error;
   } finally {
     clearTimeout(timer);

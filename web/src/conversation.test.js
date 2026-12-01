@@ -38,7 +38,7 @@ test("repeated agreement-change notices collapse without losing recorded updates
 test("delivery failures show a factual reason while preserving protocol errors in Details", () => {
   const text = "delivery to Bob failed (attempt 1 of 3): TASK_STATE_FAILED personal context changed during evaluation; retry later; retrying in 10 s";
   const [entry] = groupConversation({ group, events: [{ seq: 1, at: "2026-11-25T03:00:00Z", kind: "delivery", text }] });
-  assert.equal(entry.text, "The check stopped because personal information changed during evaluation.");
+  assert.equal(entry.text, "The check stopped because someone's information changed.");
   assert.equal(entry.details.text, text);
   assert.ok(!entry.text.includes("retry"));
 });
@@ -167,7 +167,7 @@ test("late responses and rechecks stay tied to their proposal and shared context
     item: "availability", requested_at: "2026-11-25T03:11:00Z", at: "2026-11-25T03:11:01Z", status: "answered", answer: { busy: [] } }] });
   const response = entries.find((e) => e.id === "evaluation:dinner-v1:bob:recheck");
   assert.match(response.text, /Rechecked the plan/);
-  assert.match(response.text, /after the plan was replaced/);
+  assert.match(response.text, /after the plan changed/);
   assert.match(response.text, /The place is the problem/);
   assert.deepEqual(entries.at(-1).details, { status: "answered", busy: [] });
 });
@@ -232,7 +232,7 @@ test("all-activity lines describe each exchange in plain words next to its raw m
   assert.equal(sentence("request:dinner-v1:evaluate"), "Coordinator asked Bob’s representative to check this plan");
   assert.equal(sentence("evaluation:dinner-v1:bob:evaluate"), "Bob’s representative answered: works");
   assert.equal(sentence("evaluation:dinner-v1:alice:evaluate"), "Alice’s representative answered: doesn't work");
-  assert.equal(sentence("ask:ask1"), "Coordinator asked Bob’s representative for shared available times");
+  assert.equal(sentence("ask:ask1"), "Coordinator asked Bob’s representative for busy times");
   assert.equal(sentence("answer:ask1"), "Bob’s representative answered: declined");
   assert.equal(entries.find((e) => e.id === "plan:dinner-v1").exchange, undefined);
 });

@@ -41,13 +41,13 @@ async def stale_approval_scenario():
         await lifecycle.record_context_change(g, "stranger", changed(g, v1["id"]))
 
     ops, detail = await lifecycle.record_context_change(g, "a", changed(g, v1["id"]))
-    assert sorted(ops) == [f"{g}-v2.evaluate.rep-a", f"{g}-v2.evaluate.rep-b"] and "version 2" in detail
+    assert sorted(ops) == [f"{g}-v2.evaluate.rep-a", f"{g}-v2.evaluate.rep-b"] and detail == "Checking the plan again."
     state, v2 = await group(lifecycle, g), await proposal(lifecycle, g, 2)
     assert (state["state"], state["round"], v2["terms_digest"]) == ("Evaluating", 1, v1["terms_digest"])
     assert (await proposal(lifecycle, g, 1))["status"] == "superseded"
 
     # A's approval of version 1 does not carry over, and B can no longer approve version 1.
-    with pytest.raises(Conflict, match="review needed"):
+    with pytest.raises(Conflict, match="changed before your decision"):
         await decide(lifecycle, g, "b", 1)
     await all_evaluate(lifecycle, g, 2, ("objection", "acceptable"))
     state = await group(lifecycle, g)
@@ -67,14 +67,14 @@ async def stale_approval_scenario():
     assert (state["state"], state["reopen_requests"]) == ("Agreed", {"b": f"{g}-v3"})
     with pytest.raises(Conflict):  # only the owner whose inputs changed is asked
         await lifecycle.reopen(g, "a", True)
-    assert await lifecycle.reopen(g, "b", False) == ([], "Version 3 stands.")
+    assert await lifecycle.reopen(g, "b", False) == ([], "The agreed plan stands.")
     with pytest.raises(Conflict):  # the question was answered
         await lifecycle.reopen(g, "b", True)
 
     await lifecycle.record_context_change(g, "b", changed(g, f"{g}-v3"))
     ops, detail = await lifecycle.reopen(g, "b", True)
     state = await group(lifecycle, g)
-    assert ops and "version 4" in detail and (state["state"], state["current_version"]) == ("Evaluating", 4)
+    assert ops and detail == "Checking the plan again." and (state["state"], state["current_version"]) == ("Evaluating", 4)
     v3 = await proposal(lifecycle, g, 3)
     assert v3["status"] == "superseded" and v3["agreed_at"]
 
@@ -90,7 +90,7 @@ async def offline_scenario():
         await lifecycle.resume(g, "a")
     await lifecycle.record_delivery_failure(f"{g}-v1.evaluate.rep-b", "agent unavailable", permanent=True)
     state = await group(lifecycle, g)
-    assert (state["state"], state["blocker_kind"], state["blocker"]) == ("Blocked", "offline", "B's check is unavailable")
+    assert (state["state"], state["blocker_kind"], state["blocker"]) == ("Blocked", "offline", "Couldn't get B's check. Try again.")
     with pytest.raises(Conflict):
         await lifecycle.resume(g, "stranger")
     ops = await lifecycle.resume(g, "b")  # the same terms again
@@ -210,7 +210,7 @@ async def planner_step_scenario():
     await d.run(binding_id)
     state = await group(lifecycle, g)
     assert (state["state"], state["blocker_kind"], state["blocker"], scheduled) == (
-        "Blocked", "planner", "Planning stopped because the model response was invalid.", [])
+        "Blocked", "planner", "Couldn't come up with a plan. Try again.", [])
     [retry] = await lifecycle.resume(g, "a")
     d.model = ScriptedModel(good)
     await d.run(retry)

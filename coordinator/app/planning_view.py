@@ -32,7 +32,7 @@ def _names(group, fields, *, keep=False):
         label = "time" if field["name"] in window else field.get("label")
         if label and label.lower() not in result:
             result.append(label.lower())
-    return " and ".join(result)
+    return " and ".join(result) if len(result) < 3 else f"{', '.join(result[:-1])} and {result[-1]}"
 
 
 def _revision_text(group, strategy):
@@ -47,17 +47,16 @@ def _revision_text(group, strategy):
     changed_choices = _names(group, [name for name in proposal.get("change", []) if name in choice_fields])
     parts = []
     if preserved:
-        parts.append(f"Keep the {preserved}")
+        parts.append(f"Keeping the {preserved}")
     if changed:
-        parts.append(f"try another {changed_choices}" if changed_choices else f"revise the {changed}")
+        parts.append(f"trying another {changed_choices}" if changed_choices else f"changing the {changed}")
     elif proposal.get("choice_priority"):
-        parts.append("use the supplied option order")
+        parts.append("going through the options in order")
     elif proposal.get("time_source", {}).get("kind") == "answered_busy":
-        parts.append("use the shared time checks")
+        parts.append("using the busy times people shared")
     if not parts:
-        return "Revise the plan using the shared responses."
-    text = "; ".join(parts)
-    return text[0].upper() + text[1:] + "."
+        return "Updating the plan from what people shared."
+    return " ".join(f"{part[0].upper()}{part[1:]}." for part in parts)
 
 
 def public_planning_events(group, events, strategies, steps):
@@ -97,7 +96,7 @@ def public_planning_events(group, events, strategies, steps):
                            and step.get("action") == "propose" and step.get("status") == "done"
                            and step.get("result", {}).get("status") == "mismatch"
                            and step.get("result", {}).get("conflicts")), None)
-            event["text"] = "No supplied option fits that revision." if failed else "Planning result unavailable."
+            event["text"] = "None of the options fit that change." if failed else "Planning result unavailable."
             event["conversation_hidden"] = failed is None
             if failed:
                 event["conflicts"] = conflict_value(failed["result"]["conflicts"])

@@ -152,7 +152,7 @@ def checked_request(body: dict) -> tuple[dict, dict]:
 async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
     snap = await db.collection("groups").document(group_id).get()
     if not snap.exists or owner_id not in snap.get("member_owner_ids"):
-        raise HTTPException(403, "only members of this group can view it")
+        raise HTTPException(403, "You're not in this group")
     return snap.to_dict()
 
 
@@ -458,7 +458,7 @@ async def retry_group(group_id: str, request: Request):
     owner = await owner_from(request, request.app.state.db)
     payload = await request.json()
     if "request" in payload and any(type(payload.get(k)) is not int for k in ("request_revision", "research_revision")):
-        raise HTTPException(422, "review the current request and plan before applying")
+        raise HTTPException(422, "The request or plan changed. Review it before applying.")
     body, domain = checked_request(payload.get("request", payload))
     group = await member_view(request.app.state.db, group_id, owner["id"])
     if domain["id"] != group["domain"]:
@@ -474,7 +474,7 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     view = await group_view(group_id, request)
     member = next(m for m in view["group"]["members"] if m["owner_id"] == owner["id"])
     if not body.message.strip():
-        raise HTTPException(422, "message is empty")
+        raise HTTPException(422, "Write a message first")
     if body.timezone and body.timezone not in available_timezones():
         raise HTTPException(422, "timezone: use an IANA timezone name")
     message_id = hashlib.sha256(f"{owner['id']}:{body.operation_id}".encode()).hexdigest() if body.operation_id else uuid.uuid4().hex

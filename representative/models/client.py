@@ -129,7 +129,8 @@ def normalize_tool_calls(raw_calls: list | None) -> list[ToolCall]:
 
 
 class ModelClient:
-    """Tries routes (model IDs) in order; each route gets one retry on a transient error."""
+    """Tries routes (model IDs) in order; each route gets one retry on a transient error, except a reply cut off
+    at the output cap, which moves straight to the next route."""
 
     def __init__(self, routes: list[str], ledger: Path | None = None,
                  transport: httpx.AsyncBaseTransport | None = None, *, purpose: str = "owner",
@@ -194,7 +195,7 @@ class ModelClient:
                     if exc.cause in ("timeout", "transport"):
                         self._unavailable_until[provider] = time.monotonic() + 60
                         break
-                    if not exc.retryable:
+                    if not exc.retryable or exc.cause == "finish_length":
                         break
                     if attempt == 0 and exc.retry_after:
                         await asyncio.sleep(exc.retry_after)

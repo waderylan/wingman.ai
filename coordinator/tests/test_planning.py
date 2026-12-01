@@ -334,3 +334,15 @@ def test_a_free_cost_is_neither_a_change_nor_a_preservation_failure():
     for field in ("preserve", "change"):
         plan = strategy(base=1, **{field: ["cost_per_person_usd"]})
         assert planning._restriction_errors(g, terms(option="in_person", **free), plan, base, []) == []
+
+
+def test_a_cost_with_no_supplied_amount_changes_only_with_its_spending_scope():
+    g = configured()
+    del g["request"]["values"]["options"], g["request"]["values"]["cost_per_person_usd"]
+    def cost_errors(**proposal):
+        return [e for e in planning.strategy_errors(g, strategy(base=1, **proposal), history(), [])
+                if "no supplied or sourced amount" in e]
+    assert cost_errors(preserve=["spending_scope"], change=["cost_per_person_usd"])
+    assert cost_errors(change=["spending_scope", "cost_per_person_usd"]) == []
+    g["request"]["values"]["cost_per_person_usd"] = 20
+    assert cost_errors(preserve=["spending_scope"], change=["cost_per_person_usd"]) == []

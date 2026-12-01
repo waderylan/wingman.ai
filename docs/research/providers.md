@@ -78,6 +78,7 @@ Non-chat models in the catalog (embeddings, safety, translation, PII, video dete
 - Nemotron accepts `chat_template_kwargs: {"enable_thinking": false}`. With it, the same request answered "OK" in 23 total tokens with no reasoning output (about 6x fewer).
 - Nemotron 3.5 Lightning accepts the same switch on Nebius too: in 225 E1 tool-calling requests the median completion was 83 tokens on Nebius and 50 on NIM, with no `finish_reason: length`.
 - HW2 set output caps of 16,384 tokens for planning and 32,768 otherwise on DeepSeek to avoid `finish_reason: length` (`HW2/src/provider_models.py:35-38`); measured calls peaked at 3,882 completion tokens.
+- A reply cut off at the output cap tends to repeat on the same route: on December 1, 2026 a coordinator planning call to Nebius `nvidia/Nemotron-3.5-Super-VL` ended with `finish_reason: length` at 8,192 completion tokens twice in a row (21.0 s and 18.9 s); the next route answered in 2.7 s with 302 completion tokens. Both model clients therefore move to the next route after a length cutoff instead of retrying.
 
 ## Models on both providers
 

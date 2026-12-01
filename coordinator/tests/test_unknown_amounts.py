@@ -71,7 +71,7 @@ def test_unresolved_amount_blocks_even_acceptable_agents_and_cannot_be_approved_
         assert "no cost per person yet" in g["blocker"]
         # Even a stale/corrupt workflow cache cannot make unresolved terms approvable.
         await lifecycle.group_ref(gid).update({"state": "AwaitingOwners", "unknown_fields": []})
-        with pytest.raises(Conflict, match="amount is unknown"):
+        with pytest.raises(Conflict, match="cost isn't known yet"):
             await decide(lifecycle, gid, "a", 1)
         assert await lifecycle.group_ref(gid).collection("decisions").get() == []
         await lifecycle.group_ref(gid).update({"state": "Blocked"})

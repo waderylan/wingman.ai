@@ -97,7 +97,7 @@ class Dispatcher:
                 if group.get("planning_active_since"):
                     active += (now() - group["planning_active_since"]).total_seconds()
                 if active >= group.get("planning_limits", PLANNING_LIMITS)["active_seconds"] and group["state"] not in TERMINAL_STATES:
-                    self.lifecycle._blocked(tx, group, "Active planning time limit reached")
+                    self.lifecycle._blocked(tx, group, "Planning ran out of time.")
                     self.lifecycle._save_group(tx, group)
                     tx.update(ref, {"status": "superseded", "lease_until": None})
                     return None, None
@@ -316,7 +316,7 @@ class Dispatcher:
         result = await discover_options(search, domain, request, complete_json)
         if domain["research"]["choices_field"] and not result["choices"]:
             await self.enqueue_all(await self.lifecycle.record_draft(op_id, {
-                "action": "stop", "reason": result["question"] or "No supported options were found. Which public criteria should change?"},
+                "action": "stop", "reason": result["question"] or "No options turned up. What should change about the search?"},
                 op.get("claim_generation")))
             return None
         saved = await self.lifecycle.record_research(op_id, op.get("claim_generation"), key, result)
@@ -415,7 +415,8 @@ class Dispatcher:
                          "Rejected: " + "; ".join(errors[:6]) + ". Return one corrected JSON object."}]
             output = None
         if not output:
-            await finish({"action": "stop", "reason": last_conflict["reason"]} if last_conflict else {"action": "invalid"})
+            await finish({"action": "stop", "reason": last_conflict["reason"]} if last_conflict
+                         else {"action": "invalid", "errors": errors})
         elif output["action"] == "stop":
             await finish({"action": "stop", "reason": planner.unresolved_reason(group, versions)})
         elif purpose == "synthesis":

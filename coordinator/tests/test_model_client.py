@@ -254,8 +254,7 @@ def test_truncated_provider_response_retains_reported_billed_tokens(monkeypatch)
             await model.close()
 
     asyncio.run(run())
-    assert len(results) == 2
-    assert all(r["usage"]["completion_tokens"] == 4096 for r in results)
+    assert len(results) == 1 and results[0]["usage"]["completion_tokens"] == 4096
 
 
 def test_oversized_input_is_rejected_before_budget_or_network(monkeypatch):

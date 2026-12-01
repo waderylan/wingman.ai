@@ -60,7 +60,7 @@ def add_setup_routes(app: FastAPI, owner, setup: Setup, coordinator):
         try:
             return await changed(setup.answer(step, body.text))
         except (TimeoutError, ModelError, pydantic_ai.exceptions.AgentRunError):
-            raise HTTPException(503, "Could not read that answer. Try again.")
+            raise HTTPException(503, "Couldn't read that. Try again.")
 
     @app.post("/api/setup/steps/{step}/skip")
     async def skip(step: str, request: Request):

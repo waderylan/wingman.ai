@@ -68,7 +68,7 @@ export function Home() {
   const [picking, setPicking] = useState(false);
   useEffect(() => {
     try { sessionStorage.setItem(composerKey, message); }
-    catch { setStartError("Browser storage is unavailable. Allow site data, then try again."); }
+    catch { setStartError("Couldn't use browser storage. Allow site data and try again."); }
   }, [composerKey, message]);
   const start = (intent, text = "") => {
     try {
@@ -76,7 +76,7 @@ export function Home() {
       if (intent === "message") sessionStorage.removeItem(composerKey);
       navigate(url);
     } catch {
-      setStartError("The conversation could not open. Allow site data, then try again.");
+      setStartError("Couldn't open the conversation. Allow site data and try again.");
     }
   };
   const submit = (event) => {

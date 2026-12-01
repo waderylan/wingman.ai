@@ -246,7 +246,7 @@ def test_cancel_removal_or_a_change_made_meanwhile_saves_nothing(prefs):
         store = preferences.load(prefs)
         preferences.save(prefs, {**preferences.current(store, "trip-budget-cap"), "value": 200}, 1, DOMAINS)
         stale = await w.resolve(second, "confirm")
-        assert not stale["saved"] and stale["error"] == "changed after you were asked"
+        assert not stale["saved"] and stale["error"] == "It changed after you were asked"
         assert preferences.current(preferences.load(prefs), "trip-budget-cap")["value"] == 200
         soft = w.remove_rule("prefer-ground-travel", 2)
         assert soft["saved"] and not preferences.current(preferences.load(prefs), "prefer-ground-travel")

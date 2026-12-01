@@ -34,10 +34,10 @@ function PriceList({ value = [], onChange, label }) {
   );
 }
 
-function FriendRow({ friends, loaded, chosen, onToggle }) {
+function FriendRow({ friends, loaded, chosen, onToggle, disabled }) {
   if (!loaded) return null;
   return friends.length
-    ? <FriendPicker friends={friends} chosen={chosen} onToggle={onToggle} />
+    ? <FriendPicker friends={friends} chosen={chosen} onToggle={onToggle} disabled={disabled} />
     : <p className="small muted friend-note"><Link className="text-accent" to="/friends">Add friends</Link> to invite them to plans.</p>;
 }
 
@@ -275,7 +275,7 @@ function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees
             <span className="intake-idea-lead">{idea.lead}</span><span>{idea.title}</span>
           </button>)}</div>}
         </div>}
-        {!editId && <FriendRow friends={friends} loaded={loaded} chosen={invitees} onToggle={toggleInvitee} />}
+        {!editId && <FriendRow friends={friends} loaded={loaded} chosen={invitees} onToggle={toggleInvitee} disabled={working || submitting} />}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <textarea className="textarea" rows={1} placeholder={started || editId ? "Message" : "Plan anything…"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
@@ -324,7 +324,7 @@ export function NewGroup() {
   useEffect(() => {
     if (editId || start?.completed) return;
     try { sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }
-    catch { setErrors({ title: "The draft could not be saved. Allow site data, then try again." }); }
+    catch { setErrors({ title: "Couldn't save the draft. Allow site data and try again." }); }
   }, [draft, draftKey, editId]);
   useEffect(() => {
     if (!start || start.completed || !domains) return;
@@ -358,7 +358,7 @@ export function NewGroup() {
     if (submitting.current) return;
     const original = !editId && snapshot.createOperation;
     if (original && !original.request) {
-      setErrors({ title: "Check your groups before trying again. The original setup is unavailable in this browser." });
+      setErrors({ title: "Check your groups before trying again. This browser no longer has the original setup." });
       return;
     }
     const currentForm = { ...empty, ...snapshot.request, domain: domains[0]?.id ?? "", date_only: snapshot.date_only ?? [],
@@ -396,7 +396,7 @@ export function NewGroup() {
     } catch (e) {
       const found = fieldErrors(e);
       const storageError = ["QuotaExceededError", "SecurityError"].includes(e.name);
-      setErrors(Object.keys(found).length ? found : { title: storageError ? "The draft could not be saved. Allow site data, then try again." : e.message });
+      setErrors(Object.keys(found).length ? found : { title: storageError ? "Couldn't save the draft. Allow site data and try again." : e.message });
       if (!editId && (e.status === 422 || (e.status === 400 && Object.keys(found).length))) {
         setDraft((current) => ({ ...current, createOperation: null }));
       }
@@ -421,7 +421,7 @@ export function NewGroup() {
       </div>
       {editId && form.title && <p className="small muted">{form.title}</p>}
       {creationPending && <div className="setup-recovery">
-        <p role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `Setup for ${draft.createOperation.request.title} may already be complete. Retry to open the original group.` : "Check your groups before trying again."}</p>
+        <p role="status">{busy ? "Setting up your group…" : draft.createOperation.request ? `${draft.createOperation.request.title} may already be set up. Retry to open it.` : "Check your groups before trying again."}</p>
         <div className="setup-review-actions">
           {draft.createOperation.request ? <button className="btn primary lg" disabled={busy} onClick={() => submit()}>{busy ? "Checking setup…" : "Retry setup"}</button>
             : <Link to="/" className="btn primary lg">Check your groups</Link>}
@@ -429,7 +429,7 @@ export function NewGroup() {
         </div>
         {Object.entries(errors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
       </div>}
-      {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits remain in this draft.</p>}
+      {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits are still in the draft.</p>}
       {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
       {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} friends={friends} loaded={loaded} invitees={form.invitees} toggleInvitee={toggleInvitee} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (

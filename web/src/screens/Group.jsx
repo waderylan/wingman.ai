@@ -24,6 +24,6 @@ export function GroupPage({ groupId }) {
       reloadHome();
     }
   };
-  return <GroupView key={groupId} data={data} me={me} home={home} busy={busy} error={actionError || (error && "Connection lost. Reconnecting?")}
+  return <GroupView key={groupId} data={data} me={me} home={home} busy={busy} error={actionError || (error && "Connection lost. Reconnecting…")}
     onAction={onAction} onReload={reload} />;
 }

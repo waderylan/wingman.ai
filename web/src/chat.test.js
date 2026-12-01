@@ -11,7 +11,7 @@ test("a bounded chat request preserves its stable operation and credentials when
   });
   setCsrf("test-csrf");
   await assert.rejects(api("/api/chat", { method: "POST", body: { message: "Status?", operation_id: "stable-message-id" }, timeoutMs: 5 }),
-    error => error.status === 0 && error.message.includes("Check for a reply"));
+    error => error.status === 0 && error.message.includes("Check for it"));
   assert.equal(request.credentials, "same-origin");
   assert.equal(request.headers["X-CSRF-Token"], "test-csrf");
   assert.equal(JSON.parse(request.body).operation_id, "stable-message-id");

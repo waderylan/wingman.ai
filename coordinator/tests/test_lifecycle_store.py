@@ -170,7 +170,7 @@ def test_legacy_public_check_without_spending_assessment_cannot_approve_or_agree
         assert len(checks) == 1
         await checks[0].reference.update({"spending_assessment": None})
         before = await group(lifecycle, group_id)
-        with pytest.raises(Conflict, match="Edit request.*Apply changes"):
+        with pytest.raises(Conflict, match="fix it with Edit request"):
             if phase == "approve":
                 await decide(lifecycle, group_id, "a", 1)
             else:
@@ -274,7 +274,7 @@ async def join_deadline():
     await lifecycle.join(group_id, "a", SHARES)
     await lifecycle.record_deadline(deadline)
     g = await group(lifecycle, group_id)
-    assert (g["state"], g["blocker_kind"], g["blocker"]) == ("Blocked", "join", "B has not joined")
+    assert (g["state"], g["blocker_kind"], g["blocker"]) == ("Blocked", "join", "B hasn't joined yet")
     ops = await lifecycle.resume(group_id, "a")
     assert ops == [f"{group_id}.r1.join.deadline"] and (await group(lifecycle, group_id))["state"] == "Gathering"
     [draft] = await lifecycle.join(group_id, "b", SHARES)

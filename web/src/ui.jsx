@@ -182,14 +182,14 @@ export function Avatars({ names }) {
 }
 
 // Friends as toggles. A chosen person who is no longer a friend stays listed with the reason, so it can be removed.
-export function FriendPicker({ friends, chosen, onToggle }) {
+export function FriendPicker({ friends, chosen, onToggle, disabled = false }) {
   const strangers = chosen.filter((id) => !friends.some((friend) => friend.id === id));
   const people = [...friends, ...strangers.map((id) => ({ id, name: id }))];
   return <div className="friend-picker">
     <div className="friend-picker-row" role="group" aria-label="Friends">
       {people.map((person) => {
         const on = chosen.includes(person.id);
-        return <button key={person.id} type="button" className="chip" aria-pressed={on} onClick={() => onToggle(person.id)}>
+        return <button key={person.id} type="button" className="chip" aria-pressed={on} disabled={disabled} onClick={() => onToggle(person.id)}>
           <Avatar name={person.name} size="sm" />{person.name}{on && <Icon name="check" />}
         </button>;
       })}

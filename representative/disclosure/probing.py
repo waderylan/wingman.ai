@@ -19,10 +19,10 @@ from schemas.probing import MAX_NUMERIC_VALUES, MAX_REQUESTS_PER_HOUR, numeric_p
 MAX_REFUSED_CONTEXT = 3
 
 NO_GRANT = "no active grant for this group"
-RATE_LIMITED = "too many requests from this group in the last hour"
+RATE_LIMITED = "Too many requests from this group in the last hour."
 NOT_PERMITTED = "not permitted by the owner's grant for this group"
-LOCKED = "too many refused requests from this group; context requests are no longer answered"
-NUMERIC_PROBE = "too many proposals that differ only in {field}; further variants are not evaluated"
+LOCKED = "Too many refused requests from this group. Further requests are declined until you resume sharing."
+NUMERIC_PROBE = "Too many plans that differ only in {field}. Further variants aren't checked."
 
 
 def operation(request: dict) -> str:

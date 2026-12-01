@@ -30,9 +30,9 @@ def test_usage_includes_intents_failed_retries_fallback_and_unknown_tokens(tmp_p
         assert pending["event"] == "intent"
         calls.append(pending["attempt_id"])
         if len(calls) == 1:
-            return reply(finish="length", content="PRIVATE REPLY")
+            return httpx.Response(503, headers={"retry-after": "0"}, text="PRIVATE ERROR")
         if len(calls) == 2:
-            raise httpx.ReadTimeout("PRIVATE ERROR", request=request)
+            return reply(finish="length", content="PRIVATE REPLY")
         return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
                                         "usage": {"prompt_tokens": 20, "completion_tokens": 10,
                                                   "total_tokens": 30, "prompt_tokens_details": {"cached_tokens": 4},
@@ -54,7 +54,7 @@ def test_usage_includes_intents_failed_retries_fallback_and_unknown_tokens(tmp_p
     outcomes = [entry for entry in entries if entry["event"] == "outcome"]
     assert [entry["outcome"] for entry in outcomes] == ["failed", "failed", "completed"]
     assert [entry["attempt_id"] for entry in outcomes] == calls
-    assert [entry["prompt_tokens"] for entry in outcomes] == [5, None, 20]
+    assert [entry["prompt_tokens"] for entry in outcomes] == [None, 5, 20]
     assert outcomes[-1]["cached_tokens"] == 4 and outcomes[-1]["reasoning_tokens"] == 3
     assert all(entry["group_id"] == "group" and entry["message_id"] == "message" and
                entry["run_id"] == "run" and entry["purpose"] == "coordination" for entry in entries)

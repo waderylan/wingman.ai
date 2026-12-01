@@ -230,7 +230,7 @@ def unresolved_reason(group: dict, versions: list[dict]) -> str:
                 reasons.append(text)
     if not reasons:
         return "No plan within this request worked. Change the request to try again."
-    return "No plan worked: " + "; ".join(reasons) + ". Change the request to try again."
+    return "No plan worked. " + ". ".join(reasons) + ". Change the request to try again."
 
 
 def unasked_busy(group: dict, versions: list[dict], context: list[dict]) -> list[str]:
@@ -341,7 +341,7 @@ def fixed_value_blocker(group: dict, name: str, field: str, value) -> str:
 def reason_line(name: str, reason: dict, fields: list[dict]) -> str:
     label = next((f["label"] for f in fields if f["name"] == reason.get("field")), "plan")
     if reason["category"] == "hard_requirement" and not reason.get("field"):
-        return f"{name} has a requirement this plan does not meet"
+        return f"{name} has a requirement this plan doesn't meet"
     return f"{name} " + REASON_WORDS[reason["category"]].format(label=label.lower())
 
 

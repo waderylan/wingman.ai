@@ -374,10 +374,10 @@ async def answer(model, view: dict, owner_id: str, text: str,
 async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo):
     group = view["group"]
     fallback = group.get("blocker") or {
-        "Gathering": "Some people have not joined yet.", "Revising": "A revised plan is being prepared.",
-        "Evaluating": "Checks on the current plan are still running.",
-        "AwaitingOwners": "Decisions on the current plan are still pending.",
-        "Agreed": "The current plan is agreed.", "Closed": "This group is closed."}.get(group["state"], "No plan is ready yet.")
+        "Gathering": "Some people haven't joined yet.", "Revising": "A new plan is on the way.",
+        "Evaluating": "Still checking the plan.",
+        "AwaitingOwners": "Still waiting on approvals.",
+        "Agreed": "The plan is agreed.", "Closed": "This group is closed."}.get(group["state"], "No plan is ready yet.")
     try:
         extra = {"requested_clock_timezone": (explicit_zone(text) or zone).key,
                  "storage_timezone": group["request"]["timezone"], "current_plan_time": plan_time(view, zone),
@@ -425,7 +425,7 @@ async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo):
             unchanged = candidate == base
             if not errors and not unchanged:
                 if group["state"] in ("Agreed", "Closed"):
-                    return "The agreed request cannot change until the group is reopened.", None, []
+                    return "This plan is already agreed, so it can't change.", None, []
                 return "", candidate, []
             if not errors and unchanged:
                 if selected == "conversation":
@@ -462,7 +462,7 @@ async def research_answer(model, view, owner_id, text, zone=None, *, initial_out
         return search_off_reply(None if organizer["owner_id"] == owner_id else organizer["name"]), None, []
     domain = domains()[view["group"]["domain"]]
     if not domain.get("research"):
-        return "This group has no configured public search criteria.", None, []
+        return "Web search isn't set up for this group.", None, []
     local = copy.deepcopy(view)
     approved = copy.deepcopy(view["group"]["request"])
     base = draft_request(view, owner_id)
@@ -495,8 +495,8 @@ async def research_answer(model, view, owner_id, text, zone=None, *, initial_out
     candidate = prepare_research(domain, candidate)
     if any(candidate.get(key) != approved.get(key) for key in ("values", "details", "title")):
         if view["group"]["state"] in ("Agreed", "Closed"):
-            return "Reopen the group before changing its research criteria.", None, []
-        return "Review the search criteria before applying them.", candidate, []
+            return "Reopen the group before changing the search.", None, []
+        return "Review the search before applying it.", candidate, []
     async def complete_json(messages, schema):
         result = await model.complete_json(messages, schema, {"group_id": view["group"]["id"], "purpose": "public_research"})
         return json.loads(result.text)
@@ -513,16 +513,16 @@ async def research_answer(model, view, owner_id, text, zone=None, *, initial_out
     try:
         found = await discover_options(Tavily(cached=cached, save=save, authorize=authorized), domain, candidate, complete_json)
     except (SearchUnavailable, ValueError):
-        return "I couldn't complete the search. The request is unchanged; try again.", None, []
+        return "Couldn't finish the search. Nothing changed. Try again.", None, []
     if not found["sources"]:
         return found["question"] or "Which city or area should I search?", None, []
     if not await authorized():
-        return "Public search permission changed; these results were not applied.", None, []
+        return "Web search settings changed, so those results weren't used.", None, []
     field = domain["research"]["choices_field"]
     if field:
         candidate["values"][field] = merge_options(candidate["values"].get(field, []), found["choices"], candidate["research"])
     candidate["research"]["sources"] = (candidate["research"]["sources"] + found["sources"])[-30:]
     candidate["research"]["status"] = found["status"]
     validate_research(candidate["research"])
-    return ("Some source pages couldn't be checked; the available evidence is ready to review." if found["status"] == "partial"
-            else "Public options and their sources are ready to review."), candidate, public_sources(found["sources"])
+    return ("Found some options. A few pages couldn't be checked." if found["status"] == "partial"
+            else "Found some options. Take a look."), candidate, public_sources(found["sources"])

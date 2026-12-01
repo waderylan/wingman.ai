@@ -190,7 +190,7 @@ class PrivateEvidence:
                 continue
             pref = preferences[check["preference_id"]]
             sources.append({"kind": "rule", "id": pref["id"], "title": pref["text"], "field": check["field"],
-                            "description": f"Plan: {check['proposal_value']}; rule: {check['requirement']}",
+                            "description": f"Plan: {check['proposal_value']}. Your rule: {check['requirement']}",
                             "href": "/rules"})
         notes = {str(n["id"]): n for n in notes}
         for citation in answer.get("note_evidence", []):

@@ -38,7 +38,7 @@ function SharingPanel({ group, me, onDone }) {
 
 function PrivateEvidence({ evidence: data, group, timeZone }) {
   if (!data) return null;
-  const verdict = { acceptable: "No objections", objection: "Does not work", unknown: "Could not confirm", owner_input_required: "Your review needed" }[data.verdict];
+  const verdict = { acceptable: "Works for you", objection: "Doesn't work", unknown: "Couldn't confirm", owner_input_required: "Needs your answer" }[data.verdict];
   return <details className="private-evidence card">
     <summary><Icon name="lock" /><span className="grow">Your check</span><Icon name="chevron-right" /></summary>
     <div className="private-evidence-body stack">

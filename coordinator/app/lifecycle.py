@@ -100,7 +100,7 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
             return missing_information(group, state)
         unresolved = [m for m in required if evaluations[m["agent_id"]]["verdict"] == "unknown"]
         if unresolved:
-            text = f"Checks need information from {_names(unresolved)}. Try the checks again when it is available."
+            text = f"Still need information from {_names(unresolved)}. Try again when it's available."
             return Plan(transitions=[(state, "Blocked", text)], blocker=("check", text))
         return Plan(transitions=[(state, "AwaitingOwners",
                                   f"version {version}: checks complete; "
@@ -123,7 +123,7 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
                                         f"{_names(objecting)} ({_categories(rechecks, objecting)})")
         unresolved = [m for m in required if rechecks[m["agent_id"]]["verdict"] != "acceptable"]
         if unresolved:
-            text = f"Checks need information from {_names(unresolved)} before agreement."
+            text = f"Still need information from {_names(unresolved)} before this can be agreed."
             return Plan(transitions=[(state, "Blocked", text)], blocker=("check", text))
         return Plan(transitions=[(state, "Agreed", f"version {version}: approved by {_names(required)}; "
                                                    "freshness checks found no objection")], agreed=True)
@@ -189,7 +189,7 @@ class Lifecycle:
         if trigger.get("type") != "request_change":
             used = group.get("strategy_replacements", 0)
             if used >= group.get("planning_limits", PLANNING_LIMITS)["replacements"]:
-                self._blocked(tx, group, "Strategy replacement limit reached")
+                self._blocked(tx, group, "Planning stopped after too many restarts.")
             else:
                 group["strategy_replacements"] = used + 1
         group["planning_revision"] = group.get("planning_revision", 0) + 1
@@ -199,7 +199,7 @@ class Lifecycle:
         group["active_step"] = None
         group["planning_trigger"] = trigger
         if trigger.get("type") == "binding_mismatch":
-            self._event(tx, group, "No supplied option fits that revision.", "planning",
+            self._event(tx, group, "None of the options fit that change.", "planning",
                         strategy_id=group.get("previous_strategy_id"), step_id=trigger["id"], outcome="binding_mismatch")
         elif trigger.get("type") not in ("verification", "revision", "request_change"):
             self._event(tx, group, "Planning inputs changed", "planning", outcome="invalidated")
@@ -214,7 +214,7 @@ class Lifecycle:
         if group.get("planning_active_since"):
             elapsed += (now() - group["planning_active_since"]).total_seconds()
         if elapsed >= group.get("planning_limits", PLANNING_LIMITS)["active_seconds"]:
-            self._blocked(tx, group, "Active planning time limit reached")
+            self._blocked(tx, group, "Planning ran out of time.")
             return False
         return group["state"] not in TERMINAL_STATES
 
@@ -237,9 +237,9 @@ class Lifecycle:
             if group.get("planning_active_since"):
                 active += (now() - group["planning_active_since"]).total_seconds()
             limits = group.get("planning_limits", PLANNING_LIMITS)
-            reason = ("Coordinator model attempt limit reached" if budget["attempts"] >= limits["attempts"] else
-                      "Coordinator token limit reached" if budget["reserved_tokens"] + budget["charged_tokens"] + reservation > limits["tokens"] else
-                      "Active planning time limit reached" if active >= limits["active_seconds"] else None)
+            reason = ("Planning ran out of tries." if budget["attempts"] >= limits["attempts"] else
+                      "Planning ran out of room." if budget["reserved_tokens"] + budget["charged_tokens"] + reservation > limits["tokens"] else
+                      "Planning ran out of time." if active >= limits["active_seconds"] else None)
             if reason:
                 self._blocked(tx, group, reason)
                 self._save_group(tx, group)
@@ -287,7 +287,7 @@ class Lifecycle:
                          "superseded": not op or not self._fenced(op, record.get("claim_generation")) or
                          not self._planning_current(group, op)}, merge=True)
             if budget["charged_tokens"] + budget["reserved_tokens"] > group.get("planning_limits", PLANNING_LIMITS)["tokens"]:
-                self._blocked(tx, group, "Coordinator token limit reached")
+                self._blocked(tx, group, "Planning ran out of room.")
             self._save_group(tx, group)
         await run(self.db.transaction())
 
@@ -418,9 +418,9 @@ class Lifecycle:
         member = next((m for m in group["members"] if m["owner_id"] == owner_id and (m["required"] or not required)),
                       None)
         if member is None:
-            raise Conflict("not a required member of this group")
+            raise Conflict("You're not in this group")
         if member.get("withdrawn"):
-            raise Conflict("you have left this group")
+            raise Conflict("You left this group")
         return member
 
     async def withdraw(self, group_id: str, owner_id: str):
@@ -429,7 +429,7 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             member = next((m for m in group["members"] if m["owner_id"] == owner_id), None)
             if member is None:
-                raise Conflict("not a member of this group")
+                raise Conflict("You're not in this group")
             if member.get("withdrawn"):
                 return
             pending = await self.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
@@ -444,7 +444,7 @@ class Lifecycle:
                 text = f"{member['name']} left the group. Planning stops."
                 self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", text)], blocker=("withdrawal", text)))
             else:
-                text = f"{member['name']} left the group" + ("; the recorded agreement stands" if group["state"] == "Agreed" else "")
+                text = f"{member['name']} left the group" + (". The agreed plan stands." if group["state"] == "Agreed" else "")
                 self._event(tx, group, text, "withdrawal")
             self._save_group(tx, group)
         await run(self.db.transaction())
@@ -548,13 +548,13 @@ class Lifecycle:
                 if remaining > 0:
                     tx.update(op_ref, {"not_before": now() + timedelta(seconds=remaining), "lease_until": None})
                     return remaining
-                self._blocked(tx, group, "Active planning time limit reached")
+                self._blocked(tx, group, "Planning ran out of time.")
                 self._save_group(tx, group)
             tx.update(op_ref, {"status": "done", "lease_until": None})
             if group["state"] == "Gathering" and op.get("request_revision", group["request_revision"]) == group["request_revision"]:
                 missing = [m for m in group["members"] if m["required"] and not m["joined"]]
-                text = f"{_names(missing)} has not joined" if len(missing) == 1 else \
-                    f"{_names(missing)} have not joined"
+                text = f"{_names(missing)} hasn't joined yet" if len(missing) == 1 else \
+                    f"{_names(missing)} haven't joined yet"
                 self._apply(tx, group, Plan(transitions=[("Gathering", "Blocked", text)], blocker=("join", text)))
                 self._save_group(tx, group)
         await run(self.db.transaction())
@@ -608,7 +608,7 @@ class Lifecycle:
             tx.update(ref, {"status": "done", "lease_until": None})
             replacements = group.get("strategy_replacements", 0)
             if replacements > group.get("planning_limits", PLANNING_LIMITS)["replacements"]:
-                self._blocked(tx, group, "Strategy replacement limit reached")
+                self._blocked(tx, group, "Planning stopped after too many restarts.")
                 self._save_group(tx, group)
                 return []
             group["strategy_revision"] = group.get("strategy_revision", 0) + 1
@@ -780,7 +780,10 @@ class Lifecycle:
                 group["asks_this_round"] = group.get("asks_this_round", 0) + len(ops)
                 group["pending_asks"] = ops
             elif action == "invalid":
-                text = "Planning stopped because the model response was invalid."
+                labels = {f["name"]: f["label"].lower() for f in group["proposal_fields"]}
+                stuck = list(dict.fromkeys(labels[e.split(":")[0]] for e in result.get("errors", []) if e.split(":")[0] in labels))
+                text = (f"Couldn't work out the {' and '.join(stuck)} for a new plan. Try again." if stuck
+                        else "Couldn't come up with a plan. Try again.")
                 group["planner_retry"] = self._planner_retry(op)
                 self._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("planner", text)))
             else:
@@ -866,7 +869,7 @@ class Lifecycle:
                 proposal = (await self.group_ref(group["id"]).collection("proposals")
                             .document(op["proposal_id"]).get(transaction=tx)).to_dict()
                 if not await self._has_public_check(tx, group, proposal["terms"]):
-                    raise Conflict("This plan needs its spending checked again. The organizer can use Edit request, review it, and choose Apply changes.")
+                    raise Conflict("The cost needs another look. The organizer can fix it with Edit request.")
             strategy = None
             if current and op["purpose"] == "evaluate" and group.get("active_strategy_id"):
                 strategy = (await self.group_ref(group["id"]).collection("strategies")
@@ -917,22 +920,22 @@ class Lifecycle:
             if existing and existing["proposal_id"] == body["proposal_id"]:
                 if existing["operation_id"] == body["operation_id"]:
                     return []
-                raise Conflict("a decision on this version is already recorded")
+                raise Conflict("You've already decided on this plan")
             proposal = (await self.group_ref(group_id).collection("proposals")
                         .document(body["proposal_id"]).get(transaction=tx)).to_dict() or {}
             evaluation = evaluations.get(member["agent_id"])
             if body["decision"] == "approve" and not await self._has_public_check(tx, group, proposal.get("terms", {})):
-                raise Conflict("This plan needs its spending checked again. The organizer can use Edit request, review it, and choose Apply changes.")
+                raise Conflict("The cost needs another look. The organizer can fix it with Edit request.")
             if body["decision"] == "approve" and unresolved_fields(group["proposal_fields"], proposal.get("terms", {})):
-                raise Conflict("the monetary amount is unknown; the organizer must add it before approval")
+                raise Conflict("The cost isn't known yet. The organizer needs to add it before anyone approves.")
             if body["decision"] == "approve" and evaluation and evaluation["verdict"] != "acceptable":
-                raise Conflict("the current check needs information before approval")
+                raise Conflict("This plan still needs more information before anyone can approve it.")
             if (group["state"] != "AwaitingOwners" or group.get("rechecking")
                     or body["proposal_id"] != group.get("current_proposal_id")
                     or body["proposal_version"] != proposal.get("version")
                     or body["terms_digest"] != proposal.get("terms_digest")
                     or evaluation is None or body["evaluation_id"] != evaluation["message_id"]):
-                raise Conflict("review needed: these terms are no longer awaiting your decision")
+                raise Conflict("This plan changed before your decision. Look at the latest one.")
             decision = {"owner_id": owner_id, "group_id": group_id, "proposal_id": body["proposal_id"],
                         "proposal_version": proposal["version"], "terms_digest": proposal["terms_digest"],
                         "evaluation_id": body["evaluation_id"], "decision": body["decision"],
@@ -975,14 +978,14 @@ class Lifecycle:
             self._event(tx, group, text + ("" if gave_up else f"; retrying in {delay:.0f} s"), "delivery")
             if op["purpose"] == "draft":
                 current = group["state"] == "Revising" and op["draft_key"] == group.get("draft_key")
-                blocker = ("planner", "Planner unavailable")
+                blocker = ("planner", "Couldn't put a plan together right now. Try again.")
             else:
                 current = op["proposal_id"] == group.get("current_proposal_id") and group["state"] in ("Evaluating", "AwaitingOwners")
-                blocker = ("offline", f"{op['name']}'s check is unavailable")
+                blocker = ("offline", f"Couldn't get {op['name']}'s check. Try again.")
             if gave_up and current:
                 if op["purpose"] == "draft":
                     group["planner_retry"] = self._planner_retry(op)
-                self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", f"{blocker[1]}: {error}")],
+                self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", blocker[1])],
                                             blocker=blocker))
             self._save_group(tx, group)
             return delay
@@ -1006,12 +1009,12 @@ class Lifecycle:
                 group["pending_asks"] = []
                 ops = [self._draft_op(tx, group)]
                 self._save_group(tx, group)
-                return ops, "Planning uses the changed information."
+                return ops, "Planning now uses the updated information."
             own = rechecks.get(member["agent_id"]) or evaluations.get(member["agent_id"])
             may_recheck = group["state"] in REEVALUATED_STATES or (group["state"] == "Blocked" and group.get("blocker_kind") == "check")
             if (not may_recheck or body["proposal_id"] != group.get("current_proposal_id")
                     or own is None or own["context_revision"] == body["context_revision"]):
-                return [], f"No evaluation of the current version (version {group['current_version']}) is affected."
+                return [], "Nothing about the current plan is affected."
             if group["state"] == "Agreed":
                 group["reopen_requests"] = {**group.get("reopen_requests", {}), owner_id: group["current_proposal_id"]}
                 self._event(tx, group, f"{member['name']}'s information changed "
@@ -1035,7 +1038,7 @@ class Lifecycle:
         self._invalidate_planning(tx, group, {"type": "context_change", "proposal_id": group["current_proposal_id"]})
         ops = self._apply(tx, group, reevaluate(group, proposal, cause))
         self._save_group(tx, group)
-        return ops, f"Re-checking as version {group['current_version']}." if ops else f"No plan: {group['blocker']}"
+        return ops, "Checking the plan again." if ops else group["blocker"]
 
     async def reopen(self, group_id: str, owner_id: str, confirmed: bool) -> tuple[list[str], str]:
         """The owner whose inputs changed after Agreed confirms reopening the group, or keeps the agreed plan."""
@@ -1044,16 +1047,16 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             requests = group.get("reopen_requests", {})
             if group["state"] != "Agreed" or requests.get(owner_id) != group["current_proposal_id"]:
-                raise Conflict("no agreed plan is waiting for your decision to reopen it")
+                raise Conflict("Nothing is waiting for you to reopen.")
             member = self._member(group, owner_id, required=False)
             group["reopen_requests"] = {k: v for k, v in requests.items() if k != owner_id}
             version = group["current_version"]
             if confirmed:
                 return await self._reevaluate(tx, group, f"version {version}: {member['name']} confirmed reopening "
                                                          "the agreed plan after their inputs changed")
-            self._event(tx, group, f"{member['name']} kept the agreed plan (version {version})", "reopen")
+            self._event(tx, group, f"{member['name']} kept the agreed plan", "reopen")
             self._save_group(tx, group)
-            return [], f"Version {version} stands."
+            return [], "The agreed plan stands."
         return await run(self.db.transaction())
 
     async def resume(self, group_id: str, owner_id: str) -> list[str]:
@@ -1064,9 +1067,9 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if group["state"] != "Blocked":
-                raise Conflict(f"group is {group['state']}, not Blocked")
+                raise Conflict("There's nothing to retry right now.")
             if any(m.get("withdrawn") for m in group["members"]):
-                raise Conflict("a required member left; planning cannot resume")
+                raise Conflict("Someone left the group, so planning can't continue.")
             cause = f"{member['name']} tried again"
             if group.get("blocker_kind") in ("offline", "check") and group.get("current_proposal_id"):
                 proposal = (await self.group_ref(group_id).collection("proposals")
@@ -1080,7 +1083,7 @@ class Lifecycle:
             elif group.get("blocker_kind") == "planner":
                 plan = Plan(transitions=[("Blocked", "Revising", cause)], counts_round=False)
             else:
-                raise Conflict("no plan was found for this request; the organizer can edit it")
+                raise Conflict("No plan fit this request. The organizer can edit it.")
             ops = self._apply(tx, group, plan)
             if group.get("blocker_kind") == "planner":
                 ops.append(self._draft_op(tx, group, group.get("planner_retry")))
@@ -1129,18 +1132,18 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if member["role"] != "organizer":
-                raise Conflict("only the organizer can edit the request")
+                raise Conflict("Only the organizer can edit the request")
             if any(m.get("withdrawn") for m in group["members"]):
-                raise Conflict("a required member left; this request cannot resume planning")
+                raise Conflict("Someone left the group, so this request can't be planned.")
             if group["state"] in ("Agreed", "Closed"):
-                raise Conflict(f"group is {group['state']}; the agreed request cannot be edited")
+                raise Conflict("This group is already agreed or closed, so the request can't change.")
             if request_revision is not None and request_revision != group["request_revision"]:
-                raise Conflict("the request changed; review the latest request before applying")
+                raise Conflict("The request changed. Review the latest version before applying.")
             if research_revision is not None and research_revision != group.get("research_revision", 0):
-                raise Conflict("search permission changed; review the latest request before applying")
+                raise Conflict("Web search settings changed. Review the latest request before applying.")
             invitees = {m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id}
             if request.get("domain") != group["domain"] or set(request.get("invitees", [])) != invitees:
-                raise Conflict("the group type and people cannot change")
+                raise Conflict("The people in the group can't change here.")
             if request.get("timezone") != group["request"]["timezone"]:
                 raise Conflict("the group timezone cannot change")
             if group["retries"] >= group["limits"]["max_request_retries"]:
@@ -1176,9 +1179,9 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if member["role"] != "organizer":
-                raise Conflict("only the organizer can turn web search on or off")
+                raise Conflict("Only the organizer can turn web search on or off")
             if enabled and group["state"] in ("Agreed", "Closed"):
-                raise Conflict(f"group is {group['state']}; web search stays off")
+                raise Conflict("Web search can't change once a group is agreed or closed.")
             ops = []
             if group["request"].get("web_search", False) != enabled:
                 group["request"]["web_search"] = enabled
@@ -1214,7 +1217,7 @@ class Lifecycle:
             group, *_ = await self._load(tx, group_id)
             member = self._member(group, owner_id)
             if member["role"] != "organizer" or group["state"] == "Closed":
-                raise Conflict("only the organizer can close an open group")
+                raise Conflict("Only the organizer can close the group")
             self._apply(tx, group, Plan(transitions=[(group["state"], "Closed", f"{member['name']} closed the group")]))
             self._save_group(tx, group)
         await run(self.db.transaction())
@@ -1227,7 +1230,7 @@ class Lifecycle:
             asker = next((m for m in group["members"] if m["owner_id"] == owner_id), None)
             target = next((m for m in group["members"] if m["owner_id"] == body["member"]), None)
             if asker is None or asker.get("withdrawn") or group["state"] in ("Draft", "Closed"):
-                raise Conflict("not a member of this group, or the group is not running")
+                raise Conflict("You're not in this group, or it isn't running")
             if target is None or target.get("withdrawn") or target is asker:
                 raise Conflict("the request must name another member of this group")
             if body.get("field") and body["field"] not in {f["name"] for f in group["proposal_fields"]}:
@@ -1292,7 +1295,7 @@ class Lifecycle:
                 group["research_keys"] = (group.get("research_keys", []) + [key])[-30:]
             tx.set(self.group_ref(group["id"]).collection("research").document(key), {**result, "at": now(),
                    "request_revision": group["request_revision"], "op_id": op_id})
-            self._event(tx, group, "Checked public sources" if result["sources"] else "No supported options found", "research",
+            self._event(tx, group, "Checked public sources" if result["sources"] else "Didn't find any options", "research",
                         sources=public_sources(result["sources"]))
             self._save_group(tx, group)
             return group

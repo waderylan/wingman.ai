@@ -7,6 +7,13 @@ from schemas.proposals import aware_time as _aware, domains, field_applies, free
 from schemas.requests import choice_price, compare_bound, domain_errors, request_duration, request_errors, request_window
 
 
+def amount_supplied(domain: dict, values: dict, name: str) -> bool:
+    """Whether the request gives an amount for this proposal field: a set value, a choice list, or choice prices."""
+    return any((rf.get("sets") == name and values.get(rf["name"]) is not None)
+               or (rf.get("choices_for") == name and values.get(rf["name"]))
+               or (rf.get("prices") == name and values.get(rf["name"])) for rf in domain["request_fields"])
+
+
 def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
     """Checks terms against the request: inside the window with the requested length, fixed values unchanged,
     choices and their prices from the organizer's lists, and caps met."""
@@ -52,9 +59,7 @@ def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
             errors.append(f"{cap['field']}: must be {cap['op']} {value}")
     for field in domain["proposal_fields"]:
         name = field["name"]
-        supplied = any((rf.get("sets") == name and values.get(rf["name"]) is not None)
-                       or (rf.get("choices_for") == name and values.get(rf["name"]))
-                       or (rf.get("prices") == name and values.get(rf["name"])) for rf in domain["request_fields"])
+        supplied = amount_supplied(domain, values, name)
         if field.get("required") is False and name in terms and not supplied and not field.get("generated"):
             errors.append(f"{name}: not included in the request")
         if field.get("unit") == "usd" and terms.get(name) is not None and not supplied \

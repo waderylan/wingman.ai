@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { joinNames } from "../conversation.js";
 import { DECLINE_REASONS } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { changeOptions, declinedText, memberLine, sharedItems, whenLabel } from "../plan.js";
@@ -98,8 +99,7 @@ function SharedNote({ group, shares, open, sharingAvailable, onChangeSharing }) 
   }, [open, sharingAvailable, group.id]);
   const items = sharedItems(shares, group.proposal_fields);
   return <div className="plan-person-note">
-    <p>{items.length ? `Shared with this group: ${items.join(", ")}.` : "Nothing shared with this group yet."}</p>
-    <p>Event titles, notes and your rules stay private.</p>
+    <p>{items.length ? `This group sees ${joinNames(items)}.` : "This group doesn't see anything yet."}</p>
     {declined > 0 && <p>{declinedText(declined)}</p>}
     {sharingAvailable && <button className="plan-link" onClick={onChangeSharing}>Change sharing</button>}
   </div>;

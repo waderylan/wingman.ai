@@ -65,9 +65,7 @@ function Introduction() {
   return <article className="private-message incoming private-intro">
     <div className="private-message-meta"><span>Your representative</span></div>
     <div className="message-bubble"><p>
-      Ask here to read or change your <Link to="/calendar">calendar</Link>, <Link to="/notes">notes</Link> and <Link to="/rules">rules</Link>.
-      Group plans are checked against them, and only what your sharing settings allow is shared.
-      You approve every plan yourself.
+      Ask me about your <Link to="/calendar">calendar</Link>, <Link to="/notes">notes</Link> and <Link to="/rules">rules</Link>, or have me change them.
     </p></div>
   </article>;
 }
@@ -196,7 +194,7 @@ export function ChatPage() {
         setText((draft) => draft || message);
         setSendError(error.message || "Message not sent. Try again.");
       } else {
-        setSendError(error.message || "Connection interrupted. Check for a reply, or retry this message.");
+        setSendError(error.message || "Lost the connection. Check for a reply, or retry this message.");
       }
     } finally {
       if (activeOperation.current !== operation.operation_id) return;
@@ -269,7 +267,7 @@ export function ChatPage() {
       </form>
     </section>
     <aside className="private-chat-aside">
-      <section className="private-chat-context"><h2>What it can use</h2>
+      <section className="private-chat-context"><h2>Open</h2>
         {WORKSPACE.map(([path, label]) => <Link key={path} to={`/${path}`} className="private-workspace-link">
           <Icon name={KIND[path === "calendar" ? "event" : path === "notes" ? "note" : "rule"]} /><span>{label}</span><Icon name="chevron-right" />
         </Link>)}

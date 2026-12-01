@@ -38,11 +38,11 @@ def run(handler, routes=(PRIMARY, FALLBACK)):
         asyncio.run(client.close())
 
 
-def test_length_finish_is_an_error_and_falls_back():
-    completion, calls = run(lambda req, n: reply(finish="length", content="") if n <= 2 else reply())
-    assert calls == [PRIMARY, PRIMARY, FALLBACK]
+def test_length_finish_moves_straight_to_the_next_route():
+    completion, calls = run(lambda req, n: reply(finish="length", content="") if n == 1 else reply())
+    assert calls == [PRIMARY, FALLBACK]
     assert completion.model == FALLBACK
-    assert completion.causes == ["nebius:finish_length", "nebius:finish_length"]
+    assert completion.causes == ["nebius:finish_length"]
 
 
 def test_unauthorized_is_not_retried():

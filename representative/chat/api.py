@@ -242,7 +242,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
 
     def active_group(group_id):
         if load_grants(membership.grants_path).get(group_id, {}).get("withdrawn"):
-            raise HTTPException(409, "You have left this group")
+            raise HTTPException(409, "You left this group")
 
     @app.exception_handler(httpx.HTTPError)
     async def coordinator_down(request: Request, exc: httpx.HTTPError):
@@ -390,9 +390,9 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         view = await coordinator.group(group_id)
         group = view["group"]
         if not any(m["owner_id"] == profile["id"] and m["role"] == "organizer" for m in group["members"]):
-            raise HTTPException(403, "only the organizer can edit the request")
+            raise HTTPException(403, "Only the organizer can edit the request")
         if group["state"] in ("Agreed", "Closed"):
-            raise HTTPException(409, "the agreed request cannot be edited")
+            raise HTTPException(409, "This plan is already agreed, so the request can't change")
         return view
 
     def other_members(view: dict) -> list[dict]:
@@ -411,7 +411,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         view = await correction_view(group_id)
         seed = intake.seed_group(view)
         if body.draft_id and body.draft_id != seed["draft_id"]:
-            raise HTTPException(409, "the request changed; review the latest request")
+            raise HTTPException(409, "The request changed. Review the latest version.")
         # Membership is fixed, so people who are no longer friends stay valid and named in this group's edit.
         friends = (await coordinator.users())["users"]
         known = {u["id"] for u in friends}
@@ -430,7 +430,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         if body.decision not in DECISIONS:
             raise HTTPException(422, "approve or reject")
         if body.decision == "approve" and any(q["proposal_id"] == body.proposal_id for q in questions(group_id)):
-            raise HTTPException(409, "answer the current question before reviewing approval")
+            raise HTTPException(409, "Answer the question first, then approve.")
         config = {"configurable": {"thread_id": f"{group_id}:{body.proposal_id}"}}
         state = await graph.aget_state(config)
         if state.next == ("ask",):
@@ -439,7 +439,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         elif state.next == ("submit",):
             await graph.ainvoke(None, config)
         else:
-            raise HTTPException(409, "nothing waits for your decision on this version")
+            raise HTTPException(409, "There's nothing to approve right now")
         return {"outcome": (await graph.aget_state(config)).values.get("outcome")}
 
     @app.post("/api/questions/{question_id}/answer")
@@ -463,7 +463,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
             try:
                 return await membership.withdraw(group_id)
             except KeyError:
-                raise HTTPException(404, "not a member")
+                raise HTTPException(404, "You're not in this group")
         active_group(group_id)
         if action not in ("reopen", "resume", "retry", "close"):
             raise HTTPException(404)
@@ -481,7 +481,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         try:
             await membership.share(group_id, sorted(set(body.operations) | {"verdict"}))
         except KeyError:
-            raise HTTPException(404, "not a member")
+            raise HTTPException(404, "You're not in this group")
         return {"operations": body.operations}
 
     @app.get("/api/calendar")
@@ -510,7 +510,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
             raise HTTPException(422, "id, summary, start, and end are required")
         start, end = api_time(body.start, zone), api_time(body.end, zone)
         if not start < end:
-            raise HTTPException(422, "the event must end after it starts")
+            raise HTTPException(422, "The event has to end after it starts")
         return await outcome(await asyncio.to_thread(writes.create_event, f"{body.id}@representative", body.summary, start, end,
                                                      bool(body.tentative), body.repeat_or_none()))
 
@@ -614,7 +614,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         owner(request)
         entry = await chat.resolve(thread, body.choice)
         if entry is None:
-            raise HTTPException(409, "nothing waits for this confirmation")
+            raise HTTPException(409, "There's nothing to confirm")
         return entry
 
     @app.get("/api/chat")

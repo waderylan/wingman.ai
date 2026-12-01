@@ -1,6 +1,7 @@
 """The coordinator's own model client (OpenAI-compatible chat completions, non-streaming).
 
-Follows docs/research/providers.md: routes tried in order with one retry each on a transient error,
+Follows docs/research/providers.md: routes tried in order with one retry each on a transient error (a reply cut off at the output cap
+moves straight to the next route),
 NIM paced by rerouting, `finish_reason` checked, and every call recorded. Models with the provider's
 structured-outputs feature get a JSON Schema response format; others return the same object through
 one tool. Usage and the exact messages sent are written to the Firestore `model_calls`
@@ -186,7 +187,7 @@ class CoordinatorModel:
                     if exc.cause in ("timeout", "transport"):
                         self._unavailable_until[provider] = time.monotonic() + 60
                         break
-                    if not exc.retryable:
+                    if not exc.retryable or exc.cause == "finish_length":
                         break
                     continue
                 except asyncio.CancelledError:

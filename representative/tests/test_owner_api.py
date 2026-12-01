@@ -161,14 +161,14 @@ def test_retryable_intake_failure_is_unavailable_and_legitimate_clarification_is
     class IntakeResult:
         retryable = True
         async def reply(self, *args, **kwargs):
-            return {"reply": "The reply took too long; your saved setup is retained. Try again.",
+            return {"reply": "That took too long, but your setup is saved. Try again.",
                     "retryable": self.retryable, "ready": False, "action": "continue"}
     intake = IntakeResult()
     client, _ = app_for("alice", tmp_path, coordinator=Directory(), intake=intake)
     headers = signed_in(client, "alice")
     payload = {"message": "Plan something together", "draft_id": "draft001", "operation_id": "retry-intake-01"}
     failed = client.post("/api/intake", headers=headers, json=payload)
-    assert failed.status_code == 503 and "saved setup" in failed.json()["detail"]
+    assert failed.status_code == 503 and "setup is saved" in failed.json()["detail"]
     intake.retryable = False
     incomplete = client.post("/api/intake", headers=headers, json=payload)
     assert incomplete.status_code == 200 and not incomplete.json()["ready"]

@@ -77,7 +77,7 @@ function EventEditor({ draft, timeZone, onClose, onSaved }) {
           <h1>{summary}</h1>
           <div className="small muted">{dayLabel(start.slice(0, 10))}</div>
           <div>{new Date(draft.start).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })} – {new Date(draft.end).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })}</div>
-          <div className="row small muted"><Icon name="lock" />Has changed occurrences, read-only</div>
+          <div className="row small muted"><Icon name="lock" />Some repeats were edited, so this is read-only</div>
         </div>
       ) : (
         <form className="calendar-editor-body" onSubmit={save}>
