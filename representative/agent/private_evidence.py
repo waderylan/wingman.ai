@@ -177,7 +177,7 @@ class PrivateEvidence:
 
     def save(self, request, answer, preferences, notes, events, fingerprint, check_preferences):
         from representative.a2a_adapter.worker import proposal_window
-        from schemas.notes import grounded_note_fields
+        from schemas.notes import grounded_note_fields, note_reasons
         references = input_references(preferences, notes, events)
         checks = answer.get("_rule_checks") or check_preferences(preferences, request["terms"], request.get("domain"))
         preferences = {p["id"]: p for p in preferences}
@@ -199,7 +199,7 @@ class PrivateEvidence:
             passage = citation.get("quote")
             if note is None or field not in grounded_note_fields(list(notes.values()), [citation], request["fields"]):
                 continue
-            if not any(r["category"] == "hard_requirement" and r.get("field") == field for r in reasons):
+            if note_reasons(request["fields"], {field})[0] not in reasons:
                 continue
             sources.append({"kind": "note", "id": str(note["id"]), "title": note["title"], "field": field,
                             "quote": passage, "description": passage,

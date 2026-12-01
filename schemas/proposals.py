@@ -6,12 +6,17 @@ from datetime import datetime
 from functools import cache
 from pathlib import Path
 
+# The one definition of what counts as spending, used by every model that proposes or checks a plan.
+SPENDING_RULE = ("Required spending is a purchase or payment someone must make for the plan. Bringing or using "
+                 "things people already have is not spending, and the chance that someone lacks one does not make "
+                 "buying it required.")
+
 SPENDING_ASSESSMENT_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["scope", "complete_total", "reason"],
     "properties": {
         "scope": {"type": "string", "enum": ["no_required_spending", "spending_required", "unresolved"],
-                  "description": "Independently classify all described participant commitments, regardless of who pays. Individual purchases, consumables and paid services count; no shared payment or reservation does not exclude them."},
+                  "description": "Independently classify all described participant commitments, regardless of who pays. Individual purchases and paid services count; no shared payment or reservation does not exclude them. " + SPENDING_RULE},
         "complete_total": {"type": "boolean", "description": "True only when the declared per-person total accounts for every mandatory monetary component. A cap, missing component or unknown individual purchase is not a complete total."},
         "reason": {"type": "string", "minLength": 1, "maxLength": 400,
                    "description": "Name the actual required commitments supporting this assessment, separately from the declared scope."},

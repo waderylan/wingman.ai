@@ -462,3 +462,15 @@ def test_a_free_plan_has_no_missing_cost(tmp_path):
         "spending_assessment": {"scope": "no_required_spending", "complete_total": True, "reason": "Nothing is bought"}})]])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(req))
     assert result["verdict"] == "acceptable" and result["reasons"] == []
+
+
+def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path):
+    source = note_source(tmp_path)
+    note = {"id": "class", "title": "Class", "content": "My class runs during that evening."}
+    source.notes = lambda: [note]
+    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "start",
+        "comparison": "The class overlaps the proposed time", "passage_ids": [note_passages(note)[0][0]["id"]]})]
+    result = asyncio.run(CoordinationWorker(source, ScriptedModel([conflict])).evaluate(dinner_request()))
+    assert result["verdict"] == "objection"
+    assert result["reasons"] == [{"category": "schedule_conflict"}]
+

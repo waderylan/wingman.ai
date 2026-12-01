@@ -34,7 +34,7 @@ def test_conflict_uses_original_text_even_when_comparison_wraps_the_quote(tmp_pa
     result = asyncio.run(worker.evaluate(request))
     assert result["verdict"] == "objection" and result["note_evidence"][0]["quote"] == text
     assert result["note_evidence"][0]["passage_id"] == arguments["passage_ids"][0]
-    assert {"category": "hard_requirement", "field": "end"} in result["reasons"]
+    assert result["reasons"] == [{"category": "schedule_conflict"}]
     assert worker.private_evaluation(request["group_id"])["sources"][0]["quote"] == text
     public = release(request, result, {"revision": 1, "operations": ["verdict", "reason_categories"]}, "0" * 16)
     assert text not in json.dumps(public) and arguments["passage_ids"][0] not in json.dumps(public)

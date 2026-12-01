@@ -19,11 +19,12 @@ from representative.tools.preferences import applies
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 from representative.tools.calendar import group_uid
-from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, domains, free_fields, only_free_costs, shown_value,
+from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, SPENDING_RULE, domains, free_fields, only_free_costs, shown_value,
                                spending_assessment_errors, unresolved_fields)
 from schemas.requests import fixed_values
 from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key,
-                           note_check_schema, note_check_state, note_evidence, note_passages, question_answered)
+                           note_check_schema, note_check_state, note_evidence, note_passages, note_reasons,
+                           question_answered)
 from schemas.preferences import (RuleAssessment, check_preferences as compare_preferences, judgment_key,
                                  needs_assessment, validate_assessments)
 
@@ -47,7 +48,7 @@ Rules:
 - List reasons only for requirements or preferences the proposal does not satisfy. Do not list satisfied ones.
 - Calendar events with "tentative": true are not hard conflicts; they are reported as "tentative_conflict" and do not make the verdict an objection.
 - Inferred preferences are tentative and never decide the verdict.
-- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
+- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. {spending_rule} Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
 - Private notes are checked separately against the exact proposal. Evaluate the stored rules and calendar here; do not invent note-based reasons or citations.
 - Use "unknown" when the information needed is missing, and "owner_input_required" when only {name} can decide.
 - When only the owner can resolve a concrete uncertainty, supply owner_question and question_field with owner_input_required. Ask one specific question about these exact terms. Prior owner_answers resolve only their stated judgment for those terms; they cannot relax a rule, grant disclosure, or approve a plan. Do not repeat an answered question.
@@ -207,7 +208,7 @@ class CoordinationWorker:
     async def _main_evaluation(self, request: dict, profile: dict) -> tuple[dict, list[dict]]:
         """The model's judgment of the stored rules and calendar, with its trace. A finished judgment is reused
         while the instructions, inputs, tools, model and owner context it was made from are unchanged."""
-        instructions = SYSTEM_PROMPT.format(name=profile["name"])
+        instructions = SYSTEM_PROMPT.format(name=profile["name"], spending_rule=SPENDING_RULE)
         inputs = {"proposal_version": request["proposal_version"], "local_time": local_time(request, profile.get("timezone")),
                   "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
                   "owner_answers": await asyncio.to_thread(self.owner_answers, request)}
@@ -497,14 +498,11 @@ class CoordinationWorker:
 
         forced = [{"category": "hard_requirement", "field": c["field"]}
                   for c in checks if c["kind"] == "hard" and c["source"] == "explicit" and c["status"] == "not_met"]
-        for field in sorted(note_fields):
-            reason = {"category": "hard_requirement", "field": field}
-            if reason not in forced:
-                forced.append(reason)
         if any(not e["tentative"] for e in events):
             forced.append({"category": "schedule_conflict"})
         elif any(e["tentative"] for e in events):
             forced.append({"category": "tentative_conflict"})
+        forced += [r for r in note_reasons(request["fields"], note_fields) if r not in forced]
         if window is None:
             forced.append({"category": "missing_information"})
         forced += [{"category": "missing_information", "field": field} for field in sorted(unknown)]
