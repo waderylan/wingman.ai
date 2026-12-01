@@ -498,6 +498,8 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
             timeout=GROUP_MESSAGE_SECONDS)
     except TimeoutError:
         raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
+    if not revised and not sources and conversation.repeats_latest_line(view, reply):
+        return {"entries": entries, "request_draft": None}
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
                 "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
     if revised:

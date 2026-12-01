@@ -151,7 +151,7 @@ function FormActions({ busy, valid }) {
 }
 
 function Item({ item, reload }) {
-  const { home, domains } = useApp();
+  const { home, reloadHome, domains } = useApp();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -173,12 +173,13 @@ function Item({ item, reload }) {
   if (item.state === "saved") return <div className="setup-row"><Result change={item.result} compact /></div>;
   if (item.state === "waiting") {
     const confirmation = home?.confirmations?.find((c) => c.thread_id === item.thread_id);
-    return confirmation ? <ConfirmCard item={confirmation} domains={domains} onDone={reload} />
+    return confirmation ? <ConfirmCard item={confirmation} domains={domains} onDone={() => Promise.all([reload(), reloadHome()])} />
       : <div className="setup-row"><span className="grow">{item.rule.text}</span><span className="small muted">Waiting for your confirmation</span></div>;
   }
   const Form = { event: EventForm, rule: RuleForm, note: NoteForm }[item.kind];
   const title = { event: item.summary, rule: item.rule?.text, note: item.title }[item.kind];
-  const detail = { event: repeatText(item), rule: item.rule?.scope && `Applies to ${item.rule.scope}`, note: item.content }[item.kind];
+  const detail = item.kind === "event" ? repeatText(item)
+    : item.kind === "rule" ? item.rule?.scope && `Applies to ${item.rule.scope}` : item.content;
   return <div className="setup-row">
     {editing ? <Form item={item} onSave={save} busy={busy} /> : <>
       <div className="grow setup-text">
@@ -244,7 +245,6 @@ function PreviewStep() {
       <div className="list">
         {data.examples.map((example) => <div key={example.start} className="item setup-example">
           <div className="setup-example-when">{exampleWhen(example, me.timezone)}</div>
-          <div className="grow">{example.activity}</div>
           <div className="setup-example-outcome">{outcomeText(example, fields)}</div>
         </div>)}
       </div>
@@ -256,7 +256,7 @@ function PreviewStep() {
 export function SetupPage() {
   const path = usePath();
   const { data, reload } = usePoll("/api/setup", 0);
-  if (!data) return null;
+  if (!data) return <div className="setup"><div className="progress" role="status" aria-label="Loading" /></div>;
   const id = currentStep(new URLSearchParams(path.split("?")[1] ?? "").get("step"), data.steps);
   const index = STEP_ORDER.indexOf(id);
   const go = (to) => navigate(`/setup?step=${to}`);

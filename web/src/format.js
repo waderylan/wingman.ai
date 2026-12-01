@@ -115,7 +115,8 @@ const OPS = { "<=": "≤", "<": "<", ">=": "≥", ">": ">", "==": "is", "!=": "i
 
 // The rule a structured preference enforces, e.g. "Fee per person ≤ $10"; a preference without a field is its text.
 export function ruleText(preference, fields) {
-  const scoped = (text) => preference.scope?.trim() ? `${preference.scope.trim()}: ${text}` : text;
+  const scope = preference.scope?.trim();
+  const scoped = (text) => scope && !text.toLowerCase().includes(scope.toLowerCase()) ? `${scope}: ${text}` : text;
   if (!preference.field) return scoped(preference.text);
   const field = fields?.find((f) => f.name === preference.field);
   const valueText = (v) => field?.type === "enum" ? humanize(v).toLowerCase() : formatValue(field, v);

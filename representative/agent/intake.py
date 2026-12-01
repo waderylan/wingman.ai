@@ -513,7 +513,9 @@ class Intake:
                 saved = next((e for e in reversed(self.transcript(draft_id)) if e.get("request")), {})
                 kept = saved.get("request") or {"domain": None, "title": "", "timezone": self.profile["timezone"], "values": {}, "details": "", "invitees": []}
                 result = {"request": {**kept, "web_search": web_search},
-                          "date_only": saved.get("date_only", []), "ready": False, "missing": ["Request details"], "action": "continue", "sources": [], "retryable": True}
+                          "date_only": saved.get("date_only", []), "ready": saved.get("ready", False),
+                          "missing": saved.get("missing", []) if saved.get("ready") else ["Request details"],
+                          "action": "continue", "sources": [], "retryable": True}
                 reply = "The reply took too long; your saved setup is retained. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
@@ -727,9 +729,11 @@ class Intake:
         if not submitted:
             research_turn["answer_provided"] = False
             problems = request_problems(request, self.domains, {u["id"] for u in others}, now)
-            submitted = {"request": request, "date_only": sorted(dates), "ready": False,
+            # A failed turn changes nothing: the last good review stays available.
+            submitted = {"request": request, "date_only": sorted(dates), "ready": bool(previous.get("ready")),
                          "retryable": True,
-                         "missing": _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
+                         "missing": [] if previous.get("ready") else
+                                    _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
                          "reply": "I could not update the draft. Please try that message again."}
         candidate = submitted["request"]
         submitted["sources"] = []

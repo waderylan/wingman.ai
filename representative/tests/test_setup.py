@@ -26,7 +26,7 @@ DOMAINS = domains()
 ZONE = ZoneInfo("America/Los_Angeles")
 PROFILE = {"id": "rhea", "name": "Rhea", "timezone": ZONE.key, "simulated": False}
 CLIMBING = {"summary": "Climbing", "days": ["TU", "TH"], "start_time": "18:00", "end_time": "20:00"}
-CAP = {"text": "Never spend more than $50 per person", "field": "cost_per_person_usd", "op": "<=", "value": 50}
+CAP = {"text": "Never spend more than $50 per person", "scope": "", "field": "cost_per_person_usd", "op": "<=", "value": 50}
 
 
 class Calendar:
@@ -142,7 +142,7 @@ def test_a_proposed_must_have_waits_for_confirmation_and_is_asked_once(tmp_path)
 
 def test_a_wish_is_saved_directly_and_a_never_in_a_wish_still_needs_confirmation(tmp_path):
     async def run():
-        setup, writes, _ = owner(tmp_path, [{"text": "I like somewhere quiet"}, {"text": "Never loud bars"}])
+        setup, writes, _ = owner(tmp_path, [{"text": "I like somewhere quiet", "scope": ""}, {"text": "Never loud bars", "scope": ""}])
         await setup.answer("preferences", "I like somewhere quiet. Never loud bars.")
         view = await setup.save()
         assert [(i["rule"]["kind"], i["state"]) for i in view["items"]] == [("soft", "saved"), ("hard", "waiting")]
@@ -150,11 +150,21 @@ def test_a_wish_is_saved_directly_and_a_never_in_a_wish_still_needs_confirmation
     asyncio.run(run())
 
 
+def test_a_stated_condition_stays_the_rules_scope_even_when_the_model_also_gives_a_field(tmp_path):
+    async def run():
+        outdoors = {"text": "I prefer outdoor stuff on weekends", "field": "activity", "op": "==", "value": "outdoor stuff"}
+        setup, _, model = owner(tmp_path, [outdoors], [{**outdoors, "scope": "on weekends"}])
+        await setup.answer("preferences", "I prefer outdoor stuff on weekends")
+        assert model.calls == 2
+        assert [i["rule"]["scope"] for i in (await setup.view())["items"]] == ["on weekends"]
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("step,record", [
     ("routine", {**CLIMBING, "end_time": "17:00"}),
     ("routine", {**CLIMBING, "days": ["XX"]}),
     ("routine", {**CLIMBING, "start_time": "6pm"}),
-    ("must_haves", {"text": "Never on Sundays"}),
+    ("must_haves", {"text": "Never on Sundays", "scope": ""}),
     ("must_haves", {**CAP, "op": "contains"}),
     ("notes", {"title": "", "content": "x"}),
 ])

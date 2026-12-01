@@ -25,6 +25,11 @@ export function repeatText(event) {
   return `${days}, ${clockText(event.start_time)} to ${clockText(event.end_time)}${event.until ? `, until ${event.until}` : ""}`;
 }
 
+// Says that an already-timed event repeats, e.g. "Repeats on Wed".
+export function repeatNote({ days, until }) {
+  return `Repeats ${days.length === 7 ? "every day" : `on ${days.map((d) => DAY_NAMES[d]).join(", ")}`}${until ? `, until ${until}` : ""}`;
+}
+
 // The example plan's outcome in the person's terms.
 export function outcomeText(example, fields) {
   if (example.works) return "Works for you";

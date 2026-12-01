@@ -81,6 +81,23 @@ def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_re
     assert len(calls) == 2
 
 
+def test_an_unchanged_status_is_not_posted_again_after_the_next_message(client, monkeypatch):
+    from coordinator.app import conversation
+
+    async def answer(*args, **kwargs):
+        return "Everyone approved the plan.", None, []
+
+    monkeypatch.setattr(conversation, "answer", answer)
+    client.app.state.conversation_model = object()
+    route = f"/api/groups/{client.post('/api/groups', headers=as_('a'), json=request()).json()['id']}"
+    first = client.post(route + "/messages", headers=as_("a"), json={"message": "Sounds great", "operation_id": "message-one"})
+    second = client.post(route + "/messages", headers=as_("a"), json={"message": "See you there", "operation_id": "message-two"})
+    assert [e["role"] for e in first.json()["entries"]] == ["owner", "coordinator"]
+    assert [e["role"] for e in second.json()["entries"]] == ["owner"]
+    texts = [(e["role"], e["text"]) for e in client.get(route, headers=as_("a")).json()["conversation"]]
+    assert texts == [("owner", "Sounds great"), ("coordinator", "Everyone approved the plan."), ("owner", "See you there")]
+
+
 def test_every_route_needs_an_owner_credential(client):
     for method, path in (("get", "/api/users"), ("get", "/api/owner/home"), ("post", "/api/groups"),
                          ("get", "/api/groups/g"), ("post", "/api/groups/g/close"), ("get", "/api/friends"),

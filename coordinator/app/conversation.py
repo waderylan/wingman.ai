@@ -357,6 +357,11 @@ def status_reply(view: dict, zone: ZoneInfo) -> str:
     return " ".join(filter(None, [recorded, group.get("blocker") or suggestion or waiting]))
 
 
+def repeats_latest_line(view: dict, reply: str) -> bool:
+    latest = next((e for e in reversed(view.get("conversation", [])) if e.get("role") == "coordinator"), None)
+    return bool(latest) and latest["text"] == reply
+
+
 async def answer(model, view: dict, owner_id: str, text: str,
                  *, speaker_zone: str | None = None) -> tuple[str, dict | None, list[dict]]:
     zone = ZoneInfo(speaker_zone or view["group"]["request"]["timezone"])

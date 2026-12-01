@@ -43,7 +43,8 @@ INSTRUCTIONS = {
              "start_time and end_time as 24-hour HH:MM wall-clock times in {zone} on the same day, and until "
              "(YYYY-MM-DD) only when {name} gives an end date. Commitments on different days or times are separate records.",
     "rule": "Each separate requirement becomes one record. text: the words from the answer that state it, copied "
-            "exactly, with its conditions. scope: when {name} says it applies, in their words; empty when it applies "
+            "exactly, with its conditions. scope: the condition {name} states for when it applies, such as a day, time, "
+            "place or activity, in their words and kept even when a field is given; an empty string only when it applies "
             "to every plan. Give field, op and value only for a checkable field whose unit matches {name}'s own "
             "number: {fields}. Clock times and dates have no field, so omit field, op, value and unit for them.",
     "note": "Each separate fact becomes one record: a short title and the complete content in {name}'s words.",
@@ -146,7 +147,7 @@ class Setup:
                      "value": {"type": ["number", "string", "array"]}, "unit": text},
             "note": {"title": text, "content": text},
         }[kind]
-        required = {"event": ["summary", "days", "start_time", "end_time"], "rule": ["text"], "note": ["title", "content"]}[kind]
+        required = {"event": ["summary", "days", "start_time", "end_time"], "rule": ["text", "scope"], "note": ["title", "content"]}[kind]
         item = {"type": "object", "additionalProperties": False, "required": required, "properties": record}
         return {"type": "object", "additionalProperties": False, "required": ["records"],
                 "properties": {"records": {"type": "array", "maxItems": MAX_RECORDS, "items": item}}}

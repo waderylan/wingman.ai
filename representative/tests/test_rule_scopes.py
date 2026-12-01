@@ -100,6 +100,17 @@ def test_scope_assessments_need_all_known_ids_once():
             validate_assessments([RULE], judgments, FIELDS)
 
 
+def test_a_judgment_of_a_rule_that_code_compares_is_dropped_and_errors_name_the_problem():
+    structured = {"id": "budget", "kind": "hard", "source": "explicit", "text": "Never over $40",
+                  "field": "cost_per_person_usd", "op": "<=", "value": 40}
+    kept = validate_assessments([structured, RULE], [assessment(preference_id="budget"), assessment()], FIELDS)
+    assert [a["preference_id"] for a in kept] == [RULE["id"]]
+    with pytest.raises(ValueError, match="not assessed yet.*pool-budget"):
+        validate_assessments([structured, RULE], [assessment(preference_id="budget")], FIELDS)
+    with pytest.raises(ValueError, match="not a rule to assess.*invented"):
+        validate_assessments([RULE], [assessment(), assessment(preference_id="invented")], FIELDS)
+
+
 def test_private_rule_question_is_persisted_for_owner_instead_of_acceptance(tmp_path):
     source = source_with_rule(tmp_path)
     source.notes = lambda: []

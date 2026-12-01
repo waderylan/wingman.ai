@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentStep, missingLine, outcomeText, repeatText, sharingLine } from "./setup.js";
+import { currentStep, missingLine, outcomeText, repeatNote, repeatText, sharingLine } from "./setup.js";
 
 const steps = [{ id: "routine", answer: "x" }, { id: "must_haves", answer: null, skipped: true }, { id: "preferences", answer: null }];
 
@@ -19,6 +19,11 @@ test("a repeating event reads as days and times", () => {
   assert.equal(repeatText({ days: ["TU", "TH"], start_time: "18:00", end_time: "20:30", until: null }), "Tue, Thu, 6:00 PM to 8:30 PM");
   assert.equal(repeatText({ days: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], start_time: "00:05", end_time: "12:00", until: "2030-03-01" }),
     "Every day, 12:05 AM to 12:00 PM, until 2030-03-01");
+});
+
+test("a repeat reads as the days it falls on", () => {
+  assert.equal(repeatNote({ days: ["WE"], until: null }), "Repeats on Wed");
+  assert.equal(repeatNote({ days: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], until: "2030-03-01" }), "Repeats every day, until 2030-03-01");
 });
 
 test("each preview outcome says why in the person's terms", () => {

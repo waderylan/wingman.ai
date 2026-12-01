@@ -62,6 +62,7 @@ test("a must-have reads as the rule it enforces", () => {
   assert.equal(ruleText({ field: "cost_per_person_usd", op: "<=", value: 10, text: "cheap" }, fields), "Cost per person ≤ $10");
   assert.equal(ruleText({ field: "spending_scope", op: "==", value: "no_required_spending" }, fields), "Spending is no required spending");
   assert.equal(ruleText({ scope: "For weekend workshops", field: "cost_per_person_usd", op: "<=", value: 40 }, fields), "For weekend workshops: Cost per person ≤ $40");
+  assert.equal(ruleText({ scope: "weekends", text: "I can't do anything before 10 am on weekends" }, fields), "I can't do anything before 10 am on weekends");
   assert.equal(ruleText({ scope: "When volunteering", text: "Bring reusable gloves." }, fields), "When volunteering: Bring reusable gloves.");
 });
 

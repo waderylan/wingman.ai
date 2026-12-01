@@ -314,7 +314,7 @@ def test_deadline_retains_saved_state_and_retries_same_operation_without_another
     monkeypatch.setattr(intake_module, "structured_result", delayed_result)
     monkeypatch.setattr(intake_module, "TURN_SECONDS", 0.03)
     failed = asyncio.run(agent.reply(first["draft_id"], "What materials do we have?", USERS, operation_id="retry-deadline-01"))
-    assert cancelled and failed["retryable"] and not failed["ready"] and failed["action"] == "continue"
+    assert cancelled and failed["retryable"] and failed["ready"] and failed["action"] == "continue"
     assert failed["request"] == first["request"]
     monkeypatch.setattr(intake_module, "TURN_SECONDS", 45)
     monkeypatch.setattr(intake_module, "structured_result", original)
@@ -558,15 +558,29 @@ def test_a_known_estimate_can_equal_the_cap_when_both_have_owner_context(tmp_pat
     assert "Costs remain unknown" not in result["reply"]
 
 
-def test_a_failed_correction_keeps_the_last_draft_but_blocks_review(tmp_path):
+def test_a_failed_correction_keeps_the_last_draft_and_its_ready_review(tmp_path):
     first = turn(chat(tmp_path, Model({"domain": "plan", "title": "Dinner", "invitees": ["bob"], "values": {
         "options": [{"value": "Luna", "price": None}], "duration_minutes": 60}})),
         "Dinner this weekend with Bob at Luna for one hour")
     assert first["ready"]
     failed = turn(chat(tmp_path, Model()), "Actually only Saturday", first["draft_id"])
     assert failed["request"] == first["request"]
-    assert not failed["ready"] and failed["missing"] == ["Request details"]
+    assert failed["retryable"] and failed["ready"] and failed["missing"] == []
     assert "could not update" in failed["reply"]
+
+
+def test_a_failed_turn_in_a_group_edit_keeps_its_ready_review_after_reload(tmp_path):
+    agent = chat(tmp_path, Model())
+    view = {"group": {"id": "group-1", "request_revision": 1, "current_version": 1, "domain": "plan",
+        "request": {"title": "Dinner", "details": "", "values": {"activity": "Dinner", "cost_per_person_usd": 20,
+        "earliest": "2026-12-01T00:00:00-08:00", "latest": "2026-12-02T00:00:00-08:00"}, "timezone": PROFILE["timezone"], "web_search": False},
+        "members": [{"owner_id": "alice"}, {"owner_id": "bob"}]}}
+    seeded = agent.seed_group(view)
+    assert seeded["ready"]
+    failed = asyncio.run(agent.reply(seeded["draft_id"], "Make it $30", USERS))
+    assert failed["retryable"] and "try that message again" in failed["reply"]
+    reloaded = agent.seed_group(view)
+    assert reloaded["ready"] and reloaded["request"] == seeded["request"]
 
 
 def test_contextual_invitation_lists_preserve_exclusions_and_negation(tmp_path):

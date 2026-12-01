@@ -8,6 +8,7 @@
 .setup-add { display: flex; gap: 10px; }
 .setup-section { display: flex; flex-direction: column; gap: 8px; }
 .setup-rows { display: flex; flex-direction: column; }
+.setup-rows > .confirm { margin: 8px 0; }
 .setup-row { display: flex; align-items: center; gap: 8px; padding: 14px 0; border-top: 1px solid var(--border); }
 .setup-rows > .setup-row:first-child { border-top: 0; }
 .setup-text { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
@@ -17,9 +18,9 @@
 .setup-form { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .setup-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .setup-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.setup-example { flex-wrap: wrap; }
+.list > .setup-example { flex-direction: column; align-items: flex-start; gap: 4px; }
 .setup-example-when { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.setup-example-outcome { font-weight: 600; }
+.setup-example-outcome { font-size: 15px; font-weight: 600; }
 .setup-card { justify-content: space-between; font-weight: 600; }
 @media (max-width: 760px) {
   .setup-times { grid-template-columns: 1fr; }
