@@ -38,7 +38,8 @@ representative/      default personal agent service (Python, LangGraph); one pro
   config/            the service config: app and A2A addresses, state directory, coordinator URL, models
   tests/
 plugins/
-  adk-agent/         example Google ADK agent implementing the participant contract, with its owner's approvals app
+  adk-agent/         connected test agent built with Google ADK (structured answers, owner chat)
+  text-agent/        connected test agent that answers in text (a2a-sdk and one model call)
 domains/plan.json    canonical request and proposal commitments for every activity (data only)
 data/
   personas/<id>/     one fictional user: profile.json, preferences.json, calendar.ics, notes/*.md

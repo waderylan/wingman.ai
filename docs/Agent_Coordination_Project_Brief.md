@@ -33,6 +33,8 @@ Groups evaluate participant-supplied options and, when web search is switched on
 
 Provide a usable default representative. Participants customize its information sources, preferences, and authority rather than needing to write prompts or build an agent themselves.
 
+People who already run their own agent can connect it instead. Sign-up offers both paths as equals: set one up here, or connect my own by its address. Both lead to the same account, groups and approvals, and a connected person can later switch to one set up here. Guarantees about what is disclosed apply to the default representative; a connected agent's disclosure is governed by that agent and its owner.
+
 Start with explicit preferences and selected current information. Separate firm requirements from flexible preferences. Inferences from notes or history should remain tentative and should not silently become instructions.
 
 ### Permissions for each group
@@ -78,7 +80,7 @@ Compare the system with a shared preference form plus one planning AI. Give the 
 | Autonomous relaxation of firm requirements | Rejected without owner authorization. |
 | Public web research | Optional, off by default, switched on by a globe button beside each message box; in a group only the organizer switches it. Supported within the request's public criteria through the existing agents' Tavily MCP tools. Search finds options and checks sources; bookings, payments and unrestricted source access remain excluded. |
 | Purchases, bookings, payments, and signing agreements | Deferred. Proposal approval does not authorize these actions. |
-| Arbitrary third-party agent integrations | Deferred. Begin with the default representative; preserve a path to external agents. |
+| Arbitrary third-party agent integrations | Agents that meet the participant contract connect as a person's representative. Support work for agents beyond that contract remains deferred. |
 | Discovery of strangers or a roommate marketplace | Outside the first workflow. Initial groups contain invited participants who are the organizer's accepted friends; this does not solve finding people in the first place. |
 | Extra AI features added only for grading | Avoid. Reliability, evaluation, and depth take priority over a longer feature list. |
 | Automatically turning a clarification into a lasting preference | Deferred. A one-plan judgment does not create a general rule; lasting must-haves use the owner's explicit confirmation. |
@@ -92,7 +94,7 @@ The stories describe three roles: the organizer who creates a group, the partici
 | ID | User story | What “working” looks like |
 | --- | --- | --- |
 | **1. Create a coordinator for my purpose** | As an organizer, I want to describe what my group needs to accomplish so I can use the system for my own topic. | I enter a goal. The system proposes what needs to be decided, what information is needed, and how agreement will be determined. I review and edit that setup. |
-| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | I invite people from my friends, whom I added by username and who accepted. An invitation lets someone join using the default personal agent. The group shows who has joined and whose representative is available. |
+| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | I invite people from my friends, whom I added by username and who accepted. An invitation lets someone join with the default personal agent or the agent they connected. The group shows who has joined and whose representative is available. |
 | **3. Choose permissions for this group** | As a participant, I want to control what my agent can share so joining one group doesn’t expose unrelated information. | Before joining, I review the requested scope. I can allow availability but exclude event details, for example. Requests outside my permissions are blocked or brought to me for approval. |
 
 ### Setting up my personal agent
