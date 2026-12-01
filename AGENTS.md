@@ -115,7 +115,7 @@ scratch/             git-ignored one-off scripts and output
 - The under-the-hood inspector (off by default, on for the local demo) is the only place model names, token counts, timings and raw A2A messages appear.
 - No AI-isms: no anthropomorphic or "agent"-speak copy ("Your agent objects"), no typing dots, no sparkle motifs. Working state shows as a quiet progress cue.
 - Must not appear (common AI design tells): eyebrow or uppercase letter-spaced labels above headings; dots or pills before status words; icons in tinted squares or circles; "A · B · C" meta strings; colored stripes on card or banner edges; rows of identical cards; gradients, glows, glass, orbs, or background patterns; bounce or overshoot easing; greeting heroes ("Good evening, Alice"); emoji; faint grey for content people need to read; trendy default fonts (Inter, Space Grotesk, Geist, Instrument Sans or Serif, Fraunces, Bricolage Grotesque).
-- Motion is brief and purposeful (sheet and card transitions, state changes, a clear moment when a plan is agreed) and is disabled under `prefers-reduced-motion`.
+- Motion is brief and purposeful (sheet and card transitions, state changes, a clear moment when a plan is agreed) and is disabled under `prefers-reduced-motion`, except the working spinner, which keeps rotating.
 - Home provides free-form planning and broad starting actions, leads with what needs the viewer and upcoming plans, and never prescribes activity categories or requires a button before typing.
 - A write in chat shows as a result row, not as model prose; replies are one or two sentences.
 

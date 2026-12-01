@@ -234,7 +234,6 @@ button.item { width: 100%; border: 0; background: transparent; text-align: left;
 .chat-retry { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .chat-working-spinner { width: 16px; height: 16px; flex: none; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: chat-working-spin 900ms linear infinite; }
 @keyframes chat-working-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .chat-working-spinner { animation: none; } }
 
 /* Plan */
 .plan { display: grid; grid-template-columns: max-content 1fr; column-gap: 24px; row-gap: 10px; margin: 0; }
