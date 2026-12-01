@@ -27,6 +27,8 @@ with one owner_question, the source passage creating that uncertainty, and its a
 these exact terms, never approval or permission to relax a rule. Do not repeat an answered question.
 Name the field that states the conflicting choice: when the activity itself states it, name activity rather
 than a place or option chosen for that activity.
+A commitment or unavailability at certain times conflicts only when it overlaps the proposed start to end,
+whatever wider window the request allows. Name the start field for it, never the activity or option.
 For a conflict or owner_input select one or more supplied passage_ids and the affected proposal field. Select IDs;
 never reproduce, wrap, shorten or rewrite source text. Code attaches the original passage. Empty
 passage_ids and field are valid when no conflict or owner question exists. owner_question is empty unless
@@ -115,6 +117,14 @@ def compile_note_check(note: dict, request: dict, selection: dict, owner_answers
 def note_evidence(checks: list[dict]) -> list[dict]:
     return [{"note_id": check["note_id"], **evidence} for check in checks if check["status"] == "conflict"
             for evidence in check["evidence"]]
+
+
+def note_reasons(fields: list[dict], note_fields: set[str]) -> list[dict]:
+    """The reasons conflicting notes give: a clash with the proposed time is a schedule conflict, which another
+    time can solve; any other field is a requirement the plan does not meet."""
+    times = {f["name"] for f in fields if f.get("role") in ("window_start", "window_end")}
+    reasons = [{"category": "hard_requirement", "field": field} for field in sorted(note_fields - times)]
+    return reasons + ([{"category": "schedule_conflict"}] if note_fields & times else [])
 
 
 def note_check_state(request: dict, notes: list[dict], checks: list[dict]) -> tuple[list[dict], bool]:

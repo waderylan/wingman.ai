@@ -230,3 +230,14 @@ def test_owner_sign_in_is_limited_and_redirect_keeps_the_query():
         assert client.post("/api/session", json={"password": "wrong"}).status_code == 401
     response = client.post("/api/session", json={"password": "dave"})
     assert response.status_code == 429 and response.headers["Retry-After"] == "60"
+
+
+def test_a_free_plan_has_no_missing_cost(state):
+    records = OwnerRecords(state)
+    request = evaluate("tue-video")
+    request["terms"] = {**request["terms"], "spending_scope": "no_required_spending", "cost_per_person_usd": 0}
+    result = reconcile(records, request, {"verdict": "unknown", "reasons": [
+        {"category": "missing_information", "field": "cost_per_person_usd"}]})
+    assert not any(r.get("field") == "cost_per_person_usd" for r in result["reasons"])
+    assert [c["status"] for c in result["rule_checks"] if c["preference_id"] == "fee-limit"] == ["met"]
+

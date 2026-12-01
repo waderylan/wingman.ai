@@ -31,12 +31,12 @@ test("canonical request and proposal fields have display labels", () => {
   for (const field of [...plan.proposal_fields, ...plan.request_fields]) assert.ok(field.label && !field.label.includes("_"), field.name);
 });
 
-test("plan rows use local time and hide inapplicable cost without inventing zero", () => {
+test("plan rows use local time and show a plan without required spending as free", () => {
   assert.deepEqual(planRows(fields, terms, LA).map((r) => [r.label, r.value]), [
     ["When", "Tue, Jan 8, 5:00 PM – 6:30 PM PST"],
     ["Activity", "Learn bookbinding"],
     ["Plan", "Use our paper and tools at home."],
-    ["Spending", "No required spending"],
+    ["Cost per person", "Free"],
   ]);
   assert.equal(planRows(fields, terms, "America/New_York")[0].value, "Tue, Jan 8, 8:00 PM – 9:30 PM EST");
   const paid = { ...terms, spending_scope: "spending_required" };
@@ -48,7 +48,7 @@ test("changed rows keep the previous value only where it differs", () => {
   const previous = { ...terms, plan: "Reserve a workshop.", spending_scope: "spending_required", cost_per_person_usd: 30 };
   assert.deepEqual(changedRows(fields, previous, terms, LA).filter((r) => r.before).map((r) => [r.label, r.before, r.value]), [
     ["Plan", "Reserve a workshop.", "Use our paper and tools at home."],
-    ["Spending", "Spending required", "No required spending"],
+    ["Cost per person", "$30", "Free"],
   ]);
   assert.ok(changedRows(fields, null, terms, LA).every((r) => r.before === null));
 });

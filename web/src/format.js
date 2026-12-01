@@ -70,9 +70,15 @@ export function planRows(fields, terms, timeZone) {
   const rows = window
     ? [{ key: "when", label: "When", value: formatWhen(terms[window[0].name], terms[window[1].name], timeZone) }]
     : [];
+  // A plan that excludes spending shows its cost as Free in place of the spending scope.
+  const free = (fields ?? []).filter((f) => f.unit === "usd" && f.applicable_when
+    && f.applicable_when.field in terms && !fieldApplies(f, terms));
   for (const field of fields ?? []) {
-    if (window?.includes(field) || !(field.name in terms) || !fieldApplies(field, terms)) continue;
-    rows.push({ key: field.name, label: field.label ?? humanize(field.name), value: formatValue(field, terms[field.name], timeZone) });
+    if (window?.includes(field) || free.some((f) => f.applicable_when.field === field.name)) continue;
+    const isFree = free.includes(field);
+    if (!isFree && (!(field.name in terms) || !fieldApplies(field, terms))) continue;
+    rows.push({ key: field.name, label: field.label ?? humanize(field.name),
+      value: isFree ? "Free" : formatValue(field, terms[field.name], timeZone) });
   }
   return rows;
 }

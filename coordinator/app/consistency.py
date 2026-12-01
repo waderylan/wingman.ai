@@ -4,7 +4,7 @@ import hashlib
 import json
 
 from jsonschema import Draft202012Validator, ValidationError
-from schemas.proposals import SPENDING_ASSESSMENT_SCHEMA, spending_assessment_errors
+from schemas.proposals import SPENDING_ASSESSMENT_SCHEMA, SPENDING_RULE, spending_assessment_errors
 
 
 def participant_facts(members):
@@ -78,8 +78,8 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
         "Participants and timezone are stored group metadata, not missing proposal fields. The plan prose need not repeat participants. Supplied membership is authoritative for who is invited; do not ask whether a listed participant will be invited. "
         "Activity-specific requirements are ordinary content, not a closed vocabulary. Check every relevant public requirement, including descriptive arrangements and resources. "
         "Candidate labels may summarize a retrieved resource rather than copy its title. Check the proposed use against cited passages; a label or URL alone does not establish suitability, capabilities or availability. "
-        "Independently fill spending_assessment from all concrete participant commitments before judging consistency. Every required purchase, consumable or paid service counts, including what each person orders or pays individually. Absence of a shared purchase, deposit, booking or paid reservation does not remove individual required spending. Do not copy the declared spending scope as your assessment. "
-        "No required spending excludes all such commitments; it does not assert a zero price. A paid or ambiguous service cannot evade a budget through that scope. "
+        "Independently fill spending_assessment from all concrete participant commitments before judging consistency. Every required purchase, consumable or paid service counts, including what each person orders or pays individually. " + SPENDING_RULE + " Absence of a shared purchase, deposit, booking or paid reservation does not remove individual required spending. Do not copy the declared spending scope as your assessment. "
+        "No required spending excludes all such commitments; only a plan with that scope records its cost as 0, meaning nobody must pay for it, which is not a claim about market prices. A paid plan is allowed unless the request excludes spending. A paid or ambiguous service cannot evade a budget through that scope. "
         "Known fees with unknown mandatory components do not establish a complete required total. Owner-supplied estimates remain estimates, not guaranteed external facts. "
         "Explicitly unknown costs and unresolved spending scope are valid partial terms; code blocks approval until resolved. "
         "Return conflict for a definite contradiction or a false claim of a complete total, uncertain when the terms cannot reliably express a consequential requirement, or consistent when these exact terms honor the public request. "

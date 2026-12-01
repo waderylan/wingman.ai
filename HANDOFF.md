@@ -21,6 +21,7 @@
 - Not done: no browser run of sign-up, setup, Friends or the pickers; the owner has not run the Accounts and setup demo; the full model experiments have not been rerun against the new accounts; the Nextcloud user creation and deletion calls in `docs/research/nextcloud.md` stay marked Unverified until a new sign-up exercises them.
 - EVALUATION owns measured outcomes; its results predate this branch and are not claimed for the one-service topology.
 - Human owner acceptance, fair standalone baseline, cloud deployment and assignment submission artifacts remain pending.
+- Free plans, calendar-conflict reporting, strategy targets, the shared spending rule and busy-time notes are merged from `free-plan-checks` (PR 6). Isolated real-model runs with simulated owners on that branch cover free, unknown-price, over-limit and calendar-clash plans; they have not been rerun on the one-service topology.
 
 ## Open items
 

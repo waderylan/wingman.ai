@@ -6,12 +6,17 @@ from datetime import datetime
 from functools import cache
 from pathlib import Path
 
+# The one definition of what counts as spending, used by every model that proposes or checks a plan.
+SPENDING_RULE = ("Required spending is a purchase or payment someone must make for the plan. Bringing or using "
+                 "things people already have is not spending, and the chance that someone lacks one does not make "
+                 "buying it required.")
+
 SPENDING_ASSESSMENT_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["scope", "complete_total", "reason"],
     "properties": {
         "scope": {"type": "string", "enum": ["no_required_spending", "spending_required", "unresolved"],
-                  "description": "Independently classify all described participant commitments, regardless of who pays. Individual purchases, consumables and paid services count; no shared payment or reservation does not exclude them."},
+                  "description": "Independently classify all described participant commitments, regardless of who pays. Individual purchases and paid services count; no shared payment or reservation does not exclude them. " + SPENDING_RULE},
         "complete_total": {"type": "boolean", "description": "True only when the declared per-person total accounts for every mandatory monetary component. A cap, missing component or unknown individual purchase is not a complete total."},
         "reason": {"type": "string", "minLength": 1, "maxLength": 400,
                    "description": "Name the actual required commitments supporting this assessment, separately from the declared scope."},
@@ -62,6 +67,21 @@ def same_value(field: dict, left, right) -> bool:
 def field_applies(field: dict, terms: dict) -> bool:
     condition = field.get("applicable_when")
     return not condition or terms.get(condition["field"]) in condition["values"]
+
+
+def free_fields(fields: list[dict], terms: dict) -> set[str]:
+    """Amounts the plan's declared scope excludes: nobody must pay them for this plan."""
+    return {f["name"] for f in fields if f.get("unit") == "usd" and f.get("applicable_when")
+            and f["applicable_when"]["field"] in terms and not field_applies(f, terms)}
+
+
+def with_free_costs(fields: list[dict], terms: dict) -> dict:
+    return {**terms, **{name: 0 for name in free_fields(fields, terms)}}
+
+
+def only_free_costs(reasons: list[dict], free: set[str]) -> bool:
+    """Whether a model's only complaint is a missing amount on a free plan."""
+    return bool(reasons) and all(r["category"] == "missing_information" and r.get("field") in free for r in reasons)
 
 
 def shown_value(field: dict, value) -> str:
