@@ -1,9 +1,11 @@
 """Creates one account's records: the Nextcloud user, the coordinator enrollment (owner and agent records, made
 through the coordinator's enrollment endpoint), and the state directory. Sign-up and infra/local/seed.py both call it.
 
-The account row is written last, so a failure at any step leaves nothing that can sign in; the steps already
-done are undone, and a retry starts clean. A name that already has an account, a state directory, or a
-Nextcloud user is refused as taken, never taken over.
+The account row is written last, so a failure at any step leaves nothing that can sign in. Every resource is
+undone as soon as it can exist, including one whose creation call failed without a clear answer, so a retry
+starts clean. A name that already has an account, a Nextcloud user, a coordinator enrollment, or a state
+directory with anything in it is refused as taken, never taken over. An empty state directory is the trace of
+a sign-up that stopped before writing anything and is reused.
 """
 
 import hashlib
@@ -39,15 +41,28 @@ class NextcloudAdmin:
         if existing.status_code != 404:
             existing.raise_for_status()
         login_password = secrets.token_urlsafe(12)
-        httpx.post(self.users, auth=self.admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT,
-                   data={"userid": user, "password": login_password, "displayName": display_name}).raise_for_status()
-        response = httpx.get(f"{self.url.rstrip('/')}/ocs/v2.php/core/getapppassword", auth=(user, login_password),
-                             headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
-        response.raise_for_status()
-        return NextcloudAccount(self.url, user, response.json()["ocs"]["data"]["apppassword"])
+        try:
+            httpx.post(self.users, auth=self.admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT,
+                       data={"userid": user, "password": login_password, "displayName": display_name}).raise_for_status()
+            response = httpx.get(f"{self.url.rstrip('/')}/ocs/v2.php/core/getapppassword", auth=(user, login_password),
+                                 headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
+            response.raise_for_status()
+            return NextcloudAccount(self.url, user, response.json()["ocs"]["data"]["apppassword"])
+        except BaseException:
+            try:  # the user may exist although the call that made it failed; it did not exist before this call
+                self.delete_user(user)
+            except Exception:
+                log.exception("could not remove Nextcloud user %s after a failed sign-up; remove it by hand", user)
+            raise
 
     def delete_user(self, user: str):
-        httpx.delete(f"{self.users}/{user}", auth=self.admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT).raise_for_status()
+        response = httpx.delete(f"{self.users}/{user}", auth=self.admin, headers=OCS_HEADERS, timeout=ADMIN_TIMEOUT)
+        if response.status_code != 404:
+            response.raise_for_status()
+
+
+class Unconfirmed(Exception):
+    """The coordinator may have enrolled the owner although no clear answer came back."""
 
 
 def token_hash(token: str) -> str:
@@ -62,15 +77,23 @@ class CoordinatorEnrollment:
         self.headers = {"Authorization": f"Bearer {credential}"}
 
     def enroll(self, owner_id: str, name: str, simulated: bool, owner_token: str, a2a_url: str, coordinator_token: str):
-        response = httpx.post(self.url, headers=self.headers, timeout=ADMIN_TIMEOUT, json={
-            "owner_id": owner_id, "name": name, "simulated": simulated, "owner_token_hash": token_hash(owner_token),
-            "a2a_url": a2a_url, "coordinator_token": coordinator_token})
+        try:
+            response = httpx.post(self.url, headers=self.headers, timeout=ADMIN_TIMEOUT, json={
+                "owner_id": owner_id, "name": name, "simulated": simulated, "owner_token_hash": token_hash(owner_token),
+                "a2a_url": a2a_url, "coordinator_token": coordinator_token})
+        except httpx.TransportError as exc:
+            raise Unconfirmed(owner_id) from exc
         if response.status_code == 409:
             raise Taken(owner_id)
+        if response.status_code >= 500:
+            raise Unconfirmed(owner_id)
         response.raise_for_status()
 
     def remove(self, owner_id: str):
-        httpx.delete(f"{self.url}/{owner_id}", headers=self.headers, timeout=ADMIN_TIMEOUT).raise_for_status()
+        """The coordinator refuses an owner that is in a group; an owner that is not enrolled is already removed."""
+        response = httpx.delete(f"{self.url}/{owner_id}", headers=self.headers, timeout=ADMIN_TIMEOUT)
+        if response.status_code != 404:
+            response.raise_for_status()
 
 
 class Provisioner:
@@ -105,18 +128,21 @@ class Provisioner:
         try:
             if self.accounts.get(owner_id):
                 raise Taken(owner_id)
-            try:
-                state_dir.mkdir(parents=True)
-            except FileExistsError:
-                raise Taken(owner_id) from None
+            if state_dir.exists() and any(state_dir.iterdir()):
+                raise Taken(owner_id)
+            state_dir.mkdir(parents=True, exist_ok=True)
             undo.append(lambda: shutil.rmtree(state_dir))
             account = self.nextcloud.create_user(owner_id, f"{name} (simulated)" if profile["simulated"] else name)
             undo.append(lambda: self.nextcloud.delete_user(owner_id))
             credentials = {"owner_token": secrets.token_urlsafe(32), "coordinator_token": secrets.token_urlsafe(32),
                            "nextcloud": {"url": account.url, "user": account.user, "app_password": account.app_password}}
             (state_dir / "credentials.json").write_text(json.dumps(credentials, indent=2), encoding="utf-8")
-            self.coordinator.enroll(owner_id, name, profile["simulated"], credentials["owner_token"],
-                                    self.agent_url(owner_id), credentials["coordinator_token"])
+            try:
+                self.coordinator.enroll(owner_id, name, profile["simulated"], credentials["owner_token"],
+                                        self.agent_url(owner_id), credentials["coordinator_token"])
+            except Unconfirmed:
+                undo.append(lambda: self.coordinator.remove(owner_id))
+                raise
             undo.append(lambda: self.coordinator.remove(owner_id))
             (state_dir / "profile.json").write_text(json.dumps(profile, indent=2), encoding="utf-8")
             (state_dir / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": []}, indent=2),
@@ -126,9 +152,19 @@ class Provisioner:
                 populate(state_dir, account)
             self.accounts.add(owner_id, name, profile["timezone"], password)
         except BaseException:
-            for step in reversed(undo):
-                try:
-                    step()
-                except Exception:
-                    log.exception("could not undo a step of creating %s; remove it by hand", owner_id)
+            self._undo(owner_id, undo)
             raise
+
+    def remove(self, owner_id: str):
+        """Undoes `create` for an account whose runtime could not start; the runtime must not be running."""
+        self._undo(owner_id, [lambda: shutil.rmtree(self.state_root / owner_id), lambda: self.nextcloud.delete_user(owner_id),
+                              lambda: self.coordinator.remove(owner_id), lambda: self.accounts.remove(owner_id)])
+
+    @staticmethod
+    def _undo(owner_id: str, steps: list):
+        """Runs the steps newest first; one that fails is logged and the rest still run."""
+        for step in reversed(steps):
+            try:
+                step()
+            except Exception:
+                log.exception("could not undo a step of creating %s; remove it by hand", owner_id)

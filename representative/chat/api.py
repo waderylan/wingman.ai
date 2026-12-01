@@ -8,7 +8,6 @@ Owner decisions run through the durable approval graph (agent/approval.py).
 """
 
 import asyncio
-import hmac
 import inspect
 import uuid
 from urllib.parse import quote
@@ -254,8 +253,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         session = sessions.read(request)
         if not session or sessions.owner_id(session) != profile["id"]:
             raise HTTPException(401, "sign in")
-        if request.method != "GET" and not hmac.compare_digest(request.headers.get("x-csrf-token", ""),
-                                                               sessions.csrf(session)):
+        if request.method != "GET" and not sessions.csrf_matches(session, request.headers.get("x-csrf-token", "")):
             raise HTTPException(403, "missing or wrong CSRF token")
         return session
 
@@ -397,10 +395,15 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
             raise HTTPException(409, "the agreed request cannot be edited")
         return view
 
+    def other_members(view: dict) -> list[dict]:
+        return [{"id": m["owner_id"], "name": m["name"]} for m in view["group"]["members"]
+                if m["owner_id"] != profile["id"]]
+
     @app.get("/api/groups/{group_id}/intake")
     async def correction_draft(group_id: str, request: Request):
         owner(request)
-        return intake.seed_group(await correction_view(group_id))
+        view = await correction_view(group_id)
+        return {**intake.seed_group(view), "people": other_members(view)}
 
     @app.post("/api/groups/{group_id}/intake")
     async def correction_turn(group_id: str, body: Message, request: Request):
@@ -409,7 +412,11 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI,
         seed = intake.seed_group(view)
         if body.draft_id and body.draft_id != seed["draft_id"]:
             raise HTTPException(409, "the request changed; review the latest request")
-        result = await intake.reply(seed["draft_id"], body.message, (await coordinator.users())["users"],
+        # Membership is fixed, so people who are no longer friends stay valid and named in this group's edit.
+        friends = (await coordinator.users())["users"]
+        known = {u["id"] for u in friends}
+        users = [*friends, *(p for p in other_members(view) if p["id"] not in known)]
+        result = await intake.reply(seed["draft_id"], body.message, users,
             request=body.request, date_only=body.date_only, operation_id=body.operation_id,
             web_search=body.web_search)
         if result.get("retryable"):

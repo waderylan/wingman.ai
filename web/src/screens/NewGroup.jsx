@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fieldErrors } from "../api.js";
 import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows } from "../intake.js";
+import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
 import { useApp } from "../main.jsx";
 import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
@@ -347,9 +347,9 @@ export function NewGroup() {
     return () => { alive = false; };
   }, [start, Boolean(domains)]);
   useEffect(() => {
-    api("/api/users").then((d) => setUsers(d.users.filter((u) => u.id !== me.id))).catch(() => {}).finally(() => setLoaded(true));
+    api("/api/users").then((d) => setUsers((current) => withPeople(d.users.filter((u) => u.id !== me.id), current))).catch(() => {}).finally(() => setLoaded(true));
     if (editId) {
-      api(`/api/groups/${editId}/intake`).then((reply) => setDraft({ web_search: Boolean(reply.request.web_search), id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision })).catch((e) => setErrors({ title: e.message }));
+      api(`/api/groups/${editId}/intake`).then((reply) => { setUsers((current) => withPeople(current, reply.people)); setDraft({ web_search: Boolean(reply.request.web_search), id: reply.draft_id, request: reply.request, ready: reply.ready, turns: reply.entries ?? [], missing: reply.missing ?? [], date_only: reply.date_only ?? [], request_revision: reply.request_revision, research_revision: reply.research_revision }); }).catch((e) => setErrors({ title: e.message }));
     }
   }, [editId, me.id]);
   if (!domains) return null;

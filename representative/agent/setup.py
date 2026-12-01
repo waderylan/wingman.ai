@@ -23,6 +23,7 @@ from representative.agent.rule_compiler import compile_rule
 from representative.models.structured import structured_result
 from representative.tools import preferences
 from representative.tools.calendar import WEEKDAYS, repeat_rule
+from schemas.proposals import term_errors
 
 TURN_SECONDS = 45
 MAX_RECORDS = 12
@@ -71,6 +72,7 @@ class Setup:
     def __init__(self, profile: dict, domains: dict[str, dict], model, writes: OwnerWrites, path: Path, preview_check):
         self.profile = profile
         self.domains = domains
+        self.domain = next(iter(domains.values()))  # the planning contract
         self.model = model
         self.writes = writes
         self.path = path
@@ -111,7 +113,7 @@ class Setup:
         if scope:
             rule["scope"] = scope
         if raw.get("field"):
-            rule |= {"domain": "plan", **{k: raw[k] for k in ("field", "op", "value", "unit") if raw.get(k) not in (None, "")}}
+            rule |= {"domain": self.domain["id"], **{k: raw[k] for k in ("field", "op", "value", "unit") if raw.get(k) not in (None, "")}}
         rule = compile_rule(rule, text, self.domains)
         preferences.updated_list(preferences.load(self.writes.preferences_path), {**rule, "source": "explicit"}, self.domains)
         return rule
@@ -178,16 +180,29 @@ class Setup:
             self.model, messages, name="propose_records", description="Propose records for the owner to review.",
             schema=self._schema(kind), validate=validate), TURN_SECONDS)
 
+    @staticmethod
+    def _same(first: dict, second: dict) -> bool:
+        """Whether two items say the same thing; ids, the day an event was proposed and results do not count."""
+        def content(item: dict) -> dict:
+            return {k: ({a: b for a, b in v.items() if a != "id"} if k == "rule" else v)
+                    for k, v in item.items() if k not in ("id", "date", "result")}
+        return content(first) == content(second)
+
     async def answer(self, step: str, text: str):
-        """Turns the owner's answer into proposed items for the step, replacing its earlier unsaved proposals."""
+        """Turns the owner's answer into proposed items for the step. Items already saved or waiting for
+        confirmation stay and are not proposed again; every other earlier item of the step, failed ones
+        included, is replaced."""
         if step not in STEPS:
             raise KeyError(step)
         items = await self._propose(step, text.strip())
         async with self._lock:
-            draft = self._load()
+            draft, waiting = self._load(), await self._waiting()
+            stored = preferences.load(self.writes.preferences_path)
+            kept = [i for i in draft["items"] if i["step"] != step or self._state(i, waiting, stored)[0] in ("saved", "waiting")]
+            held = [i for i in kept if i["step"] == step]
             draft["answers"][step] = text.strip()
             draft["skipped"] = [s for s in draft["skipped"] if s != step]
-            draft["items"] = [i for i in draft["items"] if i["step"] != step or i.get("result")] + items
+            draft["items"] = kept + [i for i in items if not any(self._same(i, h) for h in held)]
             self._store(draft)
 
     async def skip(self, step: str):
@@ -303,13 +318,42 @@ class Setup:
                  "rules": bool(preferences.load(self.writes.preferences_path)["preferences"]), "friends": has_friends}
         return [name for name, present in found.items() if present is False]
 
+    def _money_field(self) -> dict | None:
+        return next((f for f in self.domain["proposal_fields"]
+                     if f["type"] == "number" and f.get("unit") == "usd" and f.get("applicable_when")), None)
+
+    def _example_terms(self, start: datetime, end: datetime, cost: int | None) -> dict | None:
+        """Terms for an example plan, filled from the planning contract's declared fields: its time window roles,
+        its required text fields, and the money field with the value of the field that says whether it applies.
+        None when the contract cannot express the example."""
+        fields, money = self.domain["proposal_fields"], self._money_field()
+        roles = {f.get("role"): f["name"] for f in fields if f.get("role")}
+        if not {"window_start", "window_end"} <= roles.keys() or (cost is not None and not money):
+            return None
+        terms = {roles["window_start"]: start.isoformat(), roles["window_end"]: end.isoformat()}
+        for field in fields:
+            if field["name"] in terms or field is money or field.get("required") is False:
+                continue
+            if field["type"] == "string":
+                terms[field["name"]] = f"Example {field['label'].lower()}"
+            elif money and field["name"] == money["applicable_when"]["field"]:
+                values = [v for v in field["values"] if (v in money["applicable_when"]["values"]) == (cost is not None)
+                          and v not in field.get("unresolved_values", [])]
+                if not values:
+                    return None
+                terms[field["name"]] = values[0]
+            else:
+                return None
+        if cost is not None:
+            terms[money["name"]] = cost
+        return None if term_errors(fields, terms) else terms
+
     def _example_plans(self, now: datetime, events: list[dict], rules: list[dict]) -> list[dict]:
         """Example plans built from the saved records: one over a repeating event, one in a free evening, and
-        one that costs more than a saved must-have limit."""
-        def plan(start: datetime, end: datetime, cost: int | None = None) -> dict:
-            terms = {"activity": "Dinner", "start": start.isoformat(), "end": end.isoformat(),
-                     "plan": "Dinner together.", "spending_scope": "no_required_spending" if cost is None else "spending_required"}
-            return {"start": start, "end": end, "terms": terms | ({} if cost is None else {"cost_per_person_usd": cost})}
+        one that costs more than a saved must-have limit on the plan's money field."""
+        def plan(start: datetime, end: datetime, cost: int | None = None) -> list[dict]:
+            terms = self._example_terms(start, end, cost)
+            return [{"start": start, "end": end, "terms": terms}] if terms else []
 
         def free_evening() -> datetime | None:
             for day in range(1, 8):
@@ -323,24 +367,25 @@ class Setup:
         series = next((e for e in events if e["repeats"] and datetime.fromisoformat(e["start"]) > now), None)
         if series:
             start = datetime.fromisoformat(series["start"])
-            plans.append(plan(start, min(datetime.fromisoformat(series["end"]), start + timedelta(hours=3))))
+            plans += plan(start, min(datetime.fromisoformat(series["end"]), start + timedelta(hours=3)))
         evening = free_evening()
         if evening:
-            plans.append(plan(evening, evening + timedelta(hours=2)))
-            limit = next((r for r in rules if r["kind"] == "hard" and r.get("field") == "cost_per_person_usd"
+            plans += plan(evening, evening + timedelta(hours=2))
+            money = self._money_field()
+            limit = next((r for r in rules if r["kind"] == "hard" and money and r.get("field") == money["name"]
                           and r["op"] in ("<", "<=") and isinstance(r["value"], (int, float))), None)
             if limit:
-                plans.append(plan(evening, evening + timedelta(hours=2), max(math.floor(limit["value"]) + 1, math.ceil(limit["value"] * 1.5))))
+                plans += plan(evening, evening + timedelta(hours=2), max(math.floor(limit["value"]) + 1, math.ceil(limit["value"] * 1.5)))
         return plans
 
     def _preview(self) -> list[dict]:
         now = datetime.now(self.zone)
         rules = preferences.load(self.writes.preferences_path)["preferences"]
-        fields = self.domains["plan"]["proposal_fields"]
+        fields = self.domain["proposal_fields"]
         examples = []
         for example in self._example_plans(now, self._events(now), rules):
-            request = {"group_id": "setup-preview", "proposal_id": "setup-preview", "proposal_version": 1, "domain": "plan",
-                       "group_purpose": "Preview", "fields": fields, "terms": example["terms"]}
+            request = {"group_id": "setup-preview", "proposal_id": "setup-preview", "proposal_version": 1,
+                       "domain": self.domain["id"], "group_purpose": "Preview", "fields": fields, "terms": example["terms"]}
             check = self.preview_check(request)
             failed = next((c for c in check["checks"] if c["kind"] == "hard" and c["source"] == "explicit"
                            and c["status"] == "not_met"), None)
@@ -352,7 +397,8 @@ class Setup:
                 outcome = {"works": True}
             else:
                 continue
-            examples.append({"activity": "Dinner", "start": example["start"].isoformat(), "end": example["end"].isoformat(), **outcome})
+            examples.append({"activity": self.domain["title"], "start": example["start"].isoformat(),
+                             "end": example["end"].isoformat(), **outcome})
         return examples
 
     async def preview(self) -> list[dict]:

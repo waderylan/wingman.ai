@@ -2,11 +2,10 @@
 app, and every other /api request passed to the signed-in owner's own app.
 
 The session cookie names the owner; a session for an owner that has no running app is refused. Each owner
-app checks the session again and holds the CSRF check for changes.
+app checks the session again and holds the CSRF check for changes. Signing out ends every session of the account.
 """
 
 import asyncio
-import hmac
 import time
 from collections import defaultdict, deque
 from pathlib import Path
@@ -143,8 +142,9 @@ def build_host(accounts, sessions: Sessions, runtimes, sign_up, app_url: str, we
         session = sessions.read(request)
         if not session:
             raise HTTPException(401, "sign in")
-        if not hmac.compare_digest(request.headers.get("x-csrf-token", ""), sessions.csrf(session)):
+        if not sessions.csrf_matches(session, request.headers.get("x-csrf-token", "")):
             raise HTTPException(403, "missing or wrong CSRF token")
+        accounts.end_sessions(sessions.owner_id(session))
         response = JSONResponse({"signed_in": False})
         response.delete_cookie(COOKIE)
         return response

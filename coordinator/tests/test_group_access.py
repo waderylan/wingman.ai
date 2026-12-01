@@ -159,6 +159,16 @@ def test_friend_requests_are_accepted_declined_cancelled_and_removed(client):
     assert client.delete("/api/friends/Bad..Id", headers=as_("a")).status_code == 404
 
 
+def test_friend_requests_are_limited_per_owner_including_unknown_usernames(client, monkeypatch):
+    monkeypatch.setattr("coordinator.app.friends.MAX_FRIEND_REQUESTS_PER_HOUR", 3)
+    ask = lambda owner, username: client.post("/api/friends/requests", headers=as_(owner), json={"username": username})
+    assert [ask("a", name).status_code for name in ("nobody", "nobody2", "eve")] == [404, 404, 200]
+    blocked = ask("a", "eve")
+    assert blocked.status_code == 429 and "friend requests" in blocked.json()["detail"]
+    assert ask("a", "mallory").status_code == 429
+    assert ask("eve", "a").status_code == 200
+
+
 def test_asking_someone_who_already_asked_you_makes_you_friends(client):
     ask = lambda owner, username: client.post("/api/friends/requests", headers=as_(owner), json={"username": username})
     assert ask("a", "eve").json()["status"] == "requested"

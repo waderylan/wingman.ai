@@ -42,7 +42,8 @@ def stored(client, collection: str, doc_id: str) -> dict | None:
     return snap.to_dict() if snap.exists else None
 
 
-@pytest.mark.parametrize("url", ["https://reps.example.com/a2a/dana", "https://8.8.8.8:9100/a2a/dana"])
+@pytest.mark.parametrize("url", ["https://reps.example.com/a2a/dana", "https://8.8.8.8:9100/a2a/dana",
+                                 "https://0x8.8.8.8/a2a/dana", "https://[2001:4860:4860::8888]/a2a/dana"])
 def test_a_public_https_endpoint_is_accepted(url):
     assert agent_url_error(url, allow_local=False) is None
 
@@ -51,6 +52,10 @@ def test_a_public_https_endpoint_is_accepted(url):
     "http://reps.example.com/a2a/dana", "https://localhost/a2a/dana", "https://metadata.google.internal/a2a/dana",
     "https://printer.local/a2a/dana", "https://169.254.169.254/a2a/dana", "https://10.0.0.5/a2a/dana",
     "https://127.0.0.1/a2a/dana", "https://[::1]/a2a/dana", "https://2130706433/a2a/dana", "https://127.1/a2a/dana",
+    "https://0x7f000001/a2a/dana", "https://127.0.0.0x1/a2a/dana", "https://0177.0.0.1/a2a/dana",
+    "https://0x7f.1/a2a/dana", "https://127.0.0.1./a2a/dana", "https://localhost./a2a/dana", "https://api.localhost/a2a/dana",
+    "https://metadata.google.internal./a2a/dana", "https://[::ffff:127.0.0.1]/a2a/dana", "https://[fd00::1]/a2a/dana",
+    "https://010.0.0.1/a2a/dana", "https://0/a2a/dana", "https://1.2.3.4.5/a2a/dana",
     "https://user@reps.example.com/a2a/dana", "https://reps.example.com/a2a/dana?x=1", "https://reps.example.com/a2a/../x",
     "ftp://reps.example.com/a2a/dana", "not a url"])
 def test_an_unpinnable_endpoint_is_refused(url):

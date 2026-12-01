@@ -20,7 +20,7 @@ from representative.chat.host import build_host
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import ModelClient
-from representative.provisioning import CoordinatorEnrollment, Provisioner, token_hash
+from representative.provisioning import CoordinatorEnrollment, NextcloudAdmin, Provisioner, Unconfirmed, token_hash
 from representative.service import Service
 from representative.tests.test_participant_replay import Worker, answer, proposal
 from representative.tests.test_probing import GRANT
@@ -87,6 +87,8 @@ class FakeEnrollment:
     def __init__(self, existing=()):
         self.owners = {owner: {} for owner in existing}
         self.fail_next = False
+        self.lose_next_response = False
+        self.removed = []
 
     def enroll(self, owner_id, name, simulated, owner_token, a2a_url, coordinator_token):
         if self.fail_next:
@@ -95,8 +97,12 @@ class FakeEnrollment:
         if owner_id in self.owners:
             raise Taken(owner_id)
         self.owners[owner_id] = {"name": name, "simulated": simulated, "a2a_url": a2a_url, "owner_token": owner_token}
+        if self.lose_next_response:
+            self.lose_next_response = False
+            raise Unconfirmed(owner_id)
 
     def remove(self, owner_id):
+        self.removed.append(owner_id)
         self.owners.pop(owner_id, None)
 
 
@@ -254,3 +260,132 @@ def test_a_shared_model_client_records_each_call_under_its_owner(tmp_path, monke
         entries = [json.loads(line) for line in (tmp_path / f"{owner}.jsonl").read_text().splitlines()]
         assert entries and {entry["owner_id"] for entry in entries} == {owner}
     assert shared.ledger is None and shared.owner_id is None
+
+
+def test_an_enrollment_whose_response_was_lost_is_removed_so_a_retry_works(tmp_path):
+    nextcloud, coordinator = FakeNextcloud(), FakeEnrollment()
+    coordinator.lose_next_response = True
+    made, state = provisioner(tmp_path, nextcloud, coordinator)
+    with pytest.raises(Unconfirmed):
+        made.create(PROFILE, "long enough")
+    assert coordinator.owners == {} and nextcloud.users == set() and not state.exists()
+    made.create(PROFILE, "long enough")
+    assert made.accounts.verify("dana", "long enough") and "dana" in coordinator.owners
+
+
+def test_a_clear_refusal_never_removes_an_enrollment_this_sign_up_did_not_make(tmp_path):
+    coordinator = FakeEnrollment(existing={"dana"})
+    made, _ = provisioner(tmp_path, coordinator=coordinator)
+    with pytest.raises(Taken):
+        made.create(PROFILE, "long enough")
+    coordinator.owners.pop("dana")
+    coordinator.fail_next = True
+    with pytest.raises(RuntimeError):
+        made.create(PROFILE, "long enough")
+    assert coordinator.removed == []
+
+
+def test_an_empty_state_directory_from_a_stopped_sign_up_is_reused_and_one_with_files_is_not(tmp_path):
+    made, state = provisioner(tmp_path)
+    state.mkdir(parents=True)
+    made.create(PROFILE, "long enough")
+    assert made.accounts.verify("dana", "long enough") and (state / "credentials.json").exists()
+
+    (tmp_path / "other").mkdir()
+    other, folder = provisioner(tmp_path / "other")
+    folder.mkdir(parents=True)
+    (folder / "calendar-notes.txt").write_text("keep")
+    with pytest.raises(Taken):
+        other.create(PROFILE, "long enough")
+    assert (folder / "calendar-notes.txt").read_text() == "keep"
+
+
+def test_a_nextcloud_user_whose_app_password_call_failed_is_deleted(monkeypatch):
+    calls = []
+    statuses = {("GET", "dana"): 404, ("POST", "users"): 200, ("GET", "getapppassword"): 500, ("DELETE", "dana"): 200}
+
+    def fake(method):
+        def respond(url, **kwargs):
+            calls.append((method, url.rsplit("/", 1)[-1]))
+            return httpx.Response(statuses[calls[-1]], request=httpx.Request(method, url))
+        return respond
+
+    for method in ("GET", "POST", "DELETE"):
+        monkeypatch.setattr(httpx, method.lower(), fake(method))
+    with pytest.raises(httpx.HTTPStatusError):
+        NextcloudAdmin("http://nextcloud.test", "admin", "secret").create_user("dana", "Dana")
+    assert calls[-1] == ("DELETE", "dana")
+
+
+def test_enrollment_calls_without_a_clear_answer_are_unconfirmed_and_a_missing_owner_is_already_removed(monkeypatch):
+    outcome = [httpx.ConnectTimeout("lost")]
+
+    def post(url, **kwargs):
+        if isinstance(outcome[0], Exception):
+            raise outcome[0]
+        return httpx.Response(outcome[0], request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(httpx, "delete", lambda url, **kw: httpx.Response(404, request=httpx.Request("DELETE", url)))
+    coordinator = CoordinatorEnrollment("http://coordinator.test/", "enrollment-secret")
+    args = ("dana", "Dana", False, "owner-secret", "http://a2a.test/a2a/dana", "agent-secret")
+    for failure in (httpx.ConnectTimeout("lost"), 502):
+        outcome[0] = failure
+        with pytest.raises(Unconfirmed):
+            coordinator.enroll(*args)
+    outcome[0] = 422
+    with pytest.raises(httpx.HTTPStatusError):
+        coordinator.enroll(*args)
+    coordinator.remove("dana")
+
+
+def test_a_runtime_that_cannot_start_leaves_no_account_and_a_retry_signs_up(tmp_path):
+    nextcloud, coordinator = FakeNextcloud(), FakeEnrollment()
+    made, state = provisioner(tmp_path, nextcloud, coordinator)
+    (tmp_path / "state").mkdir()
+    service = Service(tmp_path / "state", URL, "http://coordinator.test", made.accounts, made, None, None)
+    started = []
+
+    async def broken(username):
+        raise RuntimeError("the runtime could not open")
+
+    async def working(username):
+        started.append(username)
+
+    service.start_runtime = broken
+    with pytest.raises(RuntimeError):
+        asyncio.run(service.sign_up("dana", "Dana", "long enough", "America/New_York"))
+    assert not state.exists() and nextcloud.users == set() and coordinator.owners == {} and made.accounts.get("dana") is None
+
+    service.start_runtime = working
+    asyncio.run(service.sign_up("dana", "Dana", "long enough", "America/New_York"))
+    assert started == ["dana"] and made.accounts.verify("dana", "long enough")
+
+
+def test_a_slow_runtime_delays_no_other_and_is_not_started_again_while_it_runs(tmp_path):
+    async def run():
+        service = Service(tmp_path, URL, "http://coordinator.test", Accounts(tmp_path / "accounts.sqlite"), None, None, None)
+        starts = {"slow": 0, "fast": 0}
+        release = asyncio.Event()
+
+        class Slow:
+            async def join_invitations(self):
+                starts["slow"] += 1
+                await release.wait()
+
+        class Fast:
+            async def join_invitations(self):
+                starts["fast"] += 1
+
+        service.runtimes = {"slow": Slow(), "fast": Fast()}
+        scheduler = asyncio.create_task(service._every(0.01, "join_invitations"))
+        await asyncio.sleep(0.2)
+        assert starts["fast"] >= 3 and starts["slow"] == 1
+        release.set()
+        await asyncio.sleep(0.1)
+        assert starts["slow"] >= 2
+        scheduler.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await scheduler
+
+    asyncio.run(run())

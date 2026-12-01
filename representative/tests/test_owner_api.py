@@ -75,7 +75,7 @@ class NoChat:
         return {"changes": [await self.writes.resolve(thread, choice)]}
 
 
-def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
+def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None, sessions=SESSIONS):
     prefs = tmp_path / f"{persona}-preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
     profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles", "simulated": True}
@@ -84,7 +84,7 @@ def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None,
     chat.writes = writes
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
-    app = build_owner_app(profile, SESSIONS, coordinator, InMemorySaver(), writes, chat, intake, membership,
+    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), writes, chat, intake, membership,
                           RequestLedger(tmp_path / f"{persona}.sqlite"))
     return app, prefs
 
@@ -456,3 +456,57 @@ def test_invitations_are_joined_with_the_default_sharing(tmp_path):
     assert json.loads((tmp_path / "carol-grants.json").read_text())["g1"]["revision"] == 2
     with pytest.raises(KeyError):
         asyncio.run(Membership(coordinator, tmp_path / "carol-grants.json", tmp_path / "s.json").share("g2", []))
+
+
+def test_editing_a_group_after_unfriending_a_member_keeps_that_member_valid_and_named(tmp_path, monkeypatch):
+    from representative.agent import intake as intake_module
+    from representative.agent.intake import Intake
+    from representative.tests.test_intake import DOMAINS as INTAKE_DOMAINS, Model, NOW
+
+    monkeypatch.setattr(intake_module, "current_time", lambda zone: NOW.astimezone(zone))
+    members = [{"owner_id": "alice", "name": "Alice", "role": "organizer"}, {"owner_id": "bob", "name": "Bob", "role": "member"},
+               {"owner_id": "carol", "name": "Carol", "role": "member"}]
+    request = {"title": "Dinner", "timezone": "America/Los_Angeles", "details": "Catch up", "values": {
+        "activity": "Dinner", "options": [{"value": "Luna", "price": None}], "earliest": "2026-11-27T18:00:00-08:00",
+        "latest": "2026-11-27T21:00:00-08:00", "duration_minutes": 60}}
+
+    class OnlyBobIsAFriend(Coordinator):
+        async def users(self): return {"users": [{"id": "bob", "name": "Bob"}]}
+        async def group(self, group_id):
+            return {"group": {"id": group_id, "domain": "plan", "state": "Planning", "request_revision": 1, "current_version": 1,
+                              "request": request, "members": members}}
+
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, INTAKE_DOMAINS, Model({"values": {"duration_minutes": 90}}), tmp_path / "intake")
+    client, _ = app_for("alice", tmp_path, coordinator=OnlyBobIsAFriend(), intake=intake)
+    headers = signed_in(client, "alice")
+    draft = client.get("/api/groups/dinner-1/intake").json()
+    assert draft["people"] == [{"id": "bob", "name": "Bob"}, {"id": "carol", "name": "Carol"}]
+    reply = client.post("/api/groups/dinner-1/intake", headers=headers, json={
+        "message": "Make it 90 minutes", "draft_id": draft["draft_id"], "request": draft["request"]})
+    assert reply.status_code == 200, reply.text
+    assert reply.json()["request"]["values"]["duration_minutes"] == 90
+    assert "Carol" in reply.json()["reply"]
+
+
+def test_a_cookie_with_non_ascii_text_is_refused_and_a_copied_cookie_dies_at_sign_out(tmp_path):
+    accounts = Accounts(tmp_path / "accounts.sqlite")
+    accounts.add("alice", "Alice", "America/Los_Angeles", "alice")
+    sessions = Sessions(b"test-session-secret", accounts.session_generation)
+    app, _ = owner_app_for("alice", tmp_path, sessions=sessions)
+    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, URL, web_dist=tmp_path / "no-dist")
+    client = TestClient(host, base_url=URL)
+    csrf = signed_in(client, "alice")
+    copied = {"Cookie": f"owner_session={client.cookies.get('owner_session')}"}
+    assert TestClient(host, base_url=URL).get("/api/me", headers=copied).status_code == 200
+
+    assert client.get("/api/me", headers={"Cookie": "owner_session=é.é".encode()}).status_code == 401
+    assert client.delete("/api/session", headers={"X-CSRF-Token": "é".encode()}).status_code == 403
+    assert client.put("/api/sharing", headers={"X-CSRF-Token": "é".encode()},
+                      json={"reasons": True, "availability": False, "limits": []}).status_code == 403
+
+    assert client.delete("/api/session", headers=csrf).status_code == 200
+    assert TestClient(host, base_url=URL).get("/api/me", headers=copied).status_code == 401
+    signed_in(client, "alice")
+    assert client.get("/api/me").status_code == 200
+    assert TestClient(host, base_url=URL).get("/api/me", headers=copied).status_code == 401

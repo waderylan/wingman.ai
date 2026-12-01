@@ -1,7 +1,9 @@
 """The representative service: every account's runtime in one process.
 
 All runtimes start with the service and a sign-up starts one more. One scheduler runs every runtime's
-invitation sync and resend-and-poll steps; a failure in one runtime is logged and does not stop the others.
+invitation sync and resend-and-poll steps, each runtime's step as its own task: a failure in one runtime is
+logged and does not stop the others, a slow runtime does not delay them, and a step that is still running for a
+runtime is not started again for it.
 """
 
 import asyncio
@@ -38,7 +40,7 @@ class Service:
         self.provisioner = provisioner
         self.model = model
         self.intake_model = intake_model
-        self.sessions = Sessions(session_secret(state_dir), secure=app_url.startswith("https://"))
+        self.sessions = Sessions(session_secret(state_dir), accounts.session_generation, secure=app_url.startswith("https://"))
         self.runtimes: dict[str, OwnerRuntime] = {}
         self.a2a_host = Starlette()
         self._sign_up_lock = asyncio.Lock()
@@ -60,12 +62,24 @@ class Service:
         profile = {"id": username, "name": display_name, "timezone": timezone, "simulated": False}
         async with self._sign_up_lock:
             await asyncio.to_thread(self.provisioner.create, profile, password)
-            await self.start_runtime(username)
+            try:
+                await self.start_runtime(username)
+            except BaseException:
+                await asyncio.to_thread(self.provisioner.remove, username)
+                raise
 
     async def _every(self, seconds: float, step: str):
-        while True:
-            await asyncio.sleep(seconds)
-            await asyncio.gather(*(self._run(owner_id, runtime, step) for owner_id, runtime in list(self.runtimes.items())))
+        running: dict[str, asyncio.Task] = {}
+        try:
+            while True:
+                await asyncio.sleep(seconds)
+                for owner_id, runtime in list(self.runtimes.items()):
+                    if owner_id not in running:
+                        running[owner_id] = task = asyncio.create_task(self._run(owner_id, runtime, step))
+                        task.add_done_callback(lambda _, owner_id=owner_id: running.pop(owner_id, None))
+        finally:
+            for task in list(running.values()):
+                task.cancel()
 
     @staticmethod
     async def _run(owner_id: str, runtime: OwnerRuntime, step: str):

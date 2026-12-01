@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { choiceText, inclusiveDate, requestBody, requestChanges, requestMissing, requestRows, setupReviewRows } from "./intake.js";
+import { choiceText, inclusiveDate, requestBody, requestChanges, requestMissing, requestRows, setupReviewRows, withPeople } from "./intake.js";
 import { formatMoney, formatValue, groupStatus } from "./format.js";
 
 const plan = JSON.parse(readFileSync(new URL("../../domains/plan.json", import.meta.url), "utf8"));
@@ -21,6 +21,14 @@ test("a reviewed request preserves unknown prices and per-person cap, without se
   assert.ok(!("date_only" in body));
   assert.equal(requestMissing(plan, { ...form, invitees: [] }, users), true);
   assert.equal(requestMissing(plan, { ...form, values: { ...form.values, activity: undefined } }, users), true);
+});
+
+test("an edited group keeps its members who are no longer friends", () => {
+  const former = [{ id: "carol", name: "Carol" }, { id: "bob", name: "Bob" }];
+  const known = withPeople(users, former);
+  assert.deepEqual(known, [{ id: "bob", name: "Bob" }, { id: "carol", name: "Carol" }]);
+  assert.equal(requestMissing(plan, { ...form, invitees: ["bob", "carol"] }, users), true);
+  assert.equal(requestMissing(plan, { ...form, invitees: ["bob", "carol"] }, known), false);
 });
 
 test("absent monetary fields stay absent and supplied unknowns differ from zero", () => {

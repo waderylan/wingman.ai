@@ -274,3 +274,45 @@ def test_the_setup_routes_need_the_owners_session_and_report_what_is_missing(tmp
     assert client.put(f"/api/setup/items/{items[0]['id']}", json={"end_time": "17:00"}, headers=headers).status_code == 422
     assert client.post("/api/setup/save", headers=headers).json()["items"][0]["state"] == "saved"
     assert client.get("/api/setup/status").json() == {"missing": ["rules", "friends"]}
+
+
+def test_answering_again_after_saving_proposes_only_what_is_new_and_replaces_failed_items(tmp_path):
+    yoga = {"summary": "Yoga", "days": ["MO"], "start_time": "07:00", "end_time": "08:00"}
+
+    async def run():
+        setup, writes, _ = owner(tmp_path, [CLIMBING], [CLIMBING, yoga], [yoga])
+        await setup.answer("routine", "Climbing Tuesday and Thursday from 6 to 8 pm")
+        await setup.save()
+        await setup.answer("routine", "Climbing Tuesday and Thursday from 6 to 8 pm, and yoga Mondays 7 to 8 am")
+        assert [(i["summary"], i["state"]) for i in (await setup.view())["items"]] == [("Climbing", "saved"), ("Yoga", "proposed")]
+        await setup.save()
+        assert writes.calendar.creates == 2
+
+        draft = json.loads(setup.path.read_text())
+        draft["items"][1]["result"] = {"saved": False, "pending": False, "error": "unavailable"}
+        setup.path.write_text(json.dumps(draft))
+        assert (await setup.view())["items"][1]["state"] == "failed"
+        await setup.answer("routine", "Yoga Mondays 7 to 8 am")
+        assert [(i["summary"], i["state"]) for i in (await setup.view())["items"]] == [("Climbing", "saved"), ("Yoga", "proposed")]
+    asyncio.run(run())
+
+
+def test_example_plans_use_the_fields_the_planning_contract_declares(tmp_path):
+    outing = {"id": "outing", "title": "Outing", "proposal_fields": [
+        {"name": "what", "label": "What", "type": "string"},
+        {"name": "begins", "label": "Begins", "type": "datetime", "role": "window_start"},
+        {"name": "ends", "label": "Ends", "type": "datetime", "role": "window_end"},
+        {"name": "note", "label": "Note", "type": "string", "required": False},
+        {"name": "payment", "label": "Payment", "type": "enum", "values": ["free", "paid", "unclear"], "unresolved_values": ["unclear"]},
+        {"name": "price_usd", "label": "Price", "type": "number", "unit": "usd", "minimum": 0,
+         "applicable_when": {"field": "payment", "values": ["paid", "unclear"]}}]}
+    setup, writes, _ = owner(tmp_path)
+    setup = Setup(PROFILE, {"outing": outing}, None, writes, tmp_path / "other.json", None)
+    now = datetime.now(ZONE)
+    limit = {"kind": "hard", "field": "price_usd", "op": "<=", "value": 20}
+    plans = setup._example_plans(now, [], [limit, {**limit, "field": "cost_per_person_usd"}])
+    assert [p["terms"]["payment"] for p in plans] == ["free", "paid"] and plans[1]["terms"]["price_usd"] == 30
+    assert set(plans[0]["terms"]) == {"what", "begins", "ends", "payment"} and plans[0]["terms"]["what"] == "Example what"
+
+    without_window = {**outing, "proposal_fields": [f for f in outing["proposal_fields"] if "role" not in f]}
+    assert Setup(PROFILE, {"outing": without_window}, None, writes, tmp_path / "x.json", None)._example_plans(now, [], [limit]) == []

@@ -1,4 +1,5 @@
-"""The account store: one SQLite table of usernames, display names, timezones, and scrypt password hashes.
+"""The account store: one SQLite table of usernames, display names, timezones, scrypt password hashes, and a
+session generation that signing out raises, which ends every session signed before it.
 
 The username is the owner id. A row exists only once the account's records are provisioned, so a username
 without a row cannot sign in.
@@ -59,7 +60,9 @@ class Accounts:
         with self._connect() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS accounts (
                 username TEXT PRIMARY KEY, display_name TEXT NOT NULL, timezone TEXT NOT NULL,
-                password_hash TEXT NOT NULL, created_at REAL NOT NULL)""")
+                password_hash TEXT NOT NULL, created_at REAL NOT NULL, session_generation INTEGER NOT NULL DEFAULT 0)""")
+            if "session_generation" not in {row[1] for row in db.execute("PRAGMA table_info(accounts)")}:
+                db.execute("ALTER TABLE accounts ADD COLUMN session_generation INTEGER NOT NULL DEFAULT 0")
 
     def _connect(self):
         return closing(sqlite3.connect(self.path, timeout=10))
@@ -68,10 +71,28 @@ class Accounts:
         row = (username, display_name, timezone, hash_password(password), time.time())
         with self._connect() as db:
             try:
-                db.execute("INSERT INTO accounts VALUES (?, ?, ?, ?, ?)", row)
+                db.execute("INSERT INTO accounts (username, display_name, timezone, password_hash, created_at) "
+                           "VALUES (?, ?, ?, ?, ?)", row)
                 db.commit()
             except sqlite3.IntegrityError:
                 raise Taken(username) from None
+
+    def remove(self, username: str):
+        with self._connect() as db:
+            db.execute("DELETE FROM accounts WHERE username = ?", (username,))
+            db.commit()
+
+    def session_generation(self, username: str) -> int | None:
+        """None when there is no such account."""
+        with self._connect() as db:
+            row = db.execute("SELECT session_generation FROM accounts WHERE username = ?", (username,)).fetchone()
+        return row[0] if row else None
+
+    def end_sessions(self, username: str):
+        """Every session signed so far for this account stops working."""
+        with self._connect() as db:
+            db.execute("UPDATE accounts SET session_generation = session_generation + 1 WHERE username = ?", (username,))
+            db.commit()
 
     def get(self, username: str) -> dict | None:
         with self._connect() as db:

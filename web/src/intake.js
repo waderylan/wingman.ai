@@ -1,5 +1,10 @@
 import { fieldApplies, formatMoney, formatValue, formatWhen } from "./format.js";
 
+/** The friends plus the people already in the group being edited, who stay valid after an unfriend. */
+export function withPeople(users, people) {
+  return [...users, ...people.filter((p) => !users.some((u) => u.id === p.id))];
+}
+
 export function requestMissing(domain, form, users) {
   if (!domain || !form.title?.trim() || !form.invitees?.length) return true;
   if (form.invitees.some((id) => !users.some((u) => u.id === id))) return true;

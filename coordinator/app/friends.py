@@ -2,6 +2,7 @@
 with an underscore (owner ids never contain one). It is `requested` by one owner until the other accepts."""
 
 import re
+from datetime import timedelta
 
 from fastapi import HTTPException
 from google.cloud.firestore import AsyncClient, async_transactional
@@ -10,6 +11,7 @@ from google.cloud.firestore_v1 import FieldFilter
 from coordinator.app.lifecycle import now
 
 OWNER_ID = re.compile(r"[a-z0-9-]{1,32}")
+MAX_FRIEND_REQUESTS_PER_HOUR = 20
 
 
 def friendship_id(a: str, b: str) -> str:
@@ -46,9 +48,26 @@ async def listing(db: AsyncClient, owner_id: str) -> dict:
     return {key: sorted(people, key=lambda p: p["name"]) for key, people in out.items()}
 
 
+async def _charge_request(db: AsyncClient, owner_id: str):
+    """Counts one friend request attempt, found or not, against the owner's hourly limit; the attempt times
+    are stored in the coordinator store so the limit survives restarts."""
+    ref = db.collection("friend_request_limits").document(owner_id)
+
+    @async_transactional
+    async def run(tx):
+        snap = await ref.get(transaction=tx)
+        cutoff = now() - timedelta(hours=1)
+        recent = [at for at in (snap.get("attempts") if snap.exists else []) if at > cutoff]
+        if len(recent) >= MAX_FRIEND_REQUESTS_PER_HOUR:
+            raise HTTPException(429, "You've sent a lot of friend requests. Try again in a little while.")
+        tx.set(ref, {"attempts": recent + [now()]})
+    await run(db.transaction())
+
+
 async def request(db: AsyncClient, owner_id: str, username: str) -> dict:
     """Asks `username` to be friends; someone who already asked the caller becomes a friend at once.
-    Asking again while waiting changes nothing."""
+    Asking again while waiting changes nothing. Every attempt counts toward `MAX_FRIEND_REQUESTS_PER_HOUR`."""
+    await _charge_request(db, owner_id)
     if username == owner_id:
         raise HTTPException(422, "You can't add yourself")
     other = await _owner(db, username)

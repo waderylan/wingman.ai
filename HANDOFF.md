@@ -8,7 +8,7 @@
 ## Implementation
 
 - One service process (`python -m representative --config representative/config/service.json`) hosts every account: the owner app at `http://localhost:9200` and A2A at `http://127.0.0.1:9100/a2a/<owner id>`. `representative/runtime.py` builds one runtime per account, `representative/service.py` starts them and runs one scheduler, and `representative/chat/host.py` signs people in and passes each `/api` request to the session owner's app. Isolation between accounts is enforced in code in the one process: session to owner runtime, and one coordinator token per A2A path. Tests present one account's session on another's API and one account's token on another's path.
-- Accounts: username and password (scrypt, SQLite `infra/local/state/accounts.sqlite`), no reset. `representative/provisioning.py` creates the state directory, Nextcloud user, coordinator enrollment and the account row, last, and undoes completed steps on failure. The coordinator's `POST /api/enrollments` needs `ENROLLMENT_TOKEN`; `ALLOW_LOCAL_AGENT_URLS=1` is the local exception for http and loopback agent URLs. `simulated` is a boolean in the profile: seeded personas are simulated, signed-up accounts are not.
+- Accounts: username and password (scrypt, SQLite `infra/local/state/accounts.sqlite`), no reset. `representative/provisioning.py` creates the state directory, Nextcloud user, coordinator enrollment and the account row, last, and undoes every resource as soon as it can exist (a lost enrollment response is removed through the enrollment's DELETE; an empty leftover state directory is reused, any other is refused as taken). A sign-up whose runtime cannot start is undone completely. Sign-out raises the account's session generation in the account store, which ends every session signed before it. The coordinator's `POST /api/enrollments` needs `ENROLLMENT_TOKEN`; `ALLOW_LOCAL_AGENT_URLS=1` is the local exception for http and loopback agent URLs. `simulated` is a boolean in the profile: seeded personas are simulated, signed-up accounts are not.
 - Friends: coordinator `friendships` collection and `/api/friends*`. `/api/users` returns accepted friends only, group creation refuses a non-friend invitee, and removing a friend leaves shared groups unchanged. The Friends screen, friend requests under Needs you on Home, and friend pickers in New group (chat and Form) and the Home composer are in the web app. Seeded personas are friends of each other.
 - Weekly repeating events are created, edited and deleted as whole series through the owner write path, chat tools and Calendar. A series with changed occurrences or an unusual pattern is read-only.
 - Account setup (`representative/agent/setup.py`, `representative/chat/setup_routes.py`, `web/src/screens/Setup.jsx`) opens after sign-up: typed model proposals with no write tools, one review saved through `OwnerWrites` (must-haves still need confirmation), a code-only preview (`CoordinationWorker.preview`), and a Home card worked out from the records.
@@ -17,15 +17,13 @@
 
 ## Evidence and limitations
 
-- Backend tests: 676 passed with the Firestore emulator. Web tests: 63 passed.
+- Representative tests: 306 passed with the Firestore emulator. Web tests: 64 passed.
 - Not done: no browser run of sign-up, setup, Friends or the pickers; the owner has not run the Accounts and setup demo; the full model experiments have not been rerun against the new accounts; the Nextcloud user creation and deletion calls in `docs/research/nextcloud.md` stay marked Unverified until a new sign-up exercises them.
 - EVALUATION owns measured outcomes; its results predate this branch and are not claimed for the one-service topology.
 - Human owner acceptance, fair standalone baseline, cloud deployment and assignment submission artifacts remain pending.
 
 ## Open items
 
-- A lost enrollment response makes the username unusable on retry: the coordinator keeps the enrollment while the Nextcloud user and state directory are undone, so the retry gets "taken".
-- Answering a setup step again after saving can propose duplicates of items already saved.
 - Existing groups cannot add people; the request edit has no friend picker.
 - `representative/config/alice.json`, `bob.json` and `carol.json` are unused and await approval to delete.
 
