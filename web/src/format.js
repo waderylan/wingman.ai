@@ -7,7 +7,7 @@ export const humanize = (value) => {
 
 export const avatarHue = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-// One of the six pastel group colors, stable for a group id.
+// One of the six group colors, stable for a group id.
 export const groupTone = (id) => `g${[...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % 6}`;
 
 export function webSources(sources = []) {

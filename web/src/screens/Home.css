@@ -39,6 +39,11 @@
 .home-next-plan p:first-child { font-weight: 650; }
 .home-next-people { display: flex; align-items: center; gap: 12px; font-weight: 650; }
 .home-next .avatars { --ring: var(--g); }
+:root[data-theme="dark"] .home-next { background: var(--bg); color: var(--text); box-shadow: var(--shadow-card); }
+:root[data-theme="dark"] .home-next .avatars { --ring: var(--bg); }
+:root[data-theme="dark"] .home-next-date { align-items: center; min-width: 68px; padding: 10px 12px; border-radius: 14px; background: var(--g); color: var(--g-ink); }
+:root[data-theme="dark"] .home-next-date b { font-size: 28px; }
+:root[data-theme="dark"] .home-next-date span { font-size: 12px; }
 
 .home-group-list > .home-group { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto 44px; gap: 16px; min-height: 84px; padding: 16px 20px; }
 .home-group-details { display: flex; flex-direction: column; gap: 2px; }

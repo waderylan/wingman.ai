@@ -40,6 +40,8 @@
 .decision-bar :is(.change-wrap, .decision-bar-actions) > .btn:not(.primary):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .decision-bar .decision-bar-actions > .btn.primary { background: var(--g-ink); color: var(--g); }
 .decision-bar .menu.change-menu { left: auto; right: 0; }
+:root[data-theme="dark"] .decision-bar { background: var(--bg); color: var(--text); }
+:root[data-theme="dark"] .decision-bar .decision-bar-actions > .btn.primary { background: var(--accent); color: var(--accent-text); }
 
 @media (max-width: 760px) {
   .decision-bar { bottom: calc(var(--group-composer-bottom, 0px) + var(--composer-height, 0px)); }

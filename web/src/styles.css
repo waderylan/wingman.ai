@@ -1,4 +1,4 @@
-/* Soft: Onest, warm neutrals, teal actions, pastel group colors, round corners, soft shadows. */
+/* Soft: Onest, warm neutrals, teal actions, one color per group, round corners, soft shadows. */
 :root {
   color-scheme: light;
   --page: #f6f5f2;
@@ -74,14 +74,14 @@
   --av-s: 32%;
   --av-l: 26%;
   --av-ink: 82%;
-  --g-0: #9a4a35;
-  --g-1: #2f7050;
-  --g-2: #3a5a92;
-  --g-3: #8a6a1e;
-  --g-4: #6a4a96;
-  --g-5: #2a7470;
+  --g-0: #a83a5e;
+  --g-1: #1e7a4f;
+  --g-2: #315cba;
+  --g-3: #8d3587;
+  --g-4: #6246b8;
+  --g-5: #0f7280;
   --g-ink: #ffffff;
-  --wash: 16%;
+  --wash: 0%;
 }
 
 * { box-sizing: border-box; }
@@ -236,13 +236,16 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .research-source-meta { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 11px; color: var(--muted); }
 .research-source blockquote { margin: 3px 0 0; padding-left: 10px; border-left: 2px solid var(--border-strong); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
 
-/* Group page: the whole page takes a wash of the group's color */
+/* Group page: light mode washes the page in the group's color; dark mode shows it in a date square */
 .group-page { min-height: 100%; transition: background-color 400ms ease; }
 .group-inner { max-width: 1320px; margin: 0 auto; padding: 28px 32px 72px; display: flex; flex-direction: column; gap: 20px; }
 .group-cover { display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
 .group-cover-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .group-back { display: inline-flex; align-items: center; gap: 4px; margin-left: -6px; padding: 8px 10px 8px 4px; border-radius: var(--control); font-weight: 600; color: var(--muted); }
 .group-back:hover { color: var(--text); background: color-mix(in srgb, var(--bg) 50%, transparent); }
+.group-title { display: flex; align-items: center; gap: 16px; }
+.group-title > .group-mark { display: none; }
+:root[data-theme="dark"] .group-title > .group-mark { display: inline-flex; }
 .group-cover h1 { max-width: 22ch; font-size: clamp(36px, 4.2vw, 56px); font-weight: 750; line-height: 1.04; letter-spacing: -0.04em; overflow-wrap: anywhere; }
 .group-cover-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 16px; font-weight: 550; }
 .group-cover-meta .avatars { --ring: color-mix(in srgb, var(--g) var(--wash), var(--page)); }
@@ -289,6 +292,8 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .invite-card.agreed .plan-people { border-color: color-mix(in srgb, currentColor 22%, transparent); }
 .invite-card.agreed .group-calendar-link { background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--text); }
 .invite-card.agreed .avatar { box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg) 60%, transparent); }
+:root[data-theme="dark"] .invite-card.agreed { background: var(--bg); color: var(--text); }
+:root[data-theme="dark"] .invite-card.agreed > h2 { color: var(--ok); }
 
 /* Conversation */
 .conversation-panel { min-width: 0; display: flex; flex-direction: column; border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 55%, transparent); }
