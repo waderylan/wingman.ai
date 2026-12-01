@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "./api.js";
 import { avatarHue, changedRows, groupTone, PLAN_STEPS, planStep, ruleText, webSources, windowOf } from "./format.js";
-import { joinNames } from "./conversation.js";
 import { Icon } from "./icons.jsx";
 
 export function ResearchSources({ sources = [], timeZone }) {
@@ -181,20 +180,50 @@ export function Avatars({ names }) {
   return <span className="avatars">{names.map((n) => <Avatar key={n} name={n} />)}</span>;
 }
 
-// Friends as toggles. A chosen person who is no longer a friend stays listed with the reason, so it can be removed.
-export function FriendPicker({ friends, chosen, onToggle, disabled = false }) {
-  const strangers = chosen.filter((id) => !friends.some((friend) => friend.id === id));
-  const people = [...friends, ...strangers.map((id) => ({ id, name: id }))];
-  return <div className="friend-picker">
-    <div className="friend-picker-row" role="group" aria-label="Friends">
-      {people.map((person) => {
-        const on = chosen.includes(person.id);
-        return <button key={person.id} type="button" className="chip" aria-pressed={on} disabled={disabled} onClick={() => onToggle(person.id)}>
-          <Avatar name={person.name} size="sm" />{person.name}{on && <Icon name="check" />}
-        </button>;
-      })}
+// Who is invited: name tags plus a type-ahead over friends. A chosen person who is no longer a friend shows in the problem color so it can be removed.
+export function ToLine({ label = "To", friends, people = friends, chosen, onAdd, onRemove, readOnly = false, loaded = true, framed = false }) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const input = useRef(null);
+  const id = useId();
+  const query = text.trim().toLowerCase();
+  const matches = friends.filter((f) => !chosen.includes(f.id)
+    && (!query || f.name.toLowerCase().startsWith(query) || f.id.startsWith(query))).slice(0, 8);
+  const shown = open && matches.length > 0;
+  const nameOf = (person) => people.find((p) => p.id === person)?.name ?? person;
+  const strangers = readOnly ? [] : chosen.filter((person) => !friends.some((f) => f.id === person));
+  const add = (person) => { onAdd(person); setText(""); setActive(0); };
+  const onKey = (e) => {
+    if ((e.key === "Enter" || (e.key === "Tab" && query)) && shown) { e.preventDefault(); add(matches[Math.min(active, matches.length - 1)].id); }
+    else if (e.key === "Enter") e.preventDefault();
+    else if (e.key === "Backspace" && !text && chosen.length) onRemove(chosen[chosen.length - 1]);
+    else if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, matches.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    else if (e.key === "Escape") setOpen(false);
+  };
+  return <div className={`to-line-wrap ${framed ? "framed" : ""}`}>
+    <div className="to-line" role="group" aria-labelledby={`${id}-label`} onClick={() => input.current?.focus()}>
+      <span className="to-line-label" id={`${id}-label`}>{label}:</span>
+      {chosen.map((person) => <span key={person} className={`to-tag ${strangers.includes(person) ? "stranger" : ""} ${readOnly ? "read-only" : ""}`}
+        title={strangers.includes(person) ? "Not your friend" : undefined}>
+        <Avatar name={nameOf(person)} size="sm" />{nameOf(person)}
+        {!readOnly && <button type="button" aria-label={`Remove ${nameOf(person)}`} onClick={(e) => { e.stopPropagation(); onRemove(person); }}><Icon name="x" /></button>}
+      </span>)}
+      {!readOnly && loaded && (friends.length
+        ? <input ref={input} value={text} placeholder={chosen.length ? "" : "Add people"} aria-label={`${label}: add a friend`}
+          role="combobox" aria-autocomplete="list" aria-expanded={shown} aria-controls={`${id}-list`}
+          aria-activedescendant={shown ? `${id}-${matches[Math.min(active, matches.length - 1)].id}` : undefined}
+          onChange={(e) => { setText(e.target.value); setActive(0); setOpen(true); }} onKeyDown={onKey}
+          onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} />
+        : <Link className="text-accent" to="/friends">Add friends</Link>)}
     </div>
-    {strangers.length > 0 && <p role="alert" className="small text-bad">{joinNames(strangers)} {strangers.length > 1 ? "aren't" : "isn't"} your friend. Tap to remove.</p>}
+    {shown && <ul className="to-suggest" id={`${id}-list`} role="listbox" aria-label="Friends">
+      {matches.map((f, i) => <li key={f.id} id={`${id}-${f.id}`} role="option" aria-selected={i === Math.min(active, matches.length - 1)}
+        onMouseDown={(e) => e.preventDefault()} onClick={() => add(f.id)}>
+        <Avatar name={f.name} size="sm" /><span className="grow">{f.name}</span><span className="to-suggest-id">{f.id}</span>
+      </li>)}
+    </ul>}
   </div>;
 }
 

@@ -3,10 +3,10 @@ import { api } from "../api.js";
 import { groupStatus, groupTone, relativeTime, windowOf } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
-import { groupSummary, groupTitle, joinNames } from "../conversation.js";
+import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
-import { Avatar, Avatars, ConfirmCard, FriendPicker, GroupMark, Link, navigate, PlanProgress, Status, WebSearchToggle, useStartContext } from "../ui.jsx";
+import { Avatar, Avatars, ConfirmCard, GroupMark, Link, navigate, PlanProgress, Status, ToLine, WebSearchToggle, useStartContext } from "../ui.jsx";
 import { SetupCard } from "./Setup.jsx";
 import "./Home.css";
 
@@ -65,7 +65,6 @@ export function Home() {
   const [webSearch, setWebSearch] = useState(false);
   const [actionError, setActionError] = useState("");
   const [withFriends, setWithFriends] = useState([]);
-  const [picking, setPicking] = useState(false);
   useEffect(() => {
     try { sessionStorage.setItem(composerKey, message); }
     catch { setStartError("Couldn't use browser storage. Allow site data and try again."); }
@@ -130,7 +129,6 @@ export function Home() {
     .sort((a, b) => startOf(a) - startOf(b))[0];
   const others = home.groups.filter((g) => g !== next);
   const friends = frequentFriends(home.groups, context.users, me.id);
-  const withNames = friends.filter((f) => withFriends.includes(f.id)).map((f) => f.name);
   const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: context.events, me });
   return (
     <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
@@ -154,11 +152,9 @@ export function Home() {
             <button className="btn primary home-submit" aria-label="Start" disabled={!message.trim()}><Icon name="arrow-up" /></button>
           </form>
           {friends.length > 0 && <div className="home-with">
-            <button type="button" className="btn ghost" aria-expanded={picking} onClick={() => setPicking(!picking)}>
-              <Icon name="users" />{withNames.length ? `With ${joinNames(withNames)}` : "With…"}
-            </button>
-            {picking && <FriendPicker friends={friends} chosen={withFriends}
-              onToggle={(id) => setWithFriends((chosen) => chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])} />}
+            <ToLine label="With" friends={friends} chosen={withFriends}
+              onAdd={(id) => setWithFriends((chosen) => chosen.includes(id) ? chosen : [...chosen, id])}
+              onRemove={(id) => setWithFriends((chosen) => chosen.filter((c) => c !== id))} />
           </div>}
           {startError && <p id="home-start-error" role="alert" className="small text-bad">{startError}</p>}
           {ideas.length > 0 && <div className="home-ideas" role="group" aria-label="Suggestions">

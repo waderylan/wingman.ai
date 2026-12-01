@@ -12,25 +12,56 @@ export function restoreIntakeComposer(draft, message) {
   return { ...draft, composer: draft.composer || message };
 }
 
-export function mergeIntakeDraft(current, reply, acknowledged = null) {
+// People are edited as idempotent adds and removes, so the person's and the model's changes combine instead of overwriting.
+export function applyPeople(invitees, changes, skip = {}) {
+  const next = invitees.filter((id) => skip[id] || !changes.remove?.includes(id));
+  for (const id of changes.add ?? []) if (!skip[id] && !next.includes(id)) next.push(id);
+  return next;
+}
+
+// A people change can make a draft ready or not; any other missing fact or open question keeps it not ready.
+function settleReady(draft, request, isComplete) {
+  const others = (draft.missing ?? []).filter((label) => label !== "People");
+  const onlyPeople = draft.ready || ((draft.missing ?? []).length > 0 && !others.length);
+  return { ready: Boolean(onlyPeople && isComplete(request)),
+    missing: request.invitees.length ? others : [...others, "People"] };
+}
+
+// The person's own add or remove. It is remembered until the next message so a reply in flight cannot undo it.
+export function editPeople(draft, change, id, domain, isComplete) {
+  const request = draft.request ?? { domain, title: "", values: {}, details: "", invitees: [] };
+  const invitees = applyPeople(request.invitees, { [change]: [id] });
+  if (same(invitees, request.invitees)) return draft;
+  const next = { ...request, invitees };
+  return { ...draft, request: next, peopleEdits: { ...draft.peopleEdits, [id]: change }, ...settleReady(draft, next, isComplete) };
+}
+
+const withoutPeople = (request) => request && { ...request, invitees: undefined };
+
+export function mergeIntakeDraft(current, reply, acknowledged = null, isComplete = () => true) {
   const submitted = acknowledged && Object.hasOwn(acknowledged, "request")
-    && same(current.request ?? null, acknowledged.request)
+    && same(withoutPeople(current.request ?? null), withoutPeople(acknowledged.request))
     && same(current.date_only ?? [], acknowledged.date_only ?? []);
-  const preserve = Boolean(current.requestDirty && !submitted);
-  return { ...current, id: reply.draft_id,
-    request: preserve ? current.request : reply.request ?? current.request,
-    ready: preserve ? current.ready : reply.ready,
-    missing: preserve ? current.missing : reply.missing ?? [],
-    date_only: preserve ? current.date_only : reply.date_only ?? [],
-    requestDirty: preserve };
+  if (current.requestDirty && !submitted) return { ...current, id: reply.draft_id };
+  const operation = acknowledged?.operation_id;
+  const fresh = Boolean(operation) && current.peopleFrom !== operation;
+  if (!reply.request || !current.request) {
+    return { ...current, id: reply.draft_id, request: reply.request ?? current.request, ready: reply.ready,
+      missing: reply.missing ?? [], date_only: reply.date_only ?? [], requestDirty: false,
+      ...(fresh ? { peopleFrom: operation, peopleEdits: {} } : {}) };
+  }
+  const changes = fresh ? reply.people_changes ?? {} : {};
+  const request = { ...reply.request, invitees: applyPeople(current.request.invitees, changes, current.peopleEdits) };
+  const merged = { ...current, id: reply.draft_id, request, ready: reply.ready, missing: reply.missing ?? [],
+    date_only: reply.date_only ?? [], requestDirty: false, ...(fresh ? { peopleFrom: operation, peopleEdits: {} } : {}) };
+  return same(request.invitees, reply.request.invitees) ? merged : { ...merged, ...settleReady(merged, request, isComplete) };
 }
 
 // Adds the friends chosen on Home to a new draft's request, once: the draft marks that it has taken them.
 export function seedInvitees(draft, invitees, domain) {
   if (!invitees.length || draft.inviteesSeeded) return draft;
   const request = draft.request ?? { domain, title: "", values: {}, details: "", invitees: [] };
-  return { ...draft, inviteesSeeded: true, requestDirty: true,
-    request: { ...request, invitees: [...new Set([...request.invitees, ...invitees])] } };
+  return { ...draft, inviteesSeeded: true, request: { ...request, invitees: applyPeople(request.invitees, { add: invitees }) } };
 }
 
 export function readStart(owner, token) {

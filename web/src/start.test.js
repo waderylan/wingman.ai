@@ -1,6 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { completeStart, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey, startFromHome } from "./start.js";
+import { completeStart, editPeople, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey, startFromHome } from "./start.js";
 
 const values = new Map();
 globalThis.sessionStorage = {
@@ -86,9 +86,9 @@ test("starter hydration preserves unsent Form edits and composer", () => {
 });
 
 test("acknowledged pending baseline adopts the model result after a lost response", () => {
-  const pending = { request: { title: "Submitted edit" }, date_only: ["earliest"], operation_id: "operation1" };
+  const pending = { request: { title: "Submitted edit", invitees: [] }, date_only: ["earliest"], operation_id: "operation1" };
   const local = { request: pending.request, ready: false, date_only: pending.date_only, requestDirty: true, pending };
-  const reply = { draft_id: "draft1", request: { title: "Model updated submitted edit" }, ready: true, missing: [], date_only: [] };
+  const reply = { draft_id: "draft1", request: { title: "Model updated submitted edit", invitees: [] }, ready: true, missing: [], date_only: [] };
   const merged = mergeIntakeDraft(local, reply, pending);
   assert.deepEqual(merged.request, reply.request);
   assert.equal(merged.ready, true);
@@ -98,15 +98,15 @@ test("acknowledged pending baseline adopts the model result after a lost respons
 });
 
 test("Form edits after submission survive its response and hydration", () => {
-  const pending = { request: { title: "Submitted edit" }, date_only: [], operation_id: "operation1" };
-  const local = { request: { title: "Newer local edit", details: "Keep this requirement" }, ready: true,
+  const pending = { request: { title: "Submitted edit", invitees: [] }, date_only: [], operation_id: "operation1" };
+  const local = { request: { title: "Newer local edit", details: "Keep this requirement", invitees: [] }, ready: true,
     date_only: ["latest"], requestDirty: true, pending };
-  const reply = { draft_id: "draft1", request: { title: "Model result" }, ready: false, missing: ["People"], date_only: [] };
+  const reply = { draft_id: "draft1", request: { title: "Model result", invitees: [] }, ready: false, missing: ["People"], date_only: [] };
   const merged = mergeIntakeDraft(local, reply, pending);
   assert.deepEqual(merged.request, local.request);
   assert.deepEqual(merged.date_only, local.date_only);
   assert.equal(merged.requestDirty, true);
-  assert.equal(mergeIntakeDraft({ ...local, requestDirty: false }, reply).request, reply.request);
+  assert.deepEqual(mergeIntakeDraft({ ...local, requestDirty: false }, reply).request, reply.request);
 });
 
 test("friends chosen on Home travel with the start and join the new draft once", () => {
@@ -118,9 +118,87 @@ test("friends chosen on Home travel with the start and join the new draft once",
 
   const seeded = seedInvitees({ request: null, turns: [] }, start.invitees, "plan");
   assert.deepEqual(seeded.request, { domain: "plan", title: "", values: {}, details: "", invitees: ["bob", "carol"] });
-  assert.equal(seeded.requestDirty, true);
+  assert.equal(seeded.requestDirty, undefined);
   const edited = { ...seeded, request: { ...seeded.request, invitees: ["bob"] } };
   assert.equal(seedInvitees(edited, start.invitees, "plan"), edited);
   const existing = seedInvitees({ request: { domain: "plan", title: "Dinner", values: {}, details: "", invitees: ["dave"] } }, ["bob"], "plan");
   assert.deepEqual(existing.request.invitees, ["dave", "bob"]);
+});
+
+// A message is out with this baseline; the reply comes back while the person edits the To line.
+const complete = (request) => Boolean(request.title && request.invitees.length);
+const lunch = { domain: "plan", title: "Indian lunch", values: { activity: "Indian food" }, details: "", invitees: [] };
+const sent = (request = lunch) => ({ message: "indian food lunch with rylan", operation_id: "turn1", request, date_only: [] });
+const answer = (invitees, changes, extra = {}) => ({ draft_id: "draft1", request: { ...lunch, values: { activity: "Indian lunch" }, invitees },
+  ready: invitees.length > 0, missing: invitees.length ? [] : ["People"], date_only: [], people_changes: changes, ...extra });
+const inFlight = (request = lunch) => ({ request, ready: false, missing: ["People"], date_only: [], pending: sent(request), peopleEdits: {} });
+
+test("a person added by hand and by the reply appears once and the review stays ready", () => {
+  const local = editPeople(inFlight(), "add", "rylan", "plan", complete);
+  const merged = mergeIntakeDraft(local, answer(["rylan"], { add: ["rylan"], remove: [] }), local.pending, complete);
+  assert.deepEqual(merged.request.invitees, ["rylan"]);
+  assert.equal(merged.ready, true);
+  assert.deepEqual(merged.peopleEdits, {});
+});
+
+test("a person removed during the turn stays removed while the rest of the reply applies", () => {
+  const start = { ...inFlight({ ...lunch, invitees: ["rylan"] }), ready: true, missing: [] };
+  const local = editPeople(start, "remove", "rylan", "plan", complete);
+  assert.equal(local.ready, false);
+  const merged = mergeIntakeDraft(local, answer(["rylan"], { add: ["rylan"], remove: [] }), local.pending, complete);
+  assert.deepEqual(merged.request.invitees, []);
+  assert.equal(merged.request.values.activity, "Indian lunch");
+  assert.equal(merged.ready, false);
+  assert.deepEqual(merged.missing, ["People"]);
+  assert.equal(merged.requestDirty, false);
+});
+
+test("a person added during the turn joins the people the reply adds", () => {
+  const local = editPeople(inFlight(), "add", "bob", "plan", complete);
+  const merged = mergeIntakeDraft(local, answer(["rylan"], { add: ["rylan"], remove: [] }), local.pending, complete);
+  assert.deepEqual(merged.request.invitees, ["bob", "rylan"]);
+  assert.equal(merged.ready, true);
+});
+
+test("the reply removes a person the person did not touch", () => {
+  const local = editPeople(inFlight({ ...lunch, invitees: ["carol"] }), "add", "bob", "plan", complete);
+  const merged = mergeIntakeDraft(local, answer(["dave"], { add: ["dave"], remove: ["carol"] }), local.pending, complete);
+  assert.deepEqual(merged.request.invitees, ["bob", "dave"]);
+});
+
+test("a replayed reply applies its people changes once", () => {
+  const local = inFlight();
+  const reply = answer(["rylan"], { add: ["rylan"], remove: [] });
+  const once = mergeIntakeDraft(local, reply, local.pending, complete);
+  const removed = editPeople(once, "remove", "rylan", "plan", complete);
+  const twice = mergeIntakeDraft(removed, reply, local.pending, complete);
+  assert.deepEqual(once.request.invitees, ["rylan"]);
+  assert.deepEqual(twice.request.invitees, []);
+  assert.deepEqual(mergeIntakeDraft(once, reply, local.pending, complete).request.invitees, ["rylan"]);
+});
+
+test("a people edit before any request keeps the reply's values and is the next baseline", () => {
+  const first = { request: null, ready: false, missing: [], date_only: [], pending: { message: "lunch", operation_id: "turn1", request: null, date_only: [] }, peopleEdits: {} };
+  const local = editPeople(first, "add", "bob", "plan", complete);
+  assert.equal(local.requestDirty, undefined);
+  const merged = mergeIntakeDraft(local, answer(["rylan"], { add: ["rylan"], remove: [] }), first.pending, complete);
+  assert.deepEqual(merged.request.values, { activity: "Indian lunch" });
+  assert.equal(merged.request.title, "Indian lunch");
+  assert.deepEqual(merged.request.invitees, ["bob", "rylan"]);
+  assert.equal(merged.ready, true);
+});
+
+test("a no-op people edit leaves the draft unchanged and an open question keeps it not ready", () => {
+  const draft = { ...inFlight({ ...lunch, invitees: ["bob"] }), ready: false, missing: [] };
+  assert.equal(editPeople(draft, "add", "bob", "plan", complete), draft);
+  assert.equal(editPeople(draft, "remove", "carol", "plan", complete), draft);
+  assert.equal(editPeople(draft, "add", "carol", "plan", complete).ready, false);
+});
+
+test("a reload restores the draft with its people edits and a reply applies the same way", () => {
+  const local = JSON.parse(JSON.stringify(editPeople(inFlight(), "add", "bob", "plan", complete)));
+  const merged = mergeIntakeDraft(local, answer(["rylan"], { add: ["rylan"], remove: [] }), local.pending, complete);
+  assert.deepEqual(merged.request.invitees, ["bob", "rylan"]);
+  const hydrated = mergeIntakeDraft(merged, { ...answer(["rylan"], undefined), people_changes: undefined }, null, complete);
+  assert.deepEqual(hydrated.request.invitees, ["bob", "rylan"]);
 });

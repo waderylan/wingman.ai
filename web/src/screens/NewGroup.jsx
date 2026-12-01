@@ -4,9 +4,9 @@ import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
 import { useApp } from "../main.jsx";
-import { completeStart, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
+import { completeStart, editPeople, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
-import { Avatar, FriendPicker, Link, domainOf, navigate, ResearchSources, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, Link, domainOf, navigate, ResearchSources, ToLine, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -30,57 +30,6 @@ function PriceList({ value = [], onChange, label }) {
         </div>
       ))}
       <div><button type="button" className="btn ghost" onClick={() => onChange([...rows, { value: "", price: "" }])}><Icon name="plus" />Add</button></div>
-    </div>
-  );
-}
-
-function FriendRow({ friends, loaded, chosen, onToggle, disabled }) {
-  if (!loaded) return null;
-  return friends.length
-    ? <FriendPicker friends={friends} chosen={chosen} onToggle={onToggle} disabled={disabled} />
-    : <p className="small muted friend-note"><Link className="text-accent" to="/friends">Add friends</Link> to invite them to plans.</p>;
-}
-
-function People({ users, value, onChange, invalid }) {
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const matches = users.filter((u) => !value.includes(u.id) && text
-    && (u.name.toLowerCase().startsWith(text.toLowerCase()) || u.id.startsWith(text.toLowerCase())));
-  const add = (id) => { onChange([...value, id]); setText(""); setActive(0); };
-  const onKey = (e) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-      if (matches[active]) add(matches[active].id);
-      else if (text.trim()) add(text.trim().toLowerCase());
-    } else if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1));
-    else if (e.key === "ArrowDown") setActive((a) => Math.min(a + 1, matches.length - 1));
-    else if (e.key === "ArrowUp") setActive((a) => Math.max(a - 1, 0));
-  };
-  return (
-    <div style={{ position: "relative" }}>
-      <div className={`tokens ${invalid ? "invalid" : ""}`}>
-        {value.map((id) => {
-          const user = users.find((u) => u.id === id);
-          return (
-            <span key={id} className={`token ${user ? "" : "unknown"}`}>
-              {user?.name ?? id}
-              <button type="button" aria-label={`Remove ${user?.name ?? id}`} onClick={() => onChange(value.filter((v) => v !== id))}><Icon name="x" /></button>
-            </span>
-          );
-        })}
-        <input aria-label="People" value={text} onChange={(e) => { setText(e.target.value); setOpen(true); }}
-          onKeyDown={onKey} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} />
-      </div>
-      {open && matches.length > 0 && (
-        <div className="suggest" role="listbox">
-          {matches.map((u, i) => (
-            <button type="button" key={u.id} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => add(u.id)}>
-              <Avatar name={u.name} /><span className="grow">{u.name}</span><span className="small faint">{u.id}</span>
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -126,7 +75,7 @@ function RequestField({ field, value, onChange, timeZone, error, dateOnly }) {
   );
 }
 
-function RequestForm({ domains, users, friends, loaded, form, setForm, errors, me, editing, toggleInvitee }) {
+function RequestForm({ domains, form, setForm, errors, me, people }) {
   const domain = domainOf(domains, form.domain);
   const setValue = (name, value) => {
     const values = { ...form.values, [name]: value };
@@ -138,6 +87,10 @@ function RequestForm({ domains, users, friends, loaded, form, setForm, errors, m
     <div className="stack" style={{ gap: 20 }}>
       {domain && (
         <>
+          <div className="field">
+            {people}
+            {errors.invitees && <span className="error">{errors.invitees}</span>}
+          </div>
           <label className="field"><span>Title</span>
             <input className={`input ${errors.title ? "invalid" : ""}`} maxLength={80} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </label>
@@ -155,13 +108,6 @@ function RequestForm({ domains, users, friends, loaded, form, setForm, errors, m
           <label className="field"><span>Details<span className="field-optional">Optional</span></span>
             <textarea className="textarea" maxLength={1000} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} />
           </label>
-          {!editing && (
-            <div className="field"><span>People</span>
-              <FriendRow friends={friends} loaded={loaded} chosen={form.invitees} onToggle={toggleInvitee} />
-              <People users={users} value={form.invitees} onChange={(v) => setForm({ ...form, invitees: v })} invalid={errors.invitees} />
-              {errors.invitees && <span className="error">{errors.invitees}</span>}
-            </div>
-          )}
         </>
       )}
     </div>
@@ -203,7 +149,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
   );
 }
 
-function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees, toggleInvitee, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
+function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isComplete, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
   const { home } = useApp();
   const context = useStartContext(me.id);
   const ideas = editId ? [] : homeSuggestions({ groups: home?.groups, users, events: context.events, me });
@@ -228,16 +174,20 @@ function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees
       : { ...operation, request: draft.request ?? null, date_only: draft.date_only ?? [], web_search: Boolean(draft.web_search) };
     const turns = draft.turns.some((t) => t.role === "owner" && t.operation_id === pending.operation_id)
       ? draft.turns : [...draft.turns, { role: "owner", text: message, operation_id: pending.operation_id }];
-    setDraft({ ...draft, id: draftId, pending, autosend: null, composer: "", turns });
+    // People edits made while this message is out are kept over the reply's changes to the same people.
+    setDraft((d) => ({ ...d, id: draftId, pending, autosend: null, composer: "", turns,
+      peopleEdits: pending === d.pending ? d.peopleEdits : {} }));
     setWorking(true);
     try {
       const reply = await api(editId ? `/api/groups/${editId}/intake` : "/api/intake", { method: "POST", timeoutMs: 60000, body: {
         ...pending, draft_id: draftId } });
-      const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending), pending: null,
+      // A submit confirms the setup the model saw, so people changed meanwhile wait for the person to confirm.
+      const touched = Object.keys(draftRef.current.peopleEdits ?? {}).length > 0;
+      const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending, isComplete), pending: null,
         request_revision: reply.request_revision, research_revision: reply.research_revision,
         turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
           { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
-      if (reply.action === "submit" && next.ready && !next.requestDirty) await onSubmit(next);
+      if (reply.action === "submit" && next.ready && !next.requestDirty && !touched) await onSubmit(next);
     } catch (e) {
       setError(e.message);
       setDraft((current) => restoreIntakeComposer(current, message));
@@ -250,6 +200,7 @@ function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees
   return (
     <div className={`intake without-draft ${hasThread ? "" : "empty-intake"}`}>
       <div className="chat-col">
+        {people}
         {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
             <div className="message-bubble"><p>{t.text}</p></div>
@@ -275,7 +226,6 @@ function IntakeChat({ draft, setDraft, domains, users, friends, loaded, invitees
             <span className="intake-idea-lead">{idea.lead}</span><span>{idea.title}</span>
           </button>)}</div>}
         </div>}
-        {!editId && <FriendRow friends={friends} loaded={loaded} chosen={invitees} onToggle={toggleInvitee} disabled={working || submitting} />}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <textarea className="textarea" rows={1} placeholder={started || editId ? "Message" : "Plan anything…"} aria-label="Message" value={text}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
@@ -319,8 +269,10 @@ export function NewGroup() {
   const friends = frequentFriends(home?.groups ?? [], users, me.id);
   const setForm = (next) => setDraft((current) => ({ ...current, request: next, requestDirty: true, web_search: next.web_search,
     date_only: next.date_only ?? current.date_only, ready: !requestMissing(domainOf(domains, next.domain), next, users) }));
-  const toggleInvitee = (id) => setForm({ ...form, invitees: form.invitees.includes(id)
-    ? form.invitees.filter((invitee) => invitee !== id) : [...form.invitees, id] });
+  const isComplete = (request) => !requestMissing(domainOf(domains, request.domain), request, users);
+  const editPerson = (change, id) => setDraft((current) => editPeople(current, change, id, domains[0].id, isComplete));
+  const people = <ToLine friends={friends} people={users} chosen={form.invitees} loaded={loaded} readOnly={Boolean(editId)}
+    framed={mode === "form"} onAdd={(id) => editPerson("add", id)} onRemove={(id) => editPerson("remove", id)} />;
   useEffect(() => {
     if (editId || start?.completed) return;
     try { sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, updatedAt: Date.now() })); }
@@ -335,9 +287,11 @@ export function NewGroup() {
       if (!alive) return;
       const answered = reply.entries.some((e) => e.role === "intake" && e.operation_id === start.operation_id);
       setDraft((current) => {
-        const acknowledged = current.pending && reply.entries.some((entry) =>
-          entry.role === "intake" && entry.operation_id === current.pending.operation_id) ? current.pending : null;
-        return seedInvitees({ ...mergeIntakeDraft(current, reply, acknowledged), turns: reply.entries,
+        const answer = current.pending && reply.entries.find((entry) =>
+          entry.role === "intake" && entry.operation_id === current.pending.operation_id);
+        const merged = mergeIntakeDraft(current, answer ? { ...reply, people_changes: answer.people_changes } : reply,
+          answer ? current.pending : null, isComplete);
+        return seedInvitees({ ...merged, turns: reply.entries,
           web_search: current.web_search ?? Boolean(start.web_search),
           autosend: start.message && !answered ? { message: start.message, operation_id: start.operation_id } : null },
         start.invitees ?? [], domains[0].id);
@@ -432,9 +386,9 @@ export function NewGroup() {
       {draft.createdGroup && <p className="small"><Link className="text-accent" to={`/groups/${draft.createdGroup.id}`}>Open {draft.createdGroup.title}</Link>. Your later edits are still in the draft.</p>}
       {mode === "chat" && !creationPending && !draft.ready && errors.title && <div className="small text-bad" role="alert">{errors.title}</div>}
       {start && errors.title && !draft.turns.length && <button className="btn" onClick={() => window.location.reload()}>Retry</button>}
-      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} domains={domains} users={users} friends={friends} loaded={loaded} invitees={form.invitees} toggleInvitee={toggleInvitee} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
+      {starting ? <WorkingIndicator /> : mode === "chat" ? <IntakeChat draft={draft} setDraft={setDraft} draftRef={draftRef} domains={domains} users={users} people={people} isComplete={isComplete} me={me} onSubmit={submit} onEdit={() => setMode("form")} editId={editId} submitting={busy} submitErrors={errors} creationPending={creationPending} /> : (
         <>
-          <RequestForm domains={domains} users={users} friends={friends} loaded={loaded} toggleInvitee={toggleInvitee} form={form} setForm={setForm} errors={errors} me={me} editing={Boolean(editId)} />
+          <RequestForm domains={domains} form={form} setForm={setForm} errors={errors} me={me} people={people} />
           {errorList.map(([k, v]) => <div key={k} className="small text-bad">{humanize(k)}: {v}</div>)}
           {domain && !creationPending && (
             <div className="row" style={{ justifyContent: "flex-end" }}>

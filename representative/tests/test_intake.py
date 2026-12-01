@@ -280,8 +280,11 @@ def test_empty_people_changes_preserve_members_and_submit_never_echoes_execution
     sent = turn(agent, "Set it up.", first["draft_id"])
     assert sent["action"] == "submit" and sent["request"] == changed["request"]
     assert "created" not in sent["reply"] and "invited" not in sent["reply"]
-    removed = turn(agent, "Invite Carol instead of Bob.", first["draft_id"])
+    removed = asyncio.run(agent.reply(first["draft_id"], "Invite Carol instead of Bob.", USERS, operation_id="swap-people-01"))
     assert removed["request"]["invitees"] == ["carol"]
+    assert removed["people_changes"] == {"add": ["carol"], "remove": ["bob"]}
+    replayed = asyncio.run(agent.reply(first["draft_id"], "Invite Carol instead of Bob.", USERS, operation_id="swap-people-01"))
+    assert replayed["people_changes"] == removed["people_changes"] and len(model.calls) == 4
 
 
 def test_people_delta_validates_identifiers_conflicts_and_preserves_order_without_duplicates(tmp_path):

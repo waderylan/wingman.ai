@@ -27,6 +27,7 @@ from schemas.research import merge_options, prepare_research, validate_research,
 from web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
+NO_PEOPLE_CHANGES = {"add": [], "remove": []}
 TURN_SECONDS = 45
 STARTERS = {
     "plan": "What would you like to plan, and who's joining?",
@@ -370,7 +371,7 @@ class Intake:
             request["details"] = apply_context_edits(request["details"], args.get("context_edits", []), text)
         except ValueError as exc:
             raise ToolInputError(str(exc)) from exc
-        people = args.get("people_changes") or {"add": [], "remove": []}
+        people = args.get("people_changes") or NO_PEOPLE_CHANGES
         if set(people["add"]) & set(people["remove"]):
             raise ToolInputError("The same person cannot be both added and removed")
         known_users = {u["id"] for u in users}
@@ -515,7 +516,7 @@ class Intake:
                 result = {"request": {**kept, "web_search": web_search},
                           "date_only": saved.get("date_only", []), "ready": saved.get("ready", False),
                           "missing": saved.get("missing", []) if saved.get("ready") else ["Request details"],
-                          "action": "continue", "sources": [], "retryable": True}
+                          "action": "continue", "sources": [], "retryable": True, "people_changes": NO_PEOPLE_CHANGES}
                 reply = "That took too long, but your setup is saved. Try again."
                 self._append(draft_id, {"role": "intake", "text": reply, **result, "operation_id": operation_id, "at": time.time()})
                 return {"draft_id": draft_id, **result, "reply": reply}
@@ -538,7 +539,8 @@ class Intake:
         if existing:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
                     "action": existing.get("action", "review" if existing["ready"] else "continue"),
-                    "reply": existing["text"], "sources": public_sources(existing.get("sources", []))}
+                    "reply": existing["text"], "sources": public_sources(existing.get("sources", [])),
+                    "people_changes": existing.get("people_changes", NO_PEOPLE_CHANGES)}
         history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
             domain = self.domains[baseline["domain"]]
@@ -789,12 +791,17 @@ class Intake:
                           (f.get("required") and f["name"] not in submitted["request"]["values"]
                            and not submitted["request"].get("web_search"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
+        # The browser applies these to the person's current list rather than replacing it.
+        final = submitted["request"]["invitees"]
+        submitted["people_changes"] = {"add": [i for i in final if i not in request["invitees"]],
+                                       "remove": [i for i in request["invitees"] if i not in final]}
         self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
                                 "action": submitted["action"],
                                 "sources": submitted["sources"],
                                 "answer_provided": research_turn.get("answer_provided", False),
                                 "retryable": submitted.get("retryable", False),
                                 "operation_id": operation_id,
+                                "people_changes": submitted["people_changes"],
                                 "pending_fields": pending_fields,
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],
                                 "clock_timezone": clock_zone.key,
