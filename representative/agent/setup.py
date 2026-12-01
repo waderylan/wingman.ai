@@ -29,14 +29,14 @@ TURN_SECONDS = 45
 MAX_RECORDS = 12
 LOOKAHEAD_DAYS = 14
 STEPS = {
-    "routine": {"kind": "event", "question": "What does your usual week look like?",
-                "hint": "Anything that repeats, such as climbing Tuesday and Thursday from 6 to 8 pm."},
-    "must_haves": {"kind": "rule", "hard": True, "question": "What must be true for a plan to work for you?",
-                   "hint": "Firm limits, such as never on Sundays or at most $50 per person."},
-    "preferences": {"kind": "rule", "question": "What do you like in a plan?",
-                    "hint": "Wishes, such as dinner over drinks or somewhere quiet."},
-    "notes": {"kind": "note", "question": "Is there anything else worth knowing?",
-              "hint": "Allergies, how you get around, anything that comes up when you plan."},
+    "routine": {"kind": "event", "question": "What do you do every week?",
+                "hint": "Anything at the same time each week. Include the days and times."},
+    "must_haves": {"kind": "rule", "hard": True, "question": "What rules out a plan for you?",
+                   "hint": "Times you're never free, the most you'll spend, or anything else that's a hard no."},
+    "preferences": {"kind": "rule", "question": "What would you rather have in a plan?",
+                    "hint": "Things you prefer but could do without."},
+    "notes": {"kind": "note", "question": "Anything else to keep in mind when planning?",
+              "hint": "Write it however you like."},
 }
 INSTRUCTIONS = {
     "event": "Each commitment that repeats weekly becomes one record: summary, days (the weekdays it falls on), "

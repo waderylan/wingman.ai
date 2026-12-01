@@ -17,7 +17,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 USERNAME = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
-MIN_PASSWORD_LENGTH = 8
 SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 KEY_BYTES = 32
 

@@ -37,10 +37,9 @@ export function SignUp({ onSignedIn, onSignIn }) {
           aria-describedby="username-hint" required />
         <span className="small muted" id="username-hint">Lowercase letters, numbers, and hyphens.</span>
         <input className="input" type="password" aria-label="Password" placeholder="Password" value={password}
-          onChange={change(setPassword)} autoComplete="new-password" minLength={8} aria-describedby="password-hint" required />
-        <span className="small muted" id="password-hint">At least 8 characters.</span>
+          onChange={change(setPassword)} autoComplete="new-password" required />
         {error && <p className="small text-bad" role="alert">{error}</p>}
-        <button className="btn primary lg" disabled={busy || !name.trim() || !username || password.length < 8}>Create account</button>
+        <button className="btn primary lg" disabled={busy || !name.trim() || !username || !password}>Create account</button>
         <button type="button" className="btn ghost" onClick={onSignIn}>I already have an account</button>
       </form>
     </div>

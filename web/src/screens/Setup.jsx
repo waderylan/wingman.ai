@@ -174,7 +174,7 @@ function Item({ item, reload }) {
   if (item.state === "waiting") {
     const confirmation = home?.confirmations?.find((c) => c.thread_id === item.thread_id);
     return confirmation ? <ConfirmCard item={confirmation} domains={domains} onDone={() => Promise.all([reload(), reloadHome()])} />
-      : <div className="setup-row"><span className="grow">{item.rule.text}</span><span className="small muted">Waiting for your confirmation</span></div>;
+      : <div className="setup-row"><span className="grow">{item.rule.text}</span><span className="small muted">Needs your OK</span></div>;
   }
   const Form = { event: EventForm, rule: RuleForm, note: NoteForm }[item.kind];
   const title = { event: item.summary, rule: item.rule?.text, note: item.title }[item.kind];
@@ -212,7 +212,7 @@ function ReviewStep({ data, reload, next, go }) {
     }
   };
   return <div className="setup-step">
-    <Head title={data.items.length ? "Review what to save" : "Nothing to review"}
+    <Head title={data.items.length ? "Check before saving" : "Nothing to review"}
       hint={data.items.length ? "Nothing is saved until you press Save." : "Go back to answer a question, or finish here."} />
     {SECTIONS.map(([name, belongs]) => {
       const items = data.items.filter(belongs);
@@ -237,18 +237,18 @@ function ReviewStep({ data, reload, next, go }) {
 function PreviewStep() {
   const { me, domains } = useApp();
   const { data } = usePoll("/api/setup/preview", 0);
-  if (!data) return <div className="setup-step"><Head title="Checking some example plans" /><div className="progress" role="status" aria-label="Checking" /></div>;
+  if (!data) return <div className="setup-step"><Head title="Trying a few sample plans" /><div className="progress" role="status" aria-label="Checking" /></div>;
   const fields = domains?.[0]?.proposal_fields;
   return <div className="setup-step">
     {data.examples.length ? <>
-      <Head title="How plans would check out" hint="Example plans, checked against what you saved. Nothing was sent to anyone." />
+      <Head title="How sample plans fit" hint="A few made-up plans checked against what you saved. Nobody else sees these." />
       <div className="list">
         {data.examples.map((example) => <div key={example.start} className="item setup-example">
           <div className="setup-example-when">{exampleWhen(example, me.timezone)}</div>
           <div className="setup-example-outcome">{outcomeText(example, fields)}</div>
         </div>)}
       </div>
-    </> : <Head title="You're set up" hint="Plans you start will be checked against what you saved." />}
+    </> : <Head title="You're set up" hint="New plans will follow what you saved." />}
     <div className="setup-actions"><button className="btn primary" onClick={() => navigate("/")}>Done</button></div>
   </div>;
 }

@@ -58,7 +58,7 @@ def test_sign_up_refuses_bad_input_and_a_taken_username(tmp_path):
     host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, URL, web_dist=tmp_path / "none"), base_url=URL)
     good = {"username": "dana", "display_name": "Dana", "password": "long enough", "timezone": "America/New_York"}
     for change in ({"username": "Dana"}, {"username": "1dana"}, {"username": "d"}, {"username": "a" * 33},
-                   {"username": "dana_x"}, {"password": "short"}, {"timezone": "Mars/Base"}, {"display_name": "  "}):
+                   {"username": "dana_x"}, {"password": ""}, {"timezone": "Mars/Base"}, {"display_name": "  "}):
         assert host.post("/api/signup", json={**good, **change}).status_code == 422, change
     assert created == []
     response = host.post("/api/signup", json=good)

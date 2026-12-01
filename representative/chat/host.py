@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from representative.accounts import MIN_PASSWORD_LENGTH, USERNAME, Taken, valid_timezone
+from representative.accounts import USERNAME, Taken, valid_timezone
 from representative.chat.sessions import COOKIE, Sessions
 from schemas.runtime import source_identity
 
@@ -111,8 +111,8 @@ def build_host(accounts, sessions: Sessions, runtimes, sign_up, app_url: str, we
             raise HTTPException(422, "Use 2 to 32 lowercase letters, numbers, or hyphens, starting with a letter")
         if not name:
             raise HTTPException(422, "Enter your name")
-        if len(body.password) < MIN_PASSWORD_LENGTH:
-            raise HTTPException(422, f"Use at least {MIN_PASSWORD_LENGTH} characters for the password")
+        if not body.password:
+            raise HTTPException(422, "Enter a password")
         if not valid_timezone(body.timezone):
             raise HTTPException(422, "Unknown timezone")
         if not sign_ups.allow():

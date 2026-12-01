@@ -95,7 +95,7 @@ The application adopts existing open-source components at their supported bounda
 ## 5. Identity, enrollment, and routing
 
 - Use application accounts; Google identities and Google Calendar accounts are not prerequisites.
-- **Decided:** a person signs up with a username (`^[a-z][a-z0-9-]{1,31}$`, unique, used as the owner id), a display name and a password of at least eight characters; the app sends its browser timezone. There is no password reset or recovery flow.
+- **Decided:** a person signs up with a username (`^[a-z][a-z0-9-]{1,31}$`, unique, used as the owner id), a display name and a password (any non-empty value); the app sends its browser timezone. There is no password reset or recovery flow.
 - Seeding creates one account per persona through the same provisioning; each persona's local demo password is its id.
 - Invitations go to the organizer's accepted friends only (§8).
 - A human authenticates in their own app before deciding or changing records; there is no sign-in on the coordinator and no identity switching. One signed session cookie for the app's origin names the owner and the account's session generation and expires after eight hours. Each session has its own CSRF token, which every change needs. Signing out raises the account's session generation in the account store, so every cookie signed before it stops working at once, across service restarts, even if it was copied.
