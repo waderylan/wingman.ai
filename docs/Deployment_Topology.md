@@ -4,9 +4,9 @@
 
 The coordinator is a FastAPI JSON service with Firestore and a durable outbox. Its Cloud Run configuration uses Cloud Tasks for bounded execution and an authenticated Cloud Scheduler recovery request every minute. Cloud deployment is not running; deployment and redeployment acceptance remain pending.
 
-Default representatives run as independent Python processes with separate owner credentials, data directories and Nextcloud accounts. Their LangGraph checkpoints, operation journals, permissions and private evidence live on persistent local disk. Dave's independent Google ADK example uses the participant contract and its own approvals app.
+One representative service process hosts every default representative. Each account has its own runtime with separate owner credentials, state directory and Nextcloud account; the runtimes share the process, the model clients and one scheduler. The service listens on two ports: the owner app at `http://localhost:9200`, bound to localhost, and A2A at `http://127.0.0.1:9100/a2a/<owner id>`, one path per owner with that owner's coordinator token. Each owner's LangGraph checkpoints, operation journals, permissions, setup draft and private evidence live on persistent local disk in `infra/local/state/<owner id>/`; the account store (`accounts.sqlite`) and the session signing secret are in `infra/local/state/`. Dave's independent Google ADK example uses the participant contract and its own approvals app and port.
 
-Each owner's React app is served by that owner's representative on a distinct localhost hostname. The coordinator receives authenticated group operations and scoped A2A responses, never the owner's raw calendar, notes, private chat or source credentials. Hosted model inference can receive permitted private context; the shared host administrator is outside the isolation claim.
+One React app is served at the app origin. The session cookie names the owner and the service passes each request to that owner's runtime; isolation between accounts is enforced in that code, inside one process. Sign-up and the seed script create an account by creating its Nextcloud user, calling the coordinator's enrollment endpoint with the enrollment credential (`ENROLLMENT_TOKEN`; Secret Manager supplies it to Cloud Run), and writing its state directory. The coordinator receives authenticated group operations and scoped A2A responses, never the owner's raw calendar, notes, private chat or source credentials. Hosted model inference can receive permitted private context; the shared host administrator is outside the isolation claim.
 
 ```mermaid
 flowchart LR
@@ -26,14 +26,14 @@ The shared `web_search.py` client uses the official Python MCP SDK and Tavily's 
 
 `infra/local/compose.yaml` runs Nextcloud with a persistent volume and a Firestore emulator restricted to one configured project. `infra/local/firestore.py` imports a verified snapshot, snapshots every 30 seconds, and saves before normal shutdown. An abrupt host failure can lose writes since the last snapshot. The production shared store is Firestore, rather than emulator snapshots.
 
-`infra/local/seed.py` creates missing simulated accounts without clearing existing groups or records. `infra/local/run.ps1` manages the coordinator and configured representatives, verifies project processes before stopping them, and checks loaded source identities. [README](../README.md) owns setup commands, URLs and the Capability-to-Code Map.
+`infra/local/seed.py` creates missing simulated accounts, with each persona's password equal to its id, and the friendships among them, without clearing existing groups or records. The coordinator must be running before it creates a new account. `infra/local/run.ps1` manages the coordinator, the representative service and Dave's plug-in, verifies project processes before stopping them, and checks loaded source identities. [README](../README.md) owns setup commands, URLs and the Capability-to-Code Map.
 
 ## Responsibility
 
 | Component | Authority and storage |
 | --- | --- |
 | Coordinator | Shared requests, immutable proposals, exact decisions and durable pending work in Firestore; no private-source credentials |
-| Default representative | Owner-local sources, grants, task state, model traces and verified writes; restricted remote worker and disclosure gate |
+| Representative service | Each account's owner-local sources, grants, task state, setup draft, model traces and verified writes; restricted remote worker and disclosure gate; account store, sessions and sign-up |
 | Owner app | Authenticated owner controls, CSRF protection, private questions and exact-term confirmations |
 | Cloud Tasks and Scheduler | Authenticated bounded execution and recovery; no model or owner authority |
 | Nextcloud | Authoritative calendar and note records, separated by account |

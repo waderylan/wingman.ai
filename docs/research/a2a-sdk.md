@@ -41,6 +41,7 @@ Scope: facts about `a2a-sdk` (Python) and the A2A protocol as of 2026-11-19, fro
 - Removed in 1.0: `A2AStarletteApplication`, `A2AFastApiApplication`, `A2ARESTFastApiApplication`, `server.build()`.
 - SDK 1.1.0 restores FastAPI `/docs` visibility for A2A routes. 1.2.0 serves REST responses as `application/a2a+json`.
 - Reference server: `samples/hello_world_agent.py` in a2a-python (FastAPI + uvicorn, JSON-RPC at `/a2a/jsonrpc`, REST at `/a2a/rest`, gRPC 50051).
+- Mounting under a path prefix: an app built with the route factories and mounted with Starlette `mount("/a2a/<owner>")` serves its card at `<prefix>/.well-known/agent-card.json` and JSON-RPC at `<prefix>/a2a/jsonrpc`. The card's interface `url` must include the prefix. Middleware in the mounted app sees the full path and the prefix in `scope["root_path"]`; an unmounted prefix returns 404. Verified with `A2ACardResolver` and `create_client` over `httpx.ASGITransport` in `representative/tests/test_accounts.py`.
 - Executor docstring in the SDK says unhandled exceptions move the task to `TASK_STATE_ERROR`; the proto `TaskState` enum has no ERROR value (see states below). Unverified which state is actually recorded; changelog 1.3.1 mentions "record executor failures through the event consumer" (1.3.0) and "record FAILED when a task's terminal save fails".
 
 ## Client side (SDK 1.x)

@@ -28,14 +28,14 @@ coordinator/         Python/FastAPI service on Cloud Run (JSON API only)
   app/               API, A2A client, lifecycle, request and proposal checks, planner and its model client, outbox
   tests/
 web/                 React app for each person, served by that person's representative
-representative/      default personal agent (Python, LangGraph); one program run as N copies
+representative/      default personal agent service (Python, LangGraph); one process hosts every account
   agent/             LangGraph loop, owner path and coordination path
   models/            provider-agnostic model client and tool-call normalization
   a2a_adapter/       A2A server and restricted coordination worker
   disclosure/        group grants, projections, probing limits
   tools/             Nextcloud calendar and notes, preferences store
-  chat/              the owner's app API (serves web/dist)
-  config/            one config file per copy: persona, port, data directory, credentials, models
+  chat/              the sign-in host and each owner's app API (serves web/dist)
+  config/            the service config: app and A2A addresses, state directory, coordinator URL, models
   tests/
 plugins/
   adk-agent/         example Google ADK agent implementing the participant contract, with its owner's approvals app
@@ -64,7 +64,7 @@ scratch/             git-ignored one-off scripts and output
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.
 - `domains/plan.json` is the single planning contract. Activity-specific requirements remain ordinary request content; the coordinator has no activity-specific branches or alternate planning implementation.
 - `data/` holds fictional records only and is labeled as simulated.
-- Personas are a shared pool of platform users. A persona holds only its own data; owner rules carry their applicability scope. Group membership lives in the coordinator store and grants in each agent, created at run time; fixtures hold them for tests only.
+- Personas are a shared pool of platform users. A persona holds only its own data; owner rules carry their applicability scope. Group membership and friendships live in the coordinator store and grants in each agent, created at run time; fixtures hold them for tests only.
 - Persona calendars and fixture dates are written against the anchor week starting Monday 2030-01-07. The seed script and the harness shift them so the anchor week is the coming week.
 - New personas use simple, common first names in the Alice, Bob, Carol, Dave style (id = lowercase first name, e.g. `alice`).
 - Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.
