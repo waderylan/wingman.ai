@@ -74,7 +74,7 @@ Rules:
 - A turn without changed facts must answer the current question or briefly acknowledge the message using action answer. Use action review when the owner asks to see the saved setup; do not answer an informational question with the generic draft summary.
 - action describes the owner's current intent: continue saves facts, answer responds to a real question (and may update facts), review shows the setup, and submit confirms the unchanged ready setup. Changes plus a request to send use continue and save the updated review first. A submission must omit all typed/context mutations. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready.
 - needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Optional questions never block a ready review.
-- follow_up: when follow_up_allowed is true and this turn makes the setup ready, you may ask one short optional question about the single open field (from open_fields) whose answer would most change the plan for this particular activity; word it in the activity's own terms. Web search on makes area and named options more useful; an unknown cost makes a budget more useful. Otherwise follow_up is null. The ready review still shows; the owner may answer or set up the group.
+- follow_up: when follow_up_allowed is true and this turn makes the setup ready, ask one short question about the single open field (from open_fields) whose answer would most change the plan for this particular activity; word it in the activity's own terms. Web search on makes area and named options more useful; an unknown cost makes a budget more useful. Otherwise follow_up is null. The ready review still shows; the owner may answer or set up the group.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
 """
@@ -217,10 +217,12 @@ def _time_value(value, zone: ZoneInfo, date_only: bool, latest: bool, source_zon
 
 
 def open_fields(request: dict, domain: dict) -> list[str]:
-    """Optional facts that apply to this request and are still empty, plus details: what a follow-up may ask about."""
+    """Optional facts that apply to this request and are still empty, plus details: what a follow-up may ask about.
+    Length and plan terms the coordinator proposes itself are left out."""
     values, terms = request["values"], {f["name"]: f for f in domain["proposal_fields"]}
     names = [f["name"] for f in domain["request_fields"]
-             if not f.get("required") and f["type"] != "datetime" and values.get(f["name"]) in (None, "", [])
+             if not f.get("required") and f["type"] != "datetime" and f.get("role") != "duration" and not f.get("sets")
+             and values.get(f["name"]) in (None, "", [])
              and (f.get("sets") not in terms or terms[f["sets"]].get("applicable_when", {}).get("field") not in values
                   or field_applies(terms[f["sets"]], values))]
     return names + ([] if request.get("details") else ["details"])
@@ -705,6 +707,7 @@ class Intake:
             research_turn["answer_provided"] = bool(explanation and not research_turn["clarification"])
             return submitted
 
+        follow_up_fields = open_fields(request, self.domains.get(request.get("domain")) or next(iter(self.domains.values())))
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
                     {"type": "object", "additionalProperties": False,
                      "required": ["values", "search_requested", "context_edits", "duration_quote", "people_changes", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
@@ -720,7 +723,7 @@ class Intake:
                         "question_fields": {"type": "array", "items": {"type": "string", "enum": [f["name"] for f in fields]}},
                         "follow_up": {"type": ["object", "null"], "additionalProperties": False, "required": ["field", "question"],
                             "description": "One optional question when follow_up_allowed is true and the setup becomes ready; otherwise null.",
-                            "properties": {"field": {"type": "string", "enum": [f["name"] for f in fields] + ["details"]},
+                            "properties": {"field": {"type": "string", "enum": follow_up_fields or ["details"]},
                                            "question": {"type": "string", "maxLength": 160}}},
                         "people_changes": {"type": "object", "additionalProperties": False, "required": ["add", "remove"],
                             "description": "Only people added/removed by this message. Empty lists retain every saved person; do not restate or clear the whole list for unrelated changes.",
@@ -747,7 +750,7 @@ class Intake:
                                                         "request": interpreted_request, "date_only": sorted(dates),
                                                         "pending_question": previous.get("text"), "pending_fields": pending,
                                                         "follow_up_allowed": follow_up_allowed,
-                                                        "open_fields": open_fields(request, self.domains[request["domain"]]) if request.get("domain") in self.domains else []}))
+                                                        "open_fields": follow_up_fields}))
         messages = [{"role": "system", "content": system}]
         messages += [{"role": "user" if e["role"] == "owner" else "assistant", "content": e["text"]}
                      for e in history if e["role"] in ("owner", "intake")][-8:]

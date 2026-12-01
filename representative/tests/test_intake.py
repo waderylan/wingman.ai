@@ -768,7 +768,7 @@ def test_a_date_after_a_bound_word_is_one_end_of_the_window_not_the_whole_window
 
 def test_one_optional_follow_up_is_asked_once_when_ready_about_an_open_field(tmp_path):
     ready = {"invitees": ["bob"], "values": {"activity": "Hike", "earliest": "2026-12-01T09:00", "latest": "2026-12-01T13:00"}}
-    model = Model({**ready, "follow_up": {"field": "activity", "question": "Which hike?"}},
+    model = Model({**ready, "values": {**ready["values"], "area": "Torrey Pines"}, "follow_up": {"field": "area", "question": "Which hike?"}},
                   {**ready, "follow_up": {"field": "preferences", "question": "How hard a trail?"}},
                   {"values": {"preferences": "Easy"}, "follow_up": {"field": "area", "question": "Where?"}})
     agent = chat(tmp_path, model)
