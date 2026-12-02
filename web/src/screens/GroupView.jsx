@@ -157,7 +157,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
         {current && <section className={`card invite-card ${group.state === "Agreed" ? "agreed" : ""}`} aria-label="Plan">
           <h2>{group.state === "Agreed" ? "Everyone's in" : group.state === "Blocked" ? "Last plan" : "The plan"}</h2>
           <InvitePlan fields={fields} terms={current.terms} previous={previous?.terms} timeZone={me.timezone} why={whyLine(group, current, me.id)} />
-          <PlanPeople group={group} proposal={current} me={me} colors={colors} myTurn={myTurn} sharingAvailable={sharingAvailable} onChangeSharing={() => setSharing(true)} />
+          <PlanPeople group={group} proposal={current} me={me} colors={colors} myTurn={myTurn} sharingAvailable={sharingAvailable} onChangeSharing={() => setSharing(true)} onReload={onReload} />
           {myTurn && <PlanDecision group={group} proposal={current} busy={busy} onAction={onAction} onReload={onReload} messagingAvailable={messagingAvailable} timeZone={me.timezone} />}
           {mine?.outcome?.status === "review_needed" && <p className="muted">The plan changed before your decision was recorded.</p>}
           {sharingAvailable && <Link to={`/calendar?group=${encodeURIComponent(group.id)}${calendarDate ? `&date=${encodeURIComponent(calendarDate)}` : ""}`} className="group-calendar-link">

@@ -283,6 +283,28 @@ async def join_deadline():
     assert (await group(lifecycle, group_id))["state"] == "Revising" and draft.endswith(".draft")
 
 
+async def skip_a_members_answer():
+    lifecycle, _ = await new_store()
+    group_id, _ = await evaluating(lifecycle)
+    await all_evaluate(lifecycle, group_id, 1, ("acceptable", "owner_input_required"))
+    assert (await group(lifecycle, group_id))["state"] == "AwaitingOwners"
+    with pytest.raises(Conflict, match="Only the organizer"):
+        await lifecycle.skip_answer(group_id, "b", "b")
+    with pytest.raises(Conflict, match="isn't being asked"):
+        await lifecycle.skip_answer(group_id, "a", "a")
+    ops = await lifecycle.skip_answer(group_id, "a", "b")
+    assert (await group(lifecycle, group_id))["state"] == "Revising" and ops
+    saved = (await lifecycle.group_ref(group_id).collection("evaluations").document(
+        f"{group_id}-v1.evaluate.rep-b").get()).to_dict()
+    assert (saved["verdict"], saved["reasons"], saved["skipped_by"]) == ("objection", [{"category": "hard_requirement"}], "a")
+    with pytest.raises(Conflict, match="isn't being asked"):
+        await lifecycle.skip_answer(group_id, "a", "b")
+
+
+def test_the_organizer_can_stop_waiting_for_a_members_answer():
+    asyncio.run(skip_a_members_answer())
+
+
 def test_an_agent_that_never_joins_blocks_the_group():
     asyncio.run(join_deadline())
 

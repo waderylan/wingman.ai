@@ -5,8 +5,10 @@ External model and network calls remain outside these transactions.
 """
 
 from google.cloud.firestore import AsyncTransaction, async_transactional
+from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
-from coordinator.app.lifecycle_rules import REEVALUATED_STATES, REPLY_TEXT_KEPT, Conflict, Plan, plan_next
+from coordinator.app.lifecycle_rules import (REEVALUATED_STATES, REPLY_TEXT_KEPT, Conflict, Plan, plan_next,
+                                             revise)
 
 
 async def record_evaluation(lifecycle, op_id: str, evaluation: dict, task_id: str, context_id: str,
@@ -111,6 +113,37 @@ async def record_decision(lifecycle, group_id: str, owner_id: str, body: dict) -
         decisions[owner_id] = decision
         plan = plan_next(group, evaluations, rechecks, decisions)
         ops = lifecycle._apply(tx, group, plan) if plan else []
+        lifecycle._save_group(tx, group)
+        return ops
+    return await run(lifecycle.db.transaction())
+
+
+async def skip_answer(lifecycle, group_id: str, organizer_id: str, member_owner_id: str) -> list[str]:
+    """The organizer stops waiting for a member's answer to a private question. The member's check counts as an
+    objection and planning moves on; the question and the note behind it stay private to the member."""
+    @async_transactional
+    async def run(tx: AsyncTransaction):
+        group, evaluations, rechecks, decisions = await lifecycle._load(tx, group_id)
+        organizer = lifecycle._member(group, organizer_id)
+        if organizer["role"] != "organizer":
+            raise Conflict("Only the organizer can skip an answer.")
+        member = lifecycle._member(group, member_owner_id)
+        evaluation = evaluations.get(member["agent_id"])
+        if (group["state"] != "AwaitingOwners" or group.get("rechecking") or evaluation is None
+                or evaluation["verdict"] != "owner_input_required"):
+            raise Conflict(f"{member['name']} isn't being asked anything right now.")
+        where = FieldFilter("proposal_id", "==", group["current_proposal_id"])
+        [saved] = [s for s in await lifecycle.group_ref(group_id).collection("evaluations").where(filter=where)
+                   .get(transaction=tx) if s.get("agent_id") == member["agent_id"] and not s.get("late")
+                   and s.get("purpose") == "evaluate"]
+        tx.update(saved.reference, {"verdict": "objection", "reasons": [{"category": "hard_requirement"}],
+                                    "skipped_by": organizer_id})
+        version = group["current_version"]
+        lifecycle._event(tx, group, f"{organizer['name']} stopped waiting for {member['name']}'s answer "
+                                    f"on version {version}", "decision")
+        plan = revise(group, "AwaitingOwners", f"version {version}: {member['name']}'s answer was skipped, "
+                                               "so it counts as an objection")
+        ops = lifecycle._apply(tx, group, plan)
         lifecycle._save_group(tx, group)
         return ops
     return await run(lifecycle.db.transaction())
