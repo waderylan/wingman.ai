@@ -345,6 +345,8 @@ class CoordinationWorker:
             except Exception:
                 log.exception("note checks for group %s failed after a code objection", request["group_id"])
             result = await asyncio.to_thread(self._reconcile, request, answer, notes)
+            if self.evidence:
+                self.evidence.settle_choices(request["group_id"])
             return {**result, "trace": trace}
         elif preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
             answer, evaluation_trace = await self._main_evaluation(request, profile)
@@ -352,7 +354,10 @@ class CoordinationWorker:
         reconciled = await asyncio.to_thread(self._reconcile, request, answer, notes)
         if reconciled.get("note_question"):
             self.evidence.ask_choice(request, **reconciled["note_question"])
-        elif reconciled["verdict"] == "owner_input_required" and self.evidence and reconciled.get("owner_question"):
+        elif self.evidence:
+            self.evidence.settle_choices(request["group_id"])
+        if (not reconciled.get("note_question") and reconciled["verdict"] == "owner_input_required"
+                and self.evidence and reconciled.get("owner_question")):
             question = self.evidence.ask(request, reconciled["owner_question"], reconciled.get("question_field"),
                                         await asyncio.to_thread(self.inputs_fingerprint, request, include_answers=False))
             if question["status"] == "answered":

@@ -434,6 +434,29 @@ def test_a_flexible_note_against_the_activity_asks_its_owner_before_it_decides(t
     assert ({"category": "hard_requirement", "field": "activity"} in result["reasons"]) == (choice == "keep")
 
 
+def test_an_open_note_question_is_withdrawn_when_a_later_check_no_longer_asks(tmp_path):
+    source, req, conflict, submit = activity_conflict(tmp_path, "Pottery workshop", "I do not enjoy pottery.", "flexible")
+    path = tmp_path / "evidence.sqlite"
+    worker = CoordinationWorker(source, ScriptedModel([submit, conflict]), path)
+    assert asyncio.run(worker.evaluate(req))["verdict"] == "owner_input_required"
+    assert len(worker.evidence.questions()) == 1
+    # The owner then edits the note to an absolute statement, so the same plan is an objection.
+    edited = {"id": "n", "title": "About me", "content": "I never do pottery."}
+    source.notes = lambda: [edited]
+    firm = [("submit_note_check", {**conflict[0][1], "firmness": "firm", "passage_ids": [note_passages(edited)[0][0]["id"]]})]
+    worker.model = ScriptedModel([submit, firm])
+    assert asyncio.run(worker.evaluate(req))["verdict"] == "objection"
+    assert worker.evidence.questions() == []
+
+
+def test_a_group_has_one_open_note_question_at_a_time(tmp_path):
+    worker = CoordinationWorker(note_source(tmp_path), ScriptedModel([]), tmp_path / "evidence.sqlite")
+    req = dinner_request()
+    worker.evidence.ask_choice(req, "first", "Is the activity OK?", "activity")
+    worker.evidence.ask_choice(req, "second", "Is the time OK?", "start")
+    assert [q["id"] for q in worker.evidence.questions(req["group_id"])] == ["second"]
+
+
 def test_unrelated_note_does_not_create_a_missing_information_block(tmp_path):
     source = note_source(tmp_path)
     model = ScriptedModel([
