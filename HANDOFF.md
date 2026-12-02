@@ -2,33 +2,25 @@
 
 ## Current task
 
-- Branch `accounts-friends-setup` holds the accounts, friends and account setup work in two commits: one representative service that hosts every account, then friends, friend pickers and account setup. The spec's Accounts and setup milestone is written and its owner demo is pending.
-- Work stays in the current checkout. Read AGENTS and the canonical brief, technical specification and assignment. Preserve stores, calendars, notes, approvals, credentials and original failures. Do not edit PROCESS_LOG. AI_LOG is ignored and append-only. Git is authoritative for commit and publication status.
+- Branch `connected-agents` in `../Capstone-connected-agents` contains fixes 1–6. Only the coordinating Codex session commits; implementation subagents do not commit. Nothing is pushed or merged.
+- The owner browser demo remains pending. Read `AGENTS.md`, the brief, technical specification, assignment and `EXTERNAL_AGENTS.md`. Do not edit `PROCESS_LOG.md`.
 
-## Implementation
+## Implementation and verification
 
-- One service process (`python -m representative --config representative/config/service.json`) hosts every account: the owner app at `http://localhost:9200` and A2A at `http://127.0.0.1:9100/a2a/<owner id>`. `representative/runtime.py` builds one runtime per account, `representative/service.py` starts them and runs one scheduler, and `representative/chat/host.py` signs people in and passes each `/api` request to the session owner's app. Isolation between accounts is enforced in code in the one process: session to owner runtime, and one coordinator token per A2A path. Tests present one account's session on another's API and one account's token on another's path.
-- Accounts: username and password (scrypt, SQLite `infra/local/state/accounts.sqlite`), no reset. `representative/provisioning.py` creates the state directory, Nextcloud user, coordinator enrollment and the account row, last, and undoes every resource as soon as it can exist (a lost enrollment response is removed through the enrollment's DELETE; an empty leftover state directory is reused, any other is refused as taken). A sign-up whose runtime cannot start is undone completely. Sign-out raises the account's session generation in the account store, which ends every session signed before it. The coordinator's `POST /api/enrollments` needs `ENROLLMENT_TOKEN`; `ALLOW_LOCAL_AGENT_URLS=1` is the local exception for http and loopback agent URLs. `simulated` is a boolean in the profile: seeded personas are simulated, signed-up accounts are not.
-- Friends: coordinator `friendships` collection and `/api/friends*`. `/api/users` returns accepted friends only, group creation refuses a non-friend invitee, and removing a friend leaves shared groups unchanged. The Friends screen, friend requests under Needs you on Home, and friend pickers in New group (chat and Form) and the Home composer are in the web app. Seeded personas are friends of each other.
-- Weekly repeating events are created, edited and deleted as whole series through the owner write path, chat tools and Calendar. A series with changed occurrences or an unusual pattern is read-only.
-- Account setup (`representative/agent/setup.py`, `representative/chat/setup_routes.py`, `web/src/screens/Setup.jsx`) opens after sign-up: typed model proposals with no write tools, one review saved through `OwnerWrites` (must-haves still need confirmation), and a Home card worked out from the records.
-- `infra/local/run.ps1` runs the coordinator, the representative service and Dave's plug-in. `infra/local/seed.py` creates new accounts through provisioning (the coordinator must be running), migrates existing persona state in place, and creates the persona friendships. Experiment and evaluation scripts use the new accounts.
-- The README Run section gives the order: Restart, seed, Restart.
-
-## Evidence and limitations
-
-- Representative tests: 306 passed with the Firestore emulator. Web tests: 64 passed.
-- Not done: no browser run of sign-up, setup, Friends or the pickers; the owner has not run the Accounts and setup demo; the full model experiments have not been rerun against the new accounts; the Nextcloud user creation and deletion calls in `docs/research/nextcloud.md` stay marked Unverified until a new sign-up exercises them.
-- EVALUATION owns measured outcomes; its results predate this branch and are not claimed for the one-service topology.
-- Human owner acceptance, fair standalone baseline, cloud deployment and assignment submission artifacts remain pending.
-- Free plans, calendar-conflict reporting, strategy targets, the shared spending rule and busy-time notes are merged from `free-plan-checks` (PR 6). Isolated real-model runs with simulated owners on that branch cover free, unknown-price, over-limit and calendar-clash plans; they have not been rerun on the one-service topology.
-
-## Open items
-
-- Existing groups cannot add people; the request edit has no friend picker.
+- Agreed plans notify every member's agent through durable PlanAgreed work; connected test agents record those times as busy for other groups. Dave's invalid-field errors identify valid fields, and exhausting the model-call limit fails cleanly.
+- Connect Check requires correct key separation and a sample plan verdict within 60 seconds; malformed replies fail cleanly. Real Dave and Erin checks pass locally and through HTTPS; swapped keys fail.
+- Any member adds their own accepted friends in group chat; only the organizer removes people. New members join under their own permissions, check the current terms and approve. Only a current proposal from the current request retains other approvals; edited requests require fresh approval. Active planning excludes departed members' constraints. Closed groups reject late joins, retain owner sharing controls and use generation-bound join deadlines. Removed members cannot act or rejoin; their history is frozen at departure and hosted grants revoke during sync.
+- Tests: 806 coordinator/representative/planning tests plus 7 subtests pass. Regressions cover stale request approvals, Closed joins and owner sharing, departed-member constraints, deadline generations and legacy recovery, real-SDK Chat cancellation/replay, and durable replacement rechecks through the real coordinator API with simulated data on 8086. Live simulated Erin over HTTPS receives one send for two overlapping requests; reloading the local relay replays the persisted reply without a network call. Owner browser acceptance remains pending.
+- Connected Chat coalesces overlapping operation IDs through saved task receipts and replies; runtime close cancels local relay tasks. Reconnect and switch save owner-local refresh intent before enrollment changes, then retry exact notices with per-group progress after failures or restart.
+- The Firestore snapshot wrapper is packaged into `capstone-firestore:local`; only its persistent state volume is mounted. All 510 coordinator documents match their export digests after import and a live restart. The backup remains in the main checkout at `scratch/firestore-activation-20261201/`.
 
 ## Running services
 
-- At last check: coordinator 8010 and the representative service (9200 app, 9100 A2A, started 19:56 on November 30) run the current source with accounts alice, bob and carol; Dave's plug-in (9204, started 15:05) reports a source identity that differs from the working tree or none. `infra/local/run.ps1 Restart` loads the working tree.
-- Do not run `docker compose up` on this machine without approval: the running `local-firestore-1` container predates `infra/local/compose.yaml`, has no volume or snapshots and holds every local store in memory. Recreating or stopping it erases all groups.
-- Nextcloud runs on 8080. Other coordinators, apps and emulators from earlier runs may still listen; check `run.ps1 Status` and the port list before relying on a port. No cloud deployment is claimed.
+- The main checkout stays detached and runs the committed branch source: coordinator 8010, owner app `http://localhost:9200`, hosted A2A 9100, Dave 9104 and Erin 9105. The scratch text-only connect-demo agent remains on 9106. Nextcloud runs on 8080; persistent app Firestore on 8085; tests use the separate emulator on 8086.
+- Three local cloudflared processes expose only the A2A ports. `powershell -NoProfile -File infra/local/tunnels.ps1 -Action Status` lists their current HTTPS URLs. Generated configurations and process manifests live in ignored `scratch/tunnels/`; recreating tunnels requires seeding and restarting services. Public cards, registered addresses, bearer authentication and real plug-in verdicts pass through those HTTPS URLs. Cloud Run is not deployed.
+- The two Firestore verification containers created for this fix are stopped; their volumes and backups are retained. The state before the connected-agent migration remains in `scratch/state-backup-20261201-1621/`.
+
+## Owner demo and remaining work
+
+- At `http://localhost:9200`, sign in as simulated Alice. Create a group with Bob through the browser, then message `Add Carol`. Carol joins and checks the plan; only her new exact-term approval is required if Alice and Bob already approved unchanged terms. As Alice, message `Remove Bob`; other approvals stand. The people list identifies the organizer. Bob sees only his departure history and cannot send or approve.
+- The connected-representative and membership browser demos, phone-width inspection, OpenClaw and M6 attacks remain pending. These are not completed by simulated tests. No submission or cloud milestone is started.

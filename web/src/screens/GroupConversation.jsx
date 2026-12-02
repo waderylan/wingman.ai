@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { groupConversation, progressLabel } from "../conversation.js";
-import { attachCalls } from "../inspect.js";
+import { attachCalls, evaluationText, rejectedAnswers } from "../inspect.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges } from "../intake.js";
 import { InspectFold, InspectRows, Plan, ResearchSources, WebSearchToggle, WorkingIndicator, usePoll } from "../ui.jsx";
@@ -43,7 +43,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
   }, [me.id, groupId]);
   const refused = usePoll(ownerApp ? "/api/refused" : null, 10);
   const entries = groupConversation(data, { refusals: refused.data?.refused, viewer: me.id, timeZone: me.timezone });
-  const inspecting = ownerApp && me.inspect && view === "activity";
+  const inspecting = me.inspect && view === "activity";
   const inspected = usePoll(inspecting ? `/api/groups/${encodeURIComponent(groupId)}/details` : null, 5);
   const calls = inspecting ? attachCalls(entries, inspected.data, me.id) : { byEntry: {}, waiting: [] };
   const step = progressLabel(data, me.id);
@@ -71,7 +71,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
       follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     }}>
       <ol className="conversation-entries" role="log" aria-label="Group conversation" aria-relevant="additions">
-        {intro === "new" && <li className="conversation-entry representative outgoing" style={{ "--message-hue": colors[`representative:${me.id}`] }}>
+        {ownerApp && intro === "new" && <li className="conversation-entry representative outgoing" style={{ "--message-hue": colors[`representative:${me.id}`] }}>
           <div className="conversation-meta">
             <Speaker actor={{ role: "representative", name: me.name, owner_id: me.id, key: `representative:${me.id}` }} viewer={me.id} colors={colors} />
           </div>
@@ -101,8 +101,7 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
             {entry.requestDraft && <RequestDraft draft={entry.requestDraft} group={data.group} me={me} onReload={onReload} canApply={isOrganizer && !["Agreed", "Closed"].includes(data.group.state)} />}
             {view === "activity" && entry.exchange && <p className="exchange">{entry.exchange}</p>}
             {inspecting && (entry.exchange || calls.byEntry[entry.id]) && <InspectFold>
-              {calls.byEntry[entry.id] && <InspectRows steps={calls.byEntry[entry.id]} />}
-              {entry.exchange && <><div className="small muted">A2A message</div><pre>{JSON.stringify(entry.details, null, 2)}</pre></>}
+              <InspectEntry entry={entry} calls={calls.byEntry[entry.id]} />
             </InspectFold>}
           </div>
         </li>)}
@@ -121,6 +120,16 @@ export function Conversation({ data, me, colors, onReload, messagingAvailable, i
     {!messagingAvailable && working && <WorkingIndicator label={step ?? undefined} />}
     {messagingAvailable && <GroupComposer group={data.group} entries={data.conversation ?? []} me={me} onReload={onReload} working={working} step={step} onPending={setPending} />}
   </section>;
+}
+
+function InspectEntry({ entry, calls = [] }) {
+  const steps = [...calls, ...rejectedAnswers(entry.details?.deliveries)];
+  const { fields, text } = evaluationText(entry.details);
+  return <>
+    {steps.length > 0 && <InspectRows steps={steps} />}
+    {entry.exchange && <><div className="small muted">A2A message</div><pre>{JSON.stringify(fields, null, 2)}</pre>
+      {text && <><div className="small muted">Reply text</div><pre>{text}</pre></>}</>}
+  </>;
 }
 
 function GroupSearchToggle({ group, me, onReload, onError }) {

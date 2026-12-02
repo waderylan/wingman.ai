@@ -158,3 +158,14 @@ def test_replay_does_not_spend_another_rate_limit_slot(tmp_path):
         ledger.record(proposal(message_id="other"), "released")
     assert answer(asyncio.run(send(app, proposal()))) == first
     assert worker.calls == 1
+
+
+def test_plan_agreed_completes_without_evaluating_or_using_the_probing_allowance(tmp_path):
+    grants, worker, ledger, app = setup(tmp_path)
+    proposal_request = proposal()
+    notice = {key: proposal_request[key] for key in ("group_id", "proposal_id", "proposal_version", "fields", "terms")}
+    notice.update(schema_version="1", message_id="n1", correlation_id="n1", type="PlanAgreed", title="Dinner")
+    task = asyncio.run(send(app, notice))
+    assert task.status.state == TaskState.TASK_STATE_COMPLETED and not task.artifacts
+    assert worker.calls == 0
+    assert ledger.db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 0

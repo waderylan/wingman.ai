@@ -388,6 +388,7 @@ def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through
     from coordinator.tests.test_conversation import view, patch
     from types import SimpleNamespace
     current = view()
+    current["membership_candidates"] = [{"id": "outside-group", "name": "PRIVATE-FRIEND"}]
     current["group"]["request"].update(web_search=True, research={"sources": []})
     before = copy.deepcopy(current)
     class Model:
@@ -395,6 +396,9 @@ def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through
 
         async def complete_json(self, messages, schema, *args):
             self.calls += 1
+            if "intent" not in schema["properties"]:
+                assert "membership_candidates" not in json.loads(messages[1]["content"])
+                assert "PRIVATE-FRIEND" not in messages[1]["content"]
             changed = copy.deepcopy(current["group"]["request"])
             changed["values"]["activity"] = "Databases"
             output = patch(changed)
@@ -405,7 +409,7 @@ def test_changed_shared_criteria_are_reviewed_before_search(monkeypatch, through
         raise AssertionError("Unapplied research criteria reached the external tool")
     monkeypatch.setattr(Tavily, "search", forbidden)
     model = Model()
-    reply, draft, sources = asyncio.run((answer if through_chat else research_answer)(model, current, "b", "Find resources for Databases instead"))
+    reply, draft, sources = asyncio.run((answer if through_chat else research_answer)(model, current, "b", "Find resources for Databases instead"))[:3]
     assert draft["values"]["activity"] == "Databases" and "Review" in reply
     assert current == before
     assert model.calls == 1 and sources == []

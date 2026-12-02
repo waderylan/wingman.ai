@@ -1,5 +1,6 @@
-"""The account store: one SQLite table of usernames, display names, timezones, scrypt password hashes, and a
-session generation that signing out raises, which ends every session signed before it.
+"""The account store: one SQLite table of usernames, display names, timezones, scrypt password hashes, the
+representative kind (`hosted` or `connected`), and a session generation that signing out raises, which ends
+every session signed before it.
 
 The username is the owner id. A row exists only once the account's records are provisioned, so a username
 without a row cannot sign in.
@@ -19,6 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 USERNAME = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 KEY_BYTES = 32
+KINDS = ("hosted", "connected")
 
 
 class Taken(Exception):
@@ -60,18 +62,23 @@ class Accounts:
             db.execute("""CREATE TABLE IF NOT EXISTS accounts (
                 username TEXT PRIMARY KEY, display_name TEXT NOT NULL, timezone TEXT NOT NULL,
                 password_hash TEXT NOT NULL, created_at REAL NOT NULL, session_generation INTEGER NOT NULL DEFAULT 0)""")
-            if "session_generation" not in {row[1] for row in db.execute("PRAGMA table_info(accounts)")}:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(accounts)")}
+            if "session_generation" not in columns:
                 db.execute("ALTER TABLE accounts ADD COLUMN session_generation INTEGER NOT NULL DEFAULT 0")
+            if "representative" not in columns:
+                db.execute("ALTER TABLE accounts ADD COLUMN representative TEXT NOT NULL DEFAULT 'hosted'")
 
     def _connect(self):
         return closing(sqlite3.connect(self.path, timeout=10))
 
-    def add(self, username: str, display_name: str, timezone: str, password: str):
-        row = (username, display_name, timezone, hash_password(password), time.time())
+    def add(self, username: str, display_name: str, timezone: str, password: str, representative: str = "hosted"):
+        if representative not in KINDS:
+            raise ValueError(f"unknown representative kind {representative!r}")
+        row = (username, display_name, timezone, hash_password(password), time.time(), representative)
         with self._connect() as db:
             try:
-                db.execute("INSERT INTO accounts (username, display_name, timezone, password_hash, created_at) "
-                           "VALUES (?, ?, ?, ?, ?)", row)
+                db.execute("INSERT INTO accounts (username, display_name, timezone, password_hash, created_at, "
+                           "representative) VALUES (?, ?, ?, ?, ?, ?)", row)
                 db.commit()
             except sqlite3.IntegrityError:
                 raise Taken(username) from None
@@ -79,6 +86,19 @@ class Accounts:
     def remove(self, username: str):
         with self._connect() as db:
             db.execute("DELETE FROM accounts WHERE username = ?", (username,))
+            db.commit()
+
+    def representative(self, username: str) -> str | None:
+        """`hosted` or `connected`, or None when there is no such account."""
+        with self._connect() as db:
+            row = db.execute("SELECT representative FROM accounts WHERE username = ?", (username,)).fetchone()
+        return row[0] if row else None
+
+    def set_representative(self, username: str, representative: str):
+        if representative not in KINDS:
+            raise ValueError(f"unknown representative kind {representative!r}")
+        with self._connect() as db:
+            db.execute("UPDATE accounts SET representative = ? WHERE username = ?", (representative, username))
             db.commit()
 
     def session_generation(self, username: str) -> int | None:

@@ -15,6 +15,7 @@ from pydantic_ai import ModelRetry
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.owner_chat import next_days
 from representative.agent.progress import Progress
+from representative.json_files import write_json
 from representative.models.client import usage_scope
 from representative.models.structured import structured_result
 from representative.schemas import validation_errors
@@ -29,6 +30,7 @@ from schemas.research import merge_options, prepare_research, validate_research,
 from web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
+DRAFT_ID = re.compile(r"[A-Za-z0-9]{1,32}")
 NO_PEOPLE_CHANGES = {"add": [], "remove": []}
 TURN_SECONDS = 45
 SEARCH_SECONDS = 60  # a web search, its page reads and the option extraction, on top of the turn
@@ -352,14 +354,38 @@ class Intake:
                     "missing": last.get("missing", []), "date_only": last.get("date_only", []),
                     "entries": [e for e in history if e["role"] in ("owner", "intake")]}
 
+    def link_group(self, group_id: str, draft_id: str):
+        """Remember which setup chat created a group; the first link for a group stays."""
+        links = self._links()
+        if DRAFT_ID.fullmatch(draft_id) and group_id not in links:
+            write_json(self.dir / "groups.json", {**links, group_id: draft_id})
+
+    def _links(self) -> dict:
+        path = self.dir / "groups.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def _planning_history(self, group_id: str) -> list[dict]:
+        draft_id = self._links().get(group_id)
+        history = [e for e in self.transcript(draft_id) if e["role"] in ("owner", "intake")] if draft_id else []
+        return history if any(e["role"] == "owner" for e in history) else []
+
+    def has_planning_chat(self, group_id: str) -> bool:
+        return bool(self._planning_history(group_id))
+
+    def planning_chat(self, group_id: str) -> list[dict]:
+        """The owner's setup messages and the replies to them, as the setup chat shows them."""
+        return [{"role": e["role"], "text": e["text"], "at": e.get("at"),
+                 **({"parts": e["parts"]} if e.get("parts") else {}),
+                 "sources": public_sources(e.get("sources", []))} for e in self._planning_history(group_id)]
+
     def seed_group(self, view: dict) -> dict:
         """Resume the private correction draft for this request revision without changing the group."""
         group = view["group"]
-        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}:{group.get('research_revision', 0)}".encode()).hexdigest()[:24]
+        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}:{group.get('research_revision', 0)}:{group.get('membership_revision', 0)}".encode()).hexdigest()[:24]
         history = self.transcript(draft_id)
         if not history:
             request = {**copy.deepcopy(group["request"]), "domain": group["domain"],
-                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"]]}
+                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"] and not m.get("withdrawn")]}
             self._append(draft_id, {"role": "intake", "text": "What should change?", "request": request,
                                     "ready": True, "missing": [], "date_only": [], "at": time.time(),
                                     "source_group_id": group["id"], "request_revision": group["request_revision"],

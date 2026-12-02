@@ -29,6 +29,17 @@ export function ResearchSources({ sources = [], timeZone }) {
   </details>;
 }
 
+// One setup chat message: the person's on the right, the reply on the left.
+export function SetupMessage({ turn, timeZone, children }) {
+  return (
+    <div className={`setup-message ${turn.role === "owner" ? "outgoing" : "incoming"}`}>
+      {(turn.parts ?? [turn.text]).map((part, i) => <div key={i} className="message-bubble"><p>{part}</p></div>)}
+      <ResearchSources sources={turn.sources} timeZone={timeZone} />
+      {children}
+    </div>
+  );
+}
+
 // The one web search switch, beside every message box.
 export function WebSearchToggle({ on, onChange, disabled = false, hint }) {
   const label = hint ?? (on ? "Web search is on" : "Web search is off");
@@ -118,7 +129,7 @@ export function usePoll(path, seconds) {
 }
 
 // The owner's other users and next week of calendar events, for suggestions.
-export function useStartContext(ownerId) {
+export function useStartContext(ownerId, calendar = true) {
   const [context, setContext] = useState({ users: [], events: [] });
   useEffect(() => {
     let alive = true;
@@ -126,10 +137,10 @@ export function useStartContext(ownerId) {
     const end = new Date(Date.now() + 9 * 86400000).toISOString();
     Promise.all([
       api("/api/users").then((d) => d.users.filter((u) => u.id !== ownerId)).catch(() => []),
-      api(`/api/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then((d) => d.events ?? []).catch(() => []),
+      calendar ? api(`/api/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then((d) => d.events ?? []).catch(() => []) : [],
     ]).then(([users, events]) => { if (alive) setContext({ users, events }); });
     return () => { alive = false; };
-  }, [ownerId]);
+  }, [ownerId, calendar]);
   return context;
 }
 
@@ -272,6 +283,8 @@ export function InspectRows({ steps }) {
       {(row.tokens || row.count) && <span className="inspect-num">{row.tokens || row.count}</span>}
       {row.note && <span className="inspect-note">{row.note}</span>}
       {row.reasons?.map((reason, j) => <span key={j} className="inspect-reason">Rejected: {reason}</span>)}
+      {row.request && <div className="inspect-raw"><div>Request</div><pre>{row.request}</pre></div>}
+      {row.reply && <div className="inspect-raw"><div>Reply</div><pre>{row.reply}</pre></div>}
     </li>;
   })}</ol>;
 }
@@ -392,7 +405,7 @@ export function ConfirmCard({ item, domains, onDone }) {
   );
 }
 
-export function Menu({ items }) {
+export function Menu({ items, label = "More", trigger = <Icon name="ellipsis" />, className = "btn ghost icon-only" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -403,8 +416,8 @@ export function Menu({ items }) {
   if (!items.length) return null;
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      <button className="btn ghost icon-only" aria-label="More" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="ellipsis" />
+      <button className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {trigger}
       </button>
       {open && (
         <div className="menu" role="menu">

@@ -36,6 +36,11 @@ PREFERENCES = [{"id": "remote-only", "kind": "hard", "source": "explicit", "text
                 "field": "cost_per_person_usd", "op": "<=", "value": 25}]
 
 
+@pytest.fixture(autouse=True)
+def no_chat_model(monkeypatch):
+    monkeypatch.setattr(main, "build_model", lambda config: "unused-chat-model")
+
+
 @pytest.fixture
 def state(tmp_path) -> Path:
     persona = ROOT / "data" / "personas" / "dave"
@@ -43,9 +48,7 @@ def state(tmp_path) -> Path:
     shutil.copy(persona / "calendar.ics", tmp_path)  # anchor week, like the scenario's options
     (tmp_path / "preferences.json").write_text(json.dumps(
         {"revision": 1, "preferences": PREFERENCES}))
-    (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token"}))
-    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "plan",
-                                                        "operations": ["verdict"]}}))
+    (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token", "chat_token": "chat"}))
     return tmp_path
 
 
@@ -127,10 +130,10 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     assert evaluated.status.state == TaskState.TASK_STATE_COMPLETED
     evaluation = get_data_parts(evaluated.artifacts[0].parts)[0]
     assert main.errors("evaluation.schema.json", evaluation) == []
-    # The grant permits the verdict only, so the reasons are not disclosed.
-    assert (evaluation["verdict"], evaluation["reasons"], evaluation["correlation_id"]) == ("objection", [], "m1")
+    assert (evaluation["verdict"], evaluation["correlation_id"]) == ("objection", "m1")
+    assert {r["category"] for r in evaluation["reasons"]} == {"hard_requirement"}
     assert context.status.state == TaskState.TASK_STATE_REJECTED
-    assert other_group.status.state == TaskState.TASK_STATE_REJECTED and not other_group.artifacts
+    assert other_group.status.state == TaskState.TASK_STATE_COMPLETED
     assert wrong_type.status.state == TaskState.TASK_STATE_REJECTED and not wrong_type.artifacts
     assert missing_term.status.state == TaskState.TASK_STATE_REJECTED and not missing_term.artifacts
     assert unknown_amount.status.state == TaskState.TASK_STATE_COMPLETED
@@ -204,32 +207,9 @@ def test_changed_context_and_sharing_fail_stale_transport_replays(state, monkeyp
         assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
         request = {**request, "message_id": "fresh-2", "correlation_id": "fresh-2"}
         assert (await send(app, request)).status.state == TaskState.TASK_STATE_COMPLETED
-        grants = json.loads((state / "grants.json").read_text())
-        grants["g1"]["revision"] = 2
-        (state / "grants.json").write_text(json.dumps(grants))
-        assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
-        request = {**request, "message_id": "fresh-3", "correlation_id": "fresh-3"}
-        completed = await send(app, request)
-        assert completed.status.state == TaskState.TASK_STATE_COMPLETED
-        assert get_data_parts(completed.artifacts[0].parts)[0]["grant_revision"] == 2
 
     asyncio.run(scenario())
-    assert calls == ["m1", "fresh-2", "fresh-3"]
-
-
-def test_owner_sign_in_is_limited_and_redirect_keeps_the_query():
-    from fastapi.testclient import TestClient
-    from owner_app import SIGN_IN_LIMIT, build_owner_app
-
-    app = build_owner_app("Dave", "dave", "http://dave.localhost:9204",
-                          {"owner_password": "dave", "session_secret": "test-secret"}, None)
-    client = TestClient(app, base_url="http://dave.localhost:9204")
-    moved = client.get("/?group=one", headers={"Host": "127.0.0.1:9204"}, follow_redirects=False)
-    assert moved.headers["location"] == "http://dave.localhost:9204/?group=one"
-    for _ in range(SIGN_IN_LIMIT):
-        assert client.post("/api/session", json={"password": "wrong"}).status_code == 401
-    response = client.post("/api/session", json={"password": "dave"})
-    assert response.status_code == 429 and response.headers["Retry-After"] == "60"
+    assert calls == ["m1", "fresh-2"]
 
 
 def test_a_free_plan_has_no_missing_cost(state):
@@ -241,3 +221,33 @@ def test_a_free_plan_has_no_missing_cost(state):
     assert not any(r.get("field") == "cost_per_person_usd" for r in result["reasons"])
     assert [c["status"] for c in result["rule_checks"] if c["preference_id"] == "fee-limit"] == ["met"]
 
+
+
+def plan_agreed(group_id: str, version: int, terms: dict) -> dict:
+    return {"schema_version": "1", "message_id": f"n-{group_id}-{version}", "group_id": group_id, "type": "PlanAgreed",
+            "correlation_id": f"n-{group_id}-{version}", "proposal_id": f"{group_id}-v{version}",
+            "proposal_version": version, "title": "Study night", "fields": FIELDS, "terms": terms}
+
+
+def test_an_agreed_plan_is_busy_for_other_groups_but_not_its_own(state, monkeypatch):
+    monkeypatch.setattr(main, "Evaluator", lambda records, model: ScriptedEvaluator(records))
+    app = main.build_app({"data_dir": str(state), "a2a": {"public_url": "http://plugin.test"}, "model": {}})
+
+    def verdict(task):
+        return get_data_parts(task.artifacts[0].parts)[0]
+
+    async def scenario():
+        recorded = await send(app, plan_agreed("g2", 1, OPTIONS["tue-video"]))
+        other = await send(app, evaluate("tue-video"))
+        own = await send(app, {**evaluate("tue-video"), "group_id": "g2", "message_id": "m2", "correlation_id": "m2"})
+        moved = {**OPTIONS["tue-video"], "start": "2030-01-09T18:00:00-08:00", "end": "2030-01-09T20:00:00-08:00"}
+        replaced = await send(app, plan_agreed("g2", 2, moved))
+        again = await send(app, {**evaluate("tue-video"), "message_id": "m3", "correlation_id": "m3"})
+        return recorded, other, own, replaced, again
+
+    recorded, other, own, replaced, again = asyncio.run(scenario())
+    assert recorded.status.state == replaced.status.state == TaskState.TASK_STATE_COMPLETED
+    assert (verdict(other)["verdict"], verdict(other)["reasons"]) == ("objection", [{"category": "schedule_conflict"}])
+    assert verdict(own)["verdict"] == "acceptable"
+    assert verdict(again)["verdict"] == "acceptable"  # the later agreement for g2 replaced the earlier time
+    assert list(json.loads((state / "agreed_plans.json").read_text())) == ["g2"]

@@ -76,6 +76,11 @@ Localtonet ([pricing](https://localtonet.com/pricing)):
 - Paid: $2 per tunnel per month, billed hourly while started; no bandwidth cap on paid.
 - Windows service support, access control features: Unverified (not on the page).
 
+## Local executable
+
+- Cloudflare Quick Tunnels are free and need no account or domain. The `cloudflared` connector runs locally and forwards traffic through Cloudflare; URLs change when a new tunnel process is created. Sources: [Cloudflare announcement](https://blog.cloudflare.com/protected-quick-tunnels/), [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+- Windows x64 executable version 2026.11.2 is supplied by the official Cloudflare GitHub release. The release API includes a SHA256 asset digest, checked before this executable runs. Source: [official release](https://github.com/cloudflare/cloudflared/releases/tag/2026.11.2).
+
 ## Sources
 
 - [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)

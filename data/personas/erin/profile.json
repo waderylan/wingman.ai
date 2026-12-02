@@ -1,0 +1,7 @@
+{
+  "id": "erin",
+  "name": "Erin",
+  "timezone": "America/Los_Angeles",
+  "purpose": "Simulated user whose agent is the text-only plug-in in plugins/text-agent, not the default representative. It answers plan checks and chat in plain text, the way an outside agent without a framework does. A vegetarian-meal hard requirement and a Tuesday-to-Saturday work week.",
+  "simulated": true
+}

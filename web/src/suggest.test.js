@@ -28,3 +28,8 @@ test("home suggestions name the friends the owner plans with most", () => {
   assert.equal(items[0].message, "Dinner with Bob and Carol on Tuesday evening");
   assert.equal(items[1].message, "Dinner again with Bob");
 });
+
+test("without a calendar no evening is called open", () => {
+  const items = homeSuggestions({ groups, users: friends, events: null, me, now });
+  assert.ok(items.every((item) => item.key !== "evening"));
+});

@@ -47,7 +47,7 @@ def test_sign_up_refuses_bad_input_and_a_taken_username(tmp_path):
     accounts = Accounts(tmp_path / "accounts.sqlite")
     created = []
 
-    async def sign_up(username, name, password, timezone):
+    async def sign_up(username, name, password, timezone, connect):
         if accounts.get(username):
             raise Taken(username)
         accounts.add(username, name, timezone, password)
@@ -55,7 +55,7 @@ def test_sign_up_refuses_bad_input_and_a_taken_username(tmp_path):
         runtimes[username] = SimpleNamespace(owner_app=None)
 
     runtimes = {}
-    host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, URL, web_dist=tmp_path / "none"), base_url=URL)
+    host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, None, None, URL, web_dist=tmp_path / "none"), base_url=URL)
     good = {"username": "dana", "display_name": "Dana", "password": "long enough", "timezone": "America/New_York"}
     for change in ({"username": "Dana"}, {"username": "1dana"}, {"username": "d"}, {"username": "a" * 33},
                    {"username": "dana_x"}, {"password": ""}, {"timezone": "Mars/Base"}, {"display_name": "  "}):
@@ -71,9 +71,12 @@ class FakeNextcloud:
     def __init__(self, existing=()):
         self.users = set(existing)
 
-    def create_user(self, user, display_name):
+    def refuse_taken(self, user):
         if user in self.users:
             raise Taken(user)
+
+    def create_user(self, user, display_name):
+        self.refuse_taken(user)
         self.users.add(user)
         return NextcloudAccount("http://nextcloud.test", user, "app-password")
 

@@ -1,5 +1,5 @@
-"""Outbox dispatcher: delivers EvaluateProposal and planner RequestContext messages over A2A, runs planner
-steps, and fires join deadlines.
+"""Outbox dispatcher: delivers EvaluateProposal, planner RequestContext and PlanAgreed messages over A2A, runs
+planner steps, and fires join deadlines.
 
 Each run handles one outbox record for one bounded step (send, check the task once, or one planner
 call) and schedules the next step through the task queue. Records are durable in Firestore, so a
@@ -18,11 +18,12 @@ from a2a.types import TaskState
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 
-from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound, answer_from
+from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound, answer_from, reply_text
 from coordinator.app import planner
-from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
+from coordinator.app.lifecycle import LIMITS, PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
 from coordinator.app.model_client import CoordinatorModel, ModelError
-from coordinator.app.schemas import validation_errors
+from coordinator.app.schemas import schema, validation_errors
+from schemas.json_text import last_json_object
 from schemas.proposals import aware_time
 from schemas.proposals import domains, with_free_costs
 from schemas.research import research_criteria, prepare_research
@@ -47,6 +48,7 @@ class Dispatcher:
         if hasattr(model, "set_attempt_accounting"):
             model.set_attempt_accounting(lifecycle.admit_model_attempt, lifecycle.finish_model_attempt)
         self.enqueue = None  # set by the task queue: async enqueue(op_id, delay_seconds)
+        self.keep_replies = False  # set from COORDINATOR_INSPECT: keep a text answer's raw text for the inspector
         self._clock_enqueued = set()
 
     async def enqueue_all(self, op_ids: list[str]):
@@ -128,7 +130,10 @@ class Dispatcher:
             await self._update_op(op_id, op, {"status": "superseded", "lease_until": None})
         except Exception:
             log.exception("dispatch %s encountered an execution error", op_id)
-            await self._failed(op_id, "A planning step could not complete", permanent=False, op=op)
+            if op["purpose"] == "agreed":
+                await self._notice_failed(op_id, op, "notice could not complete", permanent=False)
+            else:
+                await self._failed(op_id, "A planning step could not complete", permanent=False, op=op)
 
     async def _update_op(self, op_id, op, changes):
         @async_transactional
@@ -154,7 +159,9 @@ class Dispatcher:
                 allowed = (group["state"] == "Revising" and op["draft_key"] == group.get("draft_key") and
                            member and member.get("joined") and planner.share(op["ask"]) in member.get("shares", []))
             else:
-                allowed = (op["proposal_id"] == group.get("current_proposal_id") and
+                member = next((m for m in group["members"] if m["agent_id"] == op["agent_id"]), None)
+                allowed = (member and member.get("joined") and not member.get("withdrawn") and
+                           op["proposal_id"] == group.get("current_proposal_id") and
                            group["state"] in ("Evaluating", "AwaitingOwners") and
                            (op["purpose"] == "recheck") == bool(group.get("rechecking")))
             if not allowed:
@@ -184,6 +191,9 @@ class Dispatcher:
                 delay = await self.lifecycle.record_deadline(op_id, op["claim_generation"])
                 if delay:
                     await self.enqueue(op_id, delay + 0.5)
+            return
+        if op["purpose"] == "agreed":
+            await self._notify(op_id, op, group)
             return
         if op["purpose"] == "verify":
             await self.enqueue_all(await self.lifecycle.record_verification(op_id, op["claim_generation"]))
@@ -216,41 +226,101 @@ class Dispatcher:
             else:
                 task = await self.a2a.get_task(agent, op["task_id"])
         except TaskNotFound as exc:
-            await self._failed(op_id, f"agent task not found ({exc})", permanent=False, op=op,
-                               missing_task=True)
+            log.warning("dispatch %s: %s", op_id, exc)
+            await self._failed(op_id, "agent task not found", permanent=False, op=op, missing_task=True)
             return
         except AgentUnavailable as exc:
-            await self._failed(op_id, f"agent unavailable ({exc})", permanent=False, op=op)
+            log.warning("dispatch %s: %s", op_id, exc)
+            await self._failed(op_id, "agent unavailable", permanent=False, op=op)
             return
         state = task.status.state
         if state == TaskState.TASK_STATE_COMPLETED:
             await self._completed(op_id, op, task)
         elif state == TaskState.TASK_STATE_REJECTED:
-            await self._failed(op_id, f"request refused by the agent: {status_text(task)}", permanent=True, op=op)
+            await self._failed(op_id, task_failure(task), permanent=True, op=op)
         elif state in WAITING_STATES and op["polls"] < MAX_POLLS:
             await self._update_op(op_id, op, {"polls": op["polls"] + 1, "lease_until": None})
             await self.enqueue(op_id, POLL_SECONDS)
         else:
             await self._update_op(op_id, op, {"task_id": None})
-            await self._failed(op_id, f"task ended as {TaskState.Name(state)} {status_text(task)}".strip(),
-                               permanent=False, op=op)
+            await self._failed(op_id, task_failure(task), permanent=False, op=op)
 
     async def _message(self, group: dict, op: dict) -> dict:
         proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
                     .document(op["proposal_id"]).get()).to_dict()
         message_id = str(uuid.uuid4())
+        purpose = {k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}
+        purpose["members"] = [{"owner_id": member["owner_id"], "name": member["name"]}
+                              for member in sorted(group["members"], key=lambda m: m["owner_id"])
+                              if not member.get("withdrawn")]
         return {"schema_version": "1", "message_id": message_id, "group_id": group["id"],
                 "type": "EvaluateProposal", "correlation_id": message_id, "proposal_id": proposal["id"],
                 "proposal_version": proposal["version"], "purpose": op["purpose"], "domain": group["domain"],
-                "group_purpose": json.dumps({k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}, ensure_ascii=False),
+                "group_purpose": json.dumps(purpose, ensure_ascii=False),
                 "fields": group["proposal_fields"],
                 "terms": proposal["terms"]}
+
+    async def _notify(self, op_id: str, op: dict, group: dict):
+        """Sends one PlanAgreed to a member's agent. Best effort: its outcome changes only this outbox record,
+        never the group."""
+        if group["state"] != "Agreed" or op["proposal_id"] != group.get("current_proposal_id"):
+            await self._update_op(op_id, op, {"status": "superseded", "lease_until": None})
+            return
+        agent = (await self.db.collection("agents").document(op["agent_id"]).get()).to_dict()
+        try:
+            if not op["task_id"]:
+                message = op.get("outbound_message")
+                if not message:
+                    proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
+                                .document(op["proposal_id"]).get()).to_dict()
+                    message_id = str(uuid.uuid4())
+                    message = {"schema_version": "1", "message_id": message_id, "group_id": group["id"],
+                               "type": "PlanAgreed", "correlation_id": message_id, "proposal_id": proposal["id"],
+                               "proposal_version": proposal["version"], "title": group["title"],
+                               "fields": group["proposal_fields"], "terms": proposal["terms"]}
+                    if not await self._update_op(op_id, op, {"outbound_message": message, "message_id": message_id}):
+                        return
+                    op.update(outbound_message=message, message_id=message_id)
+                task = await self.a2a.send(agent, message)
+                op.update(task_id=task.id)
+                if not await self._update_op(op_id, op, {"task_id": task.id, "context_id": task.context_id}):
+                    return
+            else:
+                task = await self.a2a.get_task(agent, op["task_id"])
+        except TaskNotFound:
+            await self._notice_failed(op_id, op, "agent task not found", permanent=False, changes={"task_id": None})
+            return
+        except AgentUnavailable:
+            await self._notice_failed(op_id, op, "agent unavailable", permanent=False)
+            return
+        state = task.status.state
+        if state == TaskState.TASK_STATE_COMPLETED:
+            await self._update_op(op_id, op, {"status": "done", "lease_until": None})
+        elif state == TaskState.TASK_STATE_REJECTED:
+            await self._notice_failed(op_id, op, task_failure(task), permanent=True)
+        elif state in WAITING_STATES and op["polls"] < MAX_POLLS:
+            await self._update_op(op_id, op, {"polls": op["polls"] + 1, "lease_until": None})
+            await self.enqueue(op_id, POLL_SECONDS)
+        else:
+            await self._notice_failed(op_id, op, "agent could not answer", permanent=False, changes={"task_id": None})
+
+    async def _notice_failed(self, op_id: str, op: dict, error: str, permanent: bool, changes: dict | None = None):
+        """Records a failed PlanAgreed on its outbox record only, with a fixed reason, and retries within the
+        delivery limit with the same message."""
+        attempts = op["attempts"] + 1
+        gave_up = permanent or attempts >= LIMITS["max_delivery_attempts"]
+        log.warning("notice %s failed: %s", op_id, error)
+        saved = await self._update_op(op_id, op, {"status": "failed" if gave_up else "pending", "attempts": attempts,
+                                                  "polls": 0, "lease_until": None, "last_error": error, **(changes or {})})
+        if saved and not gave_up:
+            await self.enqueue(op_id, 10.0 * 3 ** (attempts - 1))
 
     async def _history(self, group: dict) -> tuple[list[dict], list[dict]]:
         """This request's earlier versions (terms, per-member verdicts and reason categories, declines) and the
         answers to the planner's own asks."""
         ref = self.lifecycle.group_ref(group["id"])
-        owners = {m["agent_id"]: m["owner_id"] for m in group["members"]}
+        owners = {m["agent_id"]: m["owner_id"] for m in group["members"] if m["required"] and not m.get("withdrawn")}
+        active = set(owners.values())
         evaluations = [s.to_dict() for s in await ref.collection("evaluations").get()]
         decisions = [s.to_dict() for s in await ref.collection("decisions").get()]
         versions = []
@@ -259,25 +329,27 @@ class Dispatcher:
             if p.get("request_revision") != group["request_revision"]:
                 continue
             latest = {}
-            for e in sorted((e for e in evaluations if e["proposal_id"] == p["id"] and not e.get("late")),
+            for e in sorted((e for e in evaluations if e["proposal_id"] == p["id"] and not e.get("late")
+                             and e["agent_id"] in owners),
                             key=lambda e: e["purpose"] == "recheck"):
                 latest[e["agent_id"]] = e  # a freshness check replaces the first evaluation
             versions.append({"version": p["version"], "terms": p["terms"], "outcome": p["status"],
                              "evaluations": [{"member": owners[a], "verdict": e["verdict"], "reasons": e["reasons"]}
                                              for a, e in latest.items()],
                              "declined_by": [d["owner_id"] for d in decisions
-                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"],
+                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"
+                                             and d["owner_id"] in active],
                              "declines": [{"member": d["owner_id"], "reason": d["reason"]} for d in decisions
-                                          if d["proposal_id"] == p["id"] and d.get("reason")]})
+                                          if d["proposal_id"] == p["id"] and d.get("reason") and d["owner_id"] in active]})
         context = sorted((s.to_dict() for s in await ref.collection("planner_context").get()), key=lambda c: c["at"])
-        return versions, [c for c in context if c["request_revision"] == group["request_revision"] and
+        return versions, [c for c in context if c["member"] in active and c["request_revision"] == group["request_revision"] and
                           (c.get("status") == "refused" or (not c.get("stale") and
                           (not group.get("member_context_revisions", {}).get(c["member"]) or
                            c.get("context_revision") == group["member_context_revisions"][c["member"]])))]
 
     async def _draft(self, op_id: str, group: dict, op: dict | None = None):
         op = op or (await self.db.collection("outbox").document(op_id).get()).to_dict()
-        if group["request"].get("web_search") and op.get("stage") != "binding":
+        if group["request"].get("web_search") and op.get("stage") not in ("binding", "membership"):
             try:
                 group = await self._research(op_id, group, op)
             except (SearchUnavailable, ModelError, ValueError):
@@ -339,6 +411,9 @@ class Dispatcher:
             await ref.set({"rejected": errors}, merge=True)
 
     async def _strategy_draft(self, op_id, op, group):
+        if op.get("stage") == "membership":
+            await self._membership_check(op_id, op, group)
+            return
         from coordinator.app import planning
         versions, context = await self._history(group)
         generation = op["claim_generation"]
@@ -437,6 +512,19 @@ class Dispatcher:
             result["choice_skips"] = planning.binding_choice_skips(group, output, strategy, versions, context)
             await finish(result)
 
+    async def _membership_check(self, op_id, op, group):
+        from coordinator.app.consistency import check_public_plan
+        proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
+                    .document(group["current_proposal_id"]).get()).to_dict()
+        async def complete(messages, schema, attempt):
+            response = await self.model.complete_json(messages, schema,
+                {**self._model_purpose(op_id, op, group, "public_consistency"), "correction_turn": attempt})
+            return json.loads(response.text)
+        check = await check_public_plan(domains()[group["domain"]], group["request"], proposal["terms"], complete,
+                                        members=group["members"])
+        await self.lifecycle.record_public_check(op_id, op["claim_generation"], proposal["terms"], check)
+        await self.enqueue_all(await self.lifecycle.record_membership_check(op_id, op["claim_generation"], check))
+
     async def _ask(self, op_id: str, op: dict, group: dict):
         """A planner RequestContext over A2A; availability covers the request's earliest to latest time."""
         ask = op["ask"]
@@ -490,32 +578,78 @@ class Dispatcher:
         await self.enqueue_all(await self.lifecycle.record_ask(op_id, outcome, op["claim_generation"]))
 
     async def _completed(self, op_id: str, op: dict, task):
-        evaluation = answer_from(task)
-        errors = validation_errors("evaluation.schema.json", evaluation) if evaluation else ["no Evaluation artifact"]
-        if not errors and (evaluation["correlation_id"] != op["message_id"]
-                           or evaluation["proposal_id"] != op["proposal_id"]
-                           or evaluation["group_id"] != op["group_id"]
-                           or evaluation["proposal_version"] != op["proposal_version"]):
-            errors = ["Evaluation does not answer this request"]
-        if errors:
-            await self._failed(op_id, f"invalid Evaluation: {errors[:2]}", permanent=True, op=op)
+        evaluation, reply = answer_from(task), None
+        if evaluation is not None:
+            error = "invalid Evaluation" if validation_errors("evaluation.schema.json", evaluation) else None
+            permanent = True
+        elif (reply := reply_text(task)) is None:
+            error, permanent = "no Evaluation artifact", True
+        else:
+            group = (await self.lifecycle.group_ref(op["group_id"]).get()).to_dict()
+            member = next(m for m in group["members"] if m["agent_id"] == op["agent_id"])
+            evaluation, error = evaluation_from_text(reply, op, [f["name"] for f in group["proposal_fields"]],
+                                                     member.get("grant_revision", 1))
+            permanent = False
+        if not error and (evaluation["correlation_id"] != op["message_id"]
+                          or evaluation["proposal_id"] != op["proposal_id"]
+                          or evaluation["group_id"] != op["group_id"]
+                          or evaluation["proposal_version"] != op["proposal_version"]):
+            error = "Evaluation does not answer this request"
+        if error:
+            await self._failed(op_id, error, permanent=permanent, op=op, new_request=reply is not None)
             return
-        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id, op["claim_generation"])
+        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id,
+                                                     op["claim_generation"], reply if self.keep_replies else None)
         await self.enqueue_all(ops)
 
     async def _failed(self, op_id: str, error: str, permanent: bool, op: dict | None = None,
-                      missing_task: bool = False):
+                      missing_task: bool = False, new_request: bool = False):
         log.warning("dispatch %s failed: %s", op_id, error)
         delay = await self.lifecycle.record_delivery_failure(op_id, error, permanent,
                                                               op.get("claim_generation") if op else None,
-                                                              missing_task=missing_task)
+                                                              missing_task=missing_task, new_request=new_request)
         if delay is not None:
             await self.enqueue(op_id, delay)
 
 
-def status_text(task) -> str:
+CONTEXT_CHANGED = "personal context changed during evaluation"
+
+
+def task_failure(task) -> str:
+    """A fixed reason for a task that ended without an answer. The agent's own status text is never kept; it is
+    only matched against the one phrase the group conversation explains."""
+    if task.status.state == TaskState.TASK_STATE_REJECTED:
+        return "agent refused the request"
     parts = task.status.message.parts if task.status.HasField("message") else []
-    return " ".join(p.text for p in parts if p.text)[:200]
+    return CONTEXT_CHANGED if any(CONTEXT_CHANGED in p.text for p in parts) else "agent could not answer"
+
+
+def evaluation_from_text(text: str, op: dict, field_names: list[str],
+                         grant_revision: int) -> tuple[dict | None, str | None]:
+    """The Evaluation for an agent's text answer, or a fixed reason it was rejected. The coordinator's own request
+    supplies the envelope; only the verdict and each reason's category and proposal field are taken from the text.
+    A field that is not a proposal field is dropped and its reason keeps its category."""
+    answer = last_json_object(text)
+    if answer is None:
+        return None, "answer rejected: no JSON object"
+    reasons = answer["reasons"] if isinstance(answer.get("reasons"), list) else []
+    if not all(isinstance(reason, dict) for reason in reasons):
+        return None, "answer rejected: reason not allowed"
+    reasons = [{k: reason[k] for k in ("category", "field")
+                if k in reason and (k == "category" or reason[k] in field_names)} for reason in reasons]
+    content = {"verdict": answer.get("verdict"), "reasons": reasons}
+    evaluation = {"schema_version": "1", "message_id": str(uuid.uuid4()), "group_id": op["group_id"],
+                  "type": "Evaluation", "correlation_id": op["message_id"], "proposal_id": op["proposal_id"],
+                  "proposal_version": op["proposal_version"], **content, "grant_revision": grant_revision,
+                  "context_revision": hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]}
+    if not validation_errors("evaluation.schema.json", evaluation):
+        return evaluation, None
+    properties = schema("evaluation.schema.json")["properties"]
+    if content["verdict"] not in properties["verdict"]["enum"]:
+        return None, "answer rejected: verdict not allowed"
+    if len(reasons) > properties["reasons"]["maxItems"]:
+        return None, "answer rejected: too many reasons"
+    return None, "answer rejected: reason not allowed"
 
 
 def context_answer_matches(message: dict, answer: dict | None) -> bool:

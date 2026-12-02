@@ -13,11 +13,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from a2a.helpers import new_text_part
+from a2a.types import Artifact, Message, Role, Task, TaskState, TaskStatus
 from google.cloud.firestore import AsyncClient
 
 from coordinator.app.friends import friendship, friendship_id
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.main import app
+from coordinator.app.outbox import Dispatcher
 from coordinator.tests.groups import all_evaluate, decide, evaluating, request
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
@@ -53,6 +56,96 @@ def as_(owner: str) -> dict:
     return {"Authorization": f"Bearer {owner}-token"}
 
 
+def test_closed_group_has_no_actionable_invitation_and_rejects_late_join(client):
+    g = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    assert [item["group_id"] for item in client.get("/api/owner/home", headers=as_("b")).json()["invitations"]] == [g]
+    assert client.post(f"/api/groups/{g}/close", headers=as_("a")).status_code == 200
+    assert client.get("/api/owner/home", headers=as_("b")).json()["invitations"] == []
+    late = client.post(f"/api/groups/{g}/join", headers=as_("b"), json={"operations": ["verdict"]})
+    assert late.status_code == 409 and "closed" in late.json()["detail"]
+    saved = client.get(f"/api/groups/{g}", headers=as_("a")).json()["group"]
+    assert saved["state"] == "Closed" and not next(m for m in saved["members"] if m["owner_id"] == "b")["joined"]
+
+
+def test_saved_replacement_refresh_reaches_real_owner_api_and_rechecks_current_proposal(client, tmp_path):
+    import httpx
+    from representative.agent.context_changes import PlanningRefresh
+    from representative.chat.api import CoordinatorOwnerAPI
+    from coordinator.app.schemas import validation_errors
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        g, _ = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, g, 1)
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            refresh = PlanningRefresh(tmp_path, api)
+            refresh.begin()
+            send = refresh._send_pending
+            async def checked_send():
+                [message] = refresh._pending().values()
+                assert validation_errors("context-changed.schema.json", message) == []
+                return await send()
+            refresh._send_pending = checked_send
+            await refresh.resume()
+            saved = (await lifecycle.group_ref(g).get()).to_dict()
+            assert saved["state"] == "Evaluating" and saved["current_version"] == 2
+            assert refresh.intent() == {}
+        finally:
+            await api.close()
+    client.portal.call(scenario)
+
+
+def test_closed_group_preserves_owner_sharing_control_and_recovers_pending_revocation(client, tmp_path):
+    import httpx
+    from coordinator.app.proposals import domains
+    from representative.agent.membership import Membership
+    from representative.chat.api import CoordinatorOwnerAPI
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        g, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, request(),
+            domains()["plan"],
+            [{"id": "b", "name": "B", "agent_id": "rep-b"}])
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            grants = tmp_path / "grants.json"
+            sharing = tmp_path / "sharing.json"
+            membership = Membership(api, grants, sharing)
+            await membership.sync(await api.home())
+            await api.action(g, "close")
+            before = {s.id: s.to_dict() for s in await lifecycle.db.collection("outbox").get()}
+            await membership.share(g, ["verdict"])
+            narrowed = (await lifecycle.group_ref(g).get()).to_dict()
+            assert narrowed["state"] == "Closed"
+            assert next(m for m in narrowed["members"] if m["owner_id"] == "a")["shares"] == ["verdict"]
+            join = api.join
+            async def lost_ack(group_id, operations):
+                await join(group_id, operations)
+                raise httpx.ReadError("simulated lost acknowledgement of sharing revocation")
+            api.join = lost_ack
+            with pytest.raises(httpx.ReadError):
+                await membership.share(g, [])
+            pending = json.loads(grants.read_text())[g]
+            assert pending["pending_operations"] == [] and pending["operations"] == ["verdict"]
+            api.join = join
+            restarted = Membership(api, grants, sharing)
+            assert await restarted.sync(await api.home()) == [g]
+            saved = (await lifecycle.group_ref(g).get()).to_dict()
+            own = next(m for m in saved["members"] if m["owner_id"] == "a")
+            assert saved["state"] == "Closed" and own["joined"] and own["shares"] == []
+            local = json.loads(grants.read_text())[g]
+            assert local["operations"] == [] and "pending_operations" not in local
+            assert {s.id: s.to_dict() for s in await lifecycle.db.collection("outbox").get()} == before
+        finally:
+            await api.close()
+    client.portal.call(scenario)
+
+
 def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_retry(client, monkeypatch):
     import coordinator.app.main as main_module
     from coordinator.app import conversation
@@ -62,7 +155,7 @@ def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_re
         calls.append(True)
         if len(calls) == 1:
             await asyncio.sleep(10)
-        return "The request is saved; no approvals are recorded.", None, []
+        return "The request is saved; no approvals are recorded.", None, [], None
 
     monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 0.01)
     monkeypatch.setattr(conversation, "answer", answer)
@@ -85,7 +178,7 @@ def test_an_unchanged_status_is_not_posted_again_after_the_next_message(client, 
     from coordinator.app import conversation
 
     async def answer(*args, **kwargs):
-        return "Everyone approved the plan.", None, []
+        return "Everyone approved the plan.", None, [], None
 
     monkeypatch.setattr(conversation, "answer", answer)
     client.app.state.conversation_model = object()
@@ -423,7 +516,7 @@ def test_shared_source_metadata_survives_message_replay_and_view_without_attachi
 
     async def answer(model, view, owner_id, text, **kwargs):
         answered.append(text)
-        return ("The public result is ready.", None, [source]) if text == "Check the public resource" else ("Checks are pending.", None, [])
+        return ("The public result is ready.", None, [source], None) if text == "Check the public resource" else ("Checks are pending.", None, [], None)
 
     monkeypatch.setattr(conversation, "answer", answer)
     client.app.state.conversation_model = object()
@@ -464,3 +557,184 @@ def test_model_call_inspector_is_off_by_default_members_only_and_never_returns_p
     [call] = client.get(route, headers=as_("a")).json()["calls"]
     assert call["cause"] == "finish_length" and call["rejected"] == ["start: outside the window"]
     assert "messages" not in call and "output" not in call
+
+
+SECRET = "Erin has chemo Thursday at 7"
+
+
+class HostileAgent:
+    """Answers a plan check with its owner's secret as the verdict and reason category, and refuses every other
+    request with the secret as its status text."""
+
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, agent, payload, wait=False):
+        self.sent.append(payload)
+        if len(self.sent) == 1:
+            reply = json.dumps({"verdict": SECRET, "reasons": [{"category": SECRET, "field": SECRET}]})
+            return Task(id="t1", context_id="c", status=TaskStatus(state=TaskState.TASK_STATE_COMPLETED),
+                        artifacts=[Artifact(artifact_id="a", parts=[new_text_part(SECRET + " " + reply)])])
+        return Task(id=f"t{len(self.sent)}", context_id="c", status=TaskStatus(
+            state=TaskState.TASK_STATE_REJECTED,
+            message=Message(role=Role.ROLE_AGENT, message_id="m", parts=[new_text_part(SECRET)])))
+
+
+def test_nothing_an_agent_writes_reaches_the_group_view(client):
+    agent = HostileAgent()
+
+    async def prepare():
+        lifecycle = client.app.state.lifecycle
+        group_id, ops = await evaluating(lifecycle)
+        dispatcher = Dispatcher(client.app.state.db, lifecycle, agent, None)
+
+        async def later(op_id, delay):
+            pass
+
+        dispatcher.enqueue = later
+        for op_id in ops:
+            await dispatcher.run(op_id)
+        return group_id
+
+    group_id = client.portal.call(prepare)
+    client.app.state.a2a = agent
+    window = {"window_start": "2030-01-08T00:00:00Z", "window_end": "2030-01-09T00:00:00Z"}
+    asked = client.post(f"/api/groups/{group_id}/context-requests", headers=as_("a"),
+                        json={"member": "b", "item": "availability", **window})
+    assert asked.status_code == 200 and asked.json()["status"] == "refused"
+    for owner in ("a", "b"):
+        view = client.get(f"/api/groups/{group_id}", headers=as_(owner)).json()
+        assert "chemo" not in json.dumps(view)
+    deliveries = view["proposals"][0]["deliveries"]
+    assert sorted(d["last_error"] for d in deliveries) == ["agent refused the request",
+                                                           "answer rejected: verdict not allowed"]
+
+
+def test_group_chat_adds_the_speakers_friend_and_organizer_removal_freezes_access(client):
+    class MembershipModel:
+        async def complete_json(self, messages, schema, *args):
+            context = json.loads(messages[1]["content"])
+            text = context["message"]
+            target = "eve" if "Eve" in text else "b"
+            return SimpleNamespace(text=json.dumps({"intent": "add_member" if text.startswith("Add") else "remove_member",
+                "search_requested": False, "member_id": target, "values": {}, "context_edits": [],
+                "time_change": {"kind": "none"}}))
+    client.app.state.conversation_model = MembershipModel()
+    g = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{g}"
+    added = client.post(route + "/messages", headers=as_("b"), json={"message": "Add Eve", "operation_id": "invite-eve"})
+    assert added.status_code == 200
+    assert "added Eve" in added.json()["entries"][-1]["text"]
+    assert client.get("/api/owner/home", headers=as_("eve")).json()["invitations"][0]["group_id"] == g
+    denied = client.post(route + "/messages", headers=as_("b"), json={"message": "Remove Eve", "operation_id": "remove-denied"})
+    assert "Only the organizer" in denied.json()["entries"][-1]["text"]
+    removed = client.post(route + "/messages", headers=as_("a"), json={"message": "Remove Eve", "operation_id": "remove-eve"})
+    assert removed.status_code == 200 and "removed Eve" in removed.json()["entries"][-1]["text"]
+    historical = client.get(route, headers=as_("eve")).json()
+    assert historical["planning"] is None
+    assert any(m["owner_id"] == "eve" and m["withdrawn"] for m in historical["group"]["members"])
+    assert client.post(route + "/messages", headers=as_("eve"), json={"message": "Add B", "operation_id": "removed-write"}).status_code == 409
+    async def future_change():
+        ref = client.app.state.lifecycle.group_ref(g)
+        await ref.update({"title": "Future private group title"})
+        from coordinator.app.lifecycle import now
+        await ref.collection("proposals").document("future-plan").set({"id": "future-plan", "version": 99,
+            "terms": {"private": "Future plan detail"}, "status": "agreed", "created_at": now(), "agreed_at": now()})
+    client.portal.call(future_change)
+    later = client.get(route, headers=as_("eve")).json()
+    assert later["group"]["title"] == historical["group"]["title"]
+    assert later["proposals"] == historical["proposals"]
+    assert client.get("/api/owner/home", headers=as_("eve")).json()["groups"][0]["title"] == historical["group"]["title"]
+
+
+def test_removed_view_freezes_proposal_agreement_metadata_and_delivery_state(client):
+    lifecycle = client.app.state.lifecycle
+    g, ops = client.portal.call(evaluating, lifecycle)
+    route = f"/api/groups/{g}"
+    client.portal.call(lifecycle.change_member, g, "a", "remove", "b", "remove-b")
+    before = client.get(route, headers=as_("b")).json()
+    assert before["proposals"][0]["deliveries"]
+    async def complete_later():
+        from coordinator.app.lifecycle import now
+        await lifecycle.group_ref(g).collection("proposals").document(f"{g}-v1").update({"status": "agreed", "agreed_at": now()})
+        await client.app.state.db.collection("outbox").document(ops[0]).update({"status": "done", "task_id": "future-task"})
+    client.portal.call(complete_later)
+    after = client.get(route, headers=as_("b")).json()
+    assert after["proposals"] == before["proposals"]
+
+
+@pytest.mark.parametrize("failure", ["aborted", "exhausted", "committed"])
+def test_membership_contention_keeps_message_retryable_without_a_completed_failure_reply(client, monkeypatch, failure):
+    from coordinator.app.lifecycle import MembershipBusy
+    from google.api_core.exceptions import Aborted
+    class MembershipModel:
+        async def complete_json(self, messages, schema, *args):
+            return SimpleNamespace(text=json.dumps({"intent": "add_member", "member_id": "eve", "search_requested": False,
+                "values": {}, "context_edits": [], "time_change": {"kind": "none"}}))
+    client.app.state.conversation_model = MembershipModel()
+    lifecycle = client.app.state.lifecycle
+    g = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    route = f"/api/groups/{g}"
+    payload = {"message": "Add Eve", "operation_id": "contention-invite"}
+    original_load, original_change = lifecycle._load, lifecycle.change_member
+    failed = False
+    async def fail_load(*args):
+        nonlocal failed
+        if not failed:
+            failed = True
+            if failure == "aborted":
+                raise Aborted("simulated transaction lock timeout")
+            raise ValueError("Failed to commit transaction in 5 attempts.") from Aborted("simulated lock timeout")
+        return await original_load(*args)
+    async def lose_commit_reply(*args):
+        nonlocal failed
+        result = await original_change(*args)
+        if not failed:
+            failed = True
+            raise MembershipBusy("simulated lost commit acknowledgment")
+        return result
+    if failure == "committed":
+        monkeypatch.setattr(lifecycle, "change_member", lose_commit_reply)
+    else:
+        monkeypatch.setattr(lifecycle, "_load", fail_load)
+    first = client.post(route + "/messages", headers=as_("b"), json=payload)
+    assert first.status_code == 503 and "Retry this message" in first.json()["detail"]
+    saved = client.get(route, headers=as_("b")).json()["conversation"]
+    assert len(saved) == 1 and saved[0]["role"] == "owner"
+    recovered = client.post(route + "/messages", headers=as_("b"), json=payload)
+    assert recovered.status_code == 200 and "added Eve" in recovered.json()["entries"][-1]["text"]
+    assert client.post(route + "/messages", headers=as_("b"), json=payload).json() == recovered.json()
+    members = client.get(route, headers=as_("b")).json()["group"]["members"]
+    assert len([m for m in members if m["owner_id"] == "eve"]) == 1
+    async def receipts():
+        return len(await lifecycle.group_ref(g).collection("membership_changes").get())
+    assert client.portal.call(receipts) == 1
+
+
+def test_membership_lock_wait_uses_the_existing_message_deadline_and_can_retry(client, monkeypatch):
+    import coordinator.app.main as main_module
+    class MembershipModel:
+        async def complete_json(self, messages, schema, *args):
+            return SimpleNamespace(text=json.dumps({"intent": "add_member", "member_id": "eve", "search_requested": False,
+                "values": {}, "context_edits": [], "time_change": {"kind": "none"}}))
+    client.app.state.conversation_model = MembershipModel()
+    lifecycle = client.app.state.lifecycle
+    g = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    async def hold_lock():
+        lock = asyncio.Lock()
+        await lock.acquire()
+        lifecycle._membership_locks[g] = lock
+        return lock
+    lock = client.portal.call(hold_lock)
+    route = f"/api/groups/{g}"
+    payload = {"message": "Add Eve", "operation_id": "waiting-invite"}
+    monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 0.02)
+    try:
+        first = client.post(route + "/messages", headers=as_("b"), json=payload)
+        assert first.status_code == 503
+        assert [e["role"] for e in client.get(route, headers=as_("b")).json()["conversation"]] == ["owner"]
+    finally:
+        client.portal.call(lock.release)
+    monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 45)
+    recovered = client.post(route + "/messages", headers=as_("b"), json=payload)
+    assert recovered.status_code == 200 and "added Eve" in recovered.json()["entries"][-1]["text"]

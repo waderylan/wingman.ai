@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, progressLabel, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
+import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, ownerInputNeeded, progressLabel, questionStatus, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -262,4 +262,25 @@ test("the working step names whose check or answer the group waits on", () => {
   assert.equal(progressLabel({ group: revising, proposals: [proposal], planner_asks: [{ owner_id: "bob", member: "Bob", item: "availability", status: "pending" }] }, "alice"),
     "Asking Bob for their busy times");
   assert.equal(progressLabel({ group: revising, proposals: [proposal], planner_asks: [] }, "alice"), "Making a new plan");
+});
+
+test("Check again is offered only when the viewer's latest answer for this plan asked for their person", () => {
+  const evaluation = (verdict, received_at, extra = {}) => ({ owner_id: "bob", verdict, received_at, purpose: "evaluate", ...extra });
+  const asked = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z")] };
+  assert.equal(ownerInputNeeded(group, asked, "bob"), true);
+  assert.equal(ownerInputNeeded(group, asked, "alice"), false);
+  assert.equal(ownerInputNeeded({ ...group, state: "Agreed" }, asked, "bob"), false);
+  const answered = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z"), evaluation("acceptable", "2030-01-07T10:05:00Z")] };
+  assert.equal(ownerInputNeeded(group, answered, "bob"), false);
+  const stale = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z", { late: true })] };
+  assert.equal(ownerInputNeeded(group, stale, "bob"), false);
+});
+
+test("the cover stops asking for an answer once Check again leads to an acceptable check", () => {
+  const evaluation = (verdict, received_at) => ({ owner_id: "bob", verdict, received_at, purpose: "evaluate" });
+  const asked = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z")] };
+  assert.equal(questionStatus(group, asked, "bob"), "Your answer is needed.");
+  assert.equal(questionStatus(group, asked, "alice"), "Waiting for Bob to answer a question.");
+  const answered = { evaluations: [...asked.evaluations, evaluation("acceptable", "2030-01-07T10:05:00Z")] };
+  assert.equal(questionStatus(group, answered, "bob"), null);
 });

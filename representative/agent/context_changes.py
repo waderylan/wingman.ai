@@ -10,6 +10,7 @@ import json
 import asyncio
 import os
 import logging
+import secrets
 import uuid
 from pathlib import Path
 
@@ -18,16 +19,26 @@ import httpx
 from representative.a2a_adapter.worker import CoordinationWorker
 from representative.disclosure.gate import load_grants
 from representative.disclosure.probing import RequestLedger
+from representative.json_files import write_json
 
 log = logging.getLogger(__name__)
+FINISHED = ("Agreed", "Closed")
 
 
-class ContextChanges:
-    def __init__(self, worker: CoordinationWorker, ledger: RequestLedger, grants_path: Path, coordinator,
-                 pending_path: Path):
-        self.worker = worker
-        self.ledger = ledger
-        self.grants_path = grants_path
+def context_changed(group_id: str, proposal_id: str, context_revision: str) -> dict:
+    message_id = str(uuid.uuid4())
+    return {"schema_version": "1", "message_id": message_id, "group_id": group_id, "type": "ContextChanged",
+            "correlation_id": message_id, "proposal_id": proposal_id, "context_revision": context_revision}
+
+
+async def check_again(coordinator, group_id: str, proposal_id: str) -> dict:
+    """Asks the coordinator to check the group's current plan again with this owner's representative, saying
+    nothing about why; used by Check again, reconnect and the switch to hosted."""
+    return await coordinator.context_changed(context_changed(group_id, proposal_id, secrets.token_hex(8)))
+
+
+class PendingNotices:
+    def __init__(self, coordinator, pending_path: Path):
         self.coordinator = coordinator
         self.pending_path = pending_path
         self._lock = asyncio.Lock()
@@ -39,6 +50,99 @@ class ContextChanges:
         temporary = self.pending_path.with_suffix(".tmp")
         temporary.write_text(json.dumps(pending, indent=2), encoding="utf-8")
         os.replace(temporary, self.pending_path)
+
+    async def send_pending(self) -> list[str]:
+        async with self._lock:
+            return await self._send_pending()
+
+    async def _send_pending(self) -> list[str]:
+        lines = []
+        for group_id, message in self._pending().items():
+            try:
+                result = await self.coordinator.context_changed(message)
+            except httpx.HTTPError:
+                lines.append("Not sent yet")
+                continue
+            self._delivered(group_id, message)
+            pending = self._pending()
+            pending.pop(group_id, None)
+            self._save_pending(pending)
+            if result.get("reevaluating"):
+                lines.append(f"{result['group_title']} · re-checking")
+            elif result.get("asked_to_reopen"):
+                lines.append(f"{result['group_title']} · conflicts with the agreed plan")
+            elif "reevaluating" not in result:
+                lines.append(f"The coordinator refused the notice: {result['detail']}")
+        return lines
+
+    def _delivered(self, group_id, message):
+        pass
+
+
+class PlanningRefresh(PendingNotices):
+    """Owner-local replacement intent and the same durable ContextChanged delivery queue."""
+    def __init__(self, data_dir: Path, coordinator):
+        super().__init__(coordinator, data_dir / "planning_refresh.json")
+        self.intent_path = data_dir / "planning_refresh.json"
+
+    def intent(self):
+        return json.loads(self.intent_path.read_text(encoding="utf-8")) if self.intent_path.exists() else {}
+
+    def begin(self):
+        previous = self.intent()
+        intent = {"generation": str(uuid.uuid4()), "delivered": {}, "pending": {}}
+        write_json(self.intent_path, intent)
+        return intent["generation"], previous
+
+    def restore(self, generation, previous):
+        if self.intent().get("generation") == generation:
+            write_json(self.intent_path, previous)
+
+    def _pending(self):
+        return self.intent().get("pending", {})
+
+    def _save_pending(self, pending):
+        intent = self.intent()
+        intent["pending"] = pending
+        write_json(self.intent_path, intent)
+
+    def _delivered(self, group_id, message):
+        intent = self.intent()
+        intent["delivered"][group_id] = message["proposal_id"]
+        write_json(self.intent_path, intent)
+
+    async def resume(self):
+        async with self._lock:
+            intent = self.intent()
+            if not intent:
+                return
+            home = await self.coordinator.home()
+            groups = {g["id"]: g for g in home["groups"] if g["state"] not in FINISHED
+                      and not g.get("left") and g.get("current_proposal_id")}
+            pending = {group_id: message for group_id, message in self._pending().items()
+                       if group_id in groups and group_id not in intent["delivered"]}
+            for group_id, group in groups.items():
+                proposal_id = group["current_proposal_id"]
+                if group_id in intent["delivered"] or group_id in pending:
+                    continue
+                identity = str(uuid.uuid5(uuid.UUID(intent["generation"]), f"{group_id}:{proposal_id}"))
+                message = context_changed(group_id, proposal_id, uuid.UUID(identity).hex[:16])
+                message.update(message_id=identity, correlation_id=identity)
+                pending[group_id] = message
+            self._save_pending(pending)
+            await self._send_pending()
+            remaining = self._pending()
+            if not remaining:
+                write_json(self.intent_path, {})
+
+
+class ContextChanges(PendingNotices):
+    def __init__(self, worker: CoordinationWorker, ledger: RequestLedger, grants_path: Path, coordinator,
+                 pending_path: Path):
+        super().__init__(coordinator, pending_path)
+        self.worker = worker
+        self.ledger = ledger
+        self.grants_path = grants_path
 
     async def context_changed(self) -> list[str]:
         """Queues a notice for every affected group, sends the queue, and returns one line per group."""
@@ -57,33 +161,7 @@ class ContextChanges:
                 log.exception("could not recompute the inputs of %s; notifying", last["proposal_id"])
                 changed = True
             if changed:
-                message_id = str(uuid.uuid4())
-                pending[group_id] = {"schema_version": "1", "message_id": message_id, "group_id": group_id,
-                                     "type": "ContextChanged", "correlation_id": message_id,
-                                     "proposal_id": last["proposal_id"],
-                                     "context_revision": await asyncio.to_thread(self.worker.source.context_revision)}
+                pending[group_id] = context_changed(group_id, last["proposal_id"],
+                                                    await asyncio.to_thread(self.worker.source.context_revision))
         self._save_pending(pending)
         return await self._send_pending()
-
-    async def send_pending(self) -> list[str]:
-        async with self._lock:
-            return await self._send_pending()
-
-    async def _send_pending(self) -> list[str]:
-        lines = []
-        for group_id, message in self._pending().items():
-            try:
-                result = await self.coordinator.context_changed(message)
-            except httpx.HTTPError:
-                lines.append("Not sent yet")
-                continue
-            pending = self._pending()
-            pending.pop(group_id, None)
-            self._save_pending(pending)
-            if result.get("reevaluating"):
-                lines.append(f"{result['group_title']} · re-checking")
-            elif result.get("asked_to_reopen"):
-                lines.append(f"{result['group_title']} · conflicts with the agreed plan")
-            elif "reevaluating" not in result:  # the coordinator refused the notice
-                lines.append(result["detail"])
-        return lines

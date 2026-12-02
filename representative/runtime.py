@@ -1,5 +1,6 @@
-"""One owner's representative inside the service: Nextcloud clients, coordination worker, request ledger,
+"""One hosted owner's representative inside the service: Nextcloud clients, coordination worker, request ledger,
 LangGraph savers, owner writes, owner chat, intake, membership, commitments, and the owner app and A2A app.
+A connected account's runtime is built by representative/connected/runtime.py instead.
 
 The coordination worker gets a read-only view of the owner's Nextcloud calendar and preferences; only the
 owner write path gets write access. The service calls `join_invitations` every few seconds, so the
@@ -28,6 +29,7 @@ from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.setup import Setup
 from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
+from representative.chat.hosted_routes import Hosted
 from representative.chat.inspector import Inspector
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
@@ -43,10 +45,16 @@ log = logging.getLogger(__name__)
 class OwnerRuntime:
     owner_id: str
     owner_app: FastAPI
-    a2a_app: FastAPI
+    a2a_app: FastAPI | None  # None for a connected account, whose agent runs elsewhere
+    coordinator: CoordinatorOwnerAPI
+    membership: Membership
     join_invitations: Callable[[], Awaitable[None]]
     resend_and_poll: Callable[[], Awaitable[None]]
     close: Callable[[], Awaitable[None]]
+
+
+async def nothing():
+    """The step of a runtime that has nothing to do at that interval."""
 
 
 async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessions: Sessions, model: ModelClient,
@@ -115,7 +123,9 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
                          data_dir / "chat_transcript.jsonl", checkpointer=chat_checkpointer)
         intake = Intake(profile, domains, intake_model, data_dir / "intake")
         setup = Setup(profile, domains, intake_model, writes, data_dir / "setup.json")
-        owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, writes, chat, intake, membership,
-                                    ledger, commitments=commitments, private_evaluation=worker.private_evaluation,
-                                    worker=worker, setup=setup, inspector=Inspector(data_dir) if inspect else None)
-        return OwnerRuntime(owner_id, owner_app, a2a_app, join_invitations, resend_and_poll, stack.pop_all().aclose)
+        hosted = Hosted(profile, coordinator, membership, writes, chat, ledger, commitments=commitments,
+                        private_evaluation=worker.private_evaluation, worker=worker, setup=setup)
+        owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, intake, membership, domains, hosted,
+                                    inspector=Inspector(data_dir) if inspect else None)
+        return OwnerRuntime(owner_id, owner_app, a2a_app, coordinator, membership, join_invitations, resend_and_poll,
+                            stack.pop_all().aclose)

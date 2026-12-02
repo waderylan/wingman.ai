@@ -9,3 +9,4 @@ AI_LOG.md
 .claude/settings.local.json
 infra/local/state/
 archive/
+infra/local/agents/

@@ -16,6 +16,7 @@ from representative.accounts import Accounts
 from representative.agent.membership import Membership
 from representative.agent.owner_writes import OwnerWrites
 from representative.chat.api import build_owner_app
+from representative.chat.hosted_routes import Hosted
 from representative.chat.host import SIGN_INS_PER_USERNAME, build_host
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
@@ -85,8 +86,9 @@ def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None,
     chat.writes = writes
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
-    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), writes, chat, intake, membership,
-                          RequestLedger(tmp_path / f"{persona}.sqlite"), inspector=inspector)
+    hosted = Hosted(profile, coordinator, membership, writes, chat, RequestLedger(tmp_path / f"{persona}.sqlite"))
+    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), intake or SimpleNamespace(), membership,
+                          DOMAINS, hosted, inspector=inspector)
     return app, prefs
 
 
@@ -97,7 +99,7 @@ def host_for(tmp_path: Path, owner_apps: dict, accounts: list[str] | None = None
     for username in accounts or owner_apps:
         store.add(username, username.title(), "America/Los_Angeles", username)
     runtimes = {persona: SimpleNamespace(owner_app=app) for persona, app in owner_apps.items()}
-    host = build_host(store, SESSIONS, runtimes, None, URL, web_dist=tmp_path / "no-dist")
+    host = build_host(store, SESSIONS, runtimes, None, None, None, URL, web_dist=tmp_path / "no-dist")
     return TestClient(host, base_url=URL)
 
 
@@ -192,6 +194,66 @@ def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path)
     assert len(intake.transcript(body["draft_id"])) == 1
     assert client.post("/api/intake/start", headers=headers, json={**body, "starter": "check"}).status_code == 422
     assert client.post("/api/chat/start", headers=headers, json=body).status_code == 422
+
+
+def test_the_planning_chat_links_to_the_created_group_and_never_reaches_the_coordinator(tmp_path):
+    from representative.agent.intake import Intake
+    from schemas.proposals import domains
+
+    class CreationCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+        async def create(self, request):
+            self.requests.append(request)
+            return {"id": "created-group"}
+        async def group(self, group_id):
+            return {"group": {"id": group_id, "members": [{"owner_id": "alice"}], "current_proposal_id": None}}
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), None, tmp_path / "intake")
+    intake._append("draft0001", {"role": "intake", "text": "What would you like to plan?", "at": 1.0})
+    intake._append("draft0001", {"role": "owner", "text": "Dinner with Bob", "at": 2.0})
+    intake._append("draft0001", {"role": "interpretation", "arguments": {"secret": "model output"}})
+    intake._append("draft0001", {"role": "intake", "text": "Which day?", "parts": ["Which day?"], "sources": [],
+                                 "request": {"title": "Dinner"}, "at": 3.0})
+    coordinator = CreationCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator, intake=intake)
+    assert client.get("/api/groups/created-group/planning-chat").status_code == 401
+    headers = signed_in(client, "alice")
+    assert client.get("/api/groups/created-group/planning-chat", headers=headers).status_code == 404
+    assert client.get("/api/groups/created-group", headers=headers).json()["planning_chat"] is False
+    body = {"domain": "plan", "title": "Dinner", "values": {}, "details": "", "invitees": ["bob"],
+            "operation_id": "setup-browser-draft-01"}
+    for _ in range(2):
+        assert client.post("/api/groups", headers=headers, json={**body, "draft_id": "draft0001"}).status_code == 200
+    assert all("draft_id" not in request for request in coordinator.requests) and len(coordinator.requests) == 2
+    assert json.loads((tmp_path / "intake" / "groups.json").read_text()) == {"created-group": "draft0001"}
+    assert client.get("/api/groups/created-group", headers=headers).json()["planning_chat"] is True
+    chat = client.get("/api/groups/created-group/planning-chat", headers=headers)
+    assert chat.status_code == 200
+    assert chat.json() == {"entries": [
+        {"role": "intake", "text": "What would you like to plan?", "at": 1.0, "sources": []},
+        {"role": "owner", "text": "Dinner with Bob", "at": 2.0, "sources": []},
+        {"role": "intake", "text": "Which day?", "at": 3.0, "parts": ["Which day?"], "sources": []}]}
+
+    def broken_disk(group_id, draft_id):
+        raise OSError("disk full")
+    intake.link_group = broken_disk
+    created = client.post("/api/groups", headers=headers, json={**body, "draft_id": "draft0001"})
+    assert created.status_code == 200 and created.json() == {"id": "created-group"}
+
+
+def test_a_planning_chat_needs_a_valid_draft_with_an_owner_message(tmp_path):
+    from representative.agent.intake import Intake
+    from schemas.proposals import domains
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), None, tmp_path / "intake")
+    intake.link_group("bad-draft", "../escape")
+    intake.link_group("empty", "draft0002")
+    intake._append("draft0002", {"role": "intake", "text": "What would you like to plan?", "at": 1.0})
+    assert "bad-draft" not in intake._links()
+    assert not intake.has_planning_chat("bad-draft") and not intake.has_planning_chat("empty")
+    assert intake.planning_chat("empty") == []
 
 
 def test_the_group_search_switch_is_forwarded_with_the_owners_credential(tmp_path):
@@ -443,6 +505,27 @@ def test_a_join_committed_before_a_lost_reply_is_retried_after_restart(tmp_path)
     asyncio.run(scenario())
 
 
+def test_closed_group_cancels_pending_join_and_stale_invitations_but_retries_withdrawal(tmp_path):
+    async def scenario():
+        coordinator = Coordinator()
+        grants = tmp_path / "grants.json"
+        grants.write_text(json.dumps({
+            "g1": {"revision": 0, "operations": [], "revoked": True, "domain": "plan", "pending_operations": ["verdict"]},
+            "g2": {"revision": 1, "operations": [], "revoked": True, "withdrawn": True, "pending_withdraw": True}}))
+        membership = Membership(coordinator, grants, tmp_path / "sharing.json")
+        withdrawn = []
+        async def action(group_id, name):
+            withdrawn.append((group_id, name))
+        coordinator.action = action
+        home = {"groups": [{"id": "g1", "state": "Closed"}, {"id": "g2", "state": "Closed"}],
+                "invitations": [{"group_id": "g1", "fields": [], "domain": "plan"}]}
+        assert await membership.sync(home) == []
+        assert coordinator.joined == [] and withdrawn == [("g2", "withdraw")]
+        saved = json.loads(grants.read_text())
+        assert "pending_operations" not in saved["g1"] and "pending_withdraw" not in saved["g2"]
+    asyncio.run(scenario())
+
+
 def test_invitations_are_joined_with_the_default_sharing(tmp_path):
     coordinator = Coordinator()
     client, _ = app_for("carol", tmp_path, coordinator=coordinator)
@@ -495,7 +578,7 @@ def test_a_cookie_with_non_ascii_text_is_refused_and_a_copied_cookie_dies_at_sig
     accounts.add("alice", "Alice", "America/Los_Angeles", "alice")
     sessions = Sessions(b"test-session-secret", accounts.session_generation)
     app, _ = owner_app_for("alice", tmp_path, sessions=sessions)
-    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, URL, web_dist=tmp_path / "no-dist")
+    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, None, None, URL, web_dist=tmp_path / "no-dist")
     client = TestClient(host, base_url=URL)
     csrf = signed_in(client, "alice")
     copied = {"Cookie": f"owner_session={client.cookies.get('owner_session')}"}
@@ -555,3 +638,18 @@ def test_inspector_is_absent_unless_switched_on_and_never_returns_prompts(tmp_pa
     assert steps[0]["prompt_tokens"] == 900 and "messages" not in steps[0]
     assert steps[1]["reasons"] == ["dates: required"]
     assert client.get("/api/turns/turn-operation-01/details?draft_id=../x").status_code == 422
+
+
+def test_removed_group_membership_revokes_local_grant_without_sending_a_withdrawal(tmp_path):
+    async def scenario():
+        coordinator = Coordinator()
+        membership = Membership(coordinator, tmp_path / "grants.json", tmp_path / "sharing.json")
+        await membership.sync(await coordinator.home())
+        before = json.loads(membership.grants_path.read_text())["g1"]
+        await membership.sync({"groups": [{"id": "g1", "left": True}], "invitations": []})
+        grant = json.loads(membership.grants_path.read_text())["g1"]
+        assert grant["revoked"] and grant["withdrawn"] and grant["operations"] == []
+        assert grant["revision"] == before["revision"] + 1
+        await membership.sync({"groups": [{"id": "g1", "left": True}], "invitations": []})
+        assert json.loads(membership.grants_path.read_text())["g1"] == grant
+    asyncio.run(scenario())

@@ -9,6 +9,7 @@ export function checkOf(proposal, ownerId) {
 }
 
 export function memberLine(member, group, proposal, fields, viewerId) {
+  if (member.withdrawn) return { text: member.removed ? "Removed" : "Left", tone: "muted" };
   if (!member.joined) return { text: group.state === "Blocked" ? "Not joined" : "Joining", tone: "muted" };
   if (!proposal) return { text: "", tone: "muted" };
   const who = member.owner_id === viewerId ? "you" : member.name;

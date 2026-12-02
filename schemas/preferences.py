@@ -56,7 +56,7 @@ def validate_assessments(preferences: list[dict], assessments: list[dict], field
         if not assessment["comparison"].strip():
             raise ValueError("Each rule judgment needs a private comparison")
         if assessment["field"] and assessment["field"] not in names:
-            raise ValueError("Rule judgment fields must name a proposal field")
+            raise ValueError(f"{assessment['field']!r} is not a proposal field. A rule judgment's field is empty or one of {sorted(names)}")
         if not assessment["applies"] and assessment["violates"]:
             raise ValueError("An out-of-scope rule cannot be violated by this plan")
         if assessment["resolution"] == "owner_input" and not assessment["owner_question"].strip():

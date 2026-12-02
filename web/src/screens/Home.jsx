@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { groupStatus, groupTone, relativeTime, windowOf } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
+import { isConnected } from "../nav.js";
 import { groupSummary, groupTitle } from "../conversation.js";
 import { getHomeDraft, startFromHome } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
@@ -55,7 +56,8 @@ export function Home() {
   };
   const groupOf = (id) => home?.groups.find((g) => g.id === id);
   const [busy, setBusy] = useState(null);
-  const context = useStartContext(me.id);
+  const connected = isConnected(me);
+  const context = useStartContext(me.id, !connected);
   const composerKey = `home-composer:${me.id}`;
   const [message, setMessage] = useState(() => {
     try { return sessionStorage.getItem(composerKey) ?? ""; }
@@ -129,11 +131,11 @@ export function Home() {
     .sort((a, b) => startOf(a) - startOf(b))[0];
   const others = home.groups.filter((g) => g !== next);
   const friends = frequentFriends(home.groups, context.users, me.id);
-  const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: context.events, me });
+  const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: connected ? null : context.events, me });
   return (
     <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
       <div className="home-main">
-        <SetupCard />
+        {!connected && <SetupCard />}
         <section className="home-start" aria-labelledby="home-start-title">
           <h1 id="home-start-title">What would you like to do?</h1>
           <form className="home-composer" onSubmit={submit}>
@@ -168,7 +170,7 @@ export function Home() {
           <div className="home-starters" role="group" aria-label="Start a conversation">
             <button type="button" className="btn" onClick={() => start("plan")}>Plan with friends</button>
             <button type="button" className="btn" onClick={() => start("ideas")}>Find ideas</button>
-            <button type="button" className="btn" onClick={() => start("check")}>Check my plans</button>
+            {!connected && <button type="button" className="btn" onClick={() => start("check")}>Check my plans</button>}
           </div>
           {draft && <Link to={draft.url} className="home-resume">
             <span className="home-resume-label">Continue your draft</span><span className="home-draft-title">{draft.title}</span><Icon name="chevron-right" />

@@ -1,8 +1,8 @@
 """A2A app for one owner's representative (a2a-sdk 1.x, JSON-RPC binding), mounted by the service under
 /a2a/<owner id>.
 
-Exposes the Agent Card and the coordination adapter only (EvaluateProposal and RequestContext). Every request except the card
-needs the coordinator's bearer credential issued for this owner's representative.
+Exposes the Agent Card and the coordination adapter only (EvaluateProposal, RequestContext and PlanAgreed). Every request
+except the card needs the coordinator's bearer credential issued for this owner's representative.
 """
 
 import asyncio
@@ -34,11 +34,13 @@ log = logging.getLogger(__name__)
 RPC_PATH = "/a2a/jsonrpc"
 
 
-SCHEMAS = {"EvaluateProposal": "evaluate-proposal.schema.json", "RequestContext": "request-context.schema.json"}
+SCHEMAS = {"EvaluateProposal": "evaluate-proposal.schema.json", "RequestContext": "request-context.schema.json",
+           "PlanAgreed": "plan-agreed.schema.json"}
 
 
 class CoordinationExecutor(AgentExecutor):
-    """Answers EvaluateProposal with an Evaluation and RequestContext with a ContextAnswer.
+    """Answers EvaluateProposal with an Evaluation and RequestContext with a ContextAnswer, and completes
+    PlanAgreed without acting on it.
 
     Every request is checked against the group grant and the probing limits before any personal
     record is read, and every request and its outcome is logged in the ledger.
@@ -59,9 +61,12 @@ class CoordinationExecutor(AgentExecutor):
         request = requests[0] if len(requests) == 1 and isinstance(requests[0], dict) else None
         schema_name = SCHEMAS.get(request.get("type")) if request else None
         errors = validation_errors(schema_name, request) if schema_name else [
-            "expected one EvaluateProposal or RequestContext data part"]
+            "expected one EvaluateProposal, RequestContext or PlanAgreed data part"]
         if errors:
             await updater.reject(new_text_message(f"invalid request: {errors[:3]}"))
+            return
+        if request["type"] == "PlanAgreed":  # the owner path already records agreements (agent/commitments.py)
+            await updater.complete()
             return
         lock = self._group_locks.setdefault(request["group_id"], asyncio.Lock())
         message_lock = self._message_locks.setdefault(request["message_id"], asyncio.Lock())
