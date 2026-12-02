@@ -91,8 +91,14 @@ def plan_value_text(spec: dict, value, zone: str) -> str:
     return f"\u201c{shown_value(spec, value)}\u201d"
 
 
+def note_conflict_key(request: dict, citation: dict) -> str:
+    """What an owner's answer binds to: this group, the cited passage, its field and the plan's value there."""
+    identity = [request["group_id"], citation["passage_id"], citation["field"], request["terms"].get(citation["field"])]
+    return hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:24]
+
+
 def note_conflict_question(request: dict, note: dict, citation: dict, zone: str) -> dict:
-    """The owner's question when a note states a flexible conflict with the plan, and the key their choice binds to."""
+    """The owner's question when a note states a flexible conflict with the plan."""
     field, value = citation["field"], request["terms"].get(citation["field"])
     spec = next(f for f in request["fields"] if f["name"] == field)
     quote = " ".join(citation["quote"].split())
@@ -100,8 +106,7 @@ def note_conflict_question(request: dict, note: dict, citation: dict, zone: str)
         quote = quote[:QUOTE_CHARS].rsplit(" ", 1)[0] + "\u2026"
     if quote[-1] not in ".!?\u2026":
         quote += "."
-    key = hashlib.sha256(json.dumps([request["group_id"], citation["passage_id"], field, value]).encode()).hexdigest()[:24]
-    return {"key": key, "field": field,
+    return {"key": note_conflict_key(request, citation), "field": field,
             "question": f"Your private note \u201c{note['title']}\u201d says \u201c{quote}\u201d "
                         f"The plan's {spec.get('label', field).lower()} is {plan_value_text(spec, value, zone)}. "
                         "Is that OK this time?"}
@@ -468,16 +473,14 @@ class CoordinationWorker:
         if self.evidence:
             by_id, kept = {str(n["id"]): n for n in notes}, []
             for citation in evidence:
-                if citation.get("firmness") != "flexible":
+                choice = self.evidence.choice(note_conflict_key(request, citation))
+                if choice == "allow":
+                    continue  # The owner's answer stands, whatever firmness a later check gives the same passage.
+                if choice == "keep" or citation.get("firmness") != "flexible":
                     kept.append(citation)
                     continue
-                question = note_conflict_question(request, by_id[str(citation["note_id"])], citation,
-                                                  self.source.profile()["timezone"])
-                choice = self.evidence.choice(question["key"])
-                if choice is None:
-                    asking.append(question)
-                elif choice == "keep":
-                    kept.append(citation)
+                asking.append(note_conflict_question(request, by_id[str(citation["note_id"])], citation,
+                                                     self.source.profile()["timezone"]))
             evidence = kept
         answer = {**answer, "note_evidence": evidence, "_note_verification_incomplete": note_incomplete}
         answer.pop("note_question", None)

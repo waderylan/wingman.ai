@@ -483,6 +483,21 @@ def test_a_free_plan_has_no_missing_cost(tmp_path):
     assert result["verdict"] == "acceptable" and result["reasons"] == []
 
 
+@pytest.mark.parametrize("choice,later_firmness,verdict", [("allow", "firm", "acceptable"), ("keep", "flexible", "objection")])
+def test_the_owners_answer_stands_when_a_later_check_judges_the_note_differently(tmp_path, choice, later_firmness, verdict):
+    statement = "I do not enjoy pottery."
+    source, req, conflict, submit = activity_conflict(tmp_path, "Pottery workshop", statement, "flexible")
+    path = tmp_path / "evidence.sqlite"
+    asyncio.run(CoordinationWorker(source, ScriptedModel([submit, conflict]), path).evaluate(req))
+    worker = CoordinationWorker(source, None, path)
+    [question] = worker.evidence.questions()
+    worker.evidence.answer(question["id"], choice)
+    differently = [(name, {**arguments, "firmness": later_firmness}) for name, arguments in conflict]
+    worker.model = ScriptedModel([submit, differently])
+    result = asyncio.run(worker.evaluate({**req, "message_id": "m2", "proposal_id": "g1-v2", "proposal_version": 2}))
+    assert result["verdict"] == verdict and worker.evidence.questions() == []
+
+
 def test_a_flexible_commitment_at_the_proposed_time_asks_with_the_time_in_the_owners_zone(tmp_path):
     source = note_source(tmp_path)
     note = {"id": "calls", "title": "Calls", "content": "My calls are flexible and can be moved"}
