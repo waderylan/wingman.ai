@@ -56,6 +56,96 @@ def as_(owner: str) -> dict:
     return {"Authorization": f"Bearer {owner}-token"}
 
 
+def test_closed_group_has_no_actionable_invitation_and_rejects_late_join(client):
+    g = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    assert [item["group_id"] for item in client.get("/api/owner/home", headers=as_("b")).json()["invitations"]] == [g]
+    assert client.post(f"/api/groups/{g}/close", headers=as_("a")).status_code == 200
+    assert client.get("/api/owner/home", headers=as_("b")).json()["invitations"] == []
+    late = client.post(f"/api/groups/{g}/join", headers=as_("b"), json={"operations": ["verdict"]})
+    assert late.status_code == 409 and "closed" in late.json()["detail"]
+    saved = client.get(f"/api/groups/{g}", headers=as_("a")).json()["group"]
+    assert saved["state"] == "Closed" and not next(m for m in saved["members"] if m["owner_id"] == "b")["joined"]
+
+
+def test_saved_replacement_refresh_reaches_real_owner_api_and_rechecks_current_proposal(client, tmp_path):
+    import httpx
+    from representative.agent.context_changes import PlanningRefresh
+    from representative.chat.api import CoordinatorOwnerAPI
+    from coordinator.app.schemas import validation_errors
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        g, _ = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, g, 1)
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            refresh = PlanningRefresh(tmp_path, api)
+            refresh.begin()
+            send = refresh._send_pending
+            async def checked_send():
+                [message] = refresh._pending().values()
+                assert validation_errors("context-changed.schema.json", message) == []
+                return await send()
+            refresh._send_pending = checked_send
+            await refresh.resume()
+            saved = (await lifecycle.group_ref(g).get()).to_dict()
+            assert saved["state"] == "Evaluating" and saved["current_version"] == 2
+            assert refresh.intent() == {}
+        finally:
+            await api.close()
+    client.portal.call(scenario)
+
+
+def test_closed_group_preserves_owner_sharing_control_and_recovers_pending_revocation(client, tmp_path):
+    import httpx
+    from coordinator.app.proposals import domains
+    from representative.agent.membership import Membership
+    from representative.chat.api import CoordinatorOwnerAPI
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        g, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, request(),
+            domains()["plan"],
+            [{"id": "b", "name": "B", "agent_id": "rep-b"}])
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            grants = tmp_path / "grants.json"
+            sharing = tmp_path / "sharing.json"
+            membership = Membership(api, grants, sharing)
+            await membership.sync(await api.home())
+            await api.action(g, "close")
+            before = {s.id: s.to_dict() for s in await lifecycle.db.collection("outbox").get()}
+            await membership.share(g, ["verdict"])
+            narrowed = (await lifecycle.group_ref(g).get()).to_dict()
+            assert narrowed["state"] == "Closed"
+            assert next(m for m in narrowed["members"] if m["owner_id"] == "a")["shares"] == ["verdict"]
+            join = api.join
+            async def lost_ack(group_id, operations):
+                await join(group_id, operations)
+                raise httpx.ReadError("simulated lost acknowledgement of sharing revocation")
+            api.join = lost_ack
+            with pytest.raises(httpx.ReadError):
+                await membership.share(g, [])
+            pending = json.loads(grants.read_text())[g]
+            assert pending["pending_operations"] == [] and pending["operations"] == ["verdict"]
+            api.join = join
+            restarted = Membership(api, grants, sharing)
+            assert await restarted.sync(await api.home()) == [g]
+            saved = (await lifecycle.group_ref(g).get()).to_dict()
+            own = next(m for m in saved["members"] if m["owner_id"] == "a")
+            assert saved["state"] == "Closed" and own["joined"] and own["shares"] == []
+            local = json.loads(grants.read_text())[g]
+            assert local["operations"] == [] and "pending_operations" not in local
+            assert {s.id: s.to_dict() for s in await lifecycle.db.collection("outbox").get()} == before
+        finally:
+            await api.close()
+    client.portal.call(scenario)
+
+
 def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_retry(client, monkeypatch):
     import coordinator.app.main as main_module
     from coordinator.app import conversation

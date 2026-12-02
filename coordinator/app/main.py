@@ -434,13 +434,15 @@ async def owner_home(request: Request):
             filter=FieldFilter("proposal_id", "==", pid)).get()] if pid else []
         current_decisions = [s.to_dict() for s in await group_ref.collection("decisions").where(
             filter=FieldFilter("proposal_id", "==", pid)).get()] if pid else []
-        names = {m["agent_id"]: m for m in group["members"]}
+        names = {m["agent_id"]: m for m in group["members"] if m["required"] and not m.get("withdrawn")}
+        active_owners = {m["owner_id"] for m in names.values()}
         shared_evaluations = [{"owner_id": names[e["agent_id"]]["owner_id"], "name": names[e["agent_id"]]["name"],
                                **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")}}
                               for e in current_evaluations if not e.get("late") and e["agent_id"] in names
                               and (not member.get("withdrawn_at") or e["received_at"] <= member["withdrawn_at"])]
         shared_decisions = [{"owner_id": d["owner_id"], "decision": d["decision"], "reason": d.get("reason")}
-                            for d in current_decisions if not member.get("withdrawn_at") or d["at"] <= member["withdrawn_at"]]
+                            for d in current_decisions if d["owner_id"] in active_owners
+                            and (not member.get("withdrawn_at") or d["at"] <= member["withdrawn_at"])]
         required = [m for m in group["members"] if m["required"]]
         if group["state"] == "Gathering":
             waiting = [m["name"] for m in required if not m["joined"]]
@@ -462,7 +464,7 @@ async def owner_home(request: Request):
                        "left": bool(member.get("withdrawn")),
                        "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined", "withdrawn", "removed")} for m in group["members"]],
                        "organizer": next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")})
-        if not member["joined"] and not member.get("withdrawn"):
+        if group["state"] != "Closed" and not member["joined"] and not member.get("withdrawn"):
             invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
                                 "fields": [f["name"] for f in group["proposal_fields"]]})
         if group["state"] == "Agreed" and group.get("reopen_requests", {}).get(owner["id"]) == pid:

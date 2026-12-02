@@ -8,7 +8,7 @@ import pytest
 from coordinator.app.friends import friendship, friendship_id
 from coordinator.app.lifecycle import Conflict
 from coordinator.tests.groups import (SHARES, all_evaluate, decide, evaluation, evaluating, group,
-                                      new_store, proposal, spending_assessment)
+                                      new_store, proposal, spending_assessment, checked_draft, request, terms)
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
 
@@ -222,6 +222,205 @@ def test_dispatched_checks_include_active_people_and_change_context_when_members
                 assert set(context) == {"title", "values", "details", "members"}
                 assert all(set(member) == {"owner_id", "name"} for member in context["members"])
                 assert validation_errors("evaluate-proposal.schema.json", message) == []
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_membership_after_reviewed_request_edit_requires_new_proposal_and_every_approval():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g, _ = await evaluating(lifecycle)
+            await all_evaluate(lifecycle, g, 1)
+            await decide(lifecycle, g, "a", 1)
+            edited = request()
+            edited["details"] = "The participants will use the supplied handout."
+            [stale_draft] = await lifecycle.retry(g, "a", edited)
+            await add_friend(lifecycle)
+            await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            [fresh_draft] = await lifecycle.join(g, "c", SHARES)
+            assert (await db.collection("outbox").document(fresh_draft).get()).get("stage") == "synthesis"
+            assert (await proposal(lifecycle, g, 1))["status"] == "superseded"
+            assert await checked_draft(lifecycle, stale_draft, {"action": "propose", "terms": terms()}) == []
+            ops = await checked_draft(lifecycle, fresh_draft, {"action": "propose", "terms": terms(), "note": "simulated"})
+            for op in ops:
+                await lifecycle.record_evaluation(op, evaluation(op), "task", "context")
+            assert (await proposal(lifecycle, g, 2))["request_revision"] == 2
+            await decide(lifecycle, g, "b", 2)
+            assert await decide(lifecycle, g, "c", 2) == []
+            assert (await group(lifecycle, g))["state"] == "AwaitingOwners"
+            rechecks = await decide(lifecycle, g, "a", 2)
+            for op in rechecks:
+                await lifecycle.record_evaluation(op, evaluation(op), "task", "context")
+            assert (await group(lifecycle, g))["state"] == "Agreed"
+            assert len(rechecks) == 3
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_request_edit_fences_an_inflight_membership_check():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await add_friend(lifecycle)
+            await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            [stale] = await lifecycle.join(g, "c", SHARES)
+            op = (await db.collection("outbox").document(stale).get()).to_dict()
+            edited = request()
+            edited.update(invitees=["b", "c"], details="The participants will use the supplied handout.")
+            await lifecycle.retry(g, "a", edited)
+            assert await lifecycle.record_membership_check(stale, op["claim_generation"], {"status": "consistent"}) == []
+            assert (await proposal(lifecycle, g, 1))["status"] == "superseded"
+            assert (await group(lifecycle, g))["state"] == "Revising"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_closed_group_rejects_late_join_and_keeps_withdrawal_terminal():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await add_friend(lifecycle)
+            [deadline], _ = await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            await lifecycle.close(g, "a")
+            before = await group(lifecycle, g)
+            with pytest.raises(Conflict, match="closed"):
+                await lifecycle.join(g, "c", SHARES)
+            assert await group(lifecycle, g) == before
+            await lifecycle.record_deadline(deadline)
+            await lifecycle.withdraw(g, "c")
+            saved = await group(lifecycle, g)
+            assert saved["state"] == "Closed"
+            assert next(m for m in saved["members"] if m["owner_id"] == "c")["withdrawn"]
+            assert not next(m for m in saved["members"] if m["owner_id"] == "c")["joined"]
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_retry_join_deadlines_survive_restart_and_old_generations_cannot_block():
+    from coordinator.app.lifecycle import Lifecycle
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await add_friend(lifecycle)
+            [first], _ = await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            await lifecycle.record_deadline(first)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+            lifecycle = Lifecycle(db)
+            [retry] = await lifecycle.resume(g, "a")
+            assert retry != first
+            await lifecycle.record_deadline(retry)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+            [old] = await lifecycle.resume(g, "a")
+            await add_friend(lifecycle, target="d")
+            [current], _ = await lifecycle.change_member(g, "b", "add", "d", "invite-d")
+            await lifecycle.record_deadline(old)
+            assert (await group(lifecycle, g))["state"] == "Gathering"
+            await lifecycle.record_deadline(current)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_legacy_pending_membership_work_remains_recoverable():
+    from google.cloud.firestore import DELETE_FIELD
+    from coordinator.app.lifecycle import Lifecycle
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await add_friend(lifecycle)
+            [deadline], _ = await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            await db.collection("outbox").document(deadline).update({"join_deadline_seq": DELETE_FIELD})
+            await lifecycle.group_ref(g).update({"join_deadline_seq": DELETE_FIELD})
+            lifecycle = Lifecycle(db)
+            await lifecycle.record_deadline(deadline)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+            [retry] = await lifecycle.resume(g, "a")
+            await db.collection("outbox").document(retry).update({"membership_revision": DELETE_FIELD,
+                                                                 "join_deadline_seq": DELETE_FIELD})
+            await lifecycle.group_ref(g).update({"join_deadline_seq": DELETE_FIELD})
+            await Lifecycle(db).record_deadline(retry)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+            [check] = await lifecycle.join(g, "c", SHARES)
+            await db.collection("outbox").document(check).update({"membership_revision": DELETE_FIELD})
+            [op] = await checked_membership(lifecycle, check)
+            await db.collection("outbox").document(op).update({"membership_revision": DELETE_FIELD})
+            await Lifecycle(db).record_evaluation(op, evaluation(op), "task", "context")
+            assert (await group(lifecycle, g))["state"] == "AwaitingOwners"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_legacy_membership_deadline_cannot_end_a_new_wait_early():
+    from google.cloud.firestore import DELETE_FIELD
+    from coordinator.app.lifecycle import Lifecycle
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await add_friend(lifecycle)
+            await lifecycle.change_member(g, "b", "add", "c", "invite-c")
+            await add_friend(lifecycle, target="d")
+            [old], _ = await lifecycle.change_member(g, "b", "add", "d", "invite-d")
+            await db.collection("outbox").document(old).update({"join_deadline_seq": DELETE_FIELD})
+            await lifecycle.group_ref(g).update({"join_deadline_seq": DELETE_FIELD})
+            lifecycle = Lifecycle(db)
+            [current] = await lifecycle.join(g, "c", SHARES)
+            assert (await db.collection("outbox").document(current).get()).get("join_deadline_seq") == 1
+            await lifecycle.record_deadline(old)
+            assert (await group(lifecycle, g))["state"] == "Gathering"
+            await lifecycle.record_deadline(current)
+            assert (await group(lifecycle, g))["state"] == "Blocked"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_departed_declines_evaluations_and_context_leave_active_planning_history():
+    from coordinator.app import planner
+    from coordinator.app.outbox import Dispatcher
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            from coordinator.app.proposals import domains
+            proposed = terms()
+            g, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"},
+                request(earliest=proposed["start"], latest=proposed["end"]), domains()["plan"],
+                [{"id": "b", "name": "B", "agent_id": "rep-b"}])
+            await lifecycle.join(g, "a", SHARES)
+            [draft] = await lifecycle.join(g, "b", SHARES)
+            await checked_draft(lifecycle, draft, {"action": "propose", "terms": proposed, "note": "simulated"})
+            await all_evaluate(lifecycle, g, 1)
+            saved = await proposal(lifecycle, g, 1)
+            await lifecycle.record_decision(g, "b", {
+                "proposal_id": saved["id"], "proposal_version": 1, "terms_digest": saved["terms_digest"],
+                "evaluation_id": f"msg-{g}-v1.evaluate.rep-b", "decision": "reject", "reason": "time",
+                "operation_id": "decline-b"})
+            await lifecycle.group_ref(g).collection("planner_context").document("b-busy").set({
+                "member": "b", "request_revision": 1, "at": saved["created_at"], "status": "refused",
+                "item": "availability"})
+            [check], _ = await lifecycle.change_member(g, "a", "remove", "b", "remove-b")
+            await checked_membership(lifecycle, check, status="conflict")
+            state = await group(lifecycle, g)
+            versions, context = await Dispatcher(db, lifecycle, None, None)._history(state)
+            assert versions[-1]["declines"] == versions[-1]["declined_by"] == []
+            assert {e["member"] for e in versions[-1]["evaluations"]} == {"a"}
+            assert context == []
+            assert planner.declined_times(state, versions) == []
+            assert planner.deterministic_stop(state, versions, context) is None
+            assert planner.unasked_busy(state, versions, context) == []
+            assert len(await lifecycle.group_ref(g).collection("decisions").get()) == 1
+            assert len(await lifecycle.group_ref(g).collection("evaluations").get()) == 2
         finally:
             db.close()
     asyncio.run(scenario())

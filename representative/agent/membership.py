@@ -67,6 +67,7 @@ class Membership:
         async with self.lock:
             joined = []
             grants = load_grants(self.grants_path)
+            closed = {group["id"] for group in home.get("groups", []) if group.get("state") == "Closed"}
             changed = False
             for group in home.get("groups", []):
                 grant = grants.get(group["id"])
@@ -85,11 +86,19 @@ class Membership:
                     except (httpx.HTTPError, HTTPException):
                         continue
                     continue
+                if group_id in closed and grant.get("revoked", True):
+                    if "pending_operations" in grant:
+                        grants = load_grants(self.grants_path)
+                        grants[group_id].pop("pending_operations", None)
+                        self._save(grants)
+                    continue
                 if "pending_operations" in grant:
                     await self._publish(group_id, grant["pending_operations"], grant["domain"])
                     joined.append(group_id)
             for invitation in home.get("invitations", []):
                 group_id = invitation["group_id"]
+                if group_id in closed:
+                    continue
                 if group_id in load_grants(self.grants_path):
                     continue
                 operations = self.operations(self.defaults(), invitation["fields"])

@@ -124,6 +124,8 @@ async def open_connected_runtime(data_dir: Path, coordinator_url: str, sessions:
 
     async with AsyncExitStack() as stack:
         stack.push_async_callback(coordinator.close)
+        if relay:
+            stack.push_async_callback(relay.close)
         checkpointer = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")))
         intake = Intake(profile, domains, intake_model, data_dir / "intake")
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, intake, membership, domains,

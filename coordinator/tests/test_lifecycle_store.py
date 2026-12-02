@@ -276,7 +276,9 @@ async def join_deadline():
     g = await group(lifecycle, group_id)
     assert (g["state"], g["blocker_kind"], g["blocker"]) == ("Blocked", "join", "B hasn't joined yet")
     ops = await lifecycle.resume(group_id, "a")
-    assert ops == [f"{group_id}.r1.join.deadline"] and (await group(lifecycle, group_id))["state"] == "Gathering"
+    [retried] = ops
+    assert retried != deadline and (await group(lifecycle, group_id))["state"] == "Gathering"
+    assert (await lifecycle.db.collection("outbox").document(retried).get()).get("join_deadline_seq") == 2
     [draft] = await lifecycle.join(group_id, "b", SHARES)
     assert (await group(lifecycle, group_id))["state"] == "Revising" and draft.endswith(".draft")
 

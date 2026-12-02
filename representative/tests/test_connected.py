@@ -39,7 +39,7 @@ GROUPS, CHAT, OWNER_TOKEN = "groups-key-0123456789", "chat-key-0123456789", "own
 PROFILE = {"id": "nora", "name": "Nora", "timezone": "America/Los_Angeles", "simulated": False}
 
 
-def text_agent(tmp_path: Path, public_url: str = AGENT, reply: str = "Sure.", delay: float = 0.0):
+def text_agent(tmp_path: Path, public_url: str = AGENT, reply: str = "Sure.", delay: float = 0.0, model=None):
     """The text-only plug-in's own app with a fake model; it imports nothing from this service."""
     spec = importlib.util.spec_from_file_location("text_agent_main", ROOT / "plugins" / "text-agent" / "main.py")
     module = importlib.util.module_from_spec(spec)
@@ -57,7 +57,7 @@ def text_agent(tmp_path: Path, public_url: str = AGENT, reply: str = "Sure.", de
         return reply
 
     return module.build_app({"persona": "erin", "data_dir": str(data), "a2a": {"public_url": public_url}, "model": {}},
-                            ask=ask)
+                            ask=model or ask)
 
 
 class Recording(httpx.AsyncBaseTransport):
@@ -309,6 +309,7 @@ class Coordinator:
         self.joined.append((group_id, operations))
 
     async def context_changed(self, message):
+        assert validation_errors("context-changed.schema.json", message) == []
         self.notices.append(message)
         return {"reevaluating": True, "group_title": "Dinner"}
 
@@ -398,22 +399,27 @@ def test_check_again_sends_context_changed_for_the_current_plan_and_shows_a_refu
     assert (refused.status_code, refused.json()["detail"]) == (409, "This plan is already agreed")
 
 
-def service_for(provisioner: Provisioner, tmp_path: Path, opened: list) -> Service:
+def service_for(provisioner: Provisioner, tmp_path: Path, opened: list, coordinator=None) -> Service:
     service = Service(tmp_path / "state", URL, "http://coordinator.test", provisioner.accounts, provisioner, None, None)
     closed = []
 
     async def close():
         closed.append(True)
 
+    async def resend():
+        pass
+
     async def open_runtime(owner_id):
         if opened and isinstance(opened[0], Exception):
             raise opened.pop(0)
-        runtime = SimpleNamespace(owner_id=owner_id, a2a_app=None, coordinator=Coordinator(), close=close)
+        runtime = SimpleNamespace(owner_id=owner_id, a2a_app=None, coordinator=coordinator or Coordinator(), close=close,
+                                  resend_and_poll=resend)
         opened.append(runtime)
         return runtime
 
     service._open = service._open_hosted = open_runtime
     service.runtimes["nora"] = SimpleNamespace(owner_id="nora", a2a_app=None, close=close,
+                                               coordinator=coordinator or Coordinator(), resend_and_poll=resend,
                                                membership=SimpleNamespace(lock=asyncio.Lock()))
     service.closed = closed
     return service
@@ -650,3 +656,212 @@ def test_a_connected_runtime_takes_the_current_name_and_address_from_the_card(tm
     monkeypatch.setattr(runtime_module, "read_card", unreachable)
     saved = json.loads((state / "credentials.json").read_text())
     assert asyncio.run(runtime_module.current_agent(state, saved)) == agent
+
+
+@pytest.mark.parametrize("cancel_first", [False, True])
+def test_overlapping_chat_retries_use_one_real_sdk_executor_and_reply(tmp_path, monkeypatch, cancel_first):
+    monkeypatch.setattr(relay_module, "POLL_SECONDS", 0.01)
+    async def scenario():
+        started, release = asyncio.Event(), asyncio.Event()
+        calls = []
+        async def model(messages):
+            calls.append(messages)
+            started.set()
+            await release.wait()
+            return f"Simulated reply {len(calls)}"
+        transport = Recording(text_agent(tmp_path, model=model))
+        relay = ChatRelay(tmp_path, connected(), CHAT, transport)
+        first = asyncio.create_task(relay.reply("What is my schedule?", "parallel-chat-01"))
+        await asyncio.wait_for(started.wait(), 2)
+        second = asyncio.create_task(relay.reply("What is my schedule?", "parallel-chat-01"))
+        await asyncio.sleep(0)
+        if cancel_first:
+            first.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await first
+        release.set()
+        result = await asyncio.wait_for(second, 2)
+        if not cancel_first:
+            assert await first == result
+        assert result["text"] == "Simulated reply 1" and len(calls) == 1
+        assert [json.loads(r.content)["method"] for r in transport.requests].count("SendMessage") == 1
+        assert len([e for e in relay.transcript() if e["role"] == "representative"]) == 1
+        restarted = ChatRelay(tmp_path, connected(), CHAT, transport)
+        assert await restarted.reply("What is my schedule?", "parallel-chat-01") == result
+        assert len(calls) == 1
+        await relay.close()
+        await restarted.close()
+    asyncio.run(scenario())
+
+
+def test_runtime_close_stops_chat_polling_and_restart_uses_saved_real_sdk_task(tmp_path, monkeypatch):
+    monkeypatch.setattr(relay_module, "POLL_SECONDS", 0.01)
+    async def scenario():
+        started, release = asyncio.Event(), asyncio.Event()
+        calls = []
+        async def model(messages):
+            calls.append(messages)
+            started.set()
+            await release.wait()
+            return "Simulated answer"
+        transport = Recording(text_agent(tmp_path, model=model))
+        relay = ChatRelay(tmp_path, connected(), CHAT, transport)
+        pending = asyncio.create_task(relay.reply("What is my schedule?", "restart-chat-01"))
+        await started.wait()
+        while not relay._tasks():
+            await asyncio.sleep(0.01)
+        await relay.close()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        assert not relay._operations
+        release.set()
+        restarted = ChatRelay(tmp_path, connected(), CHAT, transport)
+        assert (await restarted.reply("What is my schedule?", "restart-chat-01"))["text"] == "Simulated answer"
+        assert len(calls) == 1
+        assert [json.loads(r.content)["method"] for r in transport.requests].count("SendMessage") == 1
+        await restarted.close()
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("replacement", ["reconnect", "switch_to_hosted"])
+def test_replacement_refresh_retries_all_groups_after_partial_failure_and_service_restart(tmp_path, replacement):
+    from representative.agent.context_changes import PlanningRefresh
+    class Recovering(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.fail_home = True
+            self.fail_second = True
+        async def home(self):
+            if self.fail_home:
+                self.fail_home = False
+                raise httpx.ReadError("simulated home read failure")
+            return {"groups": [{"id": name, "state": state, "current_proposal_id": f"{name}-v1", "left": left}
+                               for name, state, left in (("g1", "Evaluating", False), ("g2", "AwaitingOwners", False),
+                                  ("g3", "Revising", False), ("agreed", "Agreed", False),
+                                  ("closed", "Closed", False), ("left", "Evaluating", True))]}
+        async def context_changed(self, message):
+            self.notices.append(message)
+            if message["group_id"] == "g2" and self.fail_second:
+                self.fail_second = False
+                raise httpx.ReadError("simulated halfway failure")
+            return {"reevaluating": True, "group_title": message["group_id"]}
+    async def scenario():
+        provisioner, state = connected_account(tmp_path, JOINED)
+        coordinator = Recovering()
+        opened = []
+        service = service_for(provisioner, tmp_path, opened, coordinator)
+        mutate = provisioner.reconnect if replacement == "reconnect" else provisioner.add_hosted
+        def guarded(*args):
+            assert PlanningRefresh(state, coordinator).intent()["generation"]
+            return mutate(*args)
+        setattr(provisioner, "reconnect" if replacement == "reconnect" else "add_hosted", guarded)
+        if replacement == "reconnect":
+            await service.reconnect("nora", connected("http://new-agent.test"))
+        else:
+            await service.switch_to_hosted("nora")
+        assert service.runtimes["nora"] is opened[0]
+        assert PlanningRefresh(state, coordinator).intent()
+        await service.runtimes["nora"].resend_and_poll()
+        assert [m["group_id"] for m in coordinator.notices] == ["g1", "g2", "g3"]
+        saved = PlanningRefresh(state, coordinator).intent()
+        assert set(saved["delivered"]) == {"g1", "g3"} and set(saved["pending"]) == {"g2"}
+        failed = coordinator.notices[1]
+        restarted = service_for(provisioner, tmp_path, [], coordinator)
+        await restarted.start_runtime("nora")
+        await restarted.runtimes["nora"].resend_and_poll()
+        assert coordinator.notices[-1] == failed
+        assert [m["group_id"] for m in coordinator.notices] == ["g1", "g2", "g3", "g2"]
+        assert PlanningRefresh(state, coordinator).intent() == {}
+    asyncio.run(scenario())
+
+
+def test_replacement_refresh_replays_lost_ack_without_rechecking_its_advanced_proposal(tmp_path):
+    from representative.agent.context_changes import PlanningRefresh
+    class LostAck(Coordinator):
+        version = 1
+        async def home(self):
+            return {"groups": [{"id": "g1", "state": "Evaluating", "current_proposal_id": f"g1-v{self.version}"}]}
+        async def context_changed(self, message):
+            self.notices.append(message)
+            if len(self.notices) == 1:
+                self.version += 1
+                raise httpx.ReadError("simulated lost reply after applying notice")
+            assert message == self.notices[0]
+            return {"reevaluating": False}
+    async def scenario():
+        coordinator = LostAck()
+        refresh = PlanningRefresh(tmp_path, coordinator)
+        refresh.begin()
+        await refresh.resume()
+        assert coordinator.version == 2 and refresh.intent()["pending"]["g1"]["proposal_id"] == "g1-v1"
+        await PlanningRefresh(tmp_path, coordinator).resume()
+        assert coordinator.version == 2 and len(coordinator.notices) == 2
+        assert refresh.intent() == {}
+    asyncio.run(scenario())
+
+
+def test_failed_replacement_restores_previous_refresh_intent_and_notices(tmp_path):
+    from representative.agent.context_changes import PlanningRefresh
+    provisioner, state = connected_account(tmp_path)
+    coordinator = Coordinator()
+    refresh = PlanningRefresh(state, coordinator)
+    refresh.begin()
+    previous = refresh.intent()
+    previous["pending"] = {"g1": {"message_id": "existing-notice"}}
+    (state / "planning_refresh.json").write_text(json.dumps(previous))
+    service = service_for(provisioner, tmp_path, [RuntimeError("simulated open failure")], coordinator)
+    with pytest.raises(RuntimeError):
+        asyncio.run(service.reconnect("nora", connected("http://new-agent.test")))
+    assert refresh.intent() == previous
+
+
+@pytest.mark.parametrize("replacement", ["reconnect", "switch_to_hosted"])
+def test_refresh_intent_recovers_a_crash_after_provisioning_before_runtime_replacement(tmp_path, replacement):
+    from representative.agent.context_changes import PlanningRefresh
+    async def scenario():
+        provisioner, state = connected_account(tmp_path, JOINED)
+        coordinator = Coordinator()
+        service = service_for(provisioner, tmp_path, [], coordinator)
+        async def interrupted(runtime):
+            raise RuntimeError("simulated stop before serving replacement")
+        service._replace = interrupted
+        with pytest.raises(RuntimeError):
+            if replacement == "reconnect":
+                await service.reconnect("nora", connected("http://new-agent.test"))
+            else:
+                await service.switch_to_hosted("nora")
+        assert PlanningRefresh(state, coordinator).intent()
+        restarted = service_for(provisioner, tmp_path, [], coordinator)
+        await restarted.start_runtime("nora")
+        await restarted.runtimes["nora"].resend_and_poll()
+        assert [m["group_id"] for m in coordinator.notices] == ["g1"]
+        assert PlanningRefresh(state, coordinator).intent() == {}
+    asyncio.run(scenario())
+
+
+def test_slow_refresh_does_not_delay_another_owners_resend_step(tmp_path):
+    from representative.agent.context_changes import PlanningRefresh
+    async def scenario():
+        provisioner, state = connected_account(tmp_path)
+        service = service_for(provisioner, tmp_path, [])
+        entered, release, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        class Slow(Coordinator):
+            async def home(self):
+                entered.set()
+                await release.wait()
+                return {"groups": []}
+        async def nothing():
+            pass
+        async def quick():
+            finished.set()
+        (state.parent / "omar").mkdir()
+        service._serve(SimpleNamespace(owner_id="nora", a2a_app=None, coordinator=Slow(), resend_and_poll=nothing))
+        service._serve(SimpleNamespace(owner_id="omar", a2a_app=None, coordinator=Coordinator(), resend_and_poll=quick))
+        PlanningRefresh(state, service.runtimes["nora"].coordinator).begin()
+        slow = asyncio.create_task(service.runtimes["nora"].resend_and_poll())
+        await entered.wait()
+        await asyncio.wait_for(service.runtimes["omar"].resend_and_poll(), 1)
+        assert finished.is_set()
+        release.set()
+        await slow
+    asyncio.run(scenario())

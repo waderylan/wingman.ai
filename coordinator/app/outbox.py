@@ -319,7 +319,8 @@ class Dispatcher:
         """This request's earlier versions (terms, per-member verdicts and reason categories, declines) and the
         answers to the planner's own asks."""
         ref = self.lifecycle.group_ref(group["id"])
-        owners = {m["agent_id"]: m["owner_id"] for m in group["members"]}
+        owners = {m["agent_id"]: m["owner_id"] for m in group["members"] if m["required"] and not m.get("withdrawn")}
+        active = set(owners.values())
         evaluations = [s.to_dict() for s in await ref.collection("evaluations").get()]
         decisions = [s.to_dict() for s in await ref.collection("decisions").get()]
         versions = []
@@ -328,18 +329,20 @@ class Dispatcher:
             if p.get("request_revision") != group["request_revision"]:
                 continue
             latest = {}
-            for e in sorted((e for e in evaluations if e["proposal_id"] == p["id"] and not e.get("late")),
+            for e in sorted((e for e in evaluations if e["proposal_id"] == p["id"] and not e.get("late")
+                             and e["agent_id"] in owners),
                             key=lambda e: e["purpose"] == "recheck"):
                 latest[e["agent_id"]] = e  # a freshness check replaces the first evaluation
             versions.append({"version": p["version"], "terms": p["terms"], "outcome": p["status"],
                              "evaluations": [{"member": owners[a], "verdict": e["verdict"], "reasons": e["reasons"]}
                                              for a, e in latest.items()],
                              "declined_by": [d["owner_id"] for d in decisions
-                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"],
+                                             if d["proposal_id"] == p["id"] and d["decision"] == "reject"
+                                             and d["owner_id"] in active],
                              "declines": [{"member": d["owner_id"], "reason": d["reason"]} for d in decisions
-                                          if d["proposal_id"] == p["id"] and d.get("reason")]})
+                                          if d["proposal_id"] == p["id"] and d.get("reason") and d["owner_id"] in active]})
         context = sorted((s.to_dict() for s in await ref.collection("planner_context").get()), key=lambda c: c["at"])
-        return versions, [c for c in context if c["request_revision"] == group["request_revision"] and
+        return versions, [c for c in context if c["member"] in active and c["request_revision"] == group["request_revision"] and
                           (c.get("status") == "refused" or (not c.get("stale") and
                           (not group.get("member_context_revisions", {}).get(c["member"]) or
                            c.get("context_revision") == group["member_context_revisions"][c["member"]])))]

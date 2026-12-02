@@ -16,7 +16,7 @@ from pathlib import Path
 from starlette.applications import Starlette
 
 from representative.accounts import Accounts
-from representative.agent.context_changes import check_planning_groups
+from representative.agent.context_changes import PlanningRefresh
 from representative.chat.sessions import Sessions
 from representative.connected.runtime import open_connected_runtime
 from representative.models.client import ModelClient
@@ -53,6 +53,10 @@ class Service:
         self.runtimes: dict[str, OwnerRuntime] = {}
         self.a2a_host = Starlette()
         self._sign_up_lock = asyncio.Lock()
+        self._refresh_locks: dict[str, asyncio.Lock] = {}
+
+    def _refresh_lock(self, owner_id):
+        return self._refresh_locks.setdefault(owner_id, asyncio.Lock())
 
     async def _open_hosted(self, owner_id: str) -> OwnerRuntime:
         return await open_runtime(self.state_dir / owner_id, self.provisioner.agent_url(owner_id), self.coordinator_url,
@@ -66,6 +70,15 @@ class Service:
         return await self._open_hosted(owner_id)
 
     def _serve(self, runtime: OwnerRuntime):
+        refresh = PlanningRefresh(self.state_dir / runtime.owner_id, runtime.coordinator)
+        resend = runtime.resend_and_poll
+        async def resend_and_poll():
+            async with self._refresh_lock(runtime.owner_id):
+                if self.runtimes.get(runtime.owner_id) is not runtime:
+                    return
+                await refresh.resume()
+                await resend()
+        runtime.resend_and_poll = resend_and_poll
         if runtime.a2a_app:
             self.a2a_host.mount(f"/a2a/{runtime.owner_id}", runtime.a2a_app)
         self.runtimes[runtime.owner_id] = runtime
@@ -102,21 +115,26 @@ class Service:
         if old:
             await old.close()
         try:
-            await check_planning_groups(runtime.coordinator)
+            await PlanningRefresh(self.state_dir / runtime.owner_id, runtime.coordinator).resume()
         except Exception:
             log.exception("%s: could not ask the planning groups to check again", runtime.owner_id)
 
     async def reconnect(self, owner_id: str, connect: dict):
         """Points the connected account at the agent `connect` checked, with its new keys. If the new runtime
         cannot open, the previous agent record and credentials come back and the old runtime keeps serving."""
-        async with self._sign_up_lock:
+        async with self._sign_up_lock, self._refresh_lock(owner_id):
             if self.accounts.representative(owner_id) != "connected":
                 raise NotConnected(owner_id)
-            undo = await asyncio.to_thread(self.provisioner.reconnect, owner_id, connect)
+            refresh = PlanningRefresh(self.state_dir / owner_id, self.runtimes[owner_id].coordinator)
+            generation, previous = refresh.begin()
+            undo = None
             try:
+                undo = await asyncio.to_thread(self.provisioner.reconnect, owner_id, connect)
                 runtime = await self._open(owner_id)
             except BaseException:
-                await asyncio.to_thread(undo)
+                if undo:
+                    await asyncio.to_thread(undo)
+                refresh.restore(generation, previous)
                 raise
             await self._replace(runtime)
 
@@ -124,19 +142,24 @@ class Service:
         """Gives the connected account a representative hosted here. A failure before the account row changes
         undoes the new parts and leaves the account connected. The connected runtime's membership lock is held
         throughout, so it joins no group between the copy of its memberships and its replacement."""
-        async with self._sign_up_lock:
+        async with self._sign_up_lock, self._refresh_lock(owner_id):
             if self.accounts.representative(owner_id) != "connected":
                 raise NotConnected(owner_id)
             async with self.runtimes[owner_id].membership.lock:
-                undo = await asyncio.to_thread(self.provisioner.add_hosted, owner_id)
+                refresh = PlanningRefresh(self.state_dir / owner_id, self.runtimes[owner_id].coordinator)
+                generation, previous = refresh.begin()
+                undo = None
                 runtime = None
                 try:
+                    undo = await asyncio.to_thread(self.provisioner.add_hosted, owner_id)
                     runtime = await self._open_hosted(owner_id)
                     self.accounts.set_representative(owner_id, "hosted")
                 except BaseException:
                     if runtime:
                         await runtime.close()
-                    await asyncio.to_thread(undo)
+                    if undo:
+                        await asyncio.to_thread(undo)
+                    refresh.restore(generation, previous)
                     raise
                 await self._replace(runtime)
 

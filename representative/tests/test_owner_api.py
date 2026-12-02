@@ -505,6 +505,27 @@ def test_a_join_committed_before_a_lost_reply_is_retried_after_restart(tmp_path)
     asyncio.run(scenario())
 
 
+def test_closed_group_cancels_pending_join_and_stale_invitations_but_retries_withdrawal(tmp_path):
+    async def scenario():
+        coordinator = Coordinator()
+        grants = tmp_path / "grants.json"
+        grants.write_text(json.dumps({
+            "g1": {"revision": 0, "operations": [], "revoked": True, "domain": "plan", "pending_operations": ["verdict"]},
+            "g2": {"revision": 1, "operations": [], "revoked": True, "withdrawn": True, "pending_withdraw": True}}))
+        membership = Membership(coordinator, grants, tmp_path / "sharing.json")
+        withdrawn = []
+        async def action(group_id, name):
+            withdrawn.append((group_id, name))
+        coordinator.action = action
+        home = {"groups": [{"id": "g1", "state": "Closed"}, {"id": "g2", "state": "Closed"}],
+                "invitations": [{"group_id": "g1", "fields": [], "domain": "plan"}]}
+        assert await membership.sync(home) == []
+        assert coordinator.joined == [] and withdrawn == [("g2", "withdraw")]
+        saved = json.loads(grants.read_text())
+        assert "pending_operations" not in saved["g1"] and "pending_withdraw" not in saved["g2"]
+    asyncio.run(scenario())
+
+
 def test_invitations_are_joined_with_the_default_sharing(tmp_path):
     coordinator = Coordinator()
     client, _ = app_for("carol", tmp_path, coordinator=coordinator)

@@ -69,6 +69,8 @@ class ChatRelay:
         self.context_path = data_dir / "relay_context"
         self.progress = Progress()
         self._lock = asyncio.Lock()
+        self._operations: dict[str, asyncio.Task] = {}
+        self._closed = False
 
     @staticmethod
     def _lines(path: Path) -> list[dict]:
@@ -97,7 +99,28 @@ class ChatRelay:
         write_json(self.tasks_path, tasks)
 
     async def reply(self, text: str, operation_id: str) -> dict:
-        """The agent's reply entry for this operation, sending the owner's message once."""
+        """Coalesce overlapping local requests through task receipt and reply persistence."""
+        if self._closed:
+            raise Unreachable("The Chat runtime closed")
+        task = self._operations.get(operation_id)
+        if task is None:
+            task = asyncio.create_task(self._reply(text, operation_id))
+            self._operations[operation_id] = task
+            def finished(done):
+                self._operations.pop(operation_id, None)
+                if not done.cancelled():
+                    done.exception()
+            task.add_done_callback(finished)
+        return await asyncio.shield(task)
+
+    async def close(self):
+        self._closed = True
+        tasks = list(self._operations.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _reply(self, text: str, operation_id: str) -> dict:
         async with self._lock:
             earlier = self.transcript()
             recorded = next((e for e in earlier if e.get("operation_id") == operation_id
