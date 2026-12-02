@@ -2,7 +2,7 @@
 
 ## Current task
 
-- Branch `connected-agents` in `../Capstone-connected-agents` contains fixes 1–6. Only the coordinating Codex session commits; implementation subagents do not commit. Nothing is pushed or merged.
+- `main` contains the connected-representative and membership workflows plus the review fixes. [PR #7](https://github.com/waderylan/csci599-capstone/pull/7) is merged; `origin/main` is the shared source. Only the coordinating Codex session commits; implementation subagents do not commit.
 - The owner browser demo remains pending. Read `AGENTS.md`, the brief, technical specification, assignment and `EXTERNAL_AGENTS.md`. Do not edit `PROCESS_LOG.md`.
 
 ## Implementation and verification
@@ -16,7 +16,7 @@
 
 ## Running services
 
-- The main checkout stays detached and runs the committed branch source: coordinator 8010, owner app `http://localhost:9200`, hosted A2A 9100, Dave 9104 and Erin 9105. The scratch text-only connect-demo agent remains on 9106. Nextcloud runs on 8080; persistent app Firestore on 8085; tests use the separate emulator on 8086.
+- The main checkout is on `main` and runs the committed main source: coordinator 8010, owner app `http://localhost:9200`, hosted A2A 9100, Dave 9104 and Erin 9105. The scratch text-only connect-demo agent remains on 9106. Nextcloud runs on 8080; persistent app Firestore on 8085; tests use the separate emulator on 8086.
 - Three local cloudflared processes expose only the A2A ports. `powershell -NoProfile -File infra/local/tunnels.ps1 -Action Status` lists their current HTTPS URLs. Generated configurations and process manifests live in ignored `scratch/tunnels/`; recreating tunnels requires seeding and restarting services. Public cards, registered addresses, bearer authentication and real plug-in verdicts pass through those HTTPS URLs. Cloud Run is not deployed.
 - The two Firestore verification containers created for this fix are stopped; their volumes and backups are retained. The state before the connected-agent migration remains in `scratch/state-backup-20261201-1621/`.
 
