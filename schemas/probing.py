@@ -1,7 +1,10 @@
 """Bound numeric probing independently of generated descriptive wording."""
 
+from datetime import timedelta
+
 MAX_NUMERIC_VALUES = 3
 MAX_REQUESTS_PER_HOUR = 30
+MAX_AVAILABILITY_WINDOW = timedelta(days=14)  # the longest span of busy times one availability answer covers
 
 
 def numeric_probe_field(fields: list[dict], terms: dict, previous: list[dict]) -> str | None:

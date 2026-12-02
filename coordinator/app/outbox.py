@@ -12,7 +12,7 @@ import hashlib
 import json
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from a2a.types import TaskState
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
@@ -320,16 +320,18 @@ class Dispatcher:
 
     async def _history(self, group: dict) -> tuple[list[dict], list[dict]]:
         """This request's earlier versions (terms, per-member verdicts and reason categories, declines) and the
-        answers to the planner's own asks."""
+        planner's context: answers to its own asks and what earlier request revisions ruled out. An availability
+        answer that covers the current window stays usable after the request is edited."""
         ref = self.lifecycle.group_ref(group["id"])
         owners = {m["agent_id"]: m["owner_id"] for m in group["members"] if m["required"] and not m.get("withdrawn")}
         active = set(owners.values())
         evaluations = [s.to_dict() for s in await ref.collection("evaluations").get()]
         decisions = [s.to_dict() for s in await ref.collection("decisions").get()]
-        versions = []
+        versions, earlier = [], []
         for snap in await ref.collection("proposals").order_by("version").get():
             p = snap.to_dict()
             if p.get("request_revision") != group["request_revision"]:
+                earlier.append(p)
                 continue
             latest = {}
             for e in sorted((e for e in evaluations if e["proposal_id"] == p["id"] and not e.get("late")
@@ -344,11 +346,9 @@ class Dispatcher:
                                              and d["owner_id"] in active],
                              "declines": [{"member": d["owner_id"], "reason": d["reason"]} for d in decisions
                                           if d["proposal_id"] == p["id"] and d.get("reason") and d["owner_id"] in active]})
-        context = sorted((s.to_dict() for s in await ref.collection("planner_context").get()), key=lambda c: c["at"])
-        return versions, [c for c in context if c["member"] in active and c["request_revision"] == group["request_revision"] and
-                          (c.get("status") == "refused" or (not c.get("stale") and
-                          (not group.get("member_context_revisions", {}).get(c["member"]) or
-                           c.get("context_revision") == group["member_context_revisions"][c["member"]])))]
+        context = [s.to_dict() for s in await ref.collection("planner_context").get()]
+        context += planner.earlier_rule_outs(group, earlier, evaluations, decisions, owners)
+        return versions, planner.usable_context(group, sorted(context, key=lambda c: c.get("at") or datetime.min.replace(tzinfo=timezone.utc)), active)
 
     async def _draft(self, op_id: str, group: dict, op: dict | None = None):
         return await planning_work._draft(self, op_id, group, op)
@@ -386,11 +386,15 @@ class Dispatcher:
             roles = {f.get("role"): f["name"] for f in group["request_fields"] if f.get("role")}
             values = group["request"]["values"]
             message.update(window_start=values[roles["window_earliest"]], window_end=values[roles["window_latest"]])
+            if ask.get("wide"):  # the days around the request, in case this window has no clear time
+                wide = planner.wide_window(group, now())
+                if wide:
+                    message.update(window_start=wide[0].isoformat(), window_end=wide[1].isoformat())
         else:
             message["field"] = ask["field"]
         message = await self._save_message(op_id, op, message)
         agent = (await self.db.collection("agents").document(op["agent_id"]).get()).to_dict()
-        outcome = {"status": "unavailable", "draft_round": group["round"],
+        outcome = {"status": "unavailable", "draft_round": None if ask.get("wide") else group["round"],
                    "a2a_task_id": op.get("task_id"), "a2a_context_id": op.get("context_id")}
         outcome.update({k: message[k] for k in ("window_start", "window_end") if k in message})
         outcome.update(request_message_id=message["message_id"], correlation_id=message["correlation_id"])

@@ -275,7 +275,8 @@ async def record_draft(lifecycle, op_id: str, result: dict, claim_generation: in
                 tx.set(lifecycle.group_ref(group["id"]).collection("planning_steps").document(f"{op_id}.ask{i}"),
                        {"id": f"{op_id}.ask{i}", "action": "ask", "mandatory": True, "status": "pending",
                         "request_revision": group["request_revision"], "parameters": ask, "created_at": lifecycle._now()})
-            group["asks_this_round"] = group.get("asks_this_round", 0) + len(ops)
+            group["asks_this_round"] = group.get("asks_this_round", 0) + len([a for a in result["asks"] if not a.get("wide")])
+            group["wider_asked"] = sorted({*group.get("wider_asked", []), *(a["member"] for a in result["asks"] if a.get("wide"))})
             group["pending_asks"] = ops
         elif action == "invalid":
             labels = {f["name"]: f["label"].lower() for f in group["proposal_fields"]}
@@ -289,6 +290,8 @@ async def record_draft(lifecycle, op_id: str, result: dict, claim_generation: in
             if "unknown_fields" in result:
                 group["unknown_fields"] = result["unknown_fields"]
             lifecycle._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("no_plan", text)))
+            if result.get("suggestion"):
+                lifecycle._suggest(tx, group, op_id, result["suggestion"])
         lifecycle._save_group(tx, group)
         return ops
     return await run(lifecycle.db.transaction())
@@ -311,6 +314,15 @@ async def record_ask(lifecycle, op_id: str, outcome: dict, claim_generation: int
         if (op["draft_key"] != group.get("draft_key") or group["state"] != "Revising" or
                 op.get("request_revision", group["request_revision"]) != group["request_revision"] or
                 (op.get("strategy_id") and op["strategy_id"] != group.get("active_strategy_id"))):
+            # The plan or request moved on, but a member's shared busy times are still a fact about the calendar:
+            # keep them under the revision they were asked for, so a later request covering that window can use them.
+            if outcome["status"] == "answered" and op["ask"]["item"] == "availability" and any(
+                    m["agent_id"] == op["agent_id"] and not m.get("withdrawn") for m in group["members"]):
+                tx.set(lifecycle.group_ref(group["id"]).collection("planner_context").document(op_id), {
+                    "id": op_id, "group_id": group["id"], "agent_id": op["agent_id"], "member": op["ask"]["member"],
+                    "item": "availability", "field": None, "strategy_id": None, "source_step": None,
+                    "source_step_index": None, "request_revision": op.get("request_revision", group["request_revision"]),
+                    "at": lifecycle._now(), **outcome})
             return []
         if not lifecycle._work_allowed(tx, group):
             lifecycle._save_group(tx, group)
