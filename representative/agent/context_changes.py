@@ -25,6 +25,7 @@ from representative.tools.personal_context import read_snapshot
 
 log = logging.getLogger(__name__)
 FINISHED = ("Agreed", "Closed")
+NOTICES_AT_ONCE = 5
 
 
 def context_changed(group_id: str, proposal_id: str, context_revision: str) -> dict:
@@ -58,24 +59,31 @@ class PendingNotices:
             return await self._send_pending()
 
     async def _send_pending(self) -> list[str]:
-        lines = []
-        for group_id, message in self._pending().items():
-            try:
-                result = await self.coordinator.context_changed(message)
-            except httpx.HTTPError:
-                lines.append("Not sent yet")
-                continue
+        """Sends every queued notice, a few at a time; returns one line per notice that has something to say,
+        in queue order. A delivered notice leaves the queue at once, so a stop part-way resends only the rest."""
+        slots = asyncio.Semaphore(NOTICES_AT_ONCE)
+
+        async def send(group_id: str, message: dict) -> str | None:
+            async with slots:
+                try:
+                    result = await self.coordinator.context_changed(message)
+                except httpx.HTTPError:
+                    return "Not sent yet"
+            # No await below: the queue file is read and rewritten without another notice interleaving.
             self._delivered(group_id, message)
             pending = self._pending()
             pending.pop(group_id, None)
             self._save_pending(pending)
             if result.get("reevaluating"):
-                lines.append(f"{result['group_title']} · re-checking")
-            elif result.get("asked_to_reopen"):
-                lines.append(f"{result['group_title']} · conflicts with the agreed plan")
-            elif "reevaluating" not in result:
-                lines.append(f"The coordinator refused the notice: {result['detail']}")
-        return lines
+                return f"{result['group_title']} · re-checking"
+            if result.get("asked_to_reopen"):
+                return f"{result['group_title']} · conflicts with the agreed plan"
+            if "reevaluating" not in result:
+                return f"The coordinator refused the notice: {result['detail']}"
+            return None
+
+        lines = await asyncio.gather(*(send(group_id, message) for group_id, message in self._pending().items()))
+        return [line for line in lines if line]
 
     def _delivered(self, group_id, message):
         pass
