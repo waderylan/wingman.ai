@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from chat import ChatExecutor
-from evaluator import Evaluator, OwnerRecords, build_model
+from evaluator import EvaluationLimitReached, Evaluator, OwnerRecords, build_model
 from personal_context import ParticipantLedger
 from schemas.proposals import proposal_errors
 
@@ -114,6 +114,11 @@ class ContractExecutor(AgentExecutor):
         await updater.start_work()
         try:
             result = await self.evaluator.evaluate(request)
+        except EvaluationLimitReached as exc:
+            self.ledger.finish(request)
+            log.warning("evaluation of %s stopped: %s", request["message_id"], exc)
+            await updater.failed(new_text_message("request failed; retry later"))
+            return
         except Exception:
             self.ledger.finish(request)
             log.exception("evaluation failed for %s", request["message_id"])
