@@ -40,8 +40,8 @@ async def run(config: dict):
                           config.get("inspect", False))
         resources.push_async_callback(service.close)
         await service.start_all()
-        host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, config["app_url"],
-                          reconnect=service.reconnect, switch=service.switch_to_hosted)
+        host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, service.reconnect,
+                          service.switch_to_hosted, config["app_url"])
         servers = [
             uvicorn.Server(uvicorn.Config(service.a2a_host, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),

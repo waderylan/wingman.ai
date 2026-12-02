@@ -15,6 +15,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from representative.disclosure.gate import load_grants
+from representative.json_files import write_json
 
 DEFAULT_SHARING = {"reasons": True, "availability": True, "limits": []}
 
@@ -24,7 +25,7 @@ class Membership:
         self.coordinator = coordinator
         self.grants_path = grants_path
         self.sharing_path = sharing_path
-        self._lock = asyncio.Lock()
+        self.lock = asyncio.Lock()  # held by every change of the grants; the switch to hosted holds it too
 
     def defaults(self) -> dict:
         if not self.sharing_path.exists():
@@ -39,9 +40,7 @@ class Membership:
         return ops + [f"limit:{f}" for f in sharing["limits"] if f in fields]
 
     def _save(self, grants: dict):
-        temp = self.grants_path.with_suffix(".tmp")
-        temp.write_text(json.dumps(grants, indent=2), encoding="utf-8")
-        temp.replace(self.grants_path)
+        write_json(self.grants_path, grants)
 
     async def _publish(self, group_id: str, operations: list[str], domain: str):
         grants = load_grants(self.grants_path)
@@ -65,7 +64,7 @@ class Membership:
 
     async def sync(self, home: dict) -> list[str]:
         """Joins every group on the home listing this agent has not joined yet; returns their IDs."""
-        async with self._lock:
+        async with self.lock:
             joined = []
             for group_id, grant in load_grants(self.grants_path).items():
                 if grant.get("pending_withdraw"):
@@ -88,7 +87,7 @@ class Membership:
 
     async def share(self, group_id: str, operations: list[str]):
         """The owner changes what one group may receive."""
-        async with self._lock:
+        async with self.lock:
             grant = load_grants(self.grants_path).get(group_id)
             if grant is None:
                 raise KeyError(group_id)
@@ -103,7 +102,7 @@ class Membership:
         self._save(grants)
 
     async def withdraw(self, group_id: str):
-        async with self._lock:
+        async with self.lock:
             grants = load_grants(self.grants_path)
             grant = grants.get(group_id)
             if grant is None:

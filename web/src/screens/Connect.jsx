@@ -21,10 +21,10 @@ function Key({ label, value }) {
 }
 
 // The steps that connect a person's own agent: its address, then its two keys and Check. `onConnected` gets the
-// connect id once Check passes and may throw to show a reason; keys live in this component only.
-export function ConnectSteps({ onConnected, onBack }) {
+// connect id once Check passes and may throw to show a reason; `reconnect` ties the keys to the signed-in account.
+// Keys live in this component only.
+export function ConnectSteps({ onConnected, onBack, reconnect = false }) {
   const [url, setUrl] = useState("");
-  const [card, setCard] = useState(null);
   const [keys, setKeys] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,10 +36,7 @@ export function ConnectSteps({ onConnected, onBack }) {
     setBusy(true);
     setError("");
     try {
-      const address = url.trim();
-      const found = await api("/api/connect/card", { method: "POST", body: { url: address } });
-      setKeys(await api("/api/connect/keys", { method: "POST", body: { url: address } }));
-      setCard(found);
+      setKeys(await api("/api/connect/keys", { method: "POST", body: { url: url.trim(), reconnect } }));
     } catch (err) {
       fail(err);
     } finally {
@@ -54,7 +51,7 @@ export function ConnectSteps({ onConnected, onBack }) {
     try {
       await api("/api/connect/check", { method: "POST", body: { connect_id: keys.connect_id } });
     } catch (err) {
-      if (err.status === 410) { setCard(null); setKeys(null); }
+      if (err.status === 410) setKeys(null);
       fail(err);
       setBusy(false);
       return;
@@ -69,20 +66,20 @@ export function ConnectSteps({ onConnected, onBack }) {
       setBusy(false);
     }
   };
-  const back = () => { setError(""); if (card) { setCard(null); setKeys(null); } else onBack(); };
+  const back = () => { setError(""); if (keys) setKeys(null); else onBack(); };
   return <div className="setup">
     <div className="setup-top">
       <button type="button" className="btn ghost" disabled={busy} onClick={back}><Icon name="chevron-left" />Back</button>
       <span />
     </div>
-    {!card ? <form className="setup-step" onSubmit={submitAddress}>
+    {!keys ? <form className="setup-step" onSubmit={submitAddress}>
       <div className="setup-head"><h1>Connect my own</h1></div>
       <input className="input" inputMode="url" aria-label="Address" placeholder="https://…" value={url} disabled={busy} autoFocus required
         autoCapitalize="none" spellCheck={false} onChange={(event) => { setUrl(event.target.value); setError(""); }} />
       {error && <p role="alert" className="small text-bad">{error}</p>}
       <div className="setup-actions"><button className="btn primary" disabled={busy || !url.trim()}>Continue</button></div>
     </form> : <form className="setup-step" onSubmit={check}>
-      <div className="setup-head"><h1>{card.name}</h1></div>
+      <div className="setup-head"><h1>{keys.name}</h1></div>
       <div>
         <Key label="Groups key" value={keys.groups_key} />
         {keys.chat_key && <Key label="Chat key" value={keys.chat_key} />}

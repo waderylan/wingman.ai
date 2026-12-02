@@ -55,7 +55,7 @@ def test_sign_up_refuses_bad_input_and_a_taken_username(tmp_path):
         runtimes[username] = SimpleNamespace(owner_app=None)
 
     runtimes = {}
-    host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, URL, web_dist=tmp_path / "none"), base_url=URL)
+    host = TestClient(build_host(accounts, Sessions(b"secret"), runtimes, sign_up, None, None, URL, web_dist=tmp_path / "none"), base_url=URL)
     good = {"username": "dana", "display_name": "Dana", "password": "long enough", "timezone": "America/New_York"}
     for change in ({"username": "Dana"}, {"username": "1dana"}, {"username": "d"}, {"username": "a" * 33},
                    {"username": "dana_x"}, {"password": ""}, {"timezone": "Mars/Base"}, {"display_name": "  "}):

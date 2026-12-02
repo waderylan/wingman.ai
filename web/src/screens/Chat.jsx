@@ -185,7 +185,7 @@ export function ChatPage() {
     setSending({ ...operation, role: "owner", text: message, waiting: true });
     try {
       await api("/api/chat", { method: "POST", body: { message, operation_id: operation.operation_id,
-        ...(connected ? {} : { web_search: Boolean(operation.web_search) }) }, signal: abort.signal, timeoutMs: connected ? 125000 : 60000 });
+        ...(connected ? {} : { web_search: Boolean(operation.web_search) }) }, signal: abort.signal, timeoutMs: connected ? 130000 : 60000 });
       if (activeOperation.current !== operation.operation_id) return;
       sessionStorage.removeItem(pendingKey);
       await load();

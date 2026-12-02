@@ -3,8 +3,8 @@
     python plugins/text-agent/main.py --config plugins/text-agent/config/erin.json
 
 It is a separate program: it uses only the message format in schemas/messages/ and the A2A protocol
-(a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/. It holds two bearer
-keys from credentials.json and serves each on its own handler and task store:
+(a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/; schemas/json_text.py reads
+JSON out of text. It holds two bearer keys from credentials.json and serves each on its own handler and task store:
   - the groups key (coordinator_token) answers EvaluateProposal with a text reply: a sentence and a JSON object
     holding the verdict and reasons, the way an agent without structured output answers;
   - the chat key (chat_token) answers the owner's plain text chat, one conversation per A2A context.
@@ -17,6 +17,7 @@ import hmac
 import json
 import logging
 import os
+import sys
 from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
@@ -42,6 +43,10 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from schemas.json_text import last_json_object  # noqa: E402
+
 RPC_PATH = "/a2a/jsonrpc"
 VERDICTS = ("acceptable", "objection", "unknown", "owner_input_required")
 CHAT_HISTORY_LIMIT = 20
@@ -118,20 +123,6 @@ def proposal_window(request: dict) -> tuple[datetime, datetime] | None:
     except (KeyError, TypeError, ValueError):
         return None
     return (start, end) if start.tzinfo and end.tzinfo and start < end else None
-
-
-def last_json_object(text: str) -> dict | None:
-    """The last top-level JSON object in the text."""
-    decoder, found, index = json.JSONDecoder(), None, text.find("{")
-    while index != -1:
-        try:
-            value, index = decoder.raw_decode(text, index)
-        except ValueError:
-            index += 1
-        else:
-            found = value if isinstance(value, dict) else found
-        index = text.find("{", index)
-    return found
 
 
 def model_ask(model: dict):

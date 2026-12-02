@@ -89,11 +89,11 @@ class CoordinatorOwnerAPI:
         return await self._json("POST", f"/api/groups/{group_id}/{name}", body or {})
 
     async def context_changed(self, message: dict) -> dict:
-        """Retries network and server errors; returns permanent coordinator refusals to the owner."""
+        """Retries network and server errors; returns a permanent coordinator refusal as its `detail` alone."""
         try:
             return await self._json("POST", f"/api/groups/{message['group_id']}/context-changed", message)
         except HTTPException as exc:
-            return {"detail": f"The coordinator refused the notice: {exc.detail}"}
+            return {"detail": exc.detail}
 
     async def decide(self, request: dict, decision: str, operation_id: str, reason: str | None = None) -> dict:
         response = await self._http.post(f"/api/groups/{request['group_id']}/decisions", json={
@@ -144,8 +144,7 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI, c
     keeps which groups the owner joined or left. `inspector` is set only when the service config turns the
     under-the-hood inspector on."""
     progress = Progress()
-    if intake:
-        intake.progress = progress
+    intake.progress = progress
     graph = build_approval_graph(coordinator.decide, checkpointer)
     app = FastAPI(title=f"{profile['name']}", docs_url=None, redoc_url=None, openapi_url=None)
 

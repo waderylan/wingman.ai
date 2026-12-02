@@ -19,9 +19,10 @@ import httpx
 
 from representative.agent.progress import Progress
 from representative.connected.connect import A2A_HEADERS, TIMEOUT, get_task, task_not_found
+from representative.json_files import write_json
 from schemas.agent_urls import enrolled_endpoint
 
-REPLY_SECONDS = 110
+REPLY_SECONDS = 120
 POLL_SECONDS = 1.0
 LEDGER_TEXT_LIMIT = 4000
 TERMINAL = ("TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED",
@@ -93,9 +94,7 @@ class ChatRelay:
         """The task the agent made for this operation and the SendMessage that made it."""
         tasks = self._tasks()
         tasks[operation_id] = {"task_id": task_id, "request": request}
-        temporary = self.tasks_path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(tasks), encoding="utf-8")
-        temporary.replace(self.tasks_path)
+        write_json(self.tasks_path, tasks)
 
     async def reply(self, text: str, operation_id: str) -> dict:
         """The agent's reply entry for this operation, sending the owner's message once."""

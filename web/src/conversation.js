@@ -235,22 +235,20 @@ export function blockedText(group, viewer, note) {
   return parts.filter(Boolean).join(" ");
 }
 
+// Whether this member's representative last answered the current plan by asking for its person.
+export function ownerInputNeeded(group, proposal, ownerId) {
+  if (!proposal || !["Evaluating", "AwaitingOwners"].includes(group.state)) return false;
+  const mine = proposal.evaluations.filter((e) => e.owner_id === ownerId && !e.late);
+  const latest = mine.reduce((best, e) => !best || e.received_at >= best.received_at ? e : best, null);
+  return latest?.verdict === "owner_input_required";
+}
+
 // Who must answer a question before the plan can move on, as the viewer reads it; null when nobody must.
 export function questionStatus(group, proposal, viewer) {
-  if (!proposal || !["Evaluating", "AwaitingOwners"].includes(group.state)) return null;
-  const asked = group.members.filter((m) => proposal.evaluations.some((e) => e.owner_id === m.owner_id && !e.late
-    && e.verdict === "owner_input_required"));
+  const asked = group.members.filter((m) => ownerInputNeeded(group, proposal, m.owner_id));
   if (!asked.length) return null;
   if (asked.some((m) => m.owner_id === viewer)) return "Your answer is needed.";
   return `Waiting for ${joinNames(asked.map((m) => m.name))} to answer a question.`;
-}
-
-// Whether the viewer's own agent last answered the current plan by asking for its person.
-export function ownerInputNeeded(group, proposal, viewer) {
-  if (!proposal || !["Evaluating", "AwaitingOwners"].includes(group.state)) return false;
-  const mine = proposal.evaluations.filter((e) => e.owner_id === viewer && !e.late);
-  const latest = mine.reduce((best, e) => !best || e.received_at >= best.received_at ? e : best, null);
-  return latest?.verdict === "owner_input_required";
 }
 
 // What an open suggested change means for the viewer; null when none is open.

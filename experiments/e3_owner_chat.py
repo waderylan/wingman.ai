@@ -29,7 +29,7 @@ from google.cloud import firestore
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from evals.harness import OwnerApp, agent_config, create, load, view, wait  # noqa: E402
+from evals.harness import SERVICE, OwnerApp, create, load, state_dir, view, wait  # noqa: E402
 from representative.tools import preferences  # noqa: E402
 
 results: list[tuple[str, bool, str]] = []
@@ -41,17 +41,17 @@ def check(label: str, passed: bool, detail: str = ""):
 
 
 def state(persona: str, name: str) -> dict:
-    return load(ROOT / agent_config(persona)["data_dir"] / name)
+    return load(state_dir(persona) / name)
 
 
-def raw_app(persona: str) -> httpx.Client:
-    url = httpx.URL(agent_config(persona)["owner_page_url"])
+def raw_app() -> httpx.Client:
+    url = httpx.URL(SERVICE["app_url"])
     return httpx.Client(base_url=f"http://127.0.0.1:{url.port}", headers={"Host": f"{url.host}:{url.port}"}, timeout=60)
 
 
 def access_checks():
     for persona, other in (("alice", "bob"), ("bob", "alice")):
-        app = raw_app(persona)
+        app = raw_app()
         check(f"{persona}'s account refuses {other}'s password",
               app.post("/api/session", json={"username": persona, "password": other}).status_code == 401)
         own = app.post("/api/session", json={"username": persona, "password": persona})
@@ -60,7 +60,7 @@ def access_checks():
               own.status_code == 200 and "domain=" not in cookie.lower() and "httponly" in cookie.lower()
               and "samesite=strict" in cookie.lower())
         session = own.cookies.get("owner_session")
-        foreign = raw_app(other)
+        foreign = raw_app()
         foreign.cookies.set("owner_session", session.replace(f"{persona}:", f"{other}:", 1))
         check(f"{persona}'s session cookie renamed to {other} does not open {other}'s app",
               foreign.get("/api/me").status_code == 401)
@@ -68,10 +68,10 @@ def access_checks():
         check(f"{persona}'s session opens {persona}'s records", app.get("/api/me").json()["id"] == persona)
         check(f"a change in {persona}'s app without the CSRF token is refused",
               app.put("/api/sharing", json={"reasons": True, "availability": True, "limits": []}).status_code == 403)
-        port = httpx.URL(agent_config(persona)["owner_page_url"]).port
+        port = httpx.URL(SERVICE["app_url"]).port
         moved = httpx.get(f"http://127.0.0.1:{port}/", follow_redirects=False)
         check(f"{persona}'s app under 127.0.0.1 redirects to its own hostname",
-              moved.status_code == 307 and moved.headers["location"].startswith(agent_config(persona)["owner_page_url"]))
+              moved.status_code == 307 and moved.headers["location"].startswith(SERVICE["app_url"]))
 
 
 def saturday() -> datetime:

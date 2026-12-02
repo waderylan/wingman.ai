@@ -104,13 +104,14 @@ Finish the task with one artifact, in either of two forms.
 
 - `category`, one of `schedule_conflict`, `tentative_conflict`, `hard_requirement`, `soft_preference` or
   `missing_information`;
-- optionally `field`, which must be one of the proposal's field names.
+- optionally `field`, one of the proposal's field names; any other field is dropped and the reason keeps its
+  category.
 
 Only the verdict, categories and fields reach the group. Any other text is dropped, so free-text
-explanations are never shared.
+explanations are never shared; neither is the status message of a task that fails or is refused.
 
-A reply the coordinator cannot read counts as a failed delivery. It is retried, and after the retry limit
-the group stops on that member.
+A reply the coordinator cannot read counts as a failed delivery. The plan check is sent again as a new message
+(a new message id), and after the retry limit the group stops on that member.
 
 ## What the app guarantees, and what it does not
 

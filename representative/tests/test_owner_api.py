@@ -87,8 +87,8 @@ def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None,
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
     hosted = Hosted(profile, coordinator, membership, writes, chat, RequestLedger(tmp_path / f"{persona}.sqlite"))
-    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), intake, membership, DOMAINS, hosted,
-                          inspector=inspector)
+    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), intake or SimpleNamespace(), membership,
+                          DOMAINS, hosted, inspector=inspector)
     return app, prefs
 
 
@@ -99,7 +99,7 @@ def host_for(tmp_path: Path, owner_apps: dict, accounts: list[str] | None = None
     for username in accounts or owner_apps:
         store.add(username, username.title(), "America/Los_Angeles", username)
     runtimes = {persona: SimpleNamespace(owner_app=app) for persona, app in owner_apps.items()}
-    host = build_host(store, SESSIONS, runtimes, None, URL, web_dist=tmp_path / "no-dist")
+    host = build_host(store, SESSIONS, runtimes, None, None, None, URL, web_dist=tmp_path / "no-dist")
     return TestClient(host, base_url=URL)
 
 
@@ -497,7 +497,7 @@ def test_a_cookie_with_non_ascii_text_is_refused_and_a_copied_cookie_dies_at_sig
     accounts.add("alice", "Alice", "America/Los_Angeles", "alice")
     sessions = Sessions(b"test-session-secret", accounts.session_generation)
     app, _ = owner_app_for("alice", tmp_path, sessions=sessions)
-    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, URL, web_dist=tmp_path / "no-dist")
+    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, None, None, URL, web_dist=tmp_path / "no-dist")
     client = TestClient(host, base_url=URL)
     csrf = signed_in(client, "alice")
     copied = {"Cookie": f"owner_session={client.cookies.get('owner_session')}"}

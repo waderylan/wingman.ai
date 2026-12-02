@@ -958,8 +958,9 @@ class Lifecycle:
 
     async def record_delivery_failure(self, op_id: str, error: str, permanent: bool,
                                       claim_generation: int | None = None,
-                                      missing_task: bool = False) -> float | None:
-        """Returns the retry delay in seconds, or None when the dispatch gave up."""
+                                      missing_task: bool = False, new_request: bool = False) -> float | None:
+        """Returns the retry delay in seconds, or None when the dispatch gave up. A missing task is sent again with
+        the same message; `new_request` (an unreadable answer) asks again with a new message."""
         @async_transactional
         async def run(tx: AsyncTransaction):
             op_ref = self.db.collection("outbox").document(op_id)
@@ -975,6 +976,8 @@ class Lifecycle:
                        "lease_until": None, "last_error": error}
             if missing_task and op.get("outbound_message"):
                 changes.update(task_id=None, context_id=None)
+            if new_request:
+                changes.update(task_id=None, context_id=None, outbound_message=None)
             tx.update(op_ref, changes)
             target = "the planner" if op["purpose"] == "draft" else f"{op['name']}"
             text = f"delivery to {target} failed (attempt {attempts} of {limit}): {error}"

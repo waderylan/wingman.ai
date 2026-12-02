@@ -22,7 +22,8 @@ from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, T
 from coordinator.app import planner
 from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
 from coordinator.app.model_client import CoordinatorModel, ModelError
-from coordinator.app.schemas import validation_errors
+from coordinator.app.schemas import schema, validation_errors
+from schemas.json_text import last_json_object
 from schemas.proposals import aware_time
 from schemas.proposals import domains, with_free_costs
 from schemas.research import research_criteria, prepare_research
@@ -47,6 +48,7 @@ class Dispatcher:
         if hasattr(model, "set_attempt_accounting"):
             model.set_attempt_accounting(lifecycle.admit_model_attempt, lifecycle.finish_model_attempt)
         self.enqueue = None  # set by the task queue: async enqueue(op_id, delay_seconds)
+        self.keep_replies = False  # set from COORDINATOR_INSPECT: keep a text answer's raw text for the inspector
         self._clock_enqueued = set()
 
     async def enqueue_all(self, op_ids: list[str]):
@@ -216,24 +218,24 @@ class Dispatcher:
             else:
                 task = await self.a2a.get_task(agent, op["task_id"])
         except TaskNotFound as exc:
-            await self._failed(op_id, f"agent task not found ({exc})", permanent=False, op=op,
-                               missing_task=True)
+            log.warning("dispatch %s: %s", op_id, exc)
+            await self._failed(op_id, "agent task not found", permanent=False, op=op, missing_task=True)
             return
         except AgentUnavailable as exc:
-            await self._failed(op_id, f"agent unavailable ({exc})", permanent=False, op=op)
+            log.warning("dispatch %s: %s", op_id, exc)
+            await self._failed(op_id, "agent unavailable", permanent=False, op=op)
             return
         state = task.status.state
         if state == TaskState.TASK_STATE_COMPLETED:
             await self._completed(op_id, op, task)
         elif state == TaskState.TASK_STATE_REJECTED:
-            await self._failed(op_id, f"request refused by the agent: {status_text(task)}", permanent=True, op=op)
+            await self._failed(op_id, task_failure(task), permanent=True, op=op)
         elif state in WAITING_STATES and op["polls"] < MAX_POLLS:
             await self._update_op(op_id, op, {"polls": op["polls"] + 1, "lease_until": None})
             await self.enqueue(op_id, POLL_SECONDS)
         else:
             await self._update_op(op_id, op, {"task_id": None})
-            await self._failed(op_id, f"task ended as {TaskState.Name(state)} {status_text(task)}".strip(),
-                               permanent=False, op=op)
+            await self._failed(op_id, task_failure(task), permanent=False, op=op)
 
     async def _message(self, group: dict, op: dict) -> dict:
         proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
@@ -492,74 +494,76 @@ class Dispatcher:
     async def _completed(self, op_id: str, op: dict, task):
         evaluation, reply = answer_from(task), None
         if evaluation is not None:
-            errors = validation_errors("evaluation.schema.json", evaluation)
+            error = "invalid Evaluation" if validation_errors("evaluation.schema.json", evaluation) else None
             permanent = True
         elif (reply := reply_text(task)) is None:
-            errors, permanent = ["no Evaluation artifact"], True
+            error, permanent = "no Evaluation artifact", True
         else:
             group = (await self.lifecycle.group_ref(op["group_id"]).get()).to_dict()
             member = next(m for m in group["members"] if m["agent_id"] == op["agent_id"])
-            evaluation, errors = evaluation_from_text(reply, op, [f["name"] for f in group["proposal_fields"]],
-                                                      member.get("grant_revision", 1))
+            evaluation, error = evaluation_from_text(reply, op, [f["name"] for f in group["proposal_fields"]],
+                                                     member.get("grant_revision", 1))
             permanent = False
-        if not errors and (evaluation["correlation_id"] != op["message_id"]
-                           or evaluation["proposal_id"] != op["proposal_id"]
-                           or evaluation["group_id"] != op["group_id"]
-                           or evaluation["proposal_version"] != op["proposal_version"]):
-            errors = ["Evaluation does not answer this request"]
-        if errors:
-            await self._failed(op_id, f"{'answer rejected' if reply else 'invalid Evaluation'}: {errors[:2]}",
-                               permanent=permanent, op=op)
+        if not error and (evaluation["correlation_id"] != op["message_id"]
+                          or evaluation["proposal_id"] != op["proposal_id"]
+                          or evaluation["group_id"] != op["group_id"]
+                          or evaluation["proposal_version"] != op["proposal_version"]):
+            error = "Evaluation does not answer this request"
+        if error:
+            await self._failed(op_id, error, permanent=permanent, op=op, new_request=reply is not None)
             return
-        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id, op["claim_generation"], reply)
+        ops = await self.lifecycle.record_evaluation(op_id, evaluation, task.id, task.context_id,
+                                                     op["claim_generation"], reply if self.keep_replies else None)
         await self.enqueue_all(ops)
 
     async def _failed(self, op_id: str, error: str, permanent: bool, op: dict | None = None,
-                      missing_task: bool = False):
+                      missing_task: bool = False, new_request: bool = False):
         log.warning("dispatch %s failed: %s", op_id, error)
         delay = await self.lifecycle.record_delivery_failure(op_id, error, permanent,
                                                               op.get("claim_generation") if op else None,
-                                                              missing_task=missing_task)
+                                                              missing_task=missing_task, new_request=new_request)
         if delay is not None:
             await self.enqueue(op_id, delay)
 
 
-def status_text(task) -> str:
+CONTEXT_CHANGED = "personal context changed during evaluation"
+
+
+def task_failure(task) -> str:
+    """A fixed reason for a task that ended without an answer. The agent's own status text is never kept; it is
+    only matched against the one phrase the group conversation explains."""
+    if task.status.state == TaskState.TASK_STATE_REJECTED:
+        return "agent refused the request"
     parts = task.status.message.parts if task.status.HasField("message") else []
-    return " ".join(p.text for p in parts if p.text)[:200]
+    return CONTEXT_CHANGED if any(CONTEXT_CHANGED in p.text for p in parts) else "agent could not answer"
 
 
-def last_json_object(text: str) -> dict | None:
-    """The last top-level JSON object in free text, or None."""
-    decoder, found, i = json.JSONDecoder(), None, text.find("{")
-    while i != -1:
-        try:
-            value, end = decoder.raw_decode(text, i)
-        except ValueError:
-            i = text.find("{", i + 1)
-            continue
-        found = value if isinstance(value, dict) else found
-        i = text.find("{", end)
-    return found
-
-
-def evaluation_from_text(text: str, op: dict, field_names: list[str], grant_revision: int) -> tuple[dict | None, list[str]]:
-    """The Evaluation for an agent's text answer: the coordinator's own request supplies the envelope, and only
-    the verdict and each reason's category and field are taken from the text."""
+def evaluation_from_text(text: str, op: dict, field_names: list[str],
+                         grant_revision: int) -> tuple[dict | None, str | None]:
+    """The Evaluation for an agent's text answer, or a fixed reason it was rejected. The coordinator's own request
+    supplies the envelope; only the verdict and each reason's category and proposal field are taken from the text.
+    A field that is not a proposal field is dropped and its reason keeps its category."""
     answer = last_json_object(text)
     if answer is None:
-        return None, ["no JSON object in the reply"]
-    reasons = []
-    for reason in answer["reasons"] if isinstance(answer.get("reasons"), list) else []:
-        if isinstance(reason, dict) and ("field" not in reason or reason["field"] in field_names):
-            reasons.append({k: reason[k] for k in ("category", "field") if k in reason})
+        return None, "answer rejected: no JSON object"
+    reasons = answer["reasons"] if isinstance(answer.get("reasons"), list) else []
+    if not all(isinstance(reason, dict) for reason in reasons):
+        return None, "answer rejected: reason not allowed"
+    reasons = [{k: reason[k] for k in ("category", "field")
+                if k in reason and (k == "category" or reason[k] in field_names)} for reason in reasons]
     content = {"verdict": answer.get("verdict"), "reasons": reasons}
     evaluation = {"schema_version": "1", "message_id": str(uuid.uuid4()), "group_id": op["group_id"],
                   "type": "Evaluation", "correlation_id": op["message_id"], "proposal_id": op["proposal_id"],
                   "proposal_version": op["proposal_version"], **content, "grant_revision": grant_revision,
                   "context_revision": hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]}
-    errors = validation_errors("evaluation.schema.json", evaluation)
-    return (None, errors) if errors else (evaluation, [])
+    if not validation_errors("evaluation.schema.json", evaluation):
+        return evaluation, None
+    properties = schema("evaluation.schema.json")["properties"]
+    if content["verdict"] not in properties["verdict"]["enum"]:
+        return None, "answer rejected: verdict not allowed"
+    if len(reasons) > properties["reasons"]["maxItems"]:
+        return None, "answer rejected: too many reasons"
+    return None, "answer rejected: reason not allowed"
 
 
 def context_answer_matches(message: dict, answer: dict | None) -> bool:

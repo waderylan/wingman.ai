@@ -5,6 +5,8 @@ owner token (never shown), the groups key (the coordinator token) and, when the 
 key. Check sends three GetTask calls for a task id that does not exist, so none reaches the agent's model: a
 random wrong key must be refused with 401, and the groups key and chat key must each be accepted, which shows as
 "task not found". A pending connect lives in memory for 30 minutes; nothing is written until sign-up or reconnect.
+A connect belongs to the flow that started it: one started by sign-up finishes only a sign-up, and one started for
+reconnect only that owner's reconnect. Finishing claims it first, so two requests cannot both use it.
 """
 
 import os
@@ -19,6 +21,7 @@ from schemas.agent_urls import agent_url_error, enrolled_endpoint
 
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 PENDING_SECONDS = 30 * 60
+CHECKS_PER_CONNECT = 5
 TASK_NOT_FOUND = -32001
 A2A_HEADERS = {"A2A-Version": "1.0"}
 
@@ -44,7 +47,7 @@ async def read_card(url: str, transport: httpx.AsyncBaseTransport | None = None)
         raise ConnectError("Its card points somewhere else")
     rpc = next((i.url for i in card.supported_interfaces if i.protocol_binding == "JSONRPC"), None)
     if not rpc:
-        raise ConnectError("Its card has no JSON-RPC address")
+        raise ConnectError("No agent at that address")
     return {"url": url, "rpc_url": rpc, "name": card.name, "chat": "text/plain" in card.default_input_modes}
 
 
@@ -77,7 +80,8 @@ async def check(agent: dict, transport: httpx.AsyncBaseTransport | None = None):
 
 
 class Connects:
-    """Pending connects by id, in memory, each until it is used or 30 minutes pass."""
+    """Pending connects by id, in memory, each until it is used or 30 minutes pass. `owner_id` is the owner a
+    reconnect was started for, None for a sign-up."""
 
     def __init__(self):
         self._pending: dict[str, dict] = {}
@@ -87,11 +91,11 @@ class Connects:
         for connect_id in [k for k, v in self._pending.items() if v["expires"] <= now]:
             del self._pending[connect_id]
 
-    def start(self, agent: dict) -> tuple[str, dict]:
+    def start(self, agent: dict, owner_id: str | None) -> tuple[str, dict]:
         self._forget_expired()
         connect = {**agent, "owner_token": secrets.token_urlsafe(32), "coordinator_token": secrets.token_urlsafe(32),
-                   "chat_token": secrets.token_urlsafe(32) if agent["chat"] else None,
-                   "checked": False, "expires": time.monotonic() + PENDING_SECONDS}
+                   "chat_token": secrets.token_urlsafe(32) if agent["chat"] else None, "owner_id": owner_id,
+                   "checks": 0, "checked": False, "claimed": False, "expires": time.monotonic() + PENDING_SECONDS}
         connect_id = secrets.token_urlsafe(16)
         self._pending[connect_id] = connect
         return connect_id, connect
@@ -100,10 +104,18 @@ class Connects:
         self._forget_expired()
         return self._pending.get(connect_id)
 
-    def checked(self, connect_id: str) -> dict | None:
-        """The connect when it passed Check and has not expired."""
+    def claim(self, connect_id: str, owner_id: str | None) -> dict | None:
+        """The connect, now held by the caller, when it passed Check, belongs to this flow and no one holds it."""
         connect = self.get(connect_id)
-        return connect if connect and connect["checked"] else None
+        if not connect or not connect["checked"] or connect["claimed"] or connect["owner_id"] != owner_id:
+            return None
+        connect["claimed"] = True
+        return connect
+
+    def release(self, connect_id: str):
+        """Lets the person try again with a connect whose sign-up or reconnect failed."""
+        if connect_id in self._pending:
+            self._pending[connect_id]["claimed"] = False
 
     def used(self, connect_id: str):
         self._pending.pop(connect_id, None)

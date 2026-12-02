@@ -21,6 +21,7 @@ from pathlib import Path
 import httpx
 
 from representative.accounts import Accounts, Taken
+from representative.json_files import write_json
 from representative.schemas import validation_errors
 from representative.tools.nextcloud import NextcloudAccount
 
@@ -106,11 +107,6 @@ class CoordinatorEnrollment:
         if response.status_code != 404:
             response.raise_for_status()
 
-
-def write_json(path: Path, value):
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, indent=2), encoding="utf-8")
-    temporary.replace(path)
 
 
 def agent_credentials(connect: dict) -> dict:
@@ -206,12 +202,22 @@ class Provisioner:
             raise
 
     def reconnect(self, owner_id: str, connect: dict):
-        """Points the agent record at the checked agent and saves its new keys; the owner token stays."""
+        """Points the agent record at the checked agent and saves its new keys; the owner token stays. Returns the
+        undo, which puts back the previous agent record and credentials; a failure part-way undoes and raises."""
         path = self.state_root / owner_id / "credentials.json"
-        credentials = json.loads(path.read_text(encoding="utf-8"))
-        self.coordinator.replace_agent(owner_id, connect["url"], connect["coordinator_token"])
-        credentials = {k: v for k, v in credentials.items() if k not in ("chat_token", "agent")}
-        write_json(path, {**credentials, **agent_credentials(connect)})
+        saved = path.read_text(encoding="utf-8")
+        credentials = json.loads(saved)
+        undo = [lambda: self.coordinator.replace_agent(owner_id, credentials["agent"]["url"],
+                                                       credentials["coordinator_token"])]
+        try:
+            self.coordinator.replace_agent(owner_id, connect["url"], connect["coordinator_token"])
+            undo.append(lambda: path.write_text(saved, encoding="utf-8"))
+            kept = {k: v for k, v in credentials.items() if k not in ("chat_token", "agent")}
+            write_json(path, {**kept, **agent_credentials(connect)})
+        except BaseException:
+            self._undo(owner_id, undo)
+            raise
+        return lambda: self._undo(owner_id, undo)
 
     def add_hosted(self, owner_id: str):
         """Creates what a hosted account has and a connected one lacks: the Nextcloud user and app password, empty

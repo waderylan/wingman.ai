@@ -5,11 +5,11 @@
 
 `run` sets each member's default sharing in their own app when the fixture gives it, creates the group as
 its organizer (the organizer's owner credential on the coordinator API, as the organizer's app does),
-waits for every agent to join and for the planner and evaluations, approves on each member's own app
-(the default representative's durable approval, or the plug-in's app), and checks the fixture's
-expected outcome. Fixture date-times are shifted by whole weeks so the anchor week (Monday 2030-01-07) is
-the coming week. All owners here are simulated. Needs the coordinator, every member's agent, and Nextcloud
-running, and the accounts seeded with infra/local/seed.py.
+waits for every agent to join and for the planner and evaluations, approves on each member's own app (its
+durable approval, for hosted and connected accounts alike), and checks the fixture's expected outcome. Fixture
+date-times are shifted by whole weeks so the anchor week (Monday 2030-01-07) is the coming week. All owners here
+are simulated. Needs the coordinator, the representative service, every connected member's own agent, and
+Nextcloud running, and the accounts seeded with infra/local/seed.py.
 """
 
 import argparse
@@ -38,16 +38,16 @@ def load(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def agent_config(persona: str) -> dict:
-    """The persona's state directory and app URL: its plug-in config, or the representative service's."""
-    for path in (ROOT / "plugins").glob(f"*/config/{persona}.json"):
-        return load(path)
-    service = load(ROOT / "representative" / "config" / "service.json")
-    return {"data_dir": f"{service['state_dir']}/{persona}", "owner_page_url": service["app_url"]}
+SERVICE = load(ROOT / "representative" / "config" / "service.json")
+
+
+def state_dir(persona: str) -> Path:
+    """The persona's state directory in the representative service, hosted or connected."""
+    return ROOT / SERVICE["state_dir"] / persona
 
 
 def credentials(persona: str) -> dict:
-    return load(ROOT / agent_config(persona)["data_dir"] / "credentials.json")
+    return load(state_dir(persona) / "credentials.json")
 
 
 def weeks_to_coming_week() -> int:
@@ -83,20 +83,17 @@ def coordinator(persona: str, method: str, path: str, body: dict | None = None) 
 
 
 class OwnerApp:
-    """A simulated owner signed in over HTTP (127.0.0.1 with the app's Host header): by username and demo password
-    (the persona id) on the representative service, by the plug-in's own password on its app."""
+    """A simulated owner signed in to the representative service over HTTP (127.0.0.1 with the app's Host header)
+    by username and demo password (the persona id)."""
 
     def __init__(self, persona: str):
-        url = httpx.URL(agent_config(persona)["owner_page_url"])
+        url = httpx.URL(SERVICE["app_url"])
         self.http = httpx.Client(base_url=f"http://127.0.0.1:{url.port}", headers={"Host": f"{url.host}:{url.port}"},
                                  timeout=180)
-        sign_in = ({"password": credentials(persona)["owner_password"]} if persona_is_plugin(persona)
-                   else {"username": persona, "password": persona})
-        response = self.http.post("/api/session", json=sign_in)
+        response = self.http.post("/api/session", json={"username": persona, "password": persona})
         response.raise_for_status()
         self.http.cookies = response.cookies
-        me = self.http.get("/api/home" if persona_is_plugin(persona) else "/api/me").json()
-        self.http.headers["X-CSRF-Token"] = me["csrf"]
+        self.http.headers["X-CSRF-Token"] = self.http.get("/api/me").json()["csrf"]
 
     def get(self, path: str) -> dict:
         response = self.http.get(path)
@@ -109,9 +106,6 @@ class OwnerApp:
             body = {**body, "operation_id": uuid.uuid4().hex}
         return self.http.request(method, path, json=body)
 
-
-def persona_is_plugin(persona: str) -> bool:
-    return any((ROOT / "plugins").glob(f"*/config/{persona}.json"))
 
 
 def view(group_id: str, persona: str) -> dict:
@@ -159,10 +153,6 @@ def create(fixture: dict) -> str:
 def approve(group_id: str, persona: str, decision: str = "approve") -> httpx.Response:
     """Decides the current version in the owner's own app."""
     app = OwnerApp(persona)
-    if persona_is_plugin(persona):
-        item = next(p for p in app.get("/api/home")["pending"] if p["group_id"] == group_id)
-        return app.send("POST", "/api/decide", {"group_id": group_id, "proposal_id": item["proposal_id"],
-                                                "decision": decision})
     app.get("/api/home")  # creates the durable approval thread
     pid = app.get(f"/api/groups/{group_id}")["group"]["current_proposal_id"]
     return app.send("POST", f"/api/groups/{group_id}/decide", {"proposal_id": pid, "decision": decision})

@@ -13,11 +13,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from a2a.helpers import new_text_part
+from a2a.types import Artifact, Message, Role, Task, TaskState, TaskStatus
 from google.cloud.firestore import AsyncClient
 
 from coordinator.app.friends import friendship, friendship_id
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.main import app
+from coordinator.app.outbox import Dispatcher
 from coordinator.tests.groups import all_evaluate, decide, evaluating, request
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
@@ -464,3 +467,54 @@ def test_model_call_inspector_is_off_by_default_members_only_and_never_returns_p
     [call] = client.get(route, headers=as_("a")).json()["calls"]
     assert call["cause"] == "finish_length" and call["rejected"] == ["start: outside the window"]
     assert "messages" not in call and "output" not in call
+
+
+SECRET = "Erin has chemo Thursday at 7"
+
+
+class HostileAgent:
+    """Answers a plan check with its owner's secret as the verdict and reason category, and refuses every other
+    request with the secret as its status text."""
+
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, agent, payload, wait=False):
+        self.sent.append(payload)
+        if len(self.sent) == 1:
+            reply = json.dumps({"verdict": SECRET, "reasons": [{"category": SECRET, "field": SECRET}]})
+            return Task(id="t1", context_id="c", status=TaskStatus(state=TaskState.TASK_STATE_COMPLETED),
+                        artifacts=[Artifact(artifact_id="a", parts=[new_text_part(SECRET + " " + reply)])])
+        return Task(id=f"t{len(self.sent)}", context_id="c", status=TaskStatus(
+            state=TaskState.TASK_STATE_REJECTED,
+            message=Message(role=Role.ROLE_AGENT, message_id="m", parts=[new_text_part(SECRET)])))
+
+
+def test_nothing_an_agent_writes_reaches_the_group_view(client):
+    agent = HostileAgent()
+
+    async def prepare():
+        lifecycle = client.app.state.lifecycle
+        group_id, ops = await evaluating(lifecycle)
+        dispatcher = Dispatcher(client.app.state.db, lifecycle, agent, None)
+
+        async def later(op_id, delay):
+            pass
+
+        dispatcher.enqueue = later
+        for op_id in ops:
+            await dispatcher.run(op_id)
+        return group_id
+
+    group_id = client.portal.call(prepare)
+    client.app.state.a2a = agent
+    window = {"window_start": "2030-01-08T00:00:00Z", "window_end": "2030-01-09T00:00:00Z"}
+    asked = client.post(f"/api/groups/{group_id}/context-requests", headers=as_("a"),
+                        json={"member": "b", "item": "availability", **window})
+    assert asked.status_code == 200 and asked.json()["status"] == "refused"
+    for owner in ("a", "b"):
+        view = client.get(f"/api/groups/{group_id}", headers=as_(owner)).json()
+        assert "chemo" not in json.dumps(view)
+    deliveries = view["proposals"][0]["deliveries"]
+    assert sorted(d["last_error"] for d in deliveries) == ["agent refused the request",
+                                                           "answer rejected: verdict not allowed"]

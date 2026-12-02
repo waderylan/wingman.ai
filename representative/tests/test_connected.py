@@ -208,11 +208,12 @@ def connected_client(tmp_path, transport, coordinator=None):
     membership = ConnectedMembership(coordinator, tmp_path / "memberships.json", tmp_path / "sharing.json")
     relay = ChatRelay(tmp_path, {"url": AGENT, "rpc_url": f"{AGENT}/a2a/jsonrpc", "name": "Nora's agent", "chat": True},
                       CHAT, transport=transport)
-    app = build_owner_app(PROFILE, SESSIONS, coordinator, InMemorySaver(), None, membership, DOMAINS,
+    app = build_owner_app(PROFILE, SESSIONS, coordinator, InMemorySaver(), SimpleNamespace(), membership, DOMAINS,
                           Connected({"name": "Nora's agent"}, relay, coordinator, membership))
     store = Accounts(tmp_path / "accounts.sqlite")
     store.add("nora", "Nora", "America/Los_Angeles", "nora", representative="connected")
-    host = build_host(store, SESSIONS, {"nora": SimpleNamespace(owner_app=app)}, None, URL, web_dist=tmp_path / "none")
+    host = build_host(store, SESSIONS, {"nora": SimpleNamespace(owner_app=app)}, None, None, None, URL,
+                      web_dist=tmp_path / "none")
     return TestClient(host, base_url=URL), coordinator, membership
 
 
@@ -262,7 +263,12 @@ def test_chat_goes_to_the_agent_with_the_chat_key_only_and_a_retry_reaches_the_s
     assert "SendMessage" in row["request"] and "Tuesday works." in row["reply"]
 
 
-def test_check_again_sends_context_changed_for_the_current_plan(tmp_path):
+class Refusing(Coordinator):
+    async def context_changed(self, message):
+        return {"detail": "This plan is already agreed"}
+
+
+def test_check_again_sends_context_changed_for_the_current_plan_and_shows_a_refusal(tmp_path):
     client, coordinator, _ = connected_client(tmp_path, Recording(text_agent(tmp_path)))
     with client:
         headers = signed_in(client, "nora")
@@ -271,6 +277,11 @@ def test_check_again_sends_context_changed_for_the_current_plan(tmp_path):
     [notice] = coordinator.notices
     assert notice["proposal_id"] == "g1-v2" and notice["group_id"] == "g1"
     assert validation_errors("context-changed.schema.json", notice) == []
+    (tmp_path / "refused").mkdir()
+    client, _, _ = connected_client(tmp_path / "refused", Recording(text_agent(tmp_path)), Refusing())
+    with client:
+        refused = client.post("/api/groups/g1/check-again", headers=signed_in(client, "nora"))
+    assert (refused.status_code, refused.json()["detail"]) == (409, "This plan is already agreed")
 
 
 def service_for(provisioner: Provisioner, tmp_path: Path, opened: list) -> Service:
@@ -288,7 +299,8 @@ def service_for(provisioner: Provisioner, tmp_path: Path, opened: list) -> Servi
         return runtime
 
     service._open = service._open_hosted = open_runtime
-    service.runtimes["nora"] = SimpleNamespace(owner_id="nora", a2a_app=None, close=close)
+    service.runtimes["nora"] = SimpleNamespace(owner_id="nora", a2a_app=None, close=close,
+                                               membership=SimpleNamespace(lock=asyncio.Lock()))
     service.closed = closed
     return service
 
@@ -309,6 +321,19 @@ def test_reconnect_points_the_agent_record_at_the_new_agent_and_keeps_the_owner_
     assert provisioner.coordinator.owners["nora"]["a2a_url"] == "http://new-agent.test"
     assert service.runtimes["nora"] is opened[0] and service.closed == [True]
     assert [n["group_id"] for n in opened[0].coordinator.notices] == ["g1"]  # the agreed group stays agreed
+
+
+def test_a_reconnect_whose_runtime_cannot_open_keeps_the_previous_agent(tmp_path):
+    provisioner, state = connected_account(tmp_path)
+    saved = (state / "credentials.json").read_text()
+    service = service_for(provisioner, tmp_path, [RuntimeError("could not open")])
+    old = service.runtimes["nora"]
+    with pytest.raises(RuntimeError):
+        asyncio.run(service.reconnect("nora", {**connected("http://new-agent.test"), "coordinator_token": "new-key"}))
+    assert (state / "credentials.json").read_text() == saved
+    assert provisioner.coordinator.owners["nora"]["a2a_url"] == AGENT
+    assert provisioner.coordinator.owners["nora"]["coordinator_token"] == GROUPS
+    assert service.runtimes["nora"] is old and service.closed == []
 
 
 def test_a_switch_that_fails_part_way_leaves_the_account_connected(tmp_path):
@@ -354,8 +379,8 @@ def test_a_hosted_account_has_no_switch_or_reconnect(tmp_path):
     async def switch(owner_id):
         called.append(owner_id)
 
-    host = build_host(store, SESSIONS, {"alice": SimpleNamespace(owner_app=None)}, None, URL,
-                      web_dist=tmp_path / "none", reconnect=switch, switch=switch)
+    host = build_host(store, SESSIONS, {"alice": SimpleNamespace(owner_app=None)}, None, switch, switch, URL,
+                      web_dist=tmp_path / "none")
     client = TestClient(host, base_url=URL)
     assert client.post("/api/session", json={"username": "alice", "password": "alice"}).status_code == 200
     headers = {"X-CSRF-Token": SESSIONS.csrf(SESSIONS.read(SimpleNamespace(cookies=client.cookies)))}
@@ -382,13 +407,13 @@ def test_keys_never_include_the_owner_token_and_a_connected_sign_up_needs_a_pass
     async def sign_up(username, name, password, timezone, connect):
         signed_up.append(connect)
 
-    client = TestClient(build_host(Accounts(tmp_path / "accounts.sqlite"), SESSIONS, {}, sign_up, URL,
+    client = TestClient(build_host(Accounts(tmp_path / "accounts.sqlite"), SESSIONS, {}, sign_up, None, None, URL,
                                    web_dist=tmp_path / "none"), base_url=URL)
     assert client.post("/api/usernames/check", json={"username": "nora"}).json() == {"available": True}
     assert client.post("/api/usernames/check", json={"username": "No Ra"}).status_code == 422
-    assert client.post("/api/connect/card", json={"url": AGENT}).json() == {"name": "Nora's agent", "chat": True}
     keys = client.post("/api/connect/keys", json={"url": AGENT}).json()
-    assert set(keys) == {"connect_id", "groups_key", "chat_key"} and keys["groups_key"] != keys["chat_key"]
+    assert set(keys) == {"connect_id", "name", "chat", "groups_key", "chat_key"}
+    assert (keys["name"], keys["chat"]) == ("Nora's agent", True) and keys["groups_key"] != keys["chat_key"]
     account = {"username": "nora", "display_name": "Nora", "password": "long enough", "timezone": "America/Los_Angeles",
                "representative": "connected", "connect_id": keys["connect_id"]}
     assert client.post("/api/signup", json=account).status_code == 422 and signed_up == []
@@ -398,3 +423,116 @@ def test_keys_never_include_the_owner_token_and_a_connected_sign_up_needs_a_pass
     assert connect["coordinator_token"] == keys["groups_key"] and connect["chat_token"] == keys["chat_key"]
     assert connect["owner_token"] not in json.dumps(keys)
     assert client.post("/api/connect/check", json={"connect_id": keys["connect_id"]}).status_code == 410  # used
+
+
+@pytest.fixture
+def any_agent_passes(monkeypatch):
+    import representative.chat.host as host_module
+
+    async def card(url):
+        return {"url": url, "rpc_url": f"{url}/a2a/jsonrpc", "name": "Nora's agent", "chat": False}
+
+    async def passing(connect):
+        pass
+
+    monkeypatch.setattr(host_module, "read_card", card)
+    monkeypatch.setattr(host_module, "check", passing)
+
+
+def account(username: str, connect_id: str) -> dict:
+    return {"username": username, "display_name": username.title(), "password": "long enough",
+            "timezone": "America/Los_Angeles", "representative": "connected", "connect_id": connect_id}
+
+
+def test_one_connect_finishes_one_sign_up_and_a_failed_one_can_be_tried_again(tmp_path, any_agent_passes):
+    signed_up = []
+
+    async def sign_up(username, name, password, timezone, connect):
+        if username == "taken":
+            raise Taken(username)
+        await asyncio.sleep(0.05)
+        signed_up.append(username)
+
+    async def run():
+        host = build_host(Accounts(tmp_path / "accounts.sqlite"), SESSIONS, {}, sign_up, None, None, URL,
+                          web_dist=tmp_path / "none")
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=host), base_url=URL) as client:
+            connect_id = (await client.post("/api/connect/keys", json={"url": AGENT})).json()["connect_id"]
+            await client.post("/api/connect/check", json={"connect_id": connect_id})
+            failed = await client.post("/api/signup", json=account("taken", connect_id))
+            both = await asyncio.gather(client.post("/api/signup", json=account("nora", connect_id)),
+                                        client.post("/api/signup", json=account("omar", connect_id)))
+            return failed.status_code, sorted(r.status_code for r in both)
+
+    assert asyncio.run(run()) == (409, [200, 422])
+    assert len(signed_up) == 1
+
+
+def test_a_connect_finishes_only_the_flow_and_owner_it_was_started_for(tmp_path, any_agent_passes):
+    store = Accounts(tmp_path / "accounts.sqlite")
+    for owner in ("nora", "omar"):
+        store.add(owner, owner.title(), "America/Los_Angeles", owner, representative="connected")
+    reconnected, signed_up = [], []
+
+    async def reconnect(owner_id, connect):
+        reconnected.append(owner_id)
+
+    async def sign_up(username, name, password, timezone, connect):
+        signed_up.append(username)
+
+    runtimes = {owner: SimpleNamespace(owner_app=None) for owner in ("nora", "omar")}
+    client = TestClient(build_host(store, SESSIONS, runtimes, sign_up, reconnect, None, URL,
+                                   web_dist=tmp_path / "none"), base_url=URL)
+
+    def sign_in(owner):
+        client.post("/api/session", json={"username": owner, "password": owner})
+        return {"X-CSRF-Token": SESSIONS.csrf(SESSIONS.read(SimpleNamespace(cookies=client.cookies)))}
+
+    def checked(body, headers=None):
+        connect_id = client.post("/api/connect/keys", json=body, headers=headers).json()["connect_id"]
+        assert client.post("/api/connect/check", json={"connect_id": connect_id}).status_code == 200
+        return connect_id
+
+    for_sign_up = checked({"url": AGENT})
+    nora = sign_in("nora")
+    for_nora = checked({"url": AGENT, "reconnect": True}, nora)
+    reconnect_with = lambda headers, connect_id: client.post("/api/representative/reconnect", headers=headers,
+                                                             json={"connect_id": connect_id}).status_code
+    assert reconnect_with(nora, for_sign_up) == 422
+    omar = sign_in("omar")
+    assert reconnect_with(omar, for_nora) == 422
+    client.cookies.clear()
+    assert client.post("/api/signup", json=account("pia", for_nora)).status_code == 422
+    assert client.post("/api/connect/keys", json={"url": AGENT, "reconnect": True}).status_code == 401
+    nora = sign_in("nora")
+    assert reconnect_with(nora, for_nora) == 200
+    assert (reconnected, signed_up) == (["nora"], [])
+
+
+def test_check_is_limited_per_connect(tmp_path, any_agent_passes):
+    client = TestClient(build_host(Accounts(tmp_path / "accounts.sqlite"), SESSIONS, {}, None, None, None, URL,
+                                   web_dist=tmp_path / "none"), base_url=URL)
+    connect_id = client.post("/api/connect/keys", json={"url": AGENT}).json()["connect_id"]
+    statuses = [client.post("/api/connect/check", json={"connect_id": connect_id}).status_code for _ in range(6)]
+    assert statuses == [200] * 5 + [429]
+
+
+def test_a_connected_runtime_takes_the_current_name_and_address_from_the_card(tmp_path, monkeypatch):
+    from representative.connected import runtime as runtime_module
+    provisioner, state = connected_account(tmp_path)
+    credentials = json.loads((state / "credentials.json").read_text())
+
+    async def renamed(url):
+        return {"url": url, "rpc_url": f"{url}/a2a/v2", "name": "Nora's new agent", "chat": True}
+
+    monkeypatch.setattr(runtime_module, "read_card", renamed)
+    agent = asyncio.run(runtime_module.current_agent(state, credentials))
+    assert (agent["name"], agent["rpc_url"]) == ("Nora's new agent", f"{AGENT}/a2a/v2")
+    assert json.loads((state / "credentials.json").read_text())["agent"] == agent
+
+    async def unreachable(url):
+        raise ConnectError("No agent at that address")
+
+    monkeypatch.setattr(runtime_module, "read_card", unreachable)
+    saved = json.loads((state / "credentials.json").read_text())
+    assert asyncio.run(runtime_module.current_agent(state, saved)) == agent

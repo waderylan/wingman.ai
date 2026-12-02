@@ -103,6 +103,6 @@ class ContextChanges:
                 lines.append(f"{result['group_title']} · re-checking")
             elif result.get("asked_to_reopen"):
                 lines.append(f"{result['group_title']} · conflicts with the agreed plan")
-            elif "reevaluating" not in result:  # the coordinator refused the notice
-                lines.append(result["detail"])
+            elif "reevaluating" not in result:
+                lines.append(f"The coordinator refused the notice: {result['detail']}")
         return lines

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, ownerInputNeeded, progressLabel, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
+import { blockedText, groupCalendarEvents, groupConversation, groupTitle, groupSummary, ownerInputNeeded, progressLabel, questionStatus, speakerColors, suggestionStatus, waitingText } from "./conversation.js";
 
 const members = [
   { owner_id: "alice", name: "Alice", role: "organizer", required: true, joined: true },
@@ -274,4 +274,13 @@ test("Check again is offered only when the viewer's latest answer for this plan 
   assert.equal(ownerInputNeeded(group, answered, "bob"), false);
   const stale = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z", { late: true })] };
   assert.equal(ownerInputNeeded(group, stale, "bob"), false);
+});
+
+test("the cover stops asking for an answer once Check again leads to an acceptable check", () => {
+  const evaluation = (verdict, received_at) => ({ owner_id: "bob", verdict, received_at, purpose: "evaluate" });
+  const asked = { evaluations: [evaluation("owner_input_required", "2030-01-07T10:00:00Z")] };
+  assert.equal(questionStatus(group, asked, "bob"), "Your answer is needed.");
+  assert.equal(questionStatus(group, asked, "alice"), "Waiting for Bob to answer a question.");
+  const answered = { evaluations: [...asked.evaluations, evaluation("acceptable", "2030-01-07T10:05:00Z")] };
+  assert.equal(questionStatus(group, answered, "bob"), null);
 });

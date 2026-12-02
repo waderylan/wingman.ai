@@ -4,6 +4,7 @@ It has no personal records, no coordination worker and no A2A app. It joins the 
 owner token, which never leaves this service, reporting only `verdict` and `reason_categories` (spec section 8);
 `memberships.json` records each group joined or left so a join is idempotent and survives a restart. It relays
 Chat to the agent when the agent chats, and its Check again asks the coordinator to check a group's plan again.
+When it starts it reads the agent's card again and keeps the card's current name and JSON-RPC address.
 """
 
 import json
@@ -19,8 +20,10 @@ from representative.agent.membership import Membership
 from representative.chat.api import CoordinatorOwnerAPI, Message, build_owner_app
 from representative.chat.inspector import RelayInspector
 from representative.chat.sessions import Sessions
+from representative.connected.connect import ConnectError, read_card
 from representative.connected.relay import ChatRelay, NoReply, Unreachable
 from representative.disclosure.gate import load_grants
+from representative.json_files import write_json
 from representative.models.client import ModelClient
 from representative.runtime import OwnerRuntime, nothing
 from schemas.proposals import domains as load_domains
@@ -61,7 +64,10 @@ class Connected:
             group = (await self.coordinator.group(group_id))["group"]
             if not group.get("current_proposal_id"):
                 raise HTTPException(409, "There's no plan to check yet")
-            return await check_again(self.coordinator, group_id, group["current_proposal_id"])
+            result = await check_again(self.coordinator, group_id, group["current_proposal_id"])
+            if "reevaluating" not in result:
+                raise HTTPException(409, result["detail"])
+            return result
 
         if not self.relay:
             return
@@ -86,6 +92,20 @@ class Connected:
                 raise HTTPException(502, f"{relay.agent['name']} didn't answer. Try again.") from None
 
 
+async def current_agent(data_dir: Path, credentials: dict) -> dict:
+    """The agent with the name and JSON-RPC address its card gives now, saved when they changed. A card that cannot be
+    read, or is refused by the connect rules, leaves the stored values."""
+    agent = credentials["agent"]
+    try:
+        card = await read_card(agent["url"])
+    except ConnectError:
+        return agent
+    current = {**agent, "name": card["name"], "rpc_url": card["rpc_url"]}
+    if current != agent:
+        write_json(data_dir / "credentials.json", {**credentials, "agent": current})
+    return current
+
+
 async def open_connected_runtime(data_dir: Path, coordinator_url: str, sessions: Sessions, intake_model: ModelClient,
                                  inspect: bool = False) -> OwnerRuntime:
     """Builds a connected account's runtime from its state directory; New group runs on this app's intake model."""
@@ -96,7 +116,7 @@ async def open_connected_runtime(data_dir: Path, coordinator_url: str, sessions:
     domains = load_domains()
     coordinator = CoordinatorOwnerAPI(coordinator_url, credentials["owner_token"])
     membership = ConnectedMembership(coordinator, data_dir / "memberships.json", data_dir / "sharing.json")
-    agent = credentials["agent"]
+    agent = await current_agent(data_dir, credentials)
     relay = ChatRelay(data_dir, agent, credentials["chat_token"]) if credentials.get("chat_token") else None
 
     async def join_invitations():
@@ -109,4 +129,5 @@ async def open_connected_runtime(data_dir: Path, coordinator_url: str, sessions:
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, intake, membership, domains,
                                     Connected(agent, relay, coordinator, membership),
                                     inspector=RelayInspector(data_dir) if inspect else None)
-        return OwnerRuntime(owner_id, owner_app, None, coordinator, join_invitations, nothing, stack.pop_all().aclose)
+        return OwnerRuntime(owner_id, owner_app, None, coordinator, membership, join_invitations, nothing,
+                            stack.pop_all().aclose)

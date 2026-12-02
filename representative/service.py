@@ -107,30 +107,38 @@ class Service:
             log.exception("%s: could not ask the planning groups to check again", runtime.owner_id)
 
     async def reconnect(self, owner_id: str, connect: dict):
-        """Points the connected account at the agent `connect` checked, with its new keys."""
+        """Points the connected account at the agent `connect` checked, with its new keys. If the new runtime
+        cannot open, the previous agent record and credentials come back and the old runtime keeps serving."""
         async with self._sign_up_lock:
             if self.accounts.representative(owner_id) != "connected":
                 raise NotConnected(owner_id)
-            await asyncio.to_thread(self.provisioner.reconnect, owner_id, connect)
-            await self._replace(await self._open(owner_id))
-
-    async def switch_to_hosted(self, owner_id: str):
-        """Gives the connected account a representative hosted here. A failure before the account row changes
-        undoes the new parts and leaves the account connected."""
-        async with self._sign_up_lock:
-            if self.accounts.representative(owner_id) != "connected":
-                raise NotConnected(owner_id)
-            undo = await asyncio.to_thread(self.provisioner.add_hosted, owner_id)
-            runtime = None
+            undo = await asyncio.to_thread(self.provisioner.reconnect, owner_id, connect)
             try:
-                runtime = await self._open_hosted(owner_id)
-                self.accounts.set_representative(owner_id, "hosted")
+                runtime = await self._open(owner_id)
             except BaseException:
-                if runtime:
-                    await runtime.close()
                 await asyncio.to_thread(undo)
                 raise
             await self._replace(runtime)
+
+    async def switch_to_hosted(self, owner_id: str):
+        """Gives the connected account a representative hosted here. A failure before the account row changes
+        undoes the new parts and leaves the account connected. The connected runtime's membership lock is held
+        throughout, so it joins no group between the copy of its memberships and its replacement."""
+        async with self._sign_up_lock:
+            if self.accounts.representative(owner_id) != "connected":
+                raise NotConnected(owner_id)
+            async with self.runtimes[owner_id].membership.lock:
+                undo = await asyncio.to_thread(self.provisioner.add_hosted, owner_id)
+                runtime = None
+                try:
+                    runtime = await self._open_hosted(owner_id)
+                    self.accounts.set_representative(owner_id, "hosted")
+                except BaseException:
+                    if runtime:
+                        await runtime.close()
+                    await asyncio.to_thread(undo)
+                    raise
+                await self._replace(runtime)
 
     async def _every(self, seconds: float, step: str):
         running: dict[str, asyncio.Task] = {}

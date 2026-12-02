@@ -239,7 +239,7 @@ def test_the_setup_routes_need_the_owners_session_and_report_what_is_missing(tmp
     membership = Membership(coordinator, tmp_path / "grants.json", tmp_path / "sharing.json")
     hosted = Hosted(profile, coordinator, membership, writes, SimpleNamespace(), RequestLedger(tmp_path / "ledger.sqlite"),
                     setup=setup)
-    app = build_owner_app(profile, SESSIONS, coordinator, InMemorySaver(), None, membership, DOMAINS, hosted)
+    app = build_owner_app(profile, SESSIONS, coordinator, InMemorySaver(), SimpleNamespace(), membership, DOMAINS, hosted)
     client = host_for(tmp_path, {"rhea": app})
     assert client.get("/api/setup/status").status_code == 401
     headers = signed_in(client, "rhea")

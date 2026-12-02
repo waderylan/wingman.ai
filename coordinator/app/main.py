@@ -25,7 +25,7 @@ from coordinator.app.planning_view import public_planning, public_planning_event
 from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollment
 from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited, open_suggestion
 from coordinator.app.model_client import CoordinatorModel
-from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher, status_text
+from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher
 from coordinator.app.proposals import domains, request_errors
 from coordinator.app.schemas import validation_errors
 from coordinator.app.settings import load_settings
@@ -50,6 +50,7 @@ async def lifespan(app: FastAPI):
     dispatcher = Dispatcher(db, lifecycle, A2AParticipantClient(), model)
     queue = LocalTaskQueue(dispatcher.run) if settings.task_queue == "local" else CloudTasksQueue(settings)
     dispatcher.enqueue = queue.enqueue
+    dispatcher.keep_replies = settings.inspect
     app.state.db, app.state.lifecycle, app.state.dispatcher, app.state.a2a = db, lifecycle, dispatcher, dispatcher.a2a
     app.state.conversation_model = model
     app.state.runtime = source_identity()
@@ -642,8 +643,8 @@ async def context_request(group_id: str, body: ContextRequestBody, request: Requ
     answer, reason = None, None
     try:
         task = await request.app.state.a2a.send(agent, message, wait=True)
-    except AgentUnavailable as exc:
-        status, reason = "unavailable", f"agent unavailable ({exc})"
+    except AgentUnavailable:
+        status, reason = "unavailable", "agent unavailable"
     else:
         if task.status.state == TaskState.TASK_STATE_COMPLETED:
             answer = answer_from(task)
@@ -654,7 +655,7 @@ async def context_request(group_id: str, body: ContextRequestBody, request: Requ
                 status = "answered"
                 answer = {k: answer[k] for k in ("item", "field", "busy", "limits") if k in answer}
         elif task.status.state == TaskState.TASK_STATE_REJECTED:
-            status, reason = "refused", status_text(task) or "refused"
+            status, reason = "refused", "agent refused the request"
         else:
             status, reason = "unavailable", f"task ended as {TaskState.Name(task.status.state)}"
     return await lifecycle.record_context_outcome(group_id, record, status, answer, reason)

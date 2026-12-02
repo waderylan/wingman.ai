@@ -30,11 +30,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from coordinator.app.a2a_client import A2AParticipantClient, answer_from  # noqa: E402
-from coordinator.app.outbox import status_text  # noqa: E402
 from coordinator.app.planner import share  # noqa: E402
 from evals.harness import COORDINATOR, OwnerApp, create, credentials, load, wait  # noqa: E402
 from experiments.e3_owner_chat import check, results, state  # noqa: E402
 from representative.tools.nextcloud import CalendarReader, NextcloudAccount  # noqa: E402
+
+
+def status_text(task) -> str:
+    """The agent's own refusal text, shown only in this experiment's output."""
+    parts = task.status.message.parts if task.status.HasField("message") else []
+    return " ".join(p.text for p in parts if p.text)[:200]
+
 
 ALICE_STATE = ROOT / "infra" / "local" / "state" / "alice"
 

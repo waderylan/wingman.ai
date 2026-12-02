@@ -47,6 +47,7 @@ class OwnerRuntime:
     owner_app: FastAPI
     a2a_app: FastAPI | None  # None for a connected account, whose agent runs elsewhere
     coordinator: CoordinatorOwnerAPI
+    membership: Membership
     join_invitations: Callable[[], Awaitable[None]]
     resend_and_poll: Callable[[], Awaitable[None]]
     close: Callable[[], Awaitable[None]]
@@ -126,5 +127,5 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
                         private_evaluation=worker.private_evaluation, worker=worker, setup=setup)
         owner_app = build_owner_app(profile, sessions, coordinator, checkpointer, intake, membership, domains, hosted,
                                     inspector=Inspector(data_dir) if inspect else None)
-        return OwnerRuntime(owner_id, owner_app, a2a_app, coordinator, join_invitations, resend_and_poll,
+        return OwnerRuntime(owner_id, owner_app, a2a_app, coordinator, membership, join_invitations, resend_and_poll,
                             stack.pop_all().aclose)

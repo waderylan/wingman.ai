@@ -57,5 +57,5 @@ export function ReconnectPage() {
     await reloadMe();
     navigate("/");
   };
-  return <ConnectSteps onConnected={connected} onBack={() => navigate("/")} />;
+  return <ConnectSteps reconnect onConnected={connected} onBack={() => navigate("/")} />;
 }
