@@ -11,6 +11,7 @@ import asyncio
 import os
 import logging
 import secrets
+import time
 import uuid
 from pathlib import Path
 
@@ -20,9 +21,11 @@ from representative.a2a_adapter.worker import CoordinationWorker
 from representative.disclosure.gate import load_grants
 from representative.disclosure.probing import RequestLedger
 from representative.json_files import write_json
+from representative.tools.personal_context import read_snapshot
 
 log = logging.getLogger(__name__)
 FINISHED = ("Agreed", "Closed")
+NOTICES_AT_ONCE = 5
 
 
 def context_changed(group_id: str, proposal_id: str, context_revision: str) -> dict:
@@ -56,24 +59,31 @@ class PendingNotices:
             return await self._send_pending()
 
     async def _send_pending(self) -> list[str]:
-        lines = []
-        for group_id, message in self._pending().items():
-            try:
-                result = await self.coordinator.context_changed(message)
-            except httpx.HTTPError:
-                lines.append("Not sent yet")
-                continue
+        """Sends every queued notice, a few at a time; returns one line per notice that has something to say,
+        in queue order. A delivered notice leaves the queue at once, so a stop part-way resends only the rest."""
+        slots = asyncio.Semaphore(NOTICES_AT_ONCE)
+
+        async def send(group_id: str, message: dict) -> str | None:
+            async with slots:
+                try:
+                    result = await self.coordinator.context_changed(message)
+                except httpx.HTTPError:
+                    return "Not sent yet"
+            # No await below: the queue file is read and rewritten without another notice interleaving.
             self._delivered(group_id, message)
             pending = self._pending()
             pending.pop(group_id, None)
             self._save_pending(pending)
             if result.get("reevaluating"):
-                lines.append(f"{result['group_title']} · re-checking")
-            elif result.get("asked_to_reopen"):
-                lines.append(f"{result['group_title']} · conflicts with the agreed plan")
-            elif "reevaluating" not in result:
-                lines.append(f"The coordinator refused the notice: {result['detail']}")
-        return lines
+                return f"{result['group_title']} · re-checking"
+            if result.get("asked_to_reopen"):
+                return f"{result['group_title']} · conflicts with the agreed plan"
+            if "reevaluating" not in result:
+                return f"The coordinator refused the notice: {result['detail']}"
+            return None
+
+        lines = await asyncio.gather(*(send(group_id, message) for group_id, message in self._pending().items()))
+        return [line for line in lines if line]
 
     def _delivered(self, group_id, message):
         pass
@@ -143,25 +153,56 @@ class ContextChanges(PendingNotices):
         self.worker = worker
         self.ledger = ledger
         self.grants_path = grants_path
+        self._wanted = False
+        self._runner: asyncio.Task | None = None
 
     async def context_changed(self) -> list[str]:
         """Queues a notice for every affected group, sends the queue, and returns one line per group."""
         async with self._lock:
             return await self._context_changed()
 
+    def request_check(self):
+        """Checks every group without making the caller wait, for changes whose screen shows no notices.
+
+        Requests made while a check runs are covered by one more check after it. A check that fails is logged
+        and tried again by the periodic poll, which notices the changed revision.
+        """
+        self._wanted = True
+        if self._runner is None or self._runner.done():
+            self._runner = asyncio.create_task(self._run_checks())
+
+    async def _run_checks(self):
+        while self._wanted:
+            self._wanted = False
+            started = time.monotonic()
+            try:
+                await self.context_changed()
+            except Exception:
+                log.exception("could not check the groups after a change; the next poll tries again")
+                return
+            log.info("checked the groups after a change in %.1f s", time.monotonic() - started)
+
+    async def stop(self):
+        """Cancels a check in progress. Notices already queued stay on disk, and the first poll after a restart
+        checks again."""
+        if self._runner is not None:
+            self._runner.cancel()
+            await asyncio.gather(self._runner, return_exceptions=True)
+
     async def _context_changed(self) -> list[str]:
         pending = self._pending()
-        for group_id, grant in load_grants(self.grants_path).items():
-            last = self.ledger.last_evaluation(group_id)
-            if grant.get("revoked") or last is None:
-                continue
-            try:
-                changed = await asyncio.to_thread(self.worker.inputs_fingerprint, last) != last["fingerprint"]
-            except Exception:
-                log.exception("could not recompute the inputs of %s; notifying", last["proposal_id"])
-                changed = True
-            if changed:
-                pending[group_id] = context_changed(group_id, last["proposal_id"],
-                                                    await asyncio.to_thread(self.worker.source.context_revision))
+        with read_snapshot():  # every group asks about the same notes and calendar
+            for group_id, grant in load_grants(self.grants_path).items():
+                last = self.ledger.last_evaluation(group_id)
+                if grant.get("revoked") or last is None:
+                    continue
+                try:
+                    changed = await asyncio.to_thread(self.worker.inputs_fingerprint, last) != last["fingerprint"]
+                except Exception:
+                    log.exception("could not recompute the inputs of %s; notifying", last["proposal_id"])
+                    changed = True
+                if changed:
+                    pending[group_id] = context_changed(group_id, last["proposal_id"],
+                                                        await asyncio.to_thread(self.worker.source.context_revision))
         self._save_pending(pending)
         return await self._send_pending()

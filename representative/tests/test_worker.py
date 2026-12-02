@@ -15,7 +15,7 @@ from representative.disclosure.gate import release
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import Completion, ModelError, ToolCall
 from representative.tools.persona_files import PersonaFiles
-from representative.tools.personal_context import NextcloudContext
+from representative.tools.personal_context import NextcloudContext, read_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 from schemas.proposals import domains
@@ -594,3 +594,180 @@ def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path)
     assert result["verdict"] == "objection"
     assert result["reasons"] == [{"category": "schedule_conflict"}]
 
+
+
+class CountingNextcloud:
+    """Counts the Nextcloud reads a context makes: the notes list, each note, the calendar and its tag."""
+
+    def __init__(self, persona="bob"):
+        self.reads = {"list": 0, "get": 0, "calendar": 0, "ctag": 0}
+        self.content = "I like tacos."
+        calendar = PersonaCalendar(persona)
+        counter = self.reads
+
+        class Calendar:
+            def calendar(self):
+                counter["calendar"] += 1
+                return calendar.calendar()
+
+            def ctag(self):
+                counter["ctag"] += 1
+                return "ctag-1"
+
+        outer = self
+
+        class Notes:
+            def list(self):
+                counter["list"] += 1
+                return [{"id": 1, "title": "Food", "etag": f"etag-{len(outer.content)}"}]
+
+            def get(self, note_id):
+                counter["get"] += 1
+                return {"id": 1, "title": "Food", "content": outer.content, "etag": f"etag-{len(outer.content)}"}
+
+        self.calendar, self.notes = Calendar(), Notes()
+
+    def context(self, tmp_path):
+        prefs = tmp_path / "preferences.json"
+        prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
+        return NextcloudContext({"name": "Bob", "timezone": "UTC"}, self.calendar, prefs, self.notes)
+
+
+def test_a_snapshot_reads_each_record_set_once_and_gives_the_fingerprint_of_a_plain_read(tmp_path):
+    nextcloud = CountingNextcloud()
+    context = nextcloud.context(tmp_path)
+    worker_ = CoordinationWorker(context, None)
+    request_ = dinner_request()
+    plain = worker_.inputs_fingerprint(request_)
+    plain_revision = context.context_revision()
+    nextcloud.reads.update(list=0, get=0, calendar=0, ctag=0)
+    with read_snapshot():
+        shared = [worker_.inputs_fingerprint(request_) for _ in range(4)]
+        shared_revision = [context.context_revision() for _ in range(4)]
+    assert shared == [plain] * 4 and shared_revision == [plain_revision] * 4
+    assert nextcloud.reads == {"list": 1, "get": 0, "calendar": 1, "ctag": 1}  # the context's own note cache covers get
+    nextcloud.content = "I don't like tacos at all."
+    after = worker_.inputs_fingerprint(request_)  # the snapshot ended: a later read sees the change
+    assert after != plain and nextcloud.reads["calendar"] == 2 and nextcloud.reads["get"] == 1
+
+
+def test_a_snapshot_is_seen_only_by_the_task_that_opened_it(tmp_path):
+    nextcloud = CountingNextcloud()
+    context = nextcloud.context(tmp_path)
+
+    async def scenario():
+        inside, other_done = asyncio.Event(), asyncio.Event()
+
+        async def checking():
+            with read_snapshot():
+                await asyncio.to_thread(context.notes)
+                inside.set()
+                await other_done.wait()
+                await asyncio.to_thread(context.notes)
+                return nextcloud.reads["list"]
+
+        task = asyncio.create_task(checking())
+        await inside.wait()
+        nextcloud.content = "Changed while the check runs."
+        fresh = await asyncio.to_thread(context.notes)  # an evaluation in another task
+        other_done.set()
+        return fresh, await task
+
+    fresh, lists_in_snapshot = asyncio.run(scenario())
+    assert fresh[0]["content"] == "Changed while the check runs."
+    assert lists_in_snapshot == 2  # one read for the snapshot, one for the other task
+
+
+class ScriptedChecks(ContextChanges):
+    """ContextChanges whose group check is a script, to observe how requests are scheduled."""
+
+    def __init__(self, tmp_path, outcomes):
+        super().__init__(None, None, tmp_path / "grants.json", None, tmp_path / "pending.json")
+        self.outcomes = list(outcomes)
+        self.started = 0
+
+    async def context_changed(self):
+        self.started += 1
+        outcome = self.outcomes.pop(0) if self.outcomes else None
+        if isinstance(outcome, asyncio.Event):
+            await outcome.wait()
+        elif outcome:
+            raise outcome
+        return []
+
+
+def test_check_requests_return_at_once_and_a_burst_shares_one_more_run(tmp_path):
+    async def scenario():
+        gate = asyncio.Event()
+        checks = ScriptedChecks(tmp_path, [gate])
+        checks.request_check()
+        await asyncio.sleep(0)  # the first check has started and waits
+        for _ in range(4):
+            checks.request_check()
+        during = checks.started
+        gate.set()
+        await checks._runner
+        return during, checks.started
+
+    assert asyncio.run(scenario()) == (1, 2)  # five requests: the run in progress, then one more
+
+
+def test_a_failed_check_is_logged_and_does_not_block_the_next_request(tmp_path, caplog):
+    async def scenario():
+        checks = ScriptedChecks(tmp_path, [RuntimeError("Nextcloud is down")])
+        checks.request_check()
+        await checks._runner
+        checks.request_check()
+        await checks._runner
+        return checks.started
+
+    assert asyncio.run(scenario()) == 2
+    assert "could not check the groups" in caplog.text
+
+
+def test_stopping_cancels_a_check_in_progress(tmp_path):
+    async def scenario():
+        checks = ScriptedChecks(tmp_path, [asyncio.Event()])
+        checks.request_check()
+        await asyncio.sleep(0)
+        await checks.stop()
+        return checks._runner.cancelled()
+
+    assert asyncio.run(scenario())
+
+
+def test_a_note_change_is_checked_in_the_background_and_reaches_the_group_after_a_restart(tmp_path):
+    """The check runs after the save returns; a service stopped before it finishes still notifies on its first poll."""
+    class Coordinator:
+        def __init__(self):
+            self.messages = []
+
+        async def context_changed(self, message):
+            self.messages.append(message)
+            return {"reevaluating": True, "group_title": "Dinner"}
+
+    nextcloud = CountingNextcloud()
+    context = nextcloud.context(tmp_path)
+    worker_ = CoordinationWorker(context, None)
+    request_ = dinner_request()
+    ledger = RequestLedger(tmp_path / "requests.sqlite")
+    ledger.record(request_, "released", fingerprint=worker_.inputs_fingerprint(request_))
+    grants_path = tmp_path / "grants.json"
+    grants_path.write_text(json.dumps({"g1": {"revision": 1, "operations": ["verdict"], "revoked": False, "domain": "plan"}}))
+
+    def notifier(coordinator):
+        return ContextChanges(worker_, ledger, grants_path, coordinator, tmp_path / "pending_notices.json")
+
+    async def scenario():
+        first, second = Coordinator(), Coordinator()
+        checks = notifier(first)
+        nextcloud.content = "I don't like tacos at all."
+        checks.request_check()
+        await checks.stop()  # stopped before the check reached the group
+        assert first.messages == []
+        restarted = notifier(second)
+        await restarted.context_changed()  # the first poll of a restarted service
+        return second.messages
+
+    messages = asyncio.run(scenario())
+    assert [m["type"] for m in messages] == ["ContextChanged"] and "tacos" not in json.dumps(messages)
