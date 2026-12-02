@@ -16,6 +16,14 @@ export function OwnerQuestion({ question, onDone }) {
     finally { setBusy(false); }
   };
   const send = (event) => { event.preventDefault(); submit(answer); };
+  if (question.kind === "note_conflict") {
+    return <section className="banner notice" aria-label="Your answer is needed">
+      <p>{question.question}</p>
+      <button className="btn" disabled={busy} onClick={() => submit("keep")}>Keep my preference</button>
+      <button className="btn primary" disabled={busy} onClick={() => submit("allow")}>It's fine this time</button>
+      {error && <p className="text-bad" role="alert">{error}</p>}
+    </section>;
+  }
   return <form className="banner notice" onSubmit={send}>
     <p>{question.question}</p>
     <textarea className="textarea" aria-label="Answer" value={answer} maxLength={2000}
