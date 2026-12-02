@@ -395,14 +395,16 @@ class Notes(NotesReader):
         return self._verified(response.json()["id"], content)
 
     def update(self, note_id: int, content: str, etag: str | None = None) -> dict:
-        current = self.get(note_id)
-        if etag and etag != current["etag"]:
-            raise Stale("the note changed since it was read")
+        """Saves `content` if the note still has the ETag the owner read; Nextcloud makes that check in the write itself."""
+        if not etag:
+            etag = self.get(note_id)["etag"]
         try:
             response = self.http.put(f"{NOTES}/{note_id}", json={"content": content},
-                                     headers={"If-Match": f'"{current["etag"]}"'})
+                                     headers={"If-Match": f'"{etag}"'})
         except httpx.TimeoutException:
             return self._verified(note_id, content)
+        if response.status_code == 404:
+            raise MissingRecord(f"no note with id {note_id}")
         if response.status_code == 412:
             raise Stale("the note changed since it was read; read it again")
         if response.status_code != 200:

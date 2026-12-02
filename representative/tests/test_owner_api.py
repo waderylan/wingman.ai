@@ -65,10 +65,27 @@ class Calendar:
 class Notifier:
     def __init__(self):
         self.calls = 0
+        self.requested = 0
 
     async def context_changed(self):
         self.calls += 1
         return ["Review · re-checking"]
+
+    def request_check(self):
+        self.requested += 1
+
+
+class Notes:
+    """One note; an update with an old ETag is refused as Nextcloud would."""
+
+    def __init__(self):
+        self.etag = "e1"
+
+    def update(self, note_id, content, etag=None):
+        if etag != self.etag:
+            raise Stale("the note changed since it was read")
+        self.etag = "e2"
+        return {"id": note_id, "title": "Food", "content": content, "etag": self.etag}
 
 
 class NoChat:
@@ -77,11 +94,11 @@ class NoChat:
 
 
 def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None, sessions=SESSIONS,
-                  inspector=None):
+                  inspector=None, notes=None):
     prefs = tmp_path / f"{persona}-preferences.json"
     prefs.write_text(json.dumps({"revision": 1, "preferences": []}))
     profile = {"id": persona, "name": persona.title(), "timezone": "America/Los_Angeles", "simulated": True}
-    writes = OwnerWrites(Calendar(), None, prefs, DOMAINS, notifier or Notifier(), InMemorySaver())
+    writes = OwnerWrites(Calendar(), notes, prefs, DOMAINS, notifier or Notifier(), InMemorySaver())
     chat = NoChat()
     chat.writes = writes
     coordinator = coordinator or Coordinator()
@@ -103,8 +120,8 @@ def host_for(tmp_path: Path, owner_apps: dict, accounts: list[str] | None = None
     return TestClient(host, base_url=URL)
 
 
-def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None):
-    app, prefs = owner_app_for(persona, tmp_path, coordinator, notifier, intake)
+def app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None, intake=None, notes=None):
+    app, prefs = owner_app_for(persona, tmp_path, coordinator, notifier, intake, notes=notes)
     return host_for(tmp_path, {persona: app}), prefs
 
 
@@ -653,3 +670,19 @@ def test_removed_group_membership_revokes_local_grant_without_sending_a_withdraw
         await membership.sync({"groups": [{"id": "g1", "left": True}], "invitations": []})
         assert json.loads(membership.grants_path.read_text())["g1"] == grant
     asyncio.run(scenario())
+
+
+def test_notes_and_rules_save_without_waiting_for_the_group_check(tmp_path):
+    notifier = Notifier()
+    client, _ = app_for("alice", tmp_path, notifier=notifier, notes=Notes())
+    csrf = signed_in(client, "alice")
+    saved = client.put("/api/notes/1", json={"content": "I like tacos.", "etag": "e1"}, headers=csrf)
+    assert saved.status_code == 200 and saved.json()["notices"] == []
+    assert saved.json()["change"]["record"]["etag"] == "e2"
+    assert (notifier.requested, notifier.calls) == (1, 0)  # the check is requested, not awaited
+    stale = client.put("/api/notes/1", json={"content": "Another edit.", "etag": "e1"}, headers=csrf)
+    assert stale.status_code == 412 and notifier.requested == 1  # a refused save checks nothing
+    rule = {"id": "no-seafood", "kind": "soft", "text": "No seafood", "scope": "Any group"}
+    wish = client.post("/api/rules", json={"rule": rule, "revision": 1}, headers=csrf)
+    assert wish.status_code == 200 and wish.json()["notices"] == []
+    assert (notifier.requested, notifier.calls) == (2, 0)

@@ -6,12 +6,31 @@ coordination worker does not depend on which source is active. It holds no write
 
 import hashlib
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from representative.tools import calendar, preferences
 from representative.tools.nextcloud import CalendarReader, NotesReader
+
+_snapshot: ContextVar[dict | None] = ContextVar("personal_context_snapshot", default=None)
+
+
+@contextmanager
+def read_snapshot():
+    """Within the block, the calling task reads each Nextcloud record set (notes, calendar, calendar tag) once.
+
+    Use it where one task asks the same questions of the same data many times, such as a check of every
+    group after a change. Only the task that opens it, and the threads it starts, see the snapshot; an
+    evaluation running in another task always reads current data.
+    """
+    token = _snapshot.set({})
+    try:
+        yield
+    finally:
+        _snapshot.reset(token)
 
 
 class NextcloudContext:
@@ -28,6 +47,15 @@ class NextcloudContext:
     def set_commitments(self, reader):
         self._commitments = reader
 
+    def _once(self, name: str, read):
+        snapshot = _snapshot.get()
+        if snapshot is None:
+            return read()
+        key = (id(self), name)
+        if key not in snapshot:
+            snapshot[key] = read()
+        return snapshot[key]
+
     def profile(self) -> dict:
         return self._profile
 
@@ -40,9 +68,13 @@ class NextcloudContext:
         notes = json.dumps(self.notes(), sort_keys=True)
         commitments = self._commitments.revision() if self._commitments else ""
         judgments = self.judgment_revision() if self.judgment_revision else ""
-        return hashlib.sha256(f"{self._calendar.ctag()}|{revision}|{notes}|{commitments}|{judgments}".encode()).hexdigest()[:16]
+        ctag = self._once("ctag", self._calendar.ctag)
+        return hashlib.sha256(f"{ctag}|{revision}|{notes}|{commitments}|{judgments}".encode()).hexdigest()[:16]
 
     def notes(self) -> list[dict]:
+        return self._once("notes", self._read_notes)
+
+    def _read_notes(self) -> list[dict]:
         if self._notes is None:
             return []
         notes = []
@@ -56,7 +88,8 @@ class NextcloudContext:
         return [note for _, note in notes]
 
     def events_between(self, start: datetime, end: datetime) -> list[dict]:
-        events = calendar.events_between(self._calendar.calendar(), start, end, ZoneInfo(self._profile["timezone"]))
+        events = calendar.events_between(self._once("calendar", self._calendar.calendar), start, end,
+                                         ZoneInfo(self._profile["timezone"]))
         if self._commitments:
             # A saved agreement is busy immediately, including while its calendar write is retried.
             linked = self._commitments.events_between(start, end)

@@ -116,6 +116,7 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
 
     async with AsyncExitStack() as stack:
         stack.push_async_callback(coordinator.close)
+        stack.push_async_callback(notifier.stop)
         checkpointer = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "approvals.sqlite")))
         confirmations = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "confirmations.sqlite")))
         chat_checkpointer = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data_dir / "chat_work.sqlite")))
