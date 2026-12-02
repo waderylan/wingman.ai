@@ -214,7 +214,8 @@ def dinner_request():
 def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note(tmp_path):
     source = note_source(tmp_path)
     quote = source.notes()[0]["content"]
-    evidence = [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option"}]
+    evidence = [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option",
+                 "firmness": "firm"}]
 
     class InspectModel(ScriptedModel):
         async def complete(self, messages, tools):
@@ -342,7 +343,8 @@ def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(t
     ])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert result["verdict"] == "objection"
-    assert result["note_evidence"] == [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option"}]
+    assert result["note_evidence"] == [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option",
+                                         "firmness": "firm"}]
     assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == [
         "submit_evaluation", "submit_note_check"]
 
@@ -384,20 +386,37 @@ def test_private_judgment_requires_an_actionable_owner_question(tmp_path):
     assert question["field"] == "option" and question["question"] == "Does this venue work for this dinner?"
 
 
-@pytest.mark.parametrize("activity,dislike", [("Pottery workshop", "I do not enjoy pottery."),
-                                              ("Night hike", "I never hike after dark.")])
-@pytest.mark.parametrize("choice,verdict", [("allow", "acceptable"), ("keep", "objection")])
-def test_a_note_against_the_requested_activity_asks_its_owner_before_it_decides(tmp_path, activity, dislike, choice, verdict):
+def activity_conflict(tmp_path, activity, statement, firmness):
     source = note_source(tmp_path)
-    note = {"id": "n", "title": "About me", "content": dislike}
+    note = {"id": "n", "title": "About me", "content": statement}
     source.notes = lambda: [note]
     req = dinner_request()
     req["group_purpose"] = json.dumps({"title": activity, "values": {"activity": activity}})
     req["terms"].update(activity=activity, spending_scope="no_required_spending", cost_per_person_usd=None)
     conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "activity",
-        "comparison": "The activity is the disliked one", "passage_ids": [note_passages(note)[0][0]["id"]]})]
+        "firmness": firmness, "comparison": "The activity is the disliked one",
+        "passage_ids": [note_passages(note)[0][0]["id"]]})]
     assessment = {"scope": "no_required_spending", "complete_total": False, "reason": "Nothing is bought"}
     submit = [("submit_evaluation", {"verdict": "acceptable", "reasons": [], "spending_assessment": assessment})]
+    return source, req, conflict, submit
+
+
+def test_a_firm_note_against_the_activity_is_an_objection_without_asking_its_owner(tmp_path):
+    statement = "I never hike after dark."
+    source, req, conflict, submit = activity_conflict(tmp_path, "Night hike", statement, "firm")
+    worker = CoordinationWorker(source, ScriptedModel([submit, conflict]), tmp_path / "evidence.sqlite")
+    result = asyncio.run(worker.evaluate(req))
+    assert result["verdict"] == "objection"
+    assert result["reasons"] == [{"category": "hard_requirement", "field": "activity"}]
+    assert worker.evidence.questions() == []
+    grant = {"revision": 1, "operations": ["verdict", "reason_categories"], "revoked": False}
+    assert statement not in json.dumps(release(req, result, grant, source.context_revision()))
+
+
+@pytest.mark.parametrize("choice,verdict", [("allow", "acceptable"), ("keep", "objection")])
+def test_a_flexible_note_against_the_activity_asks_its_owner_before_it_decides(tmp_path, choice, verdict):
+    activity, dislike = "Pottery workshop", "I do not enjoy pottery."
+    source, req, conflict, submit = activity_conflict(tmp_path, activity, dislike, "flexible")
     path = tmp_path / "evidence.sqlite"
     asked = asyncio.run(CoordinationWorker(source, ScriptedModel([submit, conflict]), path).evaluate(req))
     assert asked["verdict"] == "owner_input_required" and asked["reasons"] == []
@@ -462,6 +481,23 @@ def test_a_free_plan_has_no_missing_cost(tmp_path):
         "spending_assessment": {"scope": "no_required_spending", "complete_total": True, "reason": "Nothing is bought"}})]])
     result = asyncio.run(CoordinationWorker(source, model).evaluate(req))
     assert result["verdict"] == "acceptable" and result["reasons"] == []
+
+
+def test_a_flexible_commitment_at_the_proposed_time_asks_with_the_time_in_the_owners_zone(tmp_path):
+    source = note_source(tmp_path)
+    note = {"id": "calls", "title": "Calls", "content": "My calls are flexible and can be moved"}
+    source.notes = lambda: [note]
+    profile = source.profile()
+    source.profile = lambda: {**profile, "timezone": "America/Los_Angeles"}
+    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "start",
+        "firmness": "flexible", "comparison": "A movable call overlaps the proposed time",
+        "passage_ids": [note_passages(note)[0][0]["id"]]})]
+    path = tmp_path / "evidence.sqlite"
+    asked = asyncio.run(CoordinationWorker(source, ScriptedModel([conflict]), path).evaluate(dinner_request()))
+    assert asked["verdict"] == "owner_input_required"
+    [question] = CoordinationWorker(source, None, path).evidence.questions()
+    assert question["question"] == ("Your private note “Calls” says “My calls are flexible and can be moved.” "
+                                    "The plan's start time is Fri, Jan 11, 10:00 AM. Is that OK this time?")
 
 
 def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path):
