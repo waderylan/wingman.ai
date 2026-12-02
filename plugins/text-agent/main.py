@@ -186,14 +186,24 @@ class GroupsExecutor(AgentExecutor):
             datetime.now(self.records.zone), datetime.now(self.records.zone) + timedelta(days=14))
         name = self.records.profile["name"]
         question = {"group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"]}
+        busy = [e["summary"] for e in self.records.events_between(*window) if not e["tentative"]] if window else []
         when = (f"\nIn {name}'s time ({self.records.zone.key}) it runs from {self.records.local(window[0])} "
-                f"to {self.records.local(window[1])}." if window else "")
-        reply = await self.ask([
+                f"to {self.records.local(window[1])}. Busy calendar events overlapping it: {json.dumps(busy)}."
+                if window else "")
+        messages = [
             {"role": "system", "content": EVALUATE_INSTRUCTION.format(name=name) + "\n\n" + self.records.summary(start, end)},
-            {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question) + when}])
-        answer = last_json_object(reply)
-        if not answer or answer.get("verdict") not in VERDICTS or not isinstance(answer.get("reasons"), list):
+            {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question) + when}]
+        for _ in range(2):
+            reply = await self.ask(messages)
+            answer = last_json_object(reply)
+            if answer and answer.get("verdict") in VERDICTS and isinstance(answer.get("reasons"), list):
+                break
+        else:
             raise ValueError("model reply has no verdict and reasons object")
+        if busy and answer["verdict"] != "objection":
+            # A busy event in the window is an objection whatever the model said; the overlap is computed, not judged.
+            answer = {"verdict": "objection", "reasons": [{"category": "schedule_conflict", "field": "start"}]}
+            reply = f"{name} is busy then.\n{json.dumps(answer)}"
         log.info("version %s of %s: %s", request["proposal_version"], request["group_id"],
                  {k: answer[k] for k in ("verdict", "reasons")})
         return reply

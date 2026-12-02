@@ -127,9 +127,21 @@ def test_groups_key_answers_evaluate_proposal_with_text_only(state):
     assert "Steakhouse" in call[1]["content"] and "Work" in call[0]["content"]  # terms and calendar near the window
 
 
-def test_unreadable_model_reply_fails_the_task(state):
-    task = asyncio.run(send(make_app(state, FakeModel("I think it is fine.")), GROUPS, [new_data_part(EVALUATE)]))
+def test_unreadable_model_reply_is_asked_once_more_then_fails_the_task(state):
+    model = FakeModel("I think it is fine.")
+    task = asyncio.run(send(make_app(state, model), GROUPS, [new_data_part(EVALUATE)]))
     assert task.status.state == TaskState.TASK_STATE_FAILED and not task.artifacts
+    assert len(model.calls) == 2
+
+
+def test_a_busy_event_in_the_window_is_an_objection_whatever_the_model_says(state):
+    monday_class = {**EVALUATE, "terms": {"start": "2030-01-07T18:30:00-08:00", "end": "2030-01-07T20:30:00-08:00",
+                                          "option": "Green Table"}}
+    model = FakeModel('Fine. {"verdict": "acceptable", "reasons": []}')
+    task = asyncio.run(send(make_app(state, model), GROUPS, [new_data_part(monday_class)]))
+    answer = main.last_json_object(" ".join(get_text_parts(task.artifacts[0].parts)))
+    assert answer == {"verdict": "objection", "reasons": [{"category": "schedule_conflict", "field": "start"}]}
+    assert "Monday 2030-01-07 18:30" in model.calls[0][1]["content"]
 
 
 def test_groups_key_refuses_chat_and_other_messages(state):
