@@ -2,25 +2,35 @@
 
 ## Current task
 
-- `main` contains the connected-representative and membership workflows plus the review fixes. [PR #7](https://github.com/waderylan/csci599-capstone/pull/7) is merged; `origin/main` is the shared source. Only the coordinating Codex session commits; implementation subagents do not commit.
-- The owner browser demo remains pending. Read `AGENTS.md`, the brief, technical specification, assignment and `EXTERNAL_AGENTS.md`. Do not edit `PROCESS_LOG.md`.
+- `refactor/project-structure` contains the code cleanup. The branch is unmerged and unpushed. The code revision is `fdcb0f8`; the final documentation commit records verification.
+- `AGENTS.md` defines the current structure, extension rules and verification requirements. `CLAUDE.md` imports it. `PROCESS_LOG.md` belongs to Rylan Wade and is unchanged.
 
-## Implementation and verification
+## Code organization
 
-- Agreed plans notify every member's agent through durable PlanAgreed work; connected test agents record those times as busy for other groups. Dave's invalid-field errors identify valid fields, and exhausting the model-call limit fails cleanly.
-- Connect Check requires correct key separation and a sample plan verdict within 60 seconds; malformed replies fail cleanly. Real Dave and Erin checks pass locally and through HTTPS; swapped keys fail.
-- Any member adds their own accepted friends in group chat; only the organizer removes people. New members join under their own permissions, check the current terms and approve. Only a current proposal from the current request retains other approvals; edited requests require fresh approval. Active planning excludes departed members' constraints. Closed groups reject late joins, retain owner sharing controls and use generation-bound join deadlines. Removed members cannot act or rejoin; their history is frozen at departure and hosted grants revoke during sync.
-- Tests: 806 coordinator/representative/planning tests plus 7 subtests pass. Regressions cover stale request approvals, Closed joins and owner sharing, departed-member constraints, deadline generations and legacy recovery, real-SDK Chat cancellation/replay, and durable replacement rechecks through the real coordinator API with simulated data on 8086. Live simulated Erin over HTTPS receives one send for two overlapping requests; reloading the local relay replays the persisted reply without a network call. Owner browser acceptance remains pending.
-- Connected Chat coalesces overlapping operation IDs through saved task receipts and replies; runtime close cancels local relay tasks. Reconnect and switch save owner-local refresh intent before enrollment changes, then retry exact notices with per-group progress after failures or restart.
-- The Firestore snapshot wrapper is packaged into `capstone-firestore:local`; only its persistent state volume is mounted. All 510 coordinator documents match their export digests after import and a live restart. The backup remains in the main checkout at `scratch/firestore-activation-20261201/`.
+- `shared/` owns public search, the provider/model catalog and provider tool-call parsing. `schemas/validation.py` owns schema loading and reference resolution.
+- Coordinator endpoints and HTTP models are separate from read-only group/Home projections. `Lifecycle` delegates to membership, decisions, planning and research transaction modules; pure decisions live in `lifecycle_rules.py`. The dispatcher owns claims/retries; `planning_work.py` owns claimed planning execution.
+- Private setup separates transcripts, sparse updates, reviews and research. Personal calendar, note and rule tools bind to one owner turn and use `OwnerWrites`. Owner chat keeps routing, execution and recovery. The owner-authenticated coordinator client is separate from browser endpoints.
+- React screens import account context, hooks, navigation and focused components directly. Visual styles and product flows are unchanged. Key classes and functions have selective docstrings.
+- Dependency versions, canonical JSON contracts and persisted record formats are unchanged. Transaction/execution body comparison confirms 29 relocated methods preserve their executable bodies after receiver and canonical-import renames.
+
+## Verification
+
+- Backend: 806 tests and 7 subtests pass against the separate Firestore emulator on 8086. Frontend: 85 tests and the production build pass. Plug-ins: 29 ADK tests and 10 text-agent tests pass.
+- Two isolated simulated-owner browser scenarios reach Agreed through actual model calls and authenticated A2A: paper folding with Alice, Bob and Dave's ADK agent; table-tapping rhythms with Alice, Carol and Erin's text agent.
+- Real checks cover private note/calendar/preference writes, authoritative readbacks, cross-account isolation, sparse setup corrections, organizer-applied timing changes, stale approval rejection, exact approvals and final freshness. Shared approval words create no owner decision.
+- Coordinator and representative restarts preserve pending decisions, browser sessions and private records. Post-agreement representative restart preserves one linked calendar event per hosted owner. Both connected agents retain their agreed time.
+- Readbacks inspect 93 paper-scenario coordinator documents and 65 rhythm-scenario documents. Private canaries and note/event titles are absent from shared storage and coordinator model inputs.
+- Evidence includes the rhythm setup guard rejecting invalid model-supplied supporting quotes and an unchanged saved-turn retry succeeding. Browser evidence also retains a selector failure for duplicate Approve controls and successful continuation of that same group. Neither issue changes product behavior.
+- `scratch/refactor-verification.json` indexes logs, real-system evidence and screenshots. `scratch/refactor-live/` retains simulated records. These checks do not complete the owner's browser acceptance or establish a general reliability rate.
+- The coordinator container builds from the repository root, starts against the real test emulator and returns ready health with code revision `fdcb0f8`. Its unauthenticated owner endpoint returns 401. Cloud Run is not deployed.
 
 ## Running services
 
-- The main checkout is on `main` and runs the committed main source: coordinator 8010, owner app `http://localhost:9200`, hosted A2A 9100, Dave 9104 and Erin 9105. The scratch text-only connect-demo agent remains on 9106. Nextcloud runs on 8080; persistent app Firestore on 8085; tests use the separate emulator on 8086.
-- Three local cloudflared processes expose only the A2A ports. `powershell -NoProfile -File infra/local/tunnels.ps1 -Action Status` lists their current HTTPS URLs. Generated configurations and process manifests live in ignored `scratch/tunnels/`; recreating tunnels requires seeding and restarting services. Public cards, registered addresses, bearer authentication and real plug-in verdicts pass through those HTTPS URLs. Cloud Run is not deployed.
-- The two Firestore verification containers created for this fix are stopped; their volumes and backups are retained. The state before the connected-agent migration remains in `scratch/state-backup-20261201-1621/`.
+- Coordinator: 8010. Representative service: `http://localhost:9200`, hosted A2A: 9100. Dave: 9104. Erin: 9105. The local runner reports the coordinator and representative service running the current source.
+- Nextcloud: 8080. Application Firestore: 8085. Test Firestore: 8086. The ten existing application groups retain their state, request/proposal references and memberships across the main-service restart.
+- Both isolated verification stacks and the `capstone-refactor-check-20261201` container are stopped. Their records, logs, screenshots and container artifacts are retained. Other unrelated development processes are not managed by this task.
 
-## Owner demo and remaining work
+## Outstanding
 
-- At `http://localhost:9200`, sign in as simulated Alice. Create a group with Bob through the browser, then message `Add Carol`. Carol joins and checks the plan; only her new exact-term approval is required if Alice and Bob already approved unchanged terms. As Alice, message `Remove Bob`; other approvals stand. The people list identifies the organizer. Bob sees only his departure history and cannot send or approve.
-- The connected-representative and membership browser demos, phone-width inspection, OpenClaw and M6 attacks remain pending. These are not completed by simulated tests. No submission or cloud milestone is started.
+- The refactor branch is available for review and merge; nothing is pushed or merged.
+- Owner browser acceptance, cloud deployment and submission milestones remain separate work. No new milestone starts in this task.
