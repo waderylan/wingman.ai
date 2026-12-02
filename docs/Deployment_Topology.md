@@ -24,7 +24,7 @@ The shared `web_search.py` client uses the official Python MCP SDK and Tavily's 
 
 ## Local execution
 
-`infra/local/compose.yaml` runs Nextcloud with a persistent volume and a Firestore emulator restricted to one configured project. `infra/local/firestore.py` imports a verified snapshot, snapshots every 30 seconds, and saves before normal shutdown. An abrupt host failure can lose writes since the last snapshot. The production shared store is Firestore, rather than emulator snapshots.
+`infra/local/compose.yaml` runs Nextcloud with a persistent volume and a Firestore emulator restricted to one configured project. `infra/local/firestore.Dockerfile` packages the snapshot wrapper and normalizes shell line endings; the emulator mounts only its named state volume, without host script mounts. `infra/local/firestore.py` imports a verified snapshot, snapshots every 30 seconds, and saves before normal shutdown. An abrupt host failure can lose writes since the last snapshot. The production shared store is Firestore, rather than emulator snapshots.
 
 `infra/local/seed.py` creates missing simulated accounts, with each persona's password equal to its id, and the friendships among them, without clearing existing groups or records. The coordinator must be running before it creates a new account. Personas with a plug-in config are connected through the same connect provisioning as a connected sign-up. `infra/local/run.ps1` manages the coordinator, the representative service and the plug-ins, verifies project processes before stopping them, and checks loaded source identities. [README](../README.md) owns setup commands, URLs and the Capability-to-Code Map.
 

@@ -22,10 +22,10 @@
 
 ## Open items
 
-- Group membership changes are being implemented; tunnel activation awaits approval for cloudflared or additional ngrok domains. Firestore persistence code passes an isolated real restart; live activation is pending.
+- Group membership changes are being implemented; tunnel activation awaits approval for cloudflared or additional ngrok domains. The live Firestore emulator uses the packaged snapshot wrapper and a named volume; all 510 coordinator documents match their pre-activation digests after import and restart.
 
 ## Running services
 
 - The main checkout runs feedback commit `4733fe3`, before the committed fixes, and needs updating and restart: coordinator 8010, app `http://localhost:9200`, A2A 9100, Dave's agent 9104, Erin's agent 9105, and a scratch copy of the text-only agent on 9106 (`scratch/demo-agent/`) for the connect demo. The state before switching is backed up in `scratch/state-backup-20261201-1621`; returning to main needs Dave's old files restored from it.
-- Do not run `docker compose up` on this machine without approval: the running `local-firestore-1` container holds every local store in memory. Recreating or stopping it erases all groups.
+- `local-firestore-1` uses `capstone-firestore:local` and the persistent `local_firestore` volume. Periodic and graceful snapshots preserve the configured project. Tests use the separate emulator on 8086. The activation export is retained in the main checkout at `scratch/firestore-activation-20261201/`.
 - Nextcloud runs on 8080. No cloud deployment is claimed.

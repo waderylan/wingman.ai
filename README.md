@@ -30,7 +30,7 @@ uv pip install --python plugins/text-agent/.venv -r plugins/text-agent/requireme
 Run from the repository root. Docker retains Nextcloud data and emulator snapshots in named volumes; account seeding preserves existing records and groups. The coordinator must be running before seeding, because new accounts enroll through it, and the representative service loads its accounts when it starts.
 
 ```powershell
-docker compose --env-file .env -f infra/local/compose.yaml up -d
+docker compose --env-file .env -f infra/local/compose.yaml up -d --build
 $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8085"
 
 # Stop processes from earlier source and start the coordinator, the representative service and the two plug-ins:
@@ -68,8 +68,10 @@ The owner demo starts with the seeded accounts only. The owner signs up, adds fr
 
 ## Tests and evaluation
 
+Use a separate Firestore emulator on port 8086 for tests. Port 8085 holds the app's project and records.
+
 ```powershell
-$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8085"
+$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8086"
 .venv\Scripts\python -m pytest coordinator\tests representative\tests evals\test_m5a_planning.py
 plugins\adk-agent\.venv\Scripts\python -m pytest plugins\adk-agent\tests
 cd web
@@ -120,4 +122,4 @@ Firestore-backed tests use isolated projects and skip without `FIRESTORE_EMULATO
 | Under-the-hood inspector (off by default) | `representative/chat/inspector.py`, `representative/chat/api.py`, `representative/agent/progress.py`, `coordinator/app/main.py`, `coordinator/app/outbox.py`, `web/src/inspect.js`, `web/src/ui.jsx`, `web/src/screens/GroupConversation.jsx` — `Inspector`, `group_model_calls`, `_record_rejection`, `attachCalls`, `InspectRows`, `TurnDetails` | Switched on by `"inspect": true` in `representative/config/service.json` and `COORDINATOR_INSPECT=1` (set by `infra/local/run.ps1`); off, its endpoints return 404 and no UI appears. A collapsed Agent details fold lists each step's job, model and provider, time, tokens, cut-off fallbacks and rejection reasons: in group All activity the coordinator's calls (members only) with the raw A2A message and the viewer's own representative's calls; under setup and private chat replies that turn's model calls, rejected answers and web searches. Never prompts, model output, notes or rule text. |
 | Quantitative and security evaluation | `evals/harness.py`, `experiments/conversations.py`, `experiments/m5a_planning.py`, `evals/attacks/`, `evals/results/` | Real API/model/A2A/store/restart checks plus independent frozen cases and actual injection traces. Latest sanitized output retains measured source identities and failures. Controlled simulated people are not human acceptance. |
 | Standalone single-planner baseline | `evals/baselines/single_planner.py`, `experiments/e8_planner.py` — `messages`, `one_step` | Evaluation-only shared snapshots, bounded correction and shared validators. No group mutation or alternate product runtime. End-to-end comparative utility requires a source-matched driver and measured results. |
-| Deployment and persistence | `infra/local/compose.yaml`, `infra/local/firestore.py`, `infra/local/run.ps1`, `infra/local/seed.py`, `infra/cloud/` | Account-preserving seed (new accounts through enrollment, persona friendships, migration of existing persona state), plug-in personas connected through the connect provisioning with their files in `infra/local/agents/`, source-aware hidden processes for the coordinator, the representative service and both plug-ins, periodic/graceful emulator snapshots; configured Cloud Run/Firestore/Tasks/Scheduler and Secret Manager. Cloud execution and weekly cost remain unverified until deployed. |
+| Deployment and persistence | `infra/local/compose.yaml`, `infra/local/firestore.Dockerfile`, `infra/local/firestore.py`, `infra/local/run.ps1`, `infra/local/seed.py`, `infra/cloud/` | Account-preserving seed (new accounts through enrollment, persona friendships, migration of existing persona state), plug-in personas connected through the connect provisioning with their files in `infra/local/agents/`, source-aware hidden processes for the coordinator, the representative service and both plug-ins, an emulator image containing its snapshot wrapper with only a named state volume (no host file mounts), periodic/graceful snapshots; configured Cloud Run/Firestore/Tasks/Scheduler and Secret Manager. Cloud execution and weekly cost remain unverified until deployed. |
