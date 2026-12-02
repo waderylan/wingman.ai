@@ -34,7 +34,8 @@ export function homeSuggestions({ groups = [], users = [], events = [], me, now 
   const people = frequentFriends(groups, users, me.id).slice(0, 2).map((friend) => friend.name);
   const along = people.length ? ` with ${joinNames(people)}` : "";
   const items = [];
-  const evening = freeEvenings(events, me.timezone, now)[0];
+  // `events` is null when this app has no calendar for the owner, so no evening can be called open.
+  const evening = events && freeEvenings(events, me.timezone, now)[0];
   if (evening) {
     const day = weekday(evening, me.timezone);
     items.push({ key: "evening", lead: `${day} evening is open`, title: people.length ? `Dinner${along}` : "Plan a dinner", message: `Dinner${along} on ${day} evening` });

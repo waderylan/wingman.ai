@@ -131,7 +131,7 @@ export function Home() {
     .sort((a, b) => startOf(a) - startOf(b))[0];
   const others = home.groups.filter((g) => g !== next);
   const friends = frequentFriends(home.groups, context.users, me.id);
-  const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: context.events, me });
+  const ideas = homeSuggestions({ groups: home.groups, users: context.users, events: connected ? null : context.events, me });
   return (
     <div className={`home-page ${hasNeeds ? "with-needs" : ""}`}>
       <div className="home-main">
