@@ -6,7 +6,7 @@ import icalendar
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from representative.a2a_adapter.worker import CoordinationWorker
+from representative.a2a_adapter.worker import CoordinationWorker, note_conflict_question
 from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.context_changes import ContextChanges
@@ -498,6 +498,20 @@ def test_a_flexible_commitment_at_the_proposed_time_asks_with_the_time_in_the_ow
     [question] = CoordinationWorker(source, None, path).evidence.questions()
     assert question["question"] == ("Your private note “Calls” says “My calls are flexible and can be moved.” "
                                     "The plan's start time is Fri, Jan 11, 10:00 AM. Is that OK this time?")
+
+
+def test_the_question_names_a_value_the_plan_does_not_have_yet_as_still_open(tmp_path):
+    source = note_source(tmp_path)
+    note = {"id": "n", "title": "Food", "content": "I don't like tacos"}
+    request = {**dinner_request(), "terms": {k: v for k, v in dinner_request()["terms"].items() if k != "option"}}
+    request["terms"]["cost_per_person_usd"] = None
+    passage = note_passages(note)[0][0]
+    for field in ("option", "cost_per_person_usd"):
+        question = note_conflict_question(request, note, {"passage_id": passage["id"], "quote": passage["quote"],
+                                                           "field": field}, "America/Los_Angeles")["question"]
+        label = next(f["label"] for f in request["fields"] if f["name"] == field).lower()
+        assert question == (f"Your private note “Food” says “I don't like tacos.” "
+                            f"The plan's {label} is still open. Is that OK this time?")
 
 
 def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path):

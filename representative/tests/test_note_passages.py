@@ -40,6 +40,15 @@ def test_conflict_uses_original_text_even_when_comparison_wraps_the_quote(tmp_pa
     assert text not in json.dumps(public) and arguments["passage_ids"][0] not in json.dumps(public)
 
 
+def test_a_passage_keeps_its_id_when_another_line_of_the_note_is_edited():
+    note = {"id": "n", "content": "I dont like coffee.\nBuy milk.\nBuy milk."}
+    passages, complete = note_passages(note)
+    assert complete and [p["quote"] for p in passages] == ["I dont like coffee.", "Buy milk.", "Buy milk."]
+    assert len({p["id"] for p in passages}) == 3
+    edited, _ = note_passages({"id": "n", "content": "I dont like coffee.\nBuy eggs.\nBuy milk.\nBuy milk."})
+    assert edited[0]["id"] == passages[0]["id"]
+
+
 def test_source_ids_are_stable_and_change_with_note_content(tmp_path):
     note = note_source(tmp_path).notes()[0]
     passages, complete = note_passages(note)

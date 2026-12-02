@@ -82,7 +82,9 @@ def local_time(request: dict, zone: str | None) -> str | None:
 
 
 def plan_value_text(spec: dict, value, zone: str) -> str:
-    """A plan value as its owner reads it: times in the owner's zone, text in quotes."""
+    """A plan value as its owner reads it: times in the owner's zone, text in quotes, nothing yet as still open."""
+    if value is None:
+        return "still open"
     if spec["type"] == "datetime":
         at = datetime.fromisoformat(value).astimezone(ZoneInfo(zone))
         return f"{at:%a, %b} {at.day}, {at.hour % 12 or 12}:{at:%M} {at:%p}"
@@ -91,7 +93,7 @@ def plan_value_text(spec: dict, value, zone: str) -> str:
 
 def note_conflict_question(request: dict, note: dict, citation: dict, zone: str) -> dict:
     """The owner's question when a note states a flexible conflict with the plan, and the key their choice binds to."""
-    field, value = citation["field"], request["terms"][citation["field"]]
+    field, value = citation["field"], request["terms"].get(citation["field"])
     spec = next(f for f in request["fields"] if f["name"] == field)
     quote = " ".join(citation["quote"].split())
     if len(quote) > QUOTE_CHARS:
