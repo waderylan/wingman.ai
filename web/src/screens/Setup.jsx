@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
+import { isConnected } from "../nav.js";
 import { DAY_NAMES, STEP_ORDER, currentStep, missingLine, repeatText, sharingLine } from "../setup.js";
 import { Avatar, ConfirmCard, Link, navigate, usePath, usePoll } from "../ui.jsx";
 import { Result } from "./Chat.jsx";
@@ -241,7 +242,30 @@ function DoneStep() {
   </div>;
 }
 
+// After connecting an agent there is no routine or rules to set up here: only friends, then done.
+const CONNECTED_STEPS = ["friends", "done"];
+
+function ConnectedSetup() {
+  const path = usePath();
+  const requested = new URLSearchParams(path.split("?")[1] ?? "").get("step");
+  const id = requested === "done" ? "done" : "friends";
+  const index = CONNECTED_STEPS.indexOf(id);
+  return <div className="setup">
+    <div className="setup-top">
+      {index > 0 ? <button className="btn ghost" onClick={() => navigate("/setup?step=friends")}><Icon name="chevron-left" />Back</button> : <span />}
+      {id !== "done" && <Link to="/" className="btn ghost">Skip for now</Link>}
+    </div>
+    {id === "friends" ? <FriendsStep next={() => navigate("/setup?step=done")} /> : <DoneStep />}
+    <p className="small muted">{index + 1} of {CONNECTED_STEPS.length}</p>
+  </div>;
+}
+
 export function SetupPage() {
+  const { me } = useApp();
+  return isConnected(me) ? <ConnectedSetup /> : <HostedSetup />;
+}
+
+function HostedSetup() {
   const path = usePath();
   const { data, reload } = usePoll("/api/setup", 0);
   if (!data) return <div className="setup"><div className="progress" role="status" aria-label="Loading" /></div>;

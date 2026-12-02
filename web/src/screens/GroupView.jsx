@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { formatWhen, groupStatus, groupTone, reasonText, windowOf } from "../format.js";
 import { whyLine } from "../plan.js";
-import { blockedText, groupTitle, joinNames, questionStatus, speakerColors, suggestedChange, suggestionStatus, waitingText } from "../conversation.js";
+import { blockedText, groupTitle, joinNames, ownerInputNeeded, questionStatus, speakerColors, suggestedChange, suggestionStatus, waitingText } from "../conversation.js";
 import { Icon } from "../icons.jsx";
 import { requestRows } from "../intake.js";
 import { ApplyRequest, Conversation } from "./GroupConversation.jsx";
 import { PlanDecision, PlanPeople } from "./GroupPlan.jsx";
 import "./GroupPlan.css";
+import { isConnected } from "../nav.js";
 import { Avatars, GroupMark, InvitePlan, Link, Menu, OwnerQuestion, PlanProgress, Status, Switch, navigate, ResearchSources } from "../ui.jsx";
 
 function SharingPanel({ group, me, onDone }) {
@@ -66,7 +67,7 @@ function PrivateEvidence({ evidence: data, group, timeZone }) {
   </details>;
 }
 
-export function GroupView({ data, me, home, busy, error, onAction, onReload, sharingAvailable = true, messagingAvailable = true }) {
+export function GroupView({ data, me, home, busy, error, onAction, onReload, sharingAvailable = !isConnected(me), messagingAvailable = true }) {
   const [sharing, setSharing] = useState(false);
   const { group, proposals } = data;
   const fields = group.proposal_fields;
@@ -96,10 +97,11 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const suggestion = suggestionStatus(group, me.id);
   const change = isOrganizer && !left && suggestion ? suggestedChange(data, me.timezone) : null;
   const asking = questionStatus(group, current, me.id);
+  const checkAgain = isConnected(me) && !left && ownerInputNeeded(group, current, me.id);
   const coverLine = suggestion ?? asking ?? (myTurn ? "Your turn to approve." : waiting ?? status.text);
   const needsMe = suggestion ? isOrganizer && !left : asking ? Boolean(data.owner_questions?.length) : myTurn;
   // A notice under the cover already says what the status line would.
-  const noticed = Boolean(data.owner_questions?.length || change) || (group.state === "Blocked" && !suggestion);
+  const noticed = Boolean(data.owner_questions?.length || change || checkAgain) || (group.state === "Blocked" && !suggestion);
   // The viewer's own note behind their own objection; it stays in their app.
   const myReason = group.state === "Blocked" && data.private_evidence?.verdict === "objection"
     ? data.private_evidence.sources?.find((source) => source.kind === "note" && source.quote) : null;
@@ -129,6 +131,9 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       <button className="btn primary" disabled={busy} onClick={() => onAction("reopen", { reopen: true })}>Reopen</button>
     </div>}
     {data.owner_questions?.map((question) => <OwnerQuestion key={question.id} question={question} onDone={onReload} />)}
+    {checkAgain && <div className="banner notice"><p>{asking}</p>
+      <button className="btn primary" disabled={busy} onClick={() => onAction("check-again")}>Check again</button>
+    </div>}
     {change && <div className="banner notice"><p>{suggestion}{change.when && ` New time: ${change.when}.`}</p>
       <ApplyRequest draft={change.draft} group={group} onReload={onReload} />
     </div>}

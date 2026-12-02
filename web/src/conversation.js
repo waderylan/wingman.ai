@@ -245,6 +245,14 @@ export function questionStatus(group, proposal, viewer) {
   return `Waiting for ${joinNames(asked.map((m) => m.name))} to answer a question.`;
 }
 
+// Whether the viewer's own agent last answered the current plan by asking for its person.
+export function ownerInputNeeded(group, proposal, viewer) {
+  if (!proposal || !["Evaluating", "AwaitingOwners"].includes(group.state)) return false;
+  const mine = proposal.evaluations.filter((e) => e.owner_id === viewer && !e.late);
+  const latest = mine.reduce((best, e) => !best || e.received_at >= best.received_at ? e : best, null);
+  return latest?.verdict === "owner_input_required";
+}
+
 // What an open suggested change means for the viewer; null when none is open.
 export function suggestionStatus(group, viewer) {
   const suggestion = group.open_suggestion;

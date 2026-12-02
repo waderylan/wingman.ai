@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, setCsrf } from "./api.js";
 import { Icon } from "./icons.jsx";
-import { Avatar, Link, ThemeToggle, navigate, usePath, usePoll } from "./ui.jsx";
+import { reachable, tabsFor } from "./nav.js";
+import { Link, ThemeToggle, navigate, usePath, usePoll } from "./ui.jsx";
 import { CalendarPage } from "./screens/Calendar.jsx";
 import { ChatPage } from "./screens/Chat.jsx";
 import { FriendsPage } from "./screens/Friends.jsx";
@@ -10,6 +11,7 @@ import { GroupPage } from "./screens/Group.jsx";
 import { Home } from "./screens/Home.jsx";
 import { NewGroup } from "./screens/NewGroup.jsx";
 import { NotesPage } from "./screens/Notes.jsx";
+import { ReconnectPage, AccountAvatar } from "./screens/Representative.jsx";
 import { RulesPage } from "./screens/Rules.jsx";
 import { SignIn } from "./screens/SignIn.jsx";
 import { SetupPage } from "./screens/Setup.jsx";
@@ -23,16 +25,9 @@ import "./screens/Rules.css";
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
-const TABS = [
-  { to: "/", label: "Home", icon: "home" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/notes", label: "Notes", icon: "file-text" },
-  { to: "/chat", label: "Chat", icon: "message-square" },
-  { to: "/friends", label: "Friends", icon: "users" },
-];
-
-function route(location) {
+function route(location, me) {
   const path = location.split("?")[0];
+  if (!reachable(path, me)) return { screen: <Home />, tab: "/" };
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
   if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", bare: true };
@@ -42,6 +37,7 @@ function route(location) {
   if (path === "/chat") return { screen: <ChatPage key={location} />, tab: "/chat", bare: true };
   if (path === "/friends") return { screen: <FriendsPage />, tab: "/friends" };
   if (path === "/setup") return { screen: <SetupPage />, tab: "/" };
+  if (path === "/reconnect") return { screen: <ReconnectPage />, tab: "/" };
   if (path === "/rules") return { screen: <RulesPage />, tab: "/rules", wide: true };
   return { screen: <Home />, tab: "/" };
 }
@@ -54,16 +50,17 @@ function needsYou(home) {
 
 function Shell({ me: signedIn, signOut }) {
   // The profile can change under an open tab, such as the timezone after the owner's app restarts.
-  const me = usePoll("/api/me", 30).data ?? signedIn;
+  const profile = usePoll("/api/me", 30);
+  const me = profile.data ?? signedIn;
   const path = usePath();
   const home = usePoll("/api/home", 3);
   const domains = usePoll("/api/domains", 0);
-  const { screen, tab, wide, bare } = route(path);
+  const { screen, tab, wide, bare } = route(path, me);
   const count = needsYou(home.data);
-  const links = [...TABS, { to: "/rules", label: "Rules", icon: "list-checks" }];
+  const links = tabsFor(me);
   const current = (t) => tab === t.to ? "page" : undefined;
   return (
-    <AppContext.Provider value={{ me, home: home.data, reloadHome: home.reload, domains: domains.data?.domains }}>
+    <AppContext.Provider value={{ me, reloadMe: profile.reload, home: home.data, reloadHome: home.reload, domains: domains.data?.domains }}>
       <div className="shell">
         <header className="topnav">
           <Link to="/" className="wordmark">Groups</Link>
@@ -75,7 +72,7 @@ function Shell({ me: signedIn, signOut }) {
           <div className="account">
             {home.data?.offline && <span className="small muted">Offline</span>}
             <ThemeToggle />
-            <Avatar name={me.name} />
+            <AccountAvatar />
             <span className="account-name hide-sm">{me.name}</span>
             <button className="btn ghost icon-only" aria-label="Sign out" onClick={signOut}><Icon name="log-out" /></button>
           </div>
@@ -116,7 +113,7 @@ function App() {
   }, []);
   if (me === undefined) return null;
   if (me === null) {
-    return creating ? <SignUp onSignedIn={async () => { await load(); navigate("/setup"); }} onSignIn={() => setCreating(false)} />
+    return creating ? <SignUp onSignedIn={async (kind) => { await load(); navigate(kind === "connected" ? "/setup?step=friends" : "/setup"); }} onSignIn={() => setCreating(false)} />
       : <SignIn onSignedIn={load} onSignUp={() => setCreating(true)} />;
   }
   const signOut = async () => {

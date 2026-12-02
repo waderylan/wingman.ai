@@ -4,6 +4,7 @@ import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
 import { useApp } from "../main.jsx";
+import { isConnected } from "../nav.js";
 import { completeStart, editPeople, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
 import { Avatar, Link, domainOf, navigate, ResearchSources, ToLine, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
@@ -151,7 +152,7 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
 
 function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isComplete, me, onSubmit, onEdit, editId, submitting, submitErrors, creationPending }) {
   const { home } = useApp();
-  const context = useStartContext(me.id);
+  const context = useStartContext(me.id, !isConnected(me));
   const ideas = editId ? [] : homeSuggestions({ groups: home?.groups, users, events: context.events, me });
   const text = draft.composer ?? "";
   const setText = (value) => setDraft((current) => ({ ...current, composer: value }));

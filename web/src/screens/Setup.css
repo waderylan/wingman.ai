@@ -19,8 +19,18 @@
 .setup-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .setup-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .setup-card { justify-content: space-between; font-weight: 600; }
+.signin-card { width: 100%; max-width: 480px; padding: 28px 32px; border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow-card); }
+.choices { display: flex; flex-direction: column; gap: 12px; }
+.choice { min-height: 96px; padding: 20px 24px; border: 0; border-radius: var(--radius-sm); background: var(--g); color: var(--g-ink); font: inherit; font-size: 20px; font-weight: 650; text-align: left; cursor: pointer; }
+.choice:disabled { opacity: 0.6; cursor: default; }
+.connect-key { align-items: center; }
+.connect-key-value { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; color: var(--muted); }
+.connect-done { font-weight: 650; color: var(--ok); }
 @media (max-width: 760px) {
+  .signin-card { padding: 20px; }
+  .choice { min-height: 80px; }
   .setup-times { grid-template-columns: 1fr; }
   .setup-add .btn, .setup-actions .btn, .setup-top .btn { min-height: 44px; }
   .setup-row { flex-wrap: wrap; }
+  .connect-key .btn { min-height: 44px; }
 }

@@ -5,6 +5,7 @@ import { groupTitle } from "../conversation.js";
 import { formatWhen } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { useApp } from "../main.jsx";
+import { isConnected } from "../nav.js";
 import { completeStart, readStart } from "../start.js";
 import { repeatNote } from "../setup.js";
 import { chatSuggestions } from "../suggest.js";
@@ -45,9 +46,10 @@ function Notice({ text }) {
 
 function Message({ entry, me, optimistic = false }) {
   const own = entry.role === "owner";
+  const agent = isConnected(me) ? me.representative.name : "Your representative";
   return <article className={`private-message ${own ? "outgoing" : "incoming"}`}>
     <div className="private-message-meta">
-      <span>{own ? "You" : "Your representative"}</span>
+      <span>{own ? "You" : agent}</span>
       {entry.at && <time dateTime={new Date(entry.at * 1000).toISOString()}>
         {new Date(entry.at * 1000).toLocaleTimeString("en-US", { timeZone: me.timezone, hour: "numeric", minute: "2-digit" })}
       </time>}
@@ -73,6 +75,7 @@ function Introduction() {
 
 export function ChatPage() {
   const { me, home, reloadHome, domains } = useApp();
+  const connected = isConnected(me);
   const [entries, setEntries] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const draftKey = `private-chat-draft:${me.id}`;
@@ -96,10 +99,10 @@ export function ChatPage() {
   const startNow = useRef(false);
   const activeOperation = useRef(null);
   const controller = useRef(null);
-  const [starter] = useState(() => readStart(me.id, new URLSearchParams(window.location.search).get("start")));
+  const [starter] = useState(() => connected ? null : readStart(me.id, new URLSearchParams(window.location.search).get("start")));
   const [startAttempt, setStartAttempt] = useState(0);
   const pending = home?.confirmations ?? [];
-  const context = useStartContext(me.id);
+  const context = useStartContext(me.id, !connected);
   const searchKey = `private-chat-search:${me.id}`;
   const [webSearch, setWebSearch] = useState(() => sessionStorage.getItem(searchKey) === "on");
   useEffect(() => { sessionStorage.setItem(searchKey, webSearch ? "on" : "off"); }, [searchKey, webSearch]);
@@ -182,7 +185,7 @@ export function ChatPage() {
     setSending({ ...operation, role: "owner", text: message, waiting: true });
     try {
       await api("/api/chat", { method: "POST", body: { message, operation_id: operation.operation_id,
-        web_search: Boolean(operation.web_search) }, signal: abort.signal, timeoutMs: 60000 });
+        ...(connected ? {} : { web_search: Boolean(operation.web_search) }) }, signal: abort.signal, timeoutMs: connected ? 125000 : 60000 });
       if (activeOperation.current !== operation.operation_id) return;
       sessionStorage.removeItem(pendingKey);
       await load();
@@ -218,7 +221,7 @@ export function ChatPage() {
   return <div className="private-chat-workspace">
     <section className="private-chat-room" aria-label="Private chat">
       <header className="private-chat-header">
-        <div className="grow"><h1>Chat</h1><span className="private-chat-label"><Icon name="lock" />Only you see this conversation</span></div>
+        <div className="grow"><h1>Chat</h1>{!connected && <span className="private-chat-label"><Icon name="lock" />Only you see this conversation</span>}</div>
         {pending.length > 0 && <Status status={{ text: `${pending.length} to confirm`, tone: "warn" }} />}
       </header>
       {loadError && <div role="alert" className="private-chat-error"><span>{loadError}</span><button className="btn" onClick={load}>Reload</button></div>}
@@ -229,7 +232,7 @@ export function ChatPage() {
         setAtBottom(bottom);
       }}>
         {!loaded && !loadError && <Status status={{ text: "Loading", tone: "" }} />}
-        {loaded && entries.length === 0 && !sending && <div className="private-chat-empty">
+        {loaded && entries.length === 0 && !sending && !connected && <div className="private-chat-empty">
           <h2>Ask about your week, or have something added to it.</h2>
           <Introduction />
           <div className="private-chat-ideas">{quick.map((question, i) => <button key={question} type="button" className={`private-chat-idea g${(i * 2 + 1) % 6}`} onClick={() => send(null, question)}>
@@ -237,7 +240,7 @@ export function ChatPage() {
           </button>)}</div>
         </div>}
         <div role="log" aria-label="Private conversation" aria-relevant="additions" className="private-messages">
-          {(entries.length > 0 || sending) && <Introduction />}
+          {!connected && (entries.length > 0 || sending) && <Introduction />}
           {visible.map((entry, i) => <Fragment key={`${entry.at}-${i}`}>
             {entry.at && (!i || dayOf(entry.at) !== dayOf(visible[i - 1].at)) && <div className="private-chat-day">{dayOf(entry.at)}</div>}
             <Message entry={entry} me={me} />
@@ -254,7 +257,7 @@ export function ChatPage() {
         else if (sending && !sending.waiting) send(sending);
         else load();
       }}>Retry</button></div>}
-      {entries.length > 0 && !text && !sending && <div className="private-chat-quick" role="group" aria-label="Quick questions">
+      {!connected && entries.length > 0 && !text && !sending && <div className="private-chat-quick" role="group" aria-label="Quick questions">
         {quick.map((question) => <button key={question} type="button" className="chip" onClick={() => send(null, question)}>{question}</button>)}
       </div>}
       <form className="private-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -263,16 +266,16 @@ export function ChatPage() {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
           }} />
         {text.length > 1800 && <span className="small faint">{text.length}/2000</span>}
-        <WebSearchToggle on={webSearch} onChange={setWebSearch} />
+        {!connected && <WebSearchToggle on={webSearch} onChange={setWebSearch} />}
         <button className="btn primary icon-only lg" aria-label="Send" disabled={!text.trim() || Boolean(sending)}><Icon name="arrow-up" /></button>
       </form>
     </section>
     <aside className="private-chat-aside">
-      <section className="private-chat-context"><h2>Open</h2>
+      {!connected && <section className="private-chat-context"><h2>Open</h2>
         {WORKSPACE.map(([path, label]) => <Link key={path} to={`/${path}`} className="private-workspace-link">
           <Icon name={KIND[path === "calendar" ? "event" : path === "notes" ? "note" : "rule"]} /><span>{label}</span><Icon name="chevron-right" />
         </Link>)}
-      </section>
+      </section>}
       {home?.groups?.length > 0 && <section className="private-chat-context"><h2>Your groups</h2>
         {home.groups.map((group) => <Link key={group.id} to={`/groups/${encodeURIComponent(group.id)}`} className="private-workspace-link"><Icon name="message-square" /><span title={groupTitle(group, me.id)}>{groupTitle(group, me.id)}</span><Icon name="chevron-right" /></Link>)}
       </section>}
