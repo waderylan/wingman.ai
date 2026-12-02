@@ -11,7 +11,7 @@ import pytest
 from jsonschema import ValidationError
 
 from schemas.research import grounded_options, merge_options, prepare_research, research_criteria, validate_result
-from web_search import public_url, discover_options, SearchUnavailable, Tavily
+from shared.web_search import public_url, discover_options, SearchUnavailable, Tavily
 
 DOMAIN = json.loads((Path(__file__).resolve().parents[2] / "domains/plan.json").read_text())
 NOW = datetime.now(timezone.utc).isoformat()
@@ -229,7 +229,7 @@ def test_revocation_prevents_a_new_physical_mcp_dispatch(monkeypatch):
 
 def mock_mcp(monkeypatch, initialize, call_tool):
     """Exercise real Tavily persistence and authorization with no external transport."""
-    import web_search
+    from shared import web_search
 
     @asynccontextmanager
     async def transport(*args, **kwargs):
@@ -357,7 +357,7 @@ def test_shared_research_sources_are_per_turn_and_failures_never_reuse_old_citat
         return {"status": "complete", "choices": [], "sources": [source], "question": "", "errors": []}
 
     monkeypatch.setattr(Lifecycle, "research_authorized", authorized)
-    monkeypatch.setattr("web_search.discover_options", discover)
+    monkeypatch.setattr("shared.web_search.discover_options", discover)
     reply, draft, sources = asyncio.run(research_answer(Model(), current, "a", "Check the public resource"))
     if outcome == "success":
         assert draft and sources == [source] and old not in sources

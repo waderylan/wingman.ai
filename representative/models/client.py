@@ -20,7 +20,7 @@ from pathlib import Path
 
 import httpx
 
-from representative.models.catalog import MODELS, PROVIDERS
+from shared.models.catalog import MODELS, PROVIDERS
 
 log = logging.getLogger(__name__)
 
@@ -137,7 +137,7 @@ class ModelClient:
                  timeout_seconds: float = 65.0):
         for model in routes:
             if model not in MODELS:
-                raise ValueError(f"model {model!r} is not in representative/models/catalog.py")
+                raise ValueError(f"model {model!r} is not in shared/models/catalog.py")
         self.routes = routes
         self.purpose = purpose
         self.ledger = ledger

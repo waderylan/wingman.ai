@@ -22,7 +22,7 @@ import httpx
 
 from representative.accounts import Accounts, Taken
 from representative.json_files import write_json
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 from representative.tools.nextcloud import NextcloudAccount
 
 log = logging.getLogger(__name__)

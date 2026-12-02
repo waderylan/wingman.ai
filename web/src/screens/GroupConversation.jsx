@@ -4,7 +4,11 @@ import { groupConversation, progressLabel } from "../conversation.js";
 import { attachCalls, evaluationText, rejectedAnswers } from "../inspect.js";
 import { Icon } from "../icons.jsx";
 import { requestChanges } from "../intake.js";
-import { InspectFold, InspectRows, Plan, ResearchSources, WebSearchToggle, WorkingIndicator, usePoll } from "../ui.jsx";
+import { InspectFold, InspectRows } from "../components/inspector.jsx";
+import { Plan } from "../components/plans.jsx";
+import { ResearchSources, WebSearchToggle } from "../components/research.jsx";
+import { WorkingIndicator } from "../components/controls.jsx";
+import { usePoll } from "../hooks.js";
 import "./GroupConversation.css";
 
 export function Speaker({ actor, viewer, colors, small = false }) {

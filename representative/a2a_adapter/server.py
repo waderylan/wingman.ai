@@ -26,7 +26,7 @@ from representative.a2a_adapter.worker import CoordinationWorker
 from representative.disclosure.gate import Refused, load_grants, release, release_context
 from representative.disclosure.probing import RequestLedger, payload_digest
 from representative.models.client import usage_scope
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 from schemas.proposals import proposal_errors
 
 log = logging.getLogger(__name__)

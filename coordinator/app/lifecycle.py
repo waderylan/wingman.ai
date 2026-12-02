@@ -493,7 +493,7 @@ class Lifecycle:
                 if target:
                     raise Conflict("Someone who left cannot rejoin this group" if target.get("withdrawn") else
                                    f"{target['name']} is already in this group")
-                from coordinator.app.schemas import schema
+                from schemas.validation import schema
                 maximum = schema("group-request.schema.json")["properties"]["invitees"]["maxItems"] + 1
                 if sum(not m.get("withdrawn") for m in group["members"]) >= maximum:
                     raise Conflict(f"This group already has {maximum} people")

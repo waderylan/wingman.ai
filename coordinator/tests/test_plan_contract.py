@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from coordinator.app.proposals import bound_errors
-from coordinator.app.schemas import validation_errors
+from schemas.validation import validation_errors
 from coordinator.app import planner
 from schemas.proposals import term_errors, unresolved_fields
 from schemas.requests import domain_errors, request_errors
@@ -141,4 +141,3 @@ def test_partial_required_spending_remains_unapprovable_and_legacy_checks_cannot
 def test_contract_fields_are_accepted_by_the_message_schemas():
     for field in PLAN["proposal_fields"] + PLAN["request_fields"]:
         assert validation_errors("proposal-field.schema.json", field) == [], field["name"]
-

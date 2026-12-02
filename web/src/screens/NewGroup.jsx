@@ -3,11 +3,16 @@ import { api, fieldErrors } from "../api.js";
 import { formatValue, humanize } from "../format.js";
 import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
-import { useApp } from "../main.jsx";
+import { useApp } from "../context.js";
 import { isConnected } from "../nav.js";
 import { completeStart, editPeople, groupCreationBody, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, SetupMessage, ToLine, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, ToLine, WorkingIndicator } from "../components/controls.jsx";
+import { Link, navigate } from "../navigation.jsx";
+import { domainOf } from "../format.js";
+import { ResearchSources, SetupMessage, WebSearchToggle } from "../components/research.jsx";
+import { TurnDetails } from "../components/inspector.jsx";
+import { useStartContext } from "../hooks.js";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };

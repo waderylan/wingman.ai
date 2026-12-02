@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT))
 
 from coordinator.app.auth import token_hash  # noqa: E402
 from coordinator.app.friends import friendship, friendship_id  # noqa: E402
-from coordinator.app.schemas import validation_errors  # noqa: E402
+from schemas.validation import validation_errors  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
 from representative.json_files import write_json  # noqa: E402
 from representative.provisioning import Provisioner, agent_credentials  # noqa: E402

@@ -25,7 +25,7 @@ from representative.connected.connect import ConnectError, check, read_card
 from representative.connected.relay import ChatRelay
 from representative.connected.runtime import Connected, ConnectedMembership
 from representative.provisioning import Provisioner
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 from schemas.proposals import proposal_errors
 from schemas.reply_format import reply_format
 from representative.service import Service

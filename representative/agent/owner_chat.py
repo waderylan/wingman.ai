@@ -29,7 +29,7 @@ from representative.tools.calendar import WEEKDAYS, repeat_rule
 from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 from schemas.timezones import explicit_zone
-from web_search import Tavily, SearchUnavailable, reading, searching
+from shared.web_search import Tavily, SearchUnavailable, reading, searching
 from schemas.research import search_off_reply, source_passages
 
 MAX_MESSAGE_CHARS = 2000

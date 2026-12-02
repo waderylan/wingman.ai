@@ -20,7 +20,7 @@ flowchart LR
     Coord -->|Approved public criteria only| MCP
 ```
 
-The shared `web_search.py` client uses the official Python MCP SDK and Tavily's hosted Streamable HTTP server. It is a tool client inside the existing processes, with no separately deployed research agent or custom MCP service. Owner-local caches/attempt journals remain on persistent local disk; coordinator research records remain in Firestore. Each caller rechecks its current authority before an external dispatch.
+The shared `shared/web_search.py` client uses the official Python MCP SDK and Tavily's hosted Streamable HTTP server. It is a tool client inside the existing processes, with no separately deployed research agent or custom MCP service. Owner-local caches/attempt journals remain on persistent local disk; coordinator research records remain in Firestore. Each caller rechecks its current authority before an external dispatch.
 
 ## Local execution
 

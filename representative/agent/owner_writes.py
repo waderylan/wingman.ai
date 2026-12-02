@@ -57,6 +57,7 @@ class OwnerWrites:
                            lambda: self.calendar.create(single_event(uid, summary, start, end, tentative, repeat)))
 
     def _mutation(self, operation_id, kind, action, identity, changes, etag, read, write):
+        """Apply an etag-checked record edit once, recovering its outcome after a restart."""
         if operation_id is None:
             return self._write(kind, action, "", write)
         values = {k: v.isoformat() if isinstance(v, datetime) else v for k, v in changes.items()}

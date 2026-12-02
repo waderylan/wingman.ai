@@ -18,7 +18,7 @@ from representative.agent.progress import Progress
 from representative.json_files import write_json
 from representative.models.client import usage_scope
 from representative.models.structured import structured_result
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 from schemas.requests import (
     CONTEXT_EDITS_SCHEMA, apply_context_edits, fixed_values, quoted_duration, request_errors, request_values_schema, resolved_title,
     supplied_price_quote, supplied_total_quote,
@@ -27,7 +27,7 @@ from schemas.model_output import without_placeholders
 from schemas.proposals import field_applies
 from schemas.timezones import explicit_zone
 from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, public_sources, search_off_reply
-from web_search import Tavily, SearchUnavailable, discover_options
+from shared.web_search import Tavily, SearchUnavailable, discover_options
 
 MAX_MESSAGE_CHARS = 2000
 DRAFT_ID = re.compile(r"[A-Za-z0-9]{1,32}")

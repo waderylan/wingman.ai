@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { useApp } from "../main.jsx";
-import { usePoll } from "../ui.jsx";
+import { useApp } from "../context.js";
+import { usePoll } from "../hooks.js";
 import { GroupView } from "./GroupView.jsx";
 
 export function GroupPage({ groupId }) {

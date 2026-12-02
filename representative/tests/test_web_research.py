@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from representative.agent.owner_chat import OwnerChat
 from representative.models.client import Completion, ToolCall
 from representative.tests.test_owner_chat import Profile, prefs, writes
-from web_search import SearchUnavailable
+from shared.web_search import SearchUnavailable
 
 
 def completion(*calls):

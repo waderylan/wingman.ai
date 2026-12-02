@@ -21,7 +21,7 @@ from representative.chat.api import Message, Start
 from representative.chat.setup_routes import add_setup_routes
 from representative.disclosure.gate import load_grants
 from representative.disclosure.probing import RequestLedger
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 from representative.tools import preferences
 from representative.tools.calendar import repeat_rule
 from representative.tools.nextcloud import MissingRecord

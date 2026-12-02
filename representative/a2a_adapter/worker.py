@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.models.client import ModelClient
-from representative.schemas import schema
+from schemas.validation import schema
 from representative.tools.preferences import applies
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext

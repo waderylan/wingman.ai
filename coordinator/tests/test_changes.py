@@ -16,7 +16,7 @@ from coordinator.app.a2a_client import AgentUnavailable
 from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, RateLimited, now
 from coordinator.app.model_client import Answer
 from coordinator.app.outbox import Dispatcher
-from coordinator.app.schemas import validation_errors
+from schemas.validation import validation_errors
 from coordinator.tests.groups import (all_evaluate, created, decide, evaluation, evaluating, group, joined, new_store,
                                       proposal, terms)
 

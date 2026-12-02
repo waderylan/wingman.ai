@@ -40,4 +40,19 @@ MODELS = {
         "provider": "nvidia", "max_tokens": 4096, "extra_body": NO_THINKING,
         "usd_per_million_input": 0.0, "usd_per_million_output": 0.0,
     },
+    "Qwen/Qwen3-235B-A22B-Instruct-2507": {
+        "provider": "nebius", "max_tokens": 2048,
+        "usd_per_million_input": 0.20, "usd_per_million_output": 0.60,
+    },
+}
+
+
+COORDINATOR_MODELS = {
+    "nvidia/Nemotron-3.5-Super-VL": {**MODELS["nvidia/Nemotron-3.5-Super-VL"], "structured": False},
+    "Qwen/Qwen3-235B-A22B-Instruct-2507": {**MODELS["Qwen/Qwen3-235B-A22B-Instruct-2507"], "structured": True},
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+        **MODELS["nvidia/nemotron-3.5-super-vl-120b-a12b"], "structured": True,
+        "purpose_extra_body": {"synthesis": NO_THINKING},
+        "unsupported_schema_keywords": ("uniqueItems",),
+    },
 }

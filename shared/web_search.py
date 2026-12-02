@@ -24,6 +24,8 @@ SECRET = re.compile(r"tvly-[\w-]+|Bearer\s+\S+|(?:api[_-]?key|password|secret|to
 
 
 class SearchUnavailable(Exception):
+    """A public research attempt cannot produce a usable result."""
+
     pass
 
 
@@ -54,6 +56,8 @@ def public_url(value: str) -> bool:
 
 
 class Tavily:
+    """Call Tavily's public MCP tools and retain bounded, attributable results and attempts."""
+
     def __init__(self, path: Path | None = None, *, cached=None, save=None, authorize=None):
         self.path = path
         self.calls = []
@@ -87,6 +91,7 @@ class Tavily:
                 db.execute("INSERT OR REPLACE INTO research_attempts VALUES (?, ?)", (saved["attempt_id"], json.dumps(saved)))
 
     async def _call(self, tool, arguments):
+        """Return a fresh or cached result; persist the attempt state across interruption and failure."""
         if tool not in TOOLS:
             raise ValueError("This research tool is unavailable")
         key = os.environ.get("TAVILY_API_KEY")

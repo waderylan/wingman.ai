@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from representative.schemas import schema, validation_errors
+from schemas.validation import schema, validation_errors
 from representative.tools.preferences import applies
 
 REASON_CATEGORIES = schema("evaluation.schema.json")["properties"]["reasons"]["items"]["properties"]["category"]["enum"]
@@ -28,6 +28,7 @@ def load_grants(path: Path) -> dict:
 
 
 def release(request: dict, draft: dict, grant: dict | None, context_revision: str) -> dict:
+    """Build and validate the only verdict fields allowed by the active group grant."""
     if not grant or grant.get("revoked"):
         raise Refused("no active grant for this group")
     if "verdict" not in grant["operations"]:
@@ -78,7 +79,7 @@ def _busy(events: list[dict]) -> list[dict]:
 
 
 def release_context(request: dict, grant: dict, source) -> dict:
-    """Answers a RequestContext whose item the grant permits (checked before this is called)."""
+    """Project permitted context into a schema-checked answer without exposing source records."""
     answer = {"schema_version": "1", "message_id": str(uuid.uuid4()), "group_id": request["group_id"],
               "type": "ContextAnswer", "correlation_id": request["message_id"], "item": request["item"]}
     if request["item"] == "availability":

@@ -126,7 +126,7 @@ Measured November 30, 2026 with the representative's private-note request on fic
 
 - The MiniMax HTTP 400 reads `Failed to compile structural_tag grammar` and requires `min_length == 0 && max_length == -1`.
 - Forced choice on Nebius Super VL answers a minimal one-number tool (3 of 3, 1.2-1.4 s) and the coordinator's planner schema (3 of 3, 3.3-4.3 s). The coordinator's local ledger holds 28 completed Nebius calls across planning, correction, consistency, research and conversation, with no failure. The coordinator client keeps forced choice.
-- The representative client sends "auto" on Nebius and names the tool on NVIDIA (`force_single_tool` in `representative/models/catalog.py`). Under "auto" a plain-text reply is possible; the tool loop asks for the finish call and validates the result in code.
+- The representative client sends "auto" on Nebius and names the tool on NVIDIA (`force_single_tool` in `shared/models/catalog.py`). Under "auto" a plain-text reply is possible; the tool loop asks for the finish call and validates the result in code.
 - The ADK plug-in sends no `tool_choice`.
 - In an isolated run the same day, 19 completed representative coordination calls on Nebius Super VL under "auto" take 1.4-4.7 s, with no timeout or plain-text reply.
 - Nine setup turns with a simulated owner on the Nebius MiniMax route alone under "auto" each produce a ready draft in 1.5-5.9 s (12 completed calls). One forced setup turn on that route also completes, so the HTTP 400 depends on the tool schema.

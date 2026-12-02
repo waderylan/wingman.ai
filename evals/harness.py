@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 
 from schemas.proposals import domains, unresolved_fields  # noqa: E402
 from coordinator.app.proposals import bound_errors  # noqa: E402
-from coordinator.app.schemas import validation_errors  # noqa: E402
+from schemas.validation import validation_errors  # noqa: E402
 
 COORDINATOR = "http://127.0.0.1:8010"
 ANCHOR_MONDAY = date(2030, 1, 7)

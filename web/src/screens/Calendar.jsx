@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { groupCalendarEvents, groupTitle } from "../conversation.js";
 import { Icon } from "../icons.jsx";
-import { useApp } from "../main.jsx";
-import { Switch, navigate } from "../ui.jsx";
+import { useApp } from "../context.js";
+import { Switch } from "../components/controls.jsx";
+import { navigate } from "../navigation.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 24);

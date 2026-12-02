@@ -27,7 +27,7 @@ from coordinator.app.lifecycle import Conflict, Lifecycle, MembershipBusy, RateL
 from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher
 from coordinator.app.proposals import domains, request_errors
-from coordinator.app.schemas import validation_errors
+from schemas.validation import validation_errors
 from coordinator.app.settings import load_settings
 from coordinator.app.tasks import CloudTasksQueue, LocalTaskQueue
 from schemas.runtime import source_identity

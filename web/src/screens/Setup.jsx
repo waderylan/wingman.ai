@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { api } from "../api.js";
 import { Icon } from "../icons.jsx";
-import { useApp } from "../main.jsx";
+import { useApp } from "../context.js";
 import { isConnected } from "../nav.js";
 import { DAY_NAMES, STEP_ORDER, currentStep, missingLine, repeatText, sharingLine } from "../setup.js";
-import { Avatar, ConfirmCard, Link, navigate, usePath, usePoll } from "../ui.jsx";
+import { Avatar } from "../components/controls.jsx";
+import { ConfirmCard } from "../components/decisions.jsx";
+import { Link, navigate, usePath } from "../navigation.jsx";
+import { usePoll } from "../hooks.js";
 import { Result } from "./Chat.jsx";
 import { SharingDefaults } from "./Rules.jsx";
 import "./Setup.css";

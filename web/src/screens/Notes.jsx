@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { relativeTime } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { useApp } from "../main.jsx";
-import { Link, navigate, usePoll } from "../ui.jsx";
+import { useApp } from "../context.js";
+import { Link, navigate } from "../navigation.jsx";
+import { usePoll } from "../hooks.js";
 
 const draftKey = (id) => `note-draft:${id}`;
 const DRAFT_CHANGED = "notes-draft-changed";

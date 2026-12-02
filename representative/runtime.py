@@ -43,6 +43,7 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class OwnerRuntime:
+    """Resources and callable lifecycle steps for one owner's representative."""
     owner_id: str
     owner_app: FastAPI
     a2a_app: FastAPI | None  # None for a connected account, whose agent runs elsewhere

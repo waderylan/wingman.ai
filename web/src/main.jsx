@@ -1,9 +1,12 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, setCsrf } from "./api.js";
+import { AppContext } from "./context.js";
 import { Icon } from "./icons.jsx";
 import { reachable, tabsFor } from "./nav.js";
-import { Link, ThemeToggle, navigate, usePath, usePoll } from "./ui.jsx";
+import { Link, navigate, usePath } from "./navigation.jsx";
+import { ThemeToggle } from "./components/controls.jsx";
+import { usePoll } from "./hooks.js";
 import { CalendarPage } from "./screens/Calendar.jsx";
 import { ChatPage } from "./screens/Chat.jsx";
 import { FriendsPage } from "./screens/Friends.jsx";
@@ -22,9 +25,6 @@ import "./screens/Chat.css";
 import "./screens/Calendar.css";
 import "./screens/Notes.css";
 import "./screens/Rules.css";
-
-const AppContext = createContext(null);
-export const useApp = () => useContext(AppContext);
 
 function route(location, me) {
   const path = location.split("?")[0];

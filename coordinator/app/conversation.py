@@ -18,7 +18,7 @@ STATES_A_TIME = re.compile(
     r"\d\s*(?:am|pm)\b|\d{1,2}:\d{2}|\b(?:noon|midday|midnight|morning|afternoon|evening|night|tonight|earlier|later|o'?clock)\b"
     r"|\b(?:at|after|before|until|till|from|between|around|by)\s+\d{1,2}(?![\d/])"
     r"|(?<![\d/])\d{1,2}\s*(?:-|–|to)\s*\d{1,2}(?![\d/])", re.I)
-from coordinator.app.schemas import validation_errors
+from schemas.validation import validation_errors
 
 
 def correction_errors(group: dict, candidate: dict, text: str, *, latest_text="") -> list[str]:
@@ -475,7 +475,7 @@ async def explain(model, group, context):
 
 
 async def research_answer(model, view, owner_id, text, zone=None, *, initial_output=None):
-    from web_search import Tavily, SearchUnavailable, discover_options
+    from shared.web_search import Tavily, SearchUnavailable, discover_options
     from schemas.research import merge_options, prepare_research, validate_research
     if not view["group"]["request"].get("web_search"):
         organizer = organizer_of(view["group"])

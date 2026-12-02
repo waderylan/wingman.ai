@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { Avatar, usePoll } from "../ui.jsx";
+import { Avatar } from "../components/controls.jsx";
+import { usePoll } from "../hooks.js";
 import "./Friends.css";
 
 function Person({ person, note, children }) {

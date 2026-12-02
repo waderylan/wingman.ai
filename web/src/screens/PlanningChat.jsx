@@ -1,7 +1,9 @@
 import { groupTitle } from "../conversation.js";
 import { Icon } from "../icons.jsx";
-import { useApp } from "../main.jsx";
-import { Link, SetupMessage, usePoll } from "../ui.jsx";
+import { useApp } from "../context.js";
+import { Link } from "../navigation.jsx";
+import { SetupMessage } from "../components/research.jsx";
+import { usePoll } from "../hooks.js";
 
 export function PlanningChat({ groupId }) {
   const { me } = useApp();

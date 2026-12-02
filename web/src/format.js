@@ -185,3 +185,8 @@ export function relativeTime(value) {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
   return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+
+export function domainOf(domains, id) {
+  return domains?.find((d) => d.id === id);
+}

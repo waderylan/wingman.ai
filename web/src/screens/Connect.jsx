@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
 import { Icon } from "../icons.jsx";
-import { WorkingIndicator } from "../ui.jsx";
+import { WorkingIndicator } from "../components/controls.jsx";
 
 function Key({ label, value }) {
   const [copied, setCopied] = useState(false);

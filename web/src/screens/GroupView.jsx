@@ -9,7 +9,11 @@ import { ApplyRequest, Conversation } from "./GroupConversation.jsx";
 import { PlanDecision, PlanPeople } from "./GroupPlan.jsx";
 import "./GroupPlan.css";
 import { isConnected } from "../nav.js";
-import { Avatars, GroupMark, InvitePlan, Link, Menu, OwnerQuestion, PlanProgress, Status, Switch, navigate, ResearchSources } from "../ui.jsx";
+import { Avatars, Menu, Status, Switch } from "../components/controls.jsx";
+import { GroupMark, InvitePlan, PlanProgress } from "../components/plans.jsx";
+import { Link, navigate } from "../navigation.jsx";
+import { OwnerQuestion } from "../components/decisions.jsx";
+import { ResearchSources } from "../components/research.jsx";
 
 function SharingPanel({ group, me, onDone }) {
   const mine = group.members.find((m) => m.owner_id === me.id);

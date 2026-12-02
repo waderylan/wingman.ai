@@ -22,12 +22,12 @@ from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, T
 from coordinator.app import planner
 from coordinator.app.lifecycle import LIMITS, PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
 from coordinator.app.model_client import CoordinatorModel, ModelError
-from coordinator.app.schemas import schema, validation_errors
+from schemas.validation import schema, validation_errors
 from schemas.json_text import last_json_object
 from schemas.proposals import aware_time
 from schemas.proposals import domains, with_free_costs
 from schemas.research import research_criteria, prepare_research
-from web_search import Tavily, SearchUnavailable, discover_options
+from shared.web_search import Tavily, SearchUnavailable, discover_options
 
 log = logging.getLogger(__name__)
 

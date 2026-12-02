@@ -197,7 +197,7 @@ def test_concurrent_invitation_removal_and_invitation_replay_keep_one_membership
 def test_dispatched_checks_include_active_people_and_change_context_when_membership_changes():
     import json
     from coordinator.app.outbox import Dispatcher
-    from coordinator.app.schemas import validation_errors
+    from schemas.validation import validation_errors
     async def scenario():
         lifecycle, db = await new_store()
         try:

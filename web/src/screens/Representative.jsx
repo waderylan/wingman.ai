@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { isConnected } from "../nav.js";
-import { useApp } from "../main.jsx";
-import { Avatar, Menu, navigate } from "../ui.jsx";
+import { useApp } from "../context.js";
+import { Avatar, Menu } from "../components/controls.jsx";
+import { navigate } from "../navigation.jsx";
 import { ConnectSteps } from "./Connect.jsx";
 import "./Setup.css";
 

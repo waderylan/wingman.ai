@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 
-from representative.schemas import validation_errors
+from schemas.validation import validation_errors
 
 OPS_BY_TYPE = {"number": ("<=", "<", ">=", ">", "==", "!="), "enum": ("==", "!=", "in", "not_in"),
                "string": ("==", "!=", "in", "not_in")}

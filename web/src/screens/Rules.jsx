@@ -3,9 +3,13 @@ import { api } from "../api.js";
 import { groupTitle } from "../conversation.js";
 import { askedText, humanize, relativeTime, ruleText } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { useApp } from "../main.jsx";
+import { useApp } from "../context.js";
 import { Result } from "./Chat.jsx";
-import { GroupMark, Link, RuleReview, Status, Switch, usePoll } from "../ui.jsx";
+import { GroupMark } from "../components/plans.jsx";
+import { Link } from "../navigation.jsx";
+import { RuleReview } from "../components/decisions.jsx";
+import { Status, Switch } from "../components/controls.jsx";
+import { usePoll } from "../hooks.js";
 
 const OPS = { number: ["<=", ">=", "<", ">", "==", "!="], enum: ["==", "!=", "in", "not_in"], string: ["==", "!=", "in", "not_in"] };
 const WORDS = { "<=": "at most", ">=": "at least", "<": "less than", ">": "more than", "==": "is", "!=": "is not", in: "is one of", not_in: "is not one of" };

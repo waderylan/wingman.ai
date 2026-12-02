@@ -10,16 +10,15 @@ import subprocess
 def source_identity() -> dict:
     root = Path(__file__).resolve().parents[1]
     digest = hashlib.sha256()
-    search = root / "web_search.py"
-    if search.is_file():
-        digest.update(b"web_search.py")
-        digest.update(search.read_bytes())
-    for directory in ("coordinator/app", "representative", "representative/agent", "representative/chat", "representative/models",
-                      "representative/a2a_adapter", "representative/disclosure", "representative/tools", "plugins/adk-agent", "schemas", "schemas/messages", "domains"):
-        for path in sorted((root / directory).glob("*")):
-            if path.is_file() and path.suffix in (".py", ".json"):
-                digest.update(path.relative_to(root).as_posix().encode())
-                digest.update(path.read_bytes())
+    for directory in ("coordinator/app", "representative", "plugins/adk-agent", "plugins/text-agent",
+                      "schemas", "domains", "shared"):
+        sources = []
+        for folder, directories, files in os.walk(root / directory):
+            directories[:] = sorted(d for d in directories if d not in (".venv", "__pycache__", "tests"))
+            sources.extend(Path(folder) / name for name in files if Path(name).suffix in (".py", ".json"))
+        for path in sorted(sources):
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(path.read_bytes())
     revision = os.environ.get("SOURCE_REVISION")
     if not revision and (root / ".git").exists():
         revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,

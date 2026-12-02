@@ -669,7 +669,7 @@ def test_fact_save_acknowledgment_is_corrected_but_actual_mixed_answer_is_retain
 
 
 def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_replay(tmp_path, monkeypatch):
-    from web_search import SearchUnavailable
+    from shared.web_search import SearchUnavailable
 
     source = {"candidate": "North Commons", "url": "https://example.org/commons", "title": "North Commons",
               "quote": "North Commons has public picnic tables.", "price": None, "price_quote": "",

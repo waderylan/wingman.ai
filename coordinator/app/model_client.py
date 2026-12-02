@@ -25,27 +25,11 @@ from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.app.lifecycle import now
 from schemas.model_output import without_placeholders
+from shared.models.catalog import COORDINATOR_MODELS as MODELS, PROVIDERS
 
 log = logging.getLogger(__name__)
 
 TIMEOUT = httpx.Timeout(65.0, connect=10.0)
-REASONING = {"chat_template_kwargs": {"enable_thinking": True}}
-PROVIDERS = {
-    "nebius": {"base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY", "requests_per_minute": None},
-    "nvidia": {"base_url_env": "NVIDIA_BASE_URL", "key_env": "NVIDIA_API_KEY", "requests_per_minute": 40},
-}
-MODELS = {
-    "nvidia/Nemotron-3.5-Super-VL": {"provider": "nebius", "structured": False, "max_tokens": 8192,
-                                      "extra_body": REASONING,
-                                      "usd_per_million_input": 0.30, "usd_per_million_output": 0.90},
-    "Qwen/Qwen3-235B-A22B-Instruct-2507": {"provider": "nebius", "structured": True, "max_tokens": 2048,
-                                           "usd_per_million_input": 0.20, "usd_per_million_output": 0.60},
-    "nvidia/nemotron-3.5-super-vl-120b-a12b": {"provider": "nvidia", "structured": True, "max_tokens": 8192,
-                                               "extra_body": REASONING,
-                                               "purpose_extra_body": {"synthesis": {"chat_template_kwargs": {"enable_thinking": False}}},
-                                               "unsupported_schema_keywords": ("uniqueItems",),
-                                               "usd_per_million_input": 0.0, "usd_per_million_output": 0.0},
-}
 DEFAULT_ROUTES = "nvidia/Nemotron-3.5-Super-VL,nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 
@@ -70,7 +54,7 @@ class CoordinatorModel:
     def __init__(self, routes: list[str], db=None, transport: httpx.AsyncBaseTransport | None = None):
         for model in routes:
             if model not in MODELS:
-                raise ValueError(f"model {model!r} is not in coordinator/app/model_client.py")
+                raise ValueError(f"model {model!r} is not in shared/models/catalog.py")
         self.routes = routes
         self.db = db
         self._sent: dict[str, deque] = {}

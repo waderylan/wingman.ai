@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 
 
 def session_secret(state_dir: Path) -> bytes:
+    """Load the stable session signing key, creating it once in the service state directory."""
     path = state_dir / "session_secret"
     if not path.exists():
         path.write_text(secrets.token_urlsafe(32), encoding="utf-8")
@@ -40,6 +41,8 @@ class NotConnected(Exception):
 
 
 class Service:
+    """Own all hosted and connected account runtimes and their background coordination steps."""
+
     def __init__(self, state_dir: Path, app_url: str, coordinator_url: str, accounts: Accounts, provisioner: Provisioner,
                  model: ModelClient, intake_model: ModelClient, inspect: bool = False):
         self.state_dir = state_dir

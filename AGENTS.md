@@ -24,7 +24,7 @@ docs/                brief, tech spec, deployment topology, launch video brief, 
 schemas/             JSON Schemas and proposal validation shared by coordinator and representatives
   messages/          application message types
   persona-*.json     persona profile and preferences formats
-web_search.py        shared official Tavily MCP client, cache and source-grounded discovery
+shared/              implementation used by both services: public search and model/provider catalog
 coordinator/         Python/FastAPI service on Cloud Run (JSON API only)
   app/               API, A2A client, lifecycle, request and proposal checks, planner and its model client, outbox
   tests/
@@ -60,7 +60,7 @@ scratch/             git-ignored one-off scripts and output
 
 - Ask before adding a top-level directory or a dependency.
 - Any A2A agent that implements the participant contract (tech spec §10) can join a group. Code in `plugins/` uses only that contract and never imports from `coordinator/` or `representative/`.
-- Model provider, model, and base URL come from configuration. No provider-specific code outside `representative/models/` and the coordinator's model client.
+- Model provider, model, and base URL come from configuration. Provider definitions live in `shared/models/`; provider calls stay in `representative/models/` and the coordinator's model client.
 - Message and proposal-field formats are defined once in `schemas/`. Coordinator and representative code validate against them; they do not redefine them.
 - `coordinator/` never imports from `representative/` and never receives raw personal records, owner chats, or data credentials.
 - Every outgoing representative answer passes through `representative/disclosure/`. The coordination worker in `a2a_adapter/` has no owner-write tools.

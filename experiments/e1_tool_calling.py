@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from representative.a2a_adapter.worker import CoordinationWorker  # noqa: E402
-from representative.models.catalog import MODELS  # noqa: E402
+from shared.models.catalog import MODELS  # noqa: E402
 from representative.models.client import ModelClient, ModelError  # noqa: E402
 from representative.tools.persona_files import PersonaFiles  # noqa: E402
 

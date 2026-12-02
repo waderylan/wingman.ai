@@ -56,7 +56,7 @@ def test_empty_content_without_tool_calls_fails_every_route():
 
 
 def test_cache_identity_tracks_effective_model_settings(monkeypatch):
-    from representative.models.catalog import MODELS
+    from shared.models.catalog import MODELS
     client = ModelClient([PRIMARY])
     try:
         initial = client.cache_identity
@@ -73,7 +73,7 @@ def test_cache_identity_tracks_effective_model_settings(monkeypatch):
 
 
 def test_intake_role_uses_its_own_route_timeout_and_usage_without_changing_private_models(tmp_path):
-    from representative.models.catalog import MODELS
+    from shared.models.catalog import MODELS
     routes = []
     def response(request):
         body = json.loads(request.content)

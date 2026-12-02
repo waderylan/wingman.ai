@@ -71,7 +71,7 @@ def test_saved_replacement_refresh_reaches_real_owner_api_and_rechecks_current_p
     import httpx
     from representative.agent.context_changes import PlanningRefresh
     from representative.chat.api import CoordinatorOwnerAPI
-    from coordinator.app.schemas import validation_errors
+    from schemas.validation import validation_errors
     async def scenario():
         lifecycle = client.app.state.lifecycle
         g, _ = await evaluating(lifecycle)
