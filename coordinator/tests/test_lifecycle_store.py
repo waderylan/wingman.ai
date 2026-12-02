@@ -299,6 +299,15 @@ async def skip_a_members_answer():
     assert (saved["verdict"], saved["reasons"], saved["skipped_by"]) == ("objection", [{"category": "hard_requirement"}], "a")
     with pytest.raises(Conflict, match="isn't being asked"):
         await lifecycle.skip_answer(group_id, "a", "b")
+    # The skip holds for the next plan: B's new question is not waited on, and nobody skips twice.
+    g = await group(lifecycle, group_id)
+    await checked_draft(lifecycle, f"{group_id}.{g['draft_key']}.draft",
+                        {"action": "propose", "terms": terms(3), "note": "second"})
+    await all_evaluate(lifecycle, group_id, 2, ("acceptable", "owner_input_required"))
+    second = (await lifecycle.group_ref(group_id).collection("evaluations").document(
+        f"{group_id}-v2.evaluate.rep-b").get()).to_dict()
+    assert (second["verdict"], second["skipped_by"]) == ("objection", "a")
+    assert (await group(lifecycle, group_id))["state"] == "Revising"
 
 
 def test_the_organizer_can_stop_waiting_for_a_members_answer():

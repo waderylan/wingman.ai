@@ -17,6 +17,7 @@ export function memberLine(member, group, proposal, fields, viewerId) {
   const evaluation = checkOf(proposal, member.owner_id);
   const delivery = proposal.deliveries.find((d) => d.owner_id === member.owner_id && d.status !== "done");
   if (group.state === "Agreed") return { text: "Approved", tone: "text-ok" };
+  if (evaluation?.skipped) return { text: "Skipped", tone: "muted" };
   if (evaluation?.verdict === "objection") {
     // Only what rules the plan out; a missing amount is not why it fails.
     const reasons = evaluation.reasons.filter((r) => ["hard_requirement", "schedule_conflict"].includes(r.category))
@@ -52,7 +53,8 @@ export function whyLine(group, proposal, viewerId) {
   if (!proposal) return "";
   const members = group.members.filter((m) => !m.withdrawn);
   const checked = members.map((m) => ({ member: m, check: checkOf(proposal, m.owner_id) })).filter((row) => row.check);
-  const names = (verdicts) => joinNames(checked.filter((row) => verdicts.includes(row.check.verdict))
+  const names = (verdicts, skipped = false) => joinNames(checked
+    .filter((row) => verdicts.includes(row.check.verdict) && Boolean(row.check.skipped) === skipped)
     .map((row) => row.member.owner_id === viewerId ? "you" : row.member.name));
   const summary = [];
   if (members.length > 1 && checked.length) {
@@ -61,6 +63,7 @@ export function whyLine(group, proposal, viewerId) {
     else {
       if (names(["objection"])) summary.push(`Doesn't work for ${names(["objection"])}`);
       if (names(["unknown", "owner_input_required"])) summary.push(`Not sure yet for ${names(["unknown", "owner_input_required"])}`);
+      if (names(["objection"], true)) summary.push(`Skipped the answer from ${names(["objection"], true)}`);
     }
   }
   return [...summary, proposal.note?.trim()].filter(Boolean).map(sentence).join(" ");

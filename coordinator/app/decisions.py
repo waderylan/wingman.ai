@@ -42,6 +42,12 @@ async def record_evaluation(lifecycle, op_id: str, evaluation: dict, task_id: st
                   "context_revision": evaluation["context_revision"], "message_id": evaluation["message_id"],
                   "a2a_task_id": task_id, "a2a_context_id": context_id, "received_at": lifecycle._now(),
                   "late": not current}
+        skip = (group.get("skipped_answers") or {}).get(
+            next(m["owner_id"] for m in group["members"] if m["agent_id"] == op["agent_id"]))
+        if (skip and skip["request_revision"] == group["request_revision"] and op["purpose"] == "evaluate"
+                and record["verdict"] == "owner_input_required"):
+            # The organizer stopped waiting for this member, so a later plan's question is not waited on either.
+            record.update(verdict="objection", reasons=[{"category": "hard_requirement"}], skipped_by=skip["by"])
         if reply_text is not None:
             record["reply_text"] = reply_text[:REPLY_TEXT_KEPT]
         tx.set(lifecycle.group_ref(group["id"]).collection("evaluations").document(op_id), record)
@@ -138,6 +144,8 @@ async def skip_answer(lifecycle, group_id: str, organizer_id: str, member_owner_
                    and s.get("purpose") == "evaluate"]
         tx.update(saved.reference, {"verdict": "objection", "reasons": [{"category": "hard_requirement"}],
                                     "skipped_by": organizer_id})
+        group.setdefault("skipped_answers", {})[member_owner_id] = {"by": organizer_id,
+                                                                    "request_revision": group["request_revision"]}
         version = group["current_version"]
         lifecycle._event(tx, group, f"{organizer['name']} stopped waiting for {member['name']}'s answer "
                                     f"on version {version}", "decision")

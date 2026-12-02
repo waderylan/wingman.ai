@@ -108,6 +108,8 @@ def group_reply(view: dict, owner_id: str, zone) -> str:
     own = evaluations[-1] if evaluations else None
     if own is None:
         return headline + (" Your check is still pending." if current else "")
+    if own.get("skipped"):
+        return headline + " The organizer skipped your answer, so this plan counts as not working for you."
     if own["verdict"] == "acceptable":
         return headline + " Your check found no objection."
     if own["verdict"] == "unknown":
