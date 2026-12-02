@@ -336,9 +336,16 @@ class CoordinationWorker:
                                                persist=False)
         evaluation_trace = []
         if deterministic["verdict"] == "objection":
-            result = await asyncio.to_thread(self._reconcile, request,
-                {**answer, "verdict": "objection", "reasons": deterministic["reasons"], "_code_only": True}, notes)
-            return {**result, "trace": [{"deterministic": True, "verdict": "objection"}]}
+            answer = {**answer, "verdict": "objection", "reasons": deterministic["reasons"], "_code_only": True}
+            trace = [{"deterministic": True, "verdict": "objection"}]
+            try:
+                # The notes still run, so one round reports every objection they find, not just the calendar's.
+                answer = {**await self._verify_note_evidence(request, answer, notes), "_code_only": True}
+                trace += answer["_note_trace"]
+            except Exception:
+                log.exception("note checks for group %s failed after a code objection", request["group_id"])
+            result = await asyncio.to_thread(self._reconcile, request, answer, notes)
+            return {**result, "trace": trace}
         elif preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
             answer, evaluation_trace = await self._main_evaluation(request, profile)
         answer = await self._verify_note_evidence(request, answer, notes)

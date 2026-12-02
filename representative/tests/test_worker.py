@@ -13,7 +13,7 @@ from representative.agent.context_changes import ContextChanges
 from representative.agent.loop import ToolInputError
 from representative.disclosure.gate import release
 from representative.disclosure.probing import RequestLedger
-from representative.models.client import Completion, ToolCall
+from representative.models.client import Completion, ModelError, ToolCall
 from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 
@@ -464,11 +464,43 @@ def test_a_calendar_conflict_reports_nothing_it_did_not_check(tmp_path):
     (tmp_path / "calendar.ics").write_text("\n".join([
         "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:brunch", "SUMMARY:Brunch",
         "DTSTART:20300111T180000Z", "DTEND:20300111T190000Z", "END:VEVENT", "END:VCALENDAR", ""]))
+    source.notes = lambda: []
     req = dinner_request()
     req["terms"].update(spending_scope="spending_required", cost_per_person_usd=15)
     result = asyncio.run(CoordinationWorker(source, ScriptedModel([])).evaluate(req))
     assert result["verdict"] == "objection"
     assert result["reasons"] == [{"category": "schedule_conflict"}]
+
+
+def busy_dinner(tmp_path):
+    source = note_source(tmp_path)
+    (tmp_path / "calendar.ics").write_text("\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:brunch", "SUMMARY:Brunch",
+        "DTSTART:20300111T180000Z", "DTEND:20300111T190000Z", "END:VEVENT", "END:VCALENDAR", ""]))
+    return source
+
+
+def test_a_busy_calendar_and_a_firm_note_are_both_reported_in_one_round(tmp_path):
+    source = busy_dinner(tmp_path)
+    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "option",
+        "firmness": "firm", "comparison": "The chosen food is the disliked one",
+        "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]]})]
+    result = asyncio.run(CoordinationWorker(source, ScriptedModel([conflict])).evaluate(dinner_request()))
+    assert result["verdict"] == "objection"
+    assert result["reasons"] == [{"category": "schedule_conflict"}, {"category": "hard_requirement", "field": "option"}]
+
+
+def test_a_busy_calendar_still_objects_when_the_note_checks_fail(tmp_path):
+    class DownModel:
+        calls = 0
+
+        async def complete(self, messages, tools):
+            self.calls += 1
+            raise ModelError("provider down", retryable=True)
+
+    model = DownModel()
+    result = asyncio.run(CoordinationWorker(busy_dinner(tmp_path), model).evaluate(dinner_request()))
+    assert model.calls and result["verdict"] == "objection" and result["reasons"] == [{"category": "schedule_conflict"}]
 
 
 def test_a_free_plan_has_no_missing_cost(tmp_path):
