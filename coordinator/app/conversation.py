@@ -1,6 +1,7 @@
 """Public group conversation. The model receives the same projection every member can read."""
 
 import copy
+from dataclasses import dataclass
 import json
 import re
 
@@ -83,7 +84,7 @@ def editable(group: dict, owner_id: str) -> bool:
 def full_request(group: dict, owner_id: str) -> dict:
     organizer = next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")
     return {**copy.deepcopy(group["request"]), "domain": group["domain"],
-            "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != organizer]}
+            "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != organizer and not m.get("withdrawn")]}
 
 
 def draft_request(view: dict, owner_id: str) -> dict:
@@ -113,7 +114,7 @@ def model_context(view: dict, owner_id: str, text: str) -> dict:
 
 
 INTENT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["intent", "search_requested"],
-                 "properties": {"intent": {"type": "string", "enum": ["change_request", "conversation", "status"]},
+                 "properties": {"intent": {"type": "string", "enum": ["change_request", "conversation", "status", "add_member", "remove_member"]},
                                 "search_requested": {"type": "boolean"}}}
 INTENT_SYSTEM = """Classify the current member message. Read it as a reply to the recent conversation and any
 open_suggestion; earlier assistant wording never changes what the member asked.
@@ -127,7 +128,8 @@ conversation so those instructions are retained. Chat never records an exact-ter
 Return change_request when the member asks for or suggests different plan terms, including questions
 such as could we, can we, how about, instead, or a correction following an explanation request.
 A question phrased politely is still a requested change. Return conversation for explanations or facts
-that do not propose changed terms. This classification performs no write or approval."""
+that do not propose changed terms. This classification performs no approval.
+Choose add_member only for an explicit request to invite or add a person to this group, remove_member only for an explicit request to remove a person. Resolve the person against membership_candidates or current members and return their exact owner id in member_id. If absent or ambiguous, return conversation with a short question. Changes to plan arrangements remain change_request, not membership changes."""
 CORRECTION_SYSTEM = """Extract newly supplied or corrected facts from every current member message into a typed request patch.
 A status or explanation request can also supply facts. Answers to the saved blocker update actual fields
 before any status response. A factual confirmation is separate from approval of a proposal.
@@ -196,6 +198,7 @@ def conversation_schema(group: dict) -> dict:
     schema = correction_schema(group)
     schema["properties"].update(INTENT_SCHEMA["properties"])
     schema["required"] += INTENT_SCHEMA["required"]
+    schema["properties"]["member_id"] = {"type": ["string", "null"], "description": "Exact owner id from membership_candidates or current members for an explicit membership request; otherwise null."}
     return schema
 
 
@@ -362,13 +365,21 @@ def repeats_latest_line(view: dict, reply: str) -> bool:
     return bool(latest) and latest["text"] == reply
 
 
-async def answer(model, view: dict, owner_id: str, text: str,
-                 *, speaker_zone: str | None = None) -> tuple[str, dict | None, list[dict]]:
+@dataclass
+class MembershipAction:
+    action: str
+    member: str
+
+
+async def answer(model, view, owner_id, text, *, speaker_zone=None):
     zone = ZoneInfo(speaker_zone or view["group"]["request"]["timezone"])
-    reply, revised, sources = await _answer(model, view, owner_id, text, zone)
+    result = await _answer(model, view, owner_id, text, zone)
+    if isinstance(result, MembershipAction):
+        return "", None, [], result
+    reply, revised, sources = result
     if revised:
         reply = " ".join(filter(None, [reply, next_step(view, owner_id, revised, zone)]))
-    return reply, revised, sources
+    return reply, revised, sources, None
 
 
 async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo):
@@ -383,13 +394,22 @@ async def _answer(model, view: dict, owner_id: str, text: str, zone: ZoneInfo):
                  "storage_timezone": group["request"]["timezone"], "current_plan_time": plan_time(view, zone),
                  "open_suggestion": suggestion_note(view, zone)}
         context = {**model_context(view, owner_id, text), **extra}
+        intent_context = {**context, "membership_candidates": view.get("membership_candidates", [])}
         messages = [{"role": "system", "content": INTENT_SYSTEM + "\n" + CORRECTION_SYSTEM +
                     "\nWhen search_requested, put categories and desired qualities in preferences and geographic scope in area, never in named choices. Clear outdated choices only when the member asks for different options."},
-                    {"role": "user", "content": json.dumps(context, default=str)}]
+                    {"role": "user", "content": json.dumps(intent_context, default=str)}]
         result = await model.complete_json(messages, conversation_schema(group),
                                           {"group_id": group["id"], "purpose": "group_request_correction"})
         output = json.loads(result.text)
         selected, wanted = output["intent"], output["search_requested"]
+        if selected in ("add_member", "remove_member"):
+            target = output.get("member_id")
+            candidates = view.get("membership_candidates", []) if selected == "add_member" else group["members"]
+            allowed_ids = {p.get("id", p.get("owner_id")) for p in candidates}
+            if not target or target not in allowed_ids:
+                return ("Who should I add? Choose one of your friends." if selected == "add_member" else
+                        "Who should I remove from this group?"), None, []
+            return MembershipAction("add" if selected == "add_member" else "remove", target)
         searching = group["request"].get("web_search", False)
         if wanted and searching:
             return await research_answer(model, view, owner_id, text, zone, initial_output=output)

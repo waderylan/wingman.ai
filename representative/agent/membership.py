@@ -66,6 +66,18 @@ class Membership:
         """Joins every group on the home listing this agent has not joined yet; returns their IDs."""
         async with self.lock:
             joined = []
+            grants = load_grants(self.grants_path)
+            changed = False
+            for group in home.get("groups", []):
+                grant = grants.get(group["id"])
+                if group.get("left") and grant and not grant.get("withdrawn"):
+                    grants[group["id"]] = {**grant, "revision": grant["revision"] + 1,
+                        "operations": [], "revoked": True, "withdrawn": True,
+                        "withdrawn_at": datetime.now(timezone.utc).isoformat()}
+                    grants[group["id"]].pop("pending_operations", None)
+                    changed = True
+            if changed:
+                self._save(grants)
             for group_id, grant in load_grants(self.grants_path).items():
                 if grant.get("pending_withdraw"):
                     try:

@@ -245,7 +245,7 @@ export function ownerInputNeeded(group, proposal, ownerId) {
 
 // Who must answer a question before the plan can move on, as the viewer reads it; null when nobody must.
 export function questionStatus(group, proposal, viewer) {
-  const asked = group.members.filter((m) => ownerInputNeeded(group, proposal, m.owner_id));
+  const asked = group.members.filter((m) => !m.withdrawn && ownerInputNeeded(group, proposal, m.owner_id));
   if (!asked.length) return null;
   if (asked.some((m) => m.owner_id === viewer)) return "Your answer is needed.";
   return `Waiting for ${joinNames(asked.map((m) => m.name))} to answer a question.`;
@@ -278,7 +278,7 @@ export function progressLabel(data, viewer) {
   const { group, proposals = [], planner_asks = [] } = data;
   const who = (member) => member.owner_id === viewer ? "you" : member.name;
   if (group.state === "Gathering") {
-    const waiting = group.members.filter((m) => !m.joined);
+    const waiting = group.members.filter((m) => !m.withdrawn && !m.joined);
     return waiting.length ? `Waiting for ${joinNames(waiting.map(who))} to join` : null;
   }
   if (group.state === "Revising") {
@@ -294,7 +294,8 @@ export function progressLabel(data, viewer) {
   if (!proposal || !(group.state === "Evaluating" || (group.state === "AwaitingOwners" && group.rechecking))) return null;
   const purpose = group.rechecking ? "recheck" : "evaluate";
   const answered = new Set(proposal.evaluations.filter((e) => e.purpose === purpose && !e.late).map((e) => e.owner_id));
-  const waiting = proposal.deliveries.filter((d) => d.purpose === purpose && !answered.has(d.owner_id))
+  const waiting = proposal.deliveries.filter((d) => d.purpose === purpose && !answered.has(d.owner_id)
+    && group.members.some((m) => m.owner_id === d.owner_id && !m.withdrawn))
     .map((d) => group.members.find((m) => m.owner_id === d.owner_id) ?? { name: d.name });
   if (!waiting.length) return null;
   if (waiting.length > 1) return `Waiting on checks from ${joinNames(waiting.map(who))}`;

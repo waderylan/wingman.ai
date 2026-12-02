@@ -23,7 +23,7 @@ from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, a
 from coordinator.app import conversation, enrollment, friends
 from coordinator.app.planning_view import public_planning, public_planning_events
 from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollment
-from coordinator.app.lifecycle import Conflict, Lifecycle, RateLimited, open_suggestion
+from coordinator.app.lifecycle import Conflict, Lifecycle, MembershipBusy, RateLimited, open_suggestion
 from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher
 from coordinator.app.proposals import domains, request_errors
@@ -159,7 +159,11 @@ async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
     snap = await db.collection("groups").document(group_id).get()
     if not snap.exists or owner_id not in snap.get("member_owner_ids"):
         raise HTTPException(403, "You're not in this group")
-    return snap.to_dict()
+    group = snap.to_dict()
+    member = next(m for m in group["members"] if m["owner_id"] == owner_id)
+    if member.get("removed"):
+        return (await db.collection("groups").document(group_id).collection("departures").document(owner_id).get()).to_dict() or group
+    return group
 
 
 @app.post("/api/enrollments", status_code=201)
@@ -281,12 +285,16 @@ async def group_view(group_id: str, request: Request):
     owner = await owner_from(request, db)
     group = await member_view(db, group_id, owner["id"])
     group_ref = db.collection("groups").document(group_id)
+    left_at = next(m for m in group["members"] if m["owner_id"] == owner["id"]).get("withdrawn_at")
     names = {m["agent_id"]: m["name"] for m in group["members"]} | {m["owner_id"]: m["name"] for m in group["members"]}
     owners = {m["agent_id"]: m["owner_id"] for m in group["members"]}
     proposals = {}
-    for snap in await group_ref.collection("proposals").order_by("version").get():
-        proposal = snap.to_dict()
-        proposals[snap.id] = {**{k: proposal.get(k) for k in (
+    proposal_records = (group["departure_proposals"] if "departure_proposals" in group else
+                        [s.to_dict() for s in await group_ref.collection("proposals").order_by("version").get()])
+    for proposal in proposal_records:
+        if left_at and proposal["created_at"] > left_at:
+            continue
+        proposals[proposal["id"]] = {**{k: proposal.get(k) for k in (
             "id", "version", "terms", "terms_digest", "note", "request_revision", "predecessor_id", "status",
             "created_at", "agreed_at")}, "evaluations": [], "decisions": [], "deliveries": []}
 
@@ -296,6 +304,8 @@ async def group_view(group_id: str, request: Request):
             proposals[record["proposal_id"]][kind].append(item)
 
     for e in (s.to_dict() for s in await group_ref.collection("evaluations").get()):
+        if e["agent_id"] not in owners or (left_at and e["received_at"] > left_at):
+            continue
         add("evaluations", e, {"name": names[e["agent_id"]], "owner_id": owners[e["agent_id"]],
                               **{k: e.get(k) for k in (
             "purpose", "verdict", "reasons", "received_at", "late", "a2a_task_id", "a2a_context_id",
@@ -303,10 +313,14 @@ async def group_view(group_id: str, request: Request):
                               **({"reply_text": e["reply_text"]} if settings.inspect and e.get("reply_text") and
                                  owners[e["agent_id"]] == owner["id"] else {})})
     for d in (s.to_dict() for s in await group_ref.collection("decisions").get()):
+        if d["owner_id"] not in names or (left_at and d["at"] > left_at):
+            continue
         add("decisions", d, {"name": names[d["owner_id"]], "owner_id": d["owner_id"],
                              "decision": d["decision"], "reason": d.get("reason"), "at": d["at"]})
-    outbox = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
-    deliveries = [o for o in (s.to_dict() for s in outbox) if o["purpose"] in ("evaluate", "recheck")]
+    outbox = (group["departure_outbox"] if "departure_outbox" in group else
+              [{**s.to_dict(), "id": s.id} for s in await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()])
+    deliveries = [o for o in outbox if o["purpose"] in ("evaluate", "recheck") and o["agent_id"] in owners
+                  and (not left_at or o["created_at"] <= left_at)]
     for o in deliveries:
         add("deliveries", o, {"name": o["name"], "owner_id": owners[o["agent_id"]],
                               **{k: o.get(k) for k in ("purpose", "status", "attempts", "last_error",
@@ -318,20 +332,21 @@ async def group_view(group_id: str, request: Request):
               for s in await group_ref.collection("events").order_by("seq").get()]
     answers = {s.id: s.to_dict() for s in await group_ref.collection("planner_context").get()}
     asks = []
-    for snap in outbox:
-        op = snap.to_dict()
-        if op["purpose"] != "ask":
+    for op in outbox:
+        if op["purpose"] != "ask" or op["agent_id"] not in owners:
             continue
-        answer = answers.get(snap.id, {})
-        asks.append({"id": snap.id, "member": op["name"], "owner_id": owners[op["agent_id"]],
+        op_id = op["id"]
+        answer = answers.get(op_id, {})
+        asks.append({"id": op_id, "member": op["name"], "owner_id": owners[op["agent_id"]],
                      "item": op["ask"]["item"], "field": op["ask"].get("field"),
                      "requested_at": op["created_at"], "at": answer.get("at"),
                      "status": answer.get("status", "pending"),
                      "answer": {k: answer[k] for k in ("busy", "limits") if k in answer}})
     asks.sort(key=lambda a: a["requested_at"])
-    requests = sorted((s.to_dict() for s in await group_ref.collection("context_requests").get()), key=lambda r: r["at"])
+    requests = sorted((s.to_dict() for s in await group_ref.collection("context_requests").get()
+                       if s.to_dict()["agent_id"] in owners), key=lambda r: r["at"])
     public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
-              "request_revision", "research_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
+              "request_revision", "research_revision", "membership_revision", "retries", "state", "blocker", "blocker_kind", "round", "current_proposal_id",
               "current_version", "unknown_fields", "rechecking", "limits", "created_at", "updated_at")
     planning_view = None
     strategies = [snap.to_dict() for snap in await group_ref.collection("strategies").get()]
@@ -342,7 +357,7 @@ async def group_view(group_id: str, request: Request):
                                              "research_revision": group.get("research_revision", 0),
                                              "open_suggestion": open_suggestion(group),
                                              "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "required",
-                                                                                "joined", "shares", "withdrawn")}
+                                                                                "joined", "shares", "withdrawn", "removed")}
                                                          for m in group["members"]]},
             "proposals": list(proposals.values()), "events": events, "planning": planning_view,
             "conversation": [{k: public_sources(v) if k == "sources" else v for k, v in s.to_dict().items() if k in
@@ -357,6 +372,7 @@ async def group_view(group_id: str, request: Request):
                                              if k in (r.get("answer") or {})}} for r in requests]}
     left_at = next(m for m in group["members"] if m["owner_id"] == owner["id"]).get("withdrawn_at")
     if left_at:
+        view["planning"] = None
         for key in ("conversation", "events", "context_requests"):
             view[key] = [item for item in view[key] if item["at"] <= left_at]
         for item in view["context_requests"]:
@@ -384,11 +400,12 @@ async def group_model_calls(group_id: str, request: Request):
         raise HTTPException(404)
     db: AsyncClient = request.app.state.db
     owner = await owner_from(request, db)
-    await member_view(db, group_id, owner["id"])
+    group = await member_view(db, group_id, owner["id"])
+    left_at = next(m for m in group["members"] if m["owner_id"] == owner["id"]).get("withdrawn_at")
     calls = [{k: record[k] for k in INSPECTED_CALL_FIELDS if k in record}
              for record in (s.to_dict() for s in await db.collection("model_calls").where(
                  filter=FieldFilter("group_id", "==", group_id)).get())
-             if record.get("status") != "intent" and record.get("at")]
+             if record.get("status") != "intent" and record.get("at") and (not left_at or record["at"] <= left_at)]
     return {"calls": sorted(calls, key=lambda c: c["at"])}
 
 
@@ -405,9 +422,14 @@ async def owner_home(request: Request):
     for snap in snaps:
         group = snap.to_dict()
         member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
+        if member.get("removed"):
+            group = (await db.collection("groups").document(group["id"]).collection("departures")
+                     .document(owner["id"]).get()).to_dict() or group
         group_ref = db.collection("groups").document(group["id"])
         pid = group.get("current_proposal_id")
-        current = (await group_ref.collection("proposals").document(pid).get()).to_dict() if pid else None
+        current = (next((p for p in group["departure_proposals"] if p["id"] == pid), None)
+                   if "departure_proposals" in group else
+                   (await group_ref.collection("proposals").document(pid).get()).to_dict() if pid else None)
         current_evaluations = [s.to_dict() for s in await group_ref.collection("evaluations").where(
             filter=FieldFilter("proposal_id", "==", pid)).get()] if pid else []
         current_decisions = [s.to_dict() for s in await group_ref.collection("decisions").where(
@@ -415,9 +437,10 @@ async def owner_home(request: Request):
         names = {m["agent_id"]: m for m in group["members"]}
         shared_evaluations = [{"owner_id": names[e["agent_id"]]["owner_id"], "name": names[e["agent_id"]]["name"],
                                **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")}}
-                              for e in current_evaluations if not e.get("late")]
+                              for e in current_evaluations if not e.get("late") and e["agent_id"] in names
+                              and (not member.get("withdrawn_at") or e["received_at"] <= member["withdrawn_at"])]
         shared_decisions = [{"owner_id": d["owner_id"], "decision": d["decision"], "reason": d.get("reason")}
-                            for d in current_decisions]
+                            for d in current_decisions if not member.get("withdrawn_at") or d["at"] <= member["withdrawn_at"]]
         required = [m for m in group["members"] if m["required"]]
         if group["state"] == "Gathering":
             waiting = [m["name"] for m in required if not m["joined"]]
@@ -437,7 +460,7 @@ async def owner_home(request: Request):
                        "suggested_request": bool(member["role"] == "organizer" and open_suggestion(group)),
                        "evaluations": shared_evaluations, "decisions": shared_decisions, "waiting_on": waiting,
                        "left": bool(member.get("withdrawn")),
-                       "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined", "withdrawn")} for m in group["members"]],
+                       "members": [{k: m.get(k) for k in ("owner_id", "name", "role", "joined", "withdrawn", "removed")} for m in group["members"]],
                        "organizer": next(m["owner_id"] for m in group["members"] if m["role"] == "organizer")})
         if not member["joined"] and not member.get("withdrawn"):
             invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
@@ -511,6 +534,8 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     owner = await owner_from(request, request.app.state.db)
     view = await group_view(group_id, request)
     member = next(m for m in view["group"]["members"] if m["owner_id"] == owner["id"])
+    if member.get("withdrawn"):
+        raise HTTPException(409, "You left this group")
     if not body.message.strip():
         raise HTTPException(422, "Write a message first")
     if body.timezone and body.timezone not in available_timezones():
@@ -529,14 +554,27 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
                 "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}]
     entries[0] = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
+    candidates = (await friends.listing(request.app.state.db, owner["id"]))["friends"]
+    started = asyncio.get_running_loop().time()
     try:
-        reply, revised, sources = await asyncio.wait_for(
-            conversation.answer(request.app.state.conversation_model, view, owner["id"], body.message,
+        reply, revised, sources, membership_action = await asyncio.wait_for(
+            conversation.answer(request.app.state.conversation_model,
+                                {**view, "membership_candidates": candidates}, owner["id"], body.message,
                                 speaker_zone=body.timezone),
             timeout=GROUP_MESSAGE_SECONDS)
     except TimeoutError:
         raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
-    if not revised and not sources and conversation.repeats_latest_line(view, reply):
+    if membership_action:
+        try:
+            remaining = max(0, GROUP_MESSAGE_SECONDS - (asyncio.get_running_loop().time() - started))
+            ops, reply = await asyncio.wait_for(request.app.state.lifecycle.change_member(group_id, owner["id"],
+                membership_action.action, membership_action.member, message_id), timeout=remaining)
+            await request.app.state.dispatcher.enqueue_all(ops)
+        except (MembershipBusy, TimeoutError):
+            raise HTTPException(503, "Your message is saved, but the group is busy. Retry this message.") from None
+        except Conflict as exc:
+            reply = str(exc)
+    if not membership_action and not revised and not sources and conversation.repeats_latest_line(view, reply):
         return {"entries": entries, "request_draft": None}
     response = {"id": response_id, "role": "coordinator", "owner_id": None,
                 "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}

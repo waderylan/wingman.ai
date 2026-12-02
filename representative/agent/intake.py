@@ -381,11 +381,11 @@ class Intake:
     def seed_group(self, view: dict) -> dict:
         """Resume the private correction draft for this request revision without changing the group."""
         group = view["group"]
-        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}:{group.get('research_revision', 0)}".encode()).hexdigest()[:24]
+        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}:{group.get('research_revision', 0)}:{group.get('membership_revision', 0)}".encode()).hexdigest()[:24]
         history = self.transcript(draft_id)
         if not history:
             request = {**copy.deepcopy(group["request"]), "domain": group["domain"],
-                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"]]}
+                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"] and not m.get("withdrawn")]}
             self._append(draft_id, {"role": "intake", "text": "What should change?", "request": request,
                                     "ready": True, "missing": [], "date_only": [], "at": time.time(),
                                     "source_group_id": group["id"], "request_revision": group["request_revision"],

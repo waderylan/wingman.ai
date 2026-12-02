@@ -76,15 +76,18 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const calendarDate = startField && current?.terms[startField.name];
   const previous = current && proposals.find((p) => p.id === current.predecessor_id);
   const isOrganizer = group.members.find((m) => m.role === "organizer")?.owner_id === me.id;
-  const left = group.members.find((m) => m.owner_id === me.id)?.withdrawn;
+  const membership = group.members.find((m) => m.owner_id === me.id);
+  const left = membership?.withdrawn;
   const mine = data.my_decision;
   const myTurn = !left && mine?.waiting && group.state === "AwaitingOwners" && !group.rechecking && !data.owner_questions?.length;
   const reopen = home?.reopen?.find((r) => r.group_id === group.id);
-  const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate").map((e) => e.name)).size : 0;
-  const decided = current ? current.decisions.length : 0;
-  const status = groupStatus({ ...group, checked: evaluated, waitingOn: group.members.length - decided }, { waiting: myTurn });
-  const working = ["Gathering", "Revising", "Evaluating"].includes(group.state)
-    || (group.state === "AwaitingOwners" && group.rechecking);
+  const activeMembers = group.members.filter((m) => !m.withdrawn);
+  const activeIds = new Set(activeMembers.map((m) => m.owner_id));
+  const evaluated = current ? new Set(current.evaluations.filter((e) => !e.late && e.purpose === "evaluate" && activeIds.has(e.owner_id)).map((e) => e.owner_id)).size : 0;
+  const decided = current ? current.decisions.filter((d) => activeIds.has(d.owner_id)).length : 0;
+  const status = groupStatus({ ...group, checked: evaluated, waitingOn: activeMembers.length - decided }, { waiting: myTurn });
+  const working = !left && (["Gathering", "Revising", "Evaluating"].includes(group.state)
+    || (group.state === "AwaitingOwners" && group.rechecking));
   const colors = speakerColors(group.members);
   const waiting = waitingText(group, current);
   const menu = [
@@ -118,13 +121,13 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
       </div>
       <PlanProgress group={group} />
       <div className="group-cover-meta">
-        <Avatars names={group.members.map((m) => m.name)} />
-        <span>{joinNames(group.members.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
+        <Avatars names={activeMembers.map((m) => m.name)} />
+        <span>{joinNames(activeMembers.map((m) => m.owner_id === me.id ? "you" : m.name))}</span>
       </div>
       {!noticed && <p className={`group-cover-status ${needsMe ? "accent" : !suggestion && !asking && ["ok", "bad", "warn"].includes(status.tone) ? status.tone : ""}`}>{coverLine}</p>}
     </header>
     {error && <div role="alert" className="banner bad">{error}</div>}
-    {left && <div className="banner"><span className="grow">You left this group.</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}
+    {left && <div className="banner"><span className="grow">{membership?.removed ? "You were removed from this group." : "You left this group."}</span>{data.withdrawal_pending && <Status status={{ text: "Not sent yet", tone: "" }} />}</div>}
     {working && <div className="progress" aria-label={status.text} />}
     {sharing && <SharingPanel group={group} me={me} onDone={() => { setSharing(false); onReload(); }} />}
     {reopen && <div className="banner"><span className="grow">Your information changed{reopen.reason ? `: ${reopen.reason}` : "."} Reopen the plan?</span>

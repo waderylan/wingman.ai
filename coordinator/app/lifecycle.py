@@ -7,14 +7,18 @@ returned operation IDs after the transaction commits. Outbox purposes: `evaluate
 `agreed` (a best-effort PlanAgreed notice over A2A) and `deadline` (the join timeout).
 """
 
+import asyncio
 import hashlib
+import copy
 import json
 import math
 import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from weakref import WeakValueDictionary
 
+from google.api_core.exceptions import Aborted, DeadlineExceeded
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
@@ -36,6 +40,10 @@ class Conflict(Exception):
 
 class RateLimited(Exception):
     pass
+
+
+class MembershipBusy(Exception):
+    """A membership transaction could not finish; the same operation can be retried."""
 
 
 def terms_digest(terms: dict) -> str:
@@ -170,6 +178,7 @@ def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
 class Lifecycle:
     def __init__(self, db: AsyncClient):
         self.db = db
+        self._membership_locks = WeakValueDictionary()
 
     def group_ref(self, group_id: str):
         return self.db.collection("groups").document(group_id)
@@ -370,7 +379,7 @@ class Lifecycle:
             "proposal_id": group.get("current_proposal_id"), "proposal_version": group["current_version"],
             "request_revision": group["request_revision"],
             "purpose": purpose, "status": "pending", "attempts": 0, "polls": 0, "task_id": None,
-            "message_id": None, "outbound_message": None, "claim_generation": 0,
+            "message_id": None, "outbound_message": None, "claim_generation": group.get("operation_generation", 0),
             "planning_revision": group.get("planning_revision", 0),
             "lease_until": None, "last_error": None, "created_at": now(), **extra})
         return op_id
@@ -425,6 +434,163 @@ class Lifecycle:
         if member.get("withdrawn"):
             raise Conflict("You left this group")
         return member
+
+    def _membership_work(self, tx, group):
+        if not all(m["joined"] for m in group["members"] if m["required"]):
+            group["state"] = "Gathering"
+            due = now() + timedelta(seconds=group["limits"]["join_timeout_seconds"])
+            op_id = f"{group['id']}.members{group['membership_revision']}.join.deadline"
+            return [self._op(tx, op_id, group, "deadline", "coordinator", "Join timeout", not_before=due,
+                             membership_revision=group["membership_revision"])]
+        group["state"] = "Revising"
+        op_id = self._draft_op(tx, group)
+        if group.get("current_proposal_id"):
+            tx.update(self.db.collection("outbox").document(op_id), {"stage": "membership"})
+        else:
+            group.pop("membership_check_pending", None)
+        return [op_id]
+
+    async def change_member(self, group_id, owner_id, action, target_id, operation_id):
+        """Apply an authenticated member's invitation or the organizer's removal, once per chat operation."""
+        from coordinator.app.friends import friendship_id
+        @async_transactional
+        async def run(tx):
+            group, _, rechecks, _ = await self._load(tx, group_id)
+            actor = self._member(group, owner_id)
+            if group["state"] == "Closed":
+                raise Conflict("This group is closed")
+            receipt_ref = self.group_ref(group_id).collection("membership_changes").document(operation_id)
+            receipt = (await receipt_ref.get(transaction=tx)).to_dict()
+            identity = {"owner_id": owner_id, "action": action, "target": target_id}
+            if receipt:
+                if any(receipt.get(k) != v for k, v in identity.items()):
+                    raise Conflict("This message already made a different membership change")
+                pending = await self.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
+                return [s.id for s in pending if s.to_dict()["status"] == "pending"], receipt["text"]
+            target = next((m for m in group["members"] if m["owner_id"] == target_id), None)
+            if action == "add":
+                if target:
+                    raise Conflict("Someone who left cannot rejoin this group" if target.get("withdrawn") else
+                                   f"{target['name']} is already in this group")
+                from coordinator.app.schemas import schema
+                maximum = schema("group-request.schema.json")["properties"]["invitees"]["maxItems"] + 1
+                if sum(not m.get("withdrawn") for m in group["members"]) >= maximum:
+                    raise Conflict(f"This group already has {maximum} people")
+                friend = (await self.db.collection("friendships").document(friendship_id(owner_id, target_id)).get(transaction=tx)).to_dict()
+                if not friend or friend.get("status") != "accepted":
+                    raise Conflict("You can only add your accepted friends")
+                person = (await self.db.collection("owners").document(target_id).get(transaction=tx)).to_dict()
+                agents = await self.db.collection("agents").where(filter=FieldFilter("owner_id", "==", target_id)).get(transaction=tx)
+                if not person or not agents:
+                    raise Conflict("That person has no representative")
+                target = {"owner_id": target_id, "agent_id": agents[0].id, "name": person["name"],
+                          "role": "participant", "required": True, "joined": False, "shares": []}
+            elif action == "remove":
+                if actor["role"] != "organizer":
+                    raise Conflict("Only the organizer can remove people")
+                if not target or target.get("withdrawn"):
+                    raise Conflict("That person is not in this group")
+                if target["role"] == "organizer":
+                    raise Conflict("The organizer can leave through Leave group")
+            else:
+                raise Conflict("Unknown membership change")
+            pending = await self.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
+            departing_proposals = ([s.to_dict() for s in await self.group_ref(group_id).collection("proposals").get(transaction=tx)]
+                                   if action == "remove" else [])
+            # A replacement with the same operation id starts above every prior worker's claim generation.
+            group["operation_generation"] = max([group.get("operation_generation", 0),
+                *(s.to_dict().get("claim_generation", 0) for s in pending)]) + 1
+            for snap in pending:
+                record = snap.to_dict()
+                if record["status"] not in ("done", "failed", "superseded"):
+                    tx.update(snap.reference, {"status": "superseded", "lease_until": None})
+            for agent_id in rechecks:
+                tx.update(self.group_ref(group_id).collection("evaluations").document(
+                    f"{group['current_proposal_id']}.recheck.{agent_id}"), {"late": True})
+            if action == "add":
+                group["members"].append(target)
+                group["member_owner_ids"].append(target_id)
+                text = f"{actor['name']} added {target['name']}. Waiting for them to join and check the plan."
+            else:
+                target.update(required=False, withdrawn=True, removed=True, withdrawn_at=now(), joined=False, shares=[])
+                snapshot = {k: copy.deepcopy(v) for k, v in group.items() if k != "members"}
+                snapshot["members"] = copy.deepcopy(group["members"])
+                snapshot["departure_proposals"] = departing_proposals
+                delivery_keys = ("group_id", "agent_id", "name", "purpose", "status", "attempts", "last_error",
+                                 "created_at", "message_id", "task_id", "context_id", "proposal_id", "ask")
+                snapshot["departure_outbox"] = [{k: v for k, v in record.items() if k in (*delivery_keys, "id")}
+                    for record in ({**s.to_dict(), "id": s.id} for s in pending) if record["purpose"] in ("evaluate", "recheck", "ask")]
+                tx.set(self.group_ref(group_id).collection("departures").document(target_id), snapshot)
+                text = f"{actor['name']} removed {target['name']}. Everyone else's approvals still stand."
+            group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != target_id}
+            group["membership_revision"] = group.get("membership_revision", 0) + 1
+            group["planning_revision"] = group.get("planning_revision", 0) + 1
+            group["active_strategy_id"] = None
+            group["active_step"] = None
+            group["planning_trigger"] = {"type": "membership_change", "member": target_id, "action": action}
+            group["pending_asks"] = []
+            group["pending_request_draft"] = None
+            group["membership_check_pending"] = True
+            if group.get("planning_active_since"):
+                budget = group.setdefault("planning_budget", {"attempts": 0, "reserved_tokens": 0,
+                                                             "charged_tokens": 0, "active_seconds": 0})
+                budget["active_seconds"] += max(0, (now() - group["planning_active_since"]).total_seconds())
+                group["planning_active_since"] = None
+                group["planning_deadline_id"] = None
+            group["rechecking"] = False
+            group["blocker"] = group["blocker_kind"] = None
+            if group.get("current_proposal_id"):
+                tx.update(self.group_ref(group_id).collection("proposals").document(group["current_proposal_id"]), {"status": "current"})
+            self._event(tx, group, text, "membership")
+            ops = self._membership_work(tx, group)
+            tx.set(receipt_ref, {**identity, "text": text, "at": now()})
+            self._save_group(tx, group)
+            return ops, text
+        lock = self._membership_locks.setdefault(group_id, asyncio.Lock())
+        try:
+            async with lock:
+                return await run(self.db.transaction())
+        except (Aborted, DeadlineExceeded) as exc:
+            raise MembershipBusy from exc
+        except ValueError as exc:
+            if isinstance(exc.__cause__, Aborted):
+                raise MembershipBusy from exc
+            raise
+
+    async def record_membership_check(self, op_id, claim_generation, check):
+        """Keep exact terms and approvals when current membership still satisfies the public request."""
+        @async_transactional
+        async def run(tx):
+            op_ref = self.db.collection("outbox").document(op_id)
+            op = (await op_ref.get(transaction=tx)).to_dict()
+            if not op or not self._fenced(op, claim_generation):
+                return []
+            group, evaluations, rechecks, decisions = await self._load(tx, op["group_id"])
+            if (group["state"] != "Revising" or not self._planning_current(group, op)
+                    or not group.get("membership_check_pending")):
+                tx.update(op_ref, {"status": "superseded", "lease_until": None})
+                return []
+            tx.update(op_ref, {"status": "done", "lease_until": None})
+            group.pop("membership_check_pending", None)
+            if check["status"] != "consistent":
+                plan = revise(group, group["state"], check.get("question") or check.get("reason") or
+                              "The changed group needs a revised plan")
+                ops = self._apply(tx, group, plan)
+            else:
+                group["state"] = "Evaluating"
+                missing = [m for m in group["members"] if m["required"] and m["agent_id"] not in evaluations]
+                ops = [self._op(tx, f"{group['current_proposal_id']}.evaluate.{m['agent_id']}", group,
+                                "evaluate", m["agent_id"], m["name"]) for m in missing]
+                plan = plan_next(group, evaluations, rechecks, decisions)
+                if plan:
+                    ops += self._apply(tx, group, plan)
+                    if group["state"] == "AwaitingOwners":
+                        following = plan_next(group, evaluations, rechecks, decisions)
+                        if following:
+                            ops += self._apply(tx, group, following)
+            self._save_group(tx, group)
+            return ops
+        return await run(self.db.transaction())
 
     async def withdraw(self, group_id: str, owner_id: str):
         @async_transactional
@@ -524,7 +690,9 @@ class Lifecycle:
             member.update(joined=True, shares=sorted(set(operations)))
             self._event(tx, group, f"{member['name']} {'joined' if first else 'updated sharing'}", "join")
             ops = []
-            if group["state"] == "Gathering" and all(m["joined"] for m in group["members"] if m["required"]):
+            if group.get("membership_check_pending") and first:
+                ops = self._membership_work(tx, group)
+            elif group["state"] == "Gathering" and all(m["joined"] for m in group["members"] if m["required"]):
                 ops = self._apply(tx, group, Plan(transitions=[("Gathering", "Revising",
                                                                 "Everyone joined; planning the first plan")], draft=True))
             elif changed and group["state"] == "Revising":
@@ -557,7 +725,8 @@ class Lifecycle:
                 self._blocked(tx, group, "Planning ran out of time.")
                 self._save_group(tx, group)
             tx.update(op_ref, {"status": "done", "lease_until": None})
-            if group["state"] == "Gathering" and op.get("request_revision", group["request_revision"]) == group["request_revision"]:
+            if (group["state"] == "Gathering" and op.get("request_revision", group["request_revision"]) == group["request_revision"]
+                    and op.get("membership_revision", 0) == group.get("membership_revision", 0)):
                 missing = [m for m in group["members"] if m["required"] and not m["joined"]]
                 text = f"{_names(missing)} hasn't joined yet" if len(missing) == 1 else \
                     f"{_names(missing)} haven't joined yet"
@@ -1038,7 +1207,7 @@ class Lifecycle:
         return await run(self.db.transaction())
 
     async def _reevaluate(self, tx: AsyncTransaction, group: dict, cause: str) -> tuple[list[str], str]:
-        withdrawn = [m for m in group["members"] if m.get("withdrawn")]
+        withdrawn = [m for m in group["members"] if m.get("withdrawn") and m["required"]]
         if withdrawn:
             text = f"{_names(withdrawn)} left the group. Planning stops."
             self._apply(tx, group, Plan(transitions=[(group["state"], "Blocked", text)], blocker=("withdrawal", text)))
@@ -1079,7 +1248,7 @@ class Lifecycle:
             member = self._member(group, owner_id)
             if group["state"] != "Blocked":
                 raise Conflict("There's nothing to retry right now.")
-            if any(m.get("withdrawn") for m in group["members"]):
+            if any(m.get("withdrawn") and m["required"] for m in group["members"]):
                 raise Conflict("Someone left the group, so planning can't continue.")
             cause = f"{member['name']} tried again"
             if group.get("blocker_kind") in ("offline", "check") and group.get("current_proposal_id"):
@@ -1144,7 +1313,7 @@ class Lifecycle:
             member = self._member(group, owner_id)
             if member["role"] != "organizer":
                 raise Conflict("Only the organizer can edit the request")
-            if any(m.get("withdrawn") for m in group["members"]):
+            if any(m.get("withdrawn") and m["required"] for m in group["members"]):
                 raise Conflict("Someone left the group, so this request can't be planned.")
             if group["state"] in ("Agreed", "Closed"):
                 raise Conflict("This group is already agreed or closed, so the request can't change.")
@@ -1152,7 +1321,7 @@ class Lifecycle:
                 raise Conflict("The request changed. Review the latest version before applying.")
             if research_revision is not None and research_revision != group.get("research_revision", 0):
                 raise Conflict("Web search settings changed. Review the latest request before applying.")
-            invitees = {m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id}
+            invitees = {m["owner_id"] for m in group["members"] if m["owner_id"] != owner_id and not m.get("withdrawn")}
             if request.get("domain") != group["domain"] or set(request.get("invitees", [])) != invitees:
                 raise Conflict("The people in the group can't change here.")
             if request.get("timezone") != group["request"]["timezone"]:

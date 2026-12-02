@@ -112,6 +112,7 @@ export function PlanPeople({ group, proposal, me, colors, myTurn, sharingAvailab
     const line = own && myTurn ? { text: "Your call", tone: "text-accent" } : memberLine(m, group, proposal, group.proposal_fields, me.id);
     const row = <>
       <Speaker actor={{ role: "person", name: m.name, owner_id: m.owner_id, key: `person:${m.owner_id}` }} viewer={me.id} colors={colors} small />
+      {m.role === "organizer" && <span title="Organizer"><Icon name="users" label="Organizer" /></span>}
       <span key={line.text} className={`plan-person-state ${line.tone} ${line.checking ? "checking" : ""}`}>{line.text}</span>
     </>;
     if (!own) return <div key={m.owner_id} className="plan-person">{row}</div>;

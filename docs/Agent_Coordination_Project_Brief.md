@@ -94,7 +94,7 @@ The stories describe three roles: the organizer who creates a group, the partici
 | ID | User story | What “working” looks like |
 | --- | --- | --- |
 | **1. Create a coordinator for my purpose** | As an organizer, I want to describe what my group needs to accomplish so I can use the system for my own topic. | I enter a goal. The system proposes what needs to be decided, what information is needed, and how agreement will be determined. I review and edit that setup. |
-| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | I invite people from my friends, whom I added by username and who accepted. An invitation lets someone join with the default personal agent or the agent they connected. The group shows who has joined and whose representative is available. |
+| **2. Invite participants** | As an organizer, I want to invite people so their agents can participate in the decision. | I invite people from my friends, whom I added by username and who accepted. Any member can add their own accepted friends to an existing group; the organizer can remove people and is identified in the group. An invitation lets someone join with the default personal agent or the agent they connected. The group shows who has joined and whose representative is available. |
 | **3. Choose permissions for this group** | As a participant, I want to control what my agent can share so joining one group doesn’t expose unrelated information. | Before joining, I review the requested scope. I can allow availability but exclude event details, for example. Requests outside my permissions are blocked or brought to me for approval. |
 
 ### Setting up my personal agent

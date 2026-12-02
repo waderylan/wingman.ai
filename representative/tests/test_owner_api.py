@@ -617,3 +617,18 @@ def test_inspector_is_absent_unless_switched_on_and_never_returns_prompts(tmp_pa
     assert steps[0]["prompt_tokens"] == 900 and "messages" not in steps[0]
     assert steps[1]["reasons"] == ["dates: required"]
     assert client.get("/api/turns/turn-operation-01/details?draft_id=../x").status_code == 422
+
+
+def test_removed_group_membership_revokes_local_grant_without_sending_a_withdrawal(tmp_path):
+    async def scenario():
+        coordinator = Coordinator()
+        membership = Membership(coordinator, tmp_path / "grants.json", tmp_path / "sharing.json")
+        await membership.sync(await coordinator.home())
+        before = json.loads(membership.grants_path.read_text())["g1"]
+        await membership.sync({"groups": [{"id": "g1", "left": True}], "invitations": []})
+        grant = json.loads(membership.grants_path.read_text())["g1"]
+        assert grant["revoked"] and grant["withdrawn"] and grant["operations"] == []
+        assert grant["revision"] == before["revision"] + 1
+        await membership.sync({"groups": [{"id": "g1", "left": True}], "invitations": []})
+        assert json.loads(membership.grants_path.read_text())["g1"] == grant
+    asyncio.run(scenario())

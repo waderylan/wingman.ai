@@ -159,7 +159,9 @@ class Dispatcher:
                 allowed = (group["state"] == "Revising" and op["draft_key"] == group.get("draft_key") and
                            member and member.get("joined") and planner.share(op["ask"]) in member.get("shares", []))
             else:
-                allowed = (op["proposal_id"] == group.get("current_proposal_id") and
+                member = next((m for m in group["members"] if m["agent_id"] == op["agent_id"]), None)
+                allowed = (member and member.get("joined") and not member.get("withdrawn") and
+                           op["proposal_id"] == group.get("current_proposal_id") and
                            group["state"] in ("Evaluating", "AwaitingOwners") and
                            (op["purpose"] == "recheck") == bool(group.get("rechecking")))
             if not allowed:
@@ -247,10 +249,14 @@ class Dispatcher:
         proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
                     .document(op["proposal_id"]).get()).to_dict()
         message_id = str(uuid.uuid4())
+        purpose = {k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}
+        purpose["members"] = [{"owner_id": member["owner_id"], "name": member["name"]}
+                              for member in sorted(group["members"], key=lambda m: m["owner_id"])
+                              if not member.get("withdrawn")]
         return {"schema_version": "1", "message_id": message_id, "group_id": group["id"],
                 "type": "EvaluateProposal", "correlation_id": message_id, "proposal_id": proposal["id"],
                 "proposal_version": proposal["version"], "purpose": op["purpose"], "domain": group["domain"],
-                "group_purpose": json.dumps({k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}, ensure_ascii=False),
+                "group_purpose": json.dumps(purpose, ensure_ascii=False),
                 "fields": group["proposal_fields"],
                 "terms": proposal["terms"]}
 
@@ -340,7 +346,7 @@ class Dispatcher:
 
     async def _draft(self, op_id: str, group: dict, op: dict | None = None):
         op = op or (await self.db.collection("outbox").document(op_id).get()).to_dict()
-        if group["request"].get("web_search") and op.get("stage") != "binding":
+        if group["request"].get("web_search") and op.get("stage") not in ("binding", "membership"):
             try:
                 group = await self._research(op_id, group, op)
             except (SearchUnavailable, ModelError, ValueError):
@@ -402,6 +408,9 @@ class Dispatcher:
             await ref.set({"rejected": errors}, merge=True)
 
     async def _strategy_draft(self, op_id, op, group):
+        if op.get("stage") == "membership":
+            await self._membership_check(op_id, op, group)
+            return
         from coordinator.app import planning
         versions, context = await self._history(group)
         generation = op["claim_generation"]
@@ -499,6 +508,19 @@ class Dispatcher:
             result = planner.clean(output)
             result["choice_skips"] = planning.binding_choice_skips(group, output, strategy, versions, context)
             await finish(result)
+
+    async def _membership_check(self, op_id, op, group):
+        from coordinator.app.consistency import check_public_plan
+        proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
+                    .document(group["current_proposal_id"]).get()).to_dict()
+        async def complete(messages, schema, attempt):
+            response = await self.model.complete_json(messages, schema,
+                {**self._model_purpose(op_id, op, group, "public_consistency"), "correction_turn": attempt})
+            return json.loads(response.text)
+        check = await check_public_plan(domains()[group["domain"]], group["request"], proposal["terms"], complete,
+                                        members=group["members"])
+        await self.lifecycle.record_public_check(op_id, op["claim_generation"], proposal["terms"], check)
+        await self.enqueue_all(await self.lifecycle.record_membership_check(op_id, op["claim_generation"], check))
 
     async def _ask(self, op_id: str, op: dict, group: dict):
         """A planner RequestContext over A2A; availability covers the request's earliest to latest time."""
