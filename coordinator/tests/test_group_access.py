@@ -771,3 +771,33 @@ def test_home_and_the_group_view_read_their_records_together(client, overlapping
     overlapping_reads["most"] = 0
     assert client.get(f"/api/groups/{groups[0]}", headers=as_("a")).status_code == 200
     assert overlapping_reads["most"] >= 6  # ten collections, read together
+
+
+def test_notices_for_several_groups_sent_together_are_each_applied_by_the_coordinator(client, tmp_path):
+    import httpx
+    from representative.agent.context_changes import PendingNotices, context_changed
+    from representative.coordinator_client import CoordinatorOwnerAPI
+
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        groups = []
+        for _ in range(4):
+            g, _ = await evaluating(lifecycle)
+            await all_evaluate(lifecycle, g, 1)
+            groups.append(g)
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            queue = tmp_path / "pending.json"
+            queue.write_text(json.dumps({g: context_changed(g, f"{g}-v1", "1" * 16) for g in groups}))
+            notices = PendingNotices(api, queue)
+            lines = await notices.send_pending()
+            assert len(lines) == 4 and all(line.endswith("· re-checking") for line in lines)
+            assert json.loads(queue.read_text()) == {}
+            for g in groups:
+                assert (await lifecycle.group_ref(g).get()).to_dict()["state"] == "Evaluating"
+        finally:
+            await api.close()
+    client.portal.call(scenario)
