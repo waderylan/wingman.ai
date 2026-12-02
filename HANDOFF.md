@@ -2,7 +2,7 @@
 
 ## Current task
 
-- `refactor/project-structure` contains the code cleanup. The branch is unmerged and unpushed. The code revision is `fdcb0f8`; the final documentation commit records verification.
+- `main` contains the verified code cleanup. The code revision is `fdcb0f8`; `refactor/project-structure` is retained locally.
 - `AGENTS.md` defines the current structure, extension rules and verification requirements. `CLAUDE.md` imports it. `PROCESS_LOG.md` belongs to Rylan Wade and is unchanged.
 
 ## Code organization
@@ -32,5 +32,5 @@
 
 ## Outstanding
 
-- The refactor branch is available for review and merge; nothing is pushed or merged.
+- The code cleanup is complete on `main`.
 - Owner browser acceptance, cloud deployment and submission milestones remain separate work. No new milestone starts in this task.
