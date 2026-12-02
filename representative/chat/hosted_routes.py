@@ -17,7 +17,6 @@ from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_inputs import owner_time
 from representative.agent.owner_writes import OwnerWrites
-from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
 from representative.chat.api import Message, Start
 from representative.chat.setup_routes import add_setup_routes
 from representative.disclosure.gate import load_grants
@@ -123,11 +122,7 @@ class Hosted:
         view = await self.coordinator.group(question["group_id"])
         group = view["group"]
         proposal = next((p for p in view["proposals"] if p["id"] == group["current_proposal_id"]), None)
-        choosing = question.get("kind") == NOTE_CONFLICT
-        if choosing and text.strip() not in NOTE_CHOICES:
-            raise ToolInputError("Choose “It's fine this time” or “Keep my preference” on the group page")
-        fingerprint = None if choosing else await asyncio.to_thread(
-            self.worker.inputs_fingerprint, question["request"], include_answers=False)
+        fingerprint = await asyncio.to_thread(self.worker.inputs_fingerprint, question["request"], include_answers=False)
         grant = load_grants(self.membership.grants_path).get(question["group_id"])
         if (not grant or grant.get("revoked") or not proposal or group["state"] in ("Agreed", "Closed")
                 or proposal["id"] != question["proposal_id"]

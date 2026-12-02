@@ -8,9 +8,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 
-NOTE_CONFLICT = "note_conflict"
-NOTE_CHOICES = ("allow", "keep")
-
 
 def input_references(preferences: list[dict], notes: list[dict], events: list[dict]) -> list[dict]:
     """Reference the inputs that were read, without storing a second copy of private note contents."""
@@ -80,7 +77,6 @@ class PrivateEvidence:
             for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
                 old = json.loads(raw)
                 if (old_key != key and old["status"] == "pending" and old["group_id"] == request["group_id"]
-                        and old.get("kind") != NOTE_CONFLICT
                         and old["terms_digest"] == digest and old["field"] == field):
                     old["status"] = "superseded"
                     db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(old), old_key))
@@ -96,38 +92,6 @@ class PrivateEvidence:
                      "fingerprint": fingerprint, "request": request, "answer": None}
             db.execute("INSERT INTO owner_questions VALUES (?, ?)", (key, json.dumps(saved)))
         return saved
-
-    def ask_choice(self, request: dict, key: str, question: str, field: str):
-        """Asks whether a note that conflicts with a requested value is acceptable this time.
-
-        The choice binds to the group, the note passage and the requested value, so a revised time or
-        version of the plan keeps it and an edited note or request asks again.
-        """
-        with sqlite3.connect(self.path) as db:
-            for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
-                old = json.loads(raw)
-                if (old_key != key and old["status"] == "pending" and old.get("kind") == NOTE_CONFLICT
-                        and old["group_id"] == request["group_id"] and old["field"] == field):
-                    old["status"] = "superseded"
-                    db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(old), old_key))
-            row = db.execute("SELECT saved FROM owner_questions WHERE id = ?", (key,)).fetchone()
-            saved = json.loads(row[0]) if row else {"id": key, "kind": NOTE_CONFLICT, "group_id": request["group_id"],
-                                                    "field": field, "status": "pending", "fingerprint": None,
-                                                    "answer": None}
-            if saved["status"] != "answered":
-                saved.update(status="pending", proposal_id=request["proposal_id"], request=request,
-                             terms_digest=self.terms_key(request), question=question)
-                db.execute("INSERT OR REPLACE INTO owner_questions VALUES (?, ?)", (key, json.dumps(saved)))
-
-    def choice(self, key: str) -> str | None:
-        with sqlite3.connect(self.path) as db:
-            row = db.execute("SELECT saved FROM owner_questions WHERE id = ?", (key,)).fetchone()
-        saved = json.loads(row[0]) if row else {}
-        return saved.get("answer") if saved.get("status") == "answered" else None
-
-    def choices(self, group_id: str) -> list[dict]:
-        return sorted(({k: q[k] for k in ("id", "field", "answer")} for q in self.questions(group_id, False)
-                       if q.get("kind") == NOTE_CONFLICT and q["status"] == "answered"), key=lambda q: q["id"])
 
     def questions(self, group_id: str | None = None, pending_only: bool = True) -> list[dict]:
         with sqlite3.connect(self.path) as db:
