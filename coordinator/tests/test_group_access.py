@@ -70,7 +70,7 @@ def test_closed_group_has_no_actionable_invitation_and_rejects_late_join(client)
 def test_saved_replacement_refresh_reaches_real_owner_api_and_rechecks_current_proposal(client, tmp_path):
     import httpx
     from representative.agent.context_changes import PlanningRefresh
-    from representative.chat.api import CoordinatorOwnerAPI
+    from representative.coordinator_client import CoordinatorOwnerAPI
     from schemas.validation import validation_errors
     async def scenario():
         lifecycle = client.app.state.lifecycle
@@ -102,7 +102,7 @@ def test_closed_group_preserves_owner_sharing_control_and_recovers_pending_revoc
     import httpx
     from coordinator.app.proposals import domains
     from representative.agent.membership import Membership
-    from representative.chat.api import CoordinatorOwnerAPI
+    from representative.coordinator_client import CoordinatorOwnerAPI
     async def scenario():
         lifecycle = client.app.state.lifecycle
         g, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, request(),

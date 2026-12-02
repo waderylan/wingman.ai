@@ -17,7 +17,8 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from representative.agent.context_changes import check_again
 from representative.agent.intake import Intake
 from representative.agent.membership import Membership
-from representative.chat.api import CoordinatorOwnerAPI, Message, build_owner_app
+from representative.coordinator_client import CoordinatorOwnerAPI
+from representative.chat.api import Message, build_owner_app
 from representative.chat.inspector import RelayInspector
 from representative.chat.sessions import Sessions
 from representative.connected.connect import ConnectError, read_card

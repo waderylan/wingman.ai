@@ -28,7 +28,8 @@ from representative.agent.membership import Membership
 from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.setup import Setup
-from representative.chat.api import CoordinatorOwnerAPI, build_owner_app
+from representative.coordinator_client import CoordinatorOwnerAPI
+from representative.chat.api import build_owner_app
 from representative.chat.hosted_routes import Hosted
 from representative.chat.inspector import Inspector
 from representative.chat.sessions import Sessions
