@@ -25,7 +25,7 @@ requirement. Missing facts or uncertain applicability remain missing_information
 when the owner's judgment can resolve a specific uncertainty,
 with one owner_question, the source passage creating that uncertainty, and its affected field. Owner answers apply only to their stated judgment for
 these exact terms, never approval or permission to relax a rule. Do not repeat an answered question.
-For a conflict also judge firmness, the strength of the owner's own words. firm: stated as absolute or
+For a conflict you must also judge firmness (none for every other status), the strength of the owner's own words. firm: stated as absolute or
 unmovable (never, won't, can't, must not, allergic, a commitment that cannot be skipped or moved).
 flexible: stated as mild, usual or movable (don't like, not a fan, prefer not, flexible, can be moved,
 usually). When one passage mixes mild and absolute wording, the absolute wording decides. Judge only the
@@ -73,7 +73,7 @@ def note_check_model(fields: list[dict], passages: list[dict]):
                         passage_ids=(list[identifiers], Field(max_length=min(3, len(passages)),
                                                              json_schema_extra={"uniqueItems": True})),
                         field=(field_names, ...), owner_question=(str, Field(max_length=400)),
-                        firmness=(Literal["firm", "flexible"], "firm"),
+                        firmness=(Literal["firm", "flexible", "none"], "none"),
                         status=(Literal["conflict", "satisfied", "out_of_scope", "missing_information", "owner_input"], ...))
 
 
@@ -109,6 +109,8 @@ def compile_note_check(note: dict, request: dict, selection: dict, owner_answers
     conflict = selection["status"] == "conflict"
     if conflict and (not selection["passage_ids"] or not selection["field"]):
         raise ValueError("A conflict needs a supplied passage ID and a proposal field")
+    if conflict and selection["firmness"] == "none":
+        raise ValueError("A conflict needs a firmness, firm or flexible, judged from the owner's wording")
     if selection["status"] == "owner_input":
         if not selection["passage_ids"] or not selection["field"] or not selection["owner_question"].strip():
             raise ValueError("Owner input needs a source passage, an affected field and one specific question")

@@ -36,7 +36,7 @@ def test_note_selection_is_grounded_cached_and_invalidated_by_terms_or_content(t
             data = json.loads(new_message.parts[0].text)
             tool = self.agent.tools[0]
             assert "quote" not in tool.__annotations__ and "selection" not in tool.__annotations__
-            selected = {"status": "conflict",
+            selected = {"status": "conflict", "firmness": "firm",
                 "comparison": 'The requirement "' + text + '" is violated.',
                 "passage_ids": [data["note"]["passages"][0]["id"]], "field": "end", "owner_question": ""}
             assert tool(**selected, tool_context=SimpleNamespace(actions=SimpleNamespace())) == {"status": "submitted"}
@@ -94,7 +94,7 @@ def test_operational_note_failures_propagate_and_only_valid_judgments_become_unc
             raise RuntimeError("PRIVATE-FAILURE-CANARY")
         if outcome == "missing_information":
             assert agent.tools[0](comparison="The relevant space specification is not available.",
-                passage_ids=[], field="plan", owner_question="", status="missing_information",
+                passage_ids=[], field="plan", owner_question="", status="missing_information", firmness="none",
                 tool_context=SimpleNamespace(actions=SimpleNamespace())) == {"status": "submitted"}
         return 1, 7
     instance._run = run
@@ -132,7 +132,7 @@ def test_empty_rules_skip_primary_model_but_keep_note_and_financial_checks(tmp_p
         assert agent.name == "note_check"
         calls.append(agent.name)
         assert agent.tools[0](comparison="The specified space meets the stated condition.", passage_ids=[],
-            field="", owner_question="", status="satisfied",
+            field="", owner_question="", status="satisfied", firmness="none",
             tool_context=SimpleNamespace(actions=SimpleNamespace())) == {"status": "submitted"}
         return 1, 7
     instance._run = run

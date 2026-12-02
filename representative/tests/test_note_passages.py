@@ -13,7 +13,7 @@ from schemas.notes import (MAX_PASSAGES, PASSAGE_CHARS, compile_note_check, note
 
 
 def selection(note, **changes):
-    return {"status": "conflict", "comparison": "The exact proposed end violates the stated deadline.",
+    return {"status": "conflict", "firmness": "firm", "comparison": "The exact proposed end violates the stated deadline.",
             "passage_ids": [note_passages(note)[0][0]["id"]], "field": "end", "owner_question": "", **changes}
 
 
@@ -38,6 +38,13 @@ def test_conflict_uses_original_text_even_when_comparison_wraps_the_quote(tmp_pa
     assert worker.private_evaluation(request["group_id"])["sources"][0]["quote"] == text
     public = release(request, result, {"revision": 1, "operations": ["verdict", "reason_categories"]}, "0" * 16)
     assert text not in json.dumps(public) and arguments["passage_ids"][0] not in json.dumps(public)
+
+
+def test_a_conflict_without_a_stated_firmness_is_refused_not_treated_as_firm(tmp_path):
+    note = note_source(tmp_path).notes()[0]
+    with pytest.raises(ValueError, match="firmness"):
+        compile_note_check(note, dinner_request(), selection(note, firmness="none"))
+    assert compile_note_check(note, dinner_request(), selection(note, firmness="flexible"))["evidence"][0]["firmness"] == "flexible"
 
 
 def test_a_passage_keeps_its_id_when_another_line_of_the_note_is_edited():

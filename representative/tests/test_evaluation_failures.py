@@ -195,7 +195,7 @@ def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
                                                 "reason": "The fixture supplies the complete required total."}})])
             return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
                 tool_calls=[ToolCall("note", "submit_note_check", {"comparison": "The proposed meal chooses the explicitly disliked cuisine.",
-                    "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": "", "status": "conflict"})])
+                    "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": "", "status": "conflict", "firmness": "firm"})])
     model = NoteOnly()
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
     assert model.calls == 2 and result["verdict"] == "objection"

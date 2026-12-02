@@ -339,14 +339,14 @@ class Evaluator:
                 selected = {}
                 selection_type = note_check_model(request["fields"], passages)
                 def submit_note_check(comparison: str, passage_ids: list[str], field: str, owner_question: str,
-                                      status: str,
+                                      status: str, firmness: str,
                                       tool_context: ToolContext) -> dict:
                     """Compare the note with exact terms; select supplied source passage IDs."""
                     try:
                         selected.update(compile_note_check(note, request, {
                             "status": status,
                             "comparison": comparison, "passage_ids": passage_ids,
-                            "field": field, "owner_question": owner_question}))
+                            "field": field, "owner_question": owner_question, "firmness": firmness}))
                     except ValueError as exc:
                         return {"error": str(exc)}
                     tool_context.actions.skip_summarization = True

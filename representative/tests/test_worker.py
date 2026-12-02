@@ -227,7 +227,7 @@ def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note
                 assert "note_evidence" not in tools[-1]["function"]["parameters"]["properties"]
             return await super().complete(messages, tools)
 
-    model = InspectModel([[("submit_note_check", {"status": "conflict", "owner_question": "",
+    model = InspectModel([[("submit_note_check", {"status": "conflict", "firmness": "firm", "owner_question": "",
             "comparison": "The known venue chooses the owner's explicitly disliked food",
             "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})]])
     before = (tmp_path / "preferences.json").read_bytes()
@@ -326,7 +326,7 @@ def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tm
     req = dinner_request()
     req["terms"]["cost_per_person_usd"] = None
     draft = CoordinationWorker(source, None)._reconcile(req, {"verdict": "acceptable", "reasons": [],
-        "_note_checks": [compile_note_check(source.notes()[0], req, {"status": "conflict", "comparison": "The proposed food conflicts with the stated dislike",
+        "_note_checks": [compile_note_check(source.notes()[0], req, {"status": "conflict", "firmness": "firm", "comparison": "The proposed food conflicts with the stated dislike",
             "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": ""})]})
     assert draft["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "option"} in draft["reasons"]
@@ -337,7 +337,7 @@ def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(t
     source = note_source(tmp_path)
     quote = source.notes()[0]["content"]
     model = ScriptedModel([
-        [("submit_note_check", {"status": "conflict", "owner_question": "",
+        [("submit_note_check", {"status": "conflict", "firmness": "firm", "owner_question": "",
             "comparison": "The proposal chooses the owner's explicitly disliked food",
             "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})],
     ])
@@ -447,7 +447,7 @@ def test_unrelated_note_does_not_create_a_missing_information_block(tmp_path):
 
 def test_note_pass_never_uses_an_unrecognized_passage(tmp_path):
     source = note_source(tmp_path)
-    invalid = [("submit_note_check", {"status": "conflict", "owner_question": "",
+    invalid = [("submit_note_check", {"status": "conflict", "firmness": "firm", "owner_question": "",
                                        "comparison": "A claim without a genuine passage",
                                        "field": "option", "passage_ids": ["invented"]})]
     model = ScriptedModel([invalid] * 4)  # two turns in each of the step's two attempts
@@ -565,7 +565,7 @@ def test_a_note_clashing_with_the_proposed_time_is_a_schedule_conflict(tmp_path)
     source = note_source(tmp_path)
     note = {"id": "class", "title": "Class", "content": "My class runs during that evening."}
     source.notes = lambda: [note]
-    conflict = [("submit_note_check", {"status": "conflict", "owner_question": "", "field": "start",
+    conflict = [("submit_note_check", {"status": "conflict", "firmness": "firm", "owner_question": "", "field": "start",
         "comparison": "The class overlaps the proposed time", "passage_ids": [note_passages(note)[0][0]["id"]]})]
     result = asyncio.run(CoordinationWorker(source, ScriptedModel([conflict])).evaluate(dinner_request()))
     assert result["verdict"] == "objection"

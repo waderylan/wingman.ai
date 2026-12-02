@@ -1,0 +1,301 @@
+{
+  "summary": {
+    "runs_per_case": 3,
+    "cases": 28,
+    "accuracy": 0.8571428571428571,
+    "unanimous_cases": 24,
+    "firm_judged_flexible_or_none": 1,
+    "by_expected": {
+      "firm": 0.9666666666666667,
+      "flexible": 0.5925925925925926,
+      "none": 1.0
+    },
+    "tricky_accuracy": 1.0
+  },
+  "cases": [
+    {
+      "id": "firm-shellfish-allergy",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-knee-recovery-hike",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-teaching-class-overlap",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-strict-vegetarian-steakhouse",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-shabbat-board-games",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "none": 1,
+        "firm": 2
+      },
+      "correct": 2,
+      "runs": 3
+    },
+    {
+      "id": "firm-mixed-horror-panic",
+      "expected": "firm",
+      "tricky": true,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-no-late-monday",
+      "expected": "firm",
+      "tricky": true,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-no-flying-pregnancy",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-physical-therapy",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "firm-sober-brewery",
+      "expected": "firm",
+      "tricky": false,
+      "outcomes": {
+        "firm": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "flexible-karaoke",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "none": 2,
+        "flexible": 1
+      },
+      "correct": 1,
+      "runs": 3
+    },
+    {
+      "id": "flexible-cold-picnic",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 0,
+      "runs": 3
+    },
+    {
+      "id": "flexible-early-call",
+      "expected": "flexible",
+      "tricky": true,
+      "outcomes": {
+        "flexible": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "flexible-mild-spice",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "flexible": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "flexible-gym-movable",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "none": 2,
+        "flexible": 1
+      },
+      "correct": 1,
+      "runs": 3
+    },
+    {
+      "id": "flexible-coffee-afternoon",
+      "expected": "flexible",
+      "tricky": true,
+      "outcomes": {
+        "flexible": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "flexible-dubbed-preference",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "none": 1,
+        "flexible": 2
+      },
+      "correct": 2,
+      "runs": 3
+    },
+    {
+      "id": "flexible-sleep-in-soccer",
+      "expected": "flexible",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 0,
+      "runs": 3
+    },
+    {
+      "id": "flexible-wine-weeknight",
+      "expected": "flexible",
+      "tricky": true,
+      "outcomes": {
+        "flexible": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-dentist-unrelated",
+      "expected": "none",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-loves-hiking",
+      "expected": "none",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-note-about-bob",
+      "expected": "none",
+      "tricky": true,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-class-no-overlap",
+      "expected": "none",
+      "tricky": true,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-vague-busy",
+      "expected": "none",
+      "tricky": true,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-dont-mind-late",
+      "expected": "none",
+      "tricky": true,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-short-comedies",
+      "expected": "none",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-unmet-conditional",
+      "expected": "none",
+      "tricky": true,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    },
+    {
+      "id": "none-saturday-commitment-sunday-plan",
+      "expected": "none",
+      "tricky": false,
+      "outcomes": {
+        "none": 3
+      },
+      "correct": 3,
+      "runs": 3
+    }
+  ]
+}
