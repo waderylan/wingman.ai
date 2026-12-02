@@ -4,7 +4,7 @@ A person can use their own A2A agent as their representative instead of the one 
 file lists what that agent must do. The tech spec (§5 and §10) is authoritative; the message formats are
 in `schemas/messages/`.
 
-The agent only checks plans and, optionally, chats. The app does everything else for the person: joining
+The agent checks plans and, optionally, chats and records agreed plans. The app does everything else for the person: joining
 groups, approving plans, leaving, and saying when something changed. The agent never gets the key that
 does those things.
 
@@ -32,6 +32,12 @@ does those things.
   - A retried message reuses its message id, so the agent should return the existing task for a repeated
     id.
 - **Context requests (RequestContext).** Connected agents are not sent these, so they can be left out.
+- **Agreed plans (PlanAgreed).** When a group agrees a plan, the coordinator sends each member's agent one
+  PlanAgreed on the groups key (`schemas/messages/plan-agreed.schema.json`): the group's title, the proposal
+  fields and the agreed terms. An agent can record that time as busy and include it when it checks plans for
+  its person's other groups, leaving it out when it checks the same group again. A later agreement for the
+  same group replaces the earlier one. Complete the task with no artifact. An agent that doesn't recognise it
+  may reject it; nothing changes for the group.
 
 ## Keeping the two keys apart
 
@@ -121,8 +127,8 @@ A reply the coordinator cannot read counts as a failed delivery. The plan check 
 
 ## Examples in this repository
 
-- `plugins/adk-agent/`: Google ADK, structured answers, chat (Dave).
-- `plugins/text-agent/`: no framework, text answers, chat (Erin).
+- `plugins/adk-agent/`: Google ADK, structured answers, chat, agreed plans (Dave).
+- `plugins/text-agent/`: no framework, text answers, chat, agreed plans (Erin).
 
 ## OpenClaw (from its documentation, not yet tested here)
 

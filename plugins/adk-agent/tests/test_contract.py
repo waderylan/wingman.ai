@@ -221,3 +221,33 @@ def test_a_free_plan_has_no_missing_cost(state):
     assert not any(r.get("field") == "cost_per_person_usd" for r in result["reasons"])
     assert [c["status"] for c in result["rule_checks"] if c["preference_id"] == "fee-limit"] == ["met"]
 
+
+
+def plan_agreed(group_id: str, version: int, terms: dict) -> dict:
+    return {"schema_version": "1", "message_id": f"n-{group_id}-{version}", "group_id": group_id, "type": "PlanAgreed",
+            "correlation_id": f"n-{group_id}-{version}", "proposal_id": f"{group_id}-v{version}",
+            "proposal_version": version, "title": "Study night", "fields": FIELDS, "terms": terms}
+
+
+def test_an_agreed_plan_is_busy_for_other_groups_but_not_its_own(state, monkeypatch):
+    monkeypatch.setattr(main, "Evaluator", lambda records, model: ScriptedEvaluator(records))
+    app = main.build_app({"data_dir": str(state), "a2a": {"public_url": "http://plugin.test"}, "model": {}})
+
+    def verdict(task):
+        return get_data_parts(task.artifacts[0].parts)[0]
+
+    async def scenario():
+        recorded = await send(app, plan_agreed("g2", 1, OPTIONS["tue-video"]))
+        other = await send(app, evaluate("tue-video"))
+        own = await send(app, {**evaluate("tue-video"), "group_id": "g2", "message_id": "m2", "correlation_id": "m2"})
+        moved = {**OPTIONS["tue-video"], "start": "2030-01-09T18:00:00-08:00", "end": "2030-01-09T20:00:00-08:00"}
+        replaced = await send(app, plan_agreed("g2", 2, moved))
+        again = await send(app, {**evaluate("tue-video"), "message_id": "m3", "correlation_id": "m3"})
+        return recorded, other, own, replaced, again
+
+    recorded, other, own, replaced, again = asyncio.run(scenario())
+    assert recorded.status.state == replaced.status.state == TaskState.TASK_STATE_COMPLETED
+    assert (verdict(other)["verdict"], verdict(other)["reasons"]) == ("objection", [{"category": "schedule_conflict"}])
+    assert verdict(own)["verdict"] == "acceptable"
+    assert verdict(again)["verdict"] == "acceptable"  # the later agreement for g2 replaced the earlier time
+    assert list(json.loads((state / "agreed_plans.json").read_text())) == ["g2"]

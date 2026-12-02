@@ -180,3 +180,33 @@ def test_a_chat_task_is_invisible_to_the_groups_key(state):
 
     assert "result" in asyncio.run(fetch(CHAT))
     assert asyncio.run(fetch(GROUPS))["error"]["code"] == -32001
+
+
+def plan_agreed(group_id: str, version: int, start: str, end: str) -> dict:
+    return {"schema_version": "1", "message_id": f"n-{group_id}-{version}", "group_id": group_id, "type": "PlanAgreed",
+            "correlation_id": f"n-{group_id}-{version}", "proposal_id": f"{group_id}-v{version}",
+            "proposal_version": version, "title": "Brunch", "fields": FIELDS,
+            "terms": {"start": start, "end": end, "option": "Cafe"}}
+
+
+def test_an_agreed_plan_is_busy_for_other_groups_but_not_its_own(state):
+    model = FakeModel('Fine. {"verdict": "acceptable", "reasons": []}')
+    app = make_app(state, model)
+    start, end = EVALUATE["terms"]["start"], EVALUATE["terms"]["end"]
+
+    def answer(task):
+        return main.last_json_object(" ".join(get_text_parts(task.artifacts[0].parts)))
+
+    recorded = asyncio.run(send(app, GROUPS, [new_data_part(plan_agreed("g2", 1, start, end))], "n1"))
+    other = asyncio.run(send(app, GROUPS, [new_data_part(EVALUATE)], "m1"))
+    own = asyncio.run(send(app, GROUPS, [new_data_part({**EVALUATE, "group_id": "g2", "message_id": "m2"})], "m2"))
+    assert recorded.status.state == TaskState.TASK_STATE_COMPLETED
+    assert answer(other) == {"verdict": "objection", "reasons": [{"category": "schedule_conflict", "field": "start"}]}
+    assert "Brunch (agreed plan)" in model.calls[0][0]["content"]
+    assert answer(own) == {"verdict": "acceptable", "reasons": []}
+    assert "Brunch" not in model.calls[1][0]["content"]
+    moved = asyncio.run(send(app, GROUPS, [new_data_part(plan_agreed("g2", 2, "2030-01-12T09:00:00-08:00",
+                                                                         "2030-01-12T10:00:00-08:00"))], "n2"))
+    again = asyncio.run(send(app, GROUPS, [new_data_part({**EVALUATE, "message_id": "m3"})], "m3"))
+    assert moved.status.state == TaskState.TASK_STATE_COMPLETED
+    assert answer(again) == {"verdict": "acceptable", "reasons": []}  # the later agreement replaced the earlier time

@@ -18,7 +18,7 @@
 - Tests on the branch: 748 coordinator and representative (emulator 8086), 26 ADK, 9 text-agent, 84 web; build passes. An independent review's findings are fixed.
 - Live checks on the local stack: Dave's chat relay with a real model; real A2A plan checks from both agents (structured and text) give correct verdicts; Connect Check fails without keys and passes with them; hosted-only routes answer 404 for connected accounts.
 - Not done: a full group plan with connected members through the browser (the owner demo); phone-width layout check; OpenClaw; attack cases on connected agents (M6).
-- Connected agents receive no agreed-plan notice, so Dave's and Erin's agents do not see agreements from other groups.
+- Connected agents learn agreed plans from PlanAgreed and hold them as busy for other groups; reopening or closing a group sends nothing, so the last agreed time stays until a later agreement replaces it.
 
 ## Open items
 

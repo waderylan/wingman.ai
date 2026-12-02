@@ -5,10 +5,10 @@
 It is a separate program: it uses only the message formats in schemas/messages/ and the A2A protocol
 (a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/. It holds two bearer
 keys in credentials.json and never the owner token. Requests with the groups key (coordinator_token) go to
-the coordination handler, which answers EvaluateProposal with an Evaluation data artifact and rejects
-RequestContext and text. Requests with the chat key (chat_token) go to a separate chat handler with its own
-task store, which answers the owner's text and rejects data parts. Any other key is refused; only the Agent
-Card is public.
+the coordination handler, which answers EvaluateProposal with an Evaluation data artifact, records PlanAgreed
+as busy time for checks of other groups, and rejects RequestContext and text. Requests with the chat key
+(chat_token) go to a separate chat handler with its own task store, which answers the owner's text and rejects
+data parts. Any other key is refused; only the Agent Card is public.
 """
 
 import argparse
@@ -81,6 +81,12 @@ class ContractExecutor(AgentExecutor):
             await updater.reject(new_text_message("this key answers coordination messages only, not chat"))
             return
         request = parts[0] if len(parts) == 1 and isinstance(parts[0], dict) else {}
+        if request.get("type") == "PlanAgreed" and not errors("plan-agreed.schema.json", request):
+            if self.evaluator.records.record_agreed(request):
+                await updater.complete()
+            else:
+                await updater.reject(new_text_message("this agreed plan was not recorded"))
+            return
         if request.get("type") == "RequestContext" and not errors("request-context.schema.json", request):
             await updater.reject(new_text_message("this agent does not answer context requests"))
             return

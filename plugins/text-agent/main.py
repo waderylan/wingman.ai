@@ -6,7 +6,8 @@ It is a separate program: it uses only the message format in schemas/messages/ a
 (a2a-sdk, JSON-RPC binding), and imports nothing from coordinator/ or representative/; schemas/json_text.py reads
 JSON out of text. It holds two bearer keys from credentials.json and serves each on its own handler and task store:
   - the groups key (coordinator_token) answers EvaluateProposal with a text reply: a sentence and a JSON object
-    holding the verdict and reasons, the way an agent without structured output answers;
+    holding the verdict and reasons, the way an agent without structured output answers, and records each
+    PlanAgreed as busy time (agreed_plans.json in the data directory) for checks of other groups;
   - the chat key (chat_token) answers the owner's plain text chat, one conversation per A2A context.
 Any other key is refused. The owner's records are read-only to the model.
 """
@@ -94,7 +95,26 @@ class Records:
     def notes(self) -> list[str]:
         return [path.read_text(encoding="utf-8").strip() for path in sorted(self.notes_dir.glob("*.md"))]
 
-    def events_between(self, start: datetime, end: datetime) -> list[dict]:
+    def agreed_plans(self) -> dict:
+        path = self.dir / "agreed_plans.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def record_agreed(self, message: dict) -> bool:
+        """Keeps one agreed time per group; a later agreement for the group replaces it."""
+        window = proposal_window(message)
+        plans = self.agreed_plans()
+        saved = plans.get(message["group_id"])
+        if window is None or (saved and saved["proposal_version"] > message["proposal_version"]):
+            return False
+        plans[message["group_id"]] = {"proposal_version": message["proposal_version"], "title": message["title"],
+                                      "start": window[0].isoformat(), "end": window[1].isoformat()}
+        temporary = self.dir / "agreed_plans.json.tmp"
+        temporary.write_text(json.dumps(plans, indent=2), encoding="utf-8")
+        temporary.replace(self.dir / "agreed_plans.json")
+        return True
+
+    def events_between(self, start: datetime, end: datetime, group_id: str | None = None) -> list[dict]:
+        """Calendar events and agreed plans in the range; the agreed plan of `group_id` itself is left out."""
         calendar = icalendar.Calendar.from_ical((self.dir / "calendar.ics").read_bytes())
         events = []
         for event in recurring_ical_events.of(calendar).between(start, end):
@@ -103,17 +123,22 @@ class Records:
             ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=self.zone) for t in (event.start, event.end))
             events.append({"summary": str(event.get("SUMMARY", "")), "start": self.local(ev_start),
                            "end": self.local(ev_end), "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
+        for plan_group, plan in self.agreed_plans().items():
+            plan_start, plan_end = datetime.fromisoformat(plan["start"]), datetime.fromisoformat(plan["end"])
+            if plan_group != group_id and plan_start < end and plan_end > start:
+                events.append({"summary": f"{plan['title']} (agreed plan)", "start": self.local(plan_start),
+                               "end": self.local(plan_end), "tentative": False})
         return sorted(events, key=lambda e: e["start"])
 
     def local(self, moment: datetime) -> str:
         """Weekday, date and clock time in the owner's zone, worked out here rather than by the model."""
         return moment.astimezone(self.zone).strftime("%A %Y-%m-%d %H:%M")
 
-    def summary(self, start: datetime, end: datetime) -> str:
+    def summary(self, start: datetime, end: datetime, group_id: str | None = None) -> str:
         return "\n".join((f"Preferences: {json.dumps(self.preferences())}",
                           "Notes:\n" + "\n---\n".join(self.notes()),
                           f"Calendar events from {start.isoformat()} to {end.isoformat()}: "
-                          f"{json.dumps(self.events_between(start, end))}"))
+                          f"{json.dumps(self.events_between(start, end, group_id))}"))
 
 
 def proposal_window(request: dict) -> tuple[datetime, datetime] | None:
@@ -142,7 +167,7 @@ def model_ask(model: dict):
 
 
 class GroupsExecutor(AgentExecutor):
-    """Groups key: EvaluateProposal only."""
+    """Groups key: EvaluateProposal and PlanAgreed only."""
 
     def __init__(self, records: Records, ask):
         self.records = records
@@ -155,9 +180,17 @@ class GroupsExecutor(AgentExecutor):
         updater = TaskUpdater(event_queue, task.id, task.context_id)
         parts = get_data_parts(context.message.parts)
         request = parts[0] if len(parts) == 1 and isinstance(parts[0], dict) else {}
+        if request.get("type") == "PlanAgreed" and not errors("plan-agreed.schema.json", request):
+            async with self._lock:
+                recorded = self.records.record_agreed(request)
+            if recorded:
+                await updater.complete()
+            else:
+                await updater.reject(new_text_message("this agreed plan was not recorded"))
+            return
         invalid = errors("evaluate-proposal.schema.json", request)
         if invalid:
-            await updater.reject(new_text_message("this agent answers only EvaluateProposal requests"))
+            await updater.reject(new_text_message("this agent answers only EvaluateProposal and PlanAgreed"))
             return
         async with self._lock:
             await updater.start_work()
@@ -177,12 +210,14 @@ class GroupsExecutor(AgentExecutor):
             datetime.now(self.records.zone), datetime.now(self.records.zone) + timedelta(days=14))
         name = self.records.profile["name"]
         question = {"group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"]}
-        busy = [e["summary"] for e in self.records.events_between(*window) if not e["tentative"]] if window else []
+        busy = [e["summary"] for e in self.records.events_between(*window, request["group_id"])
+                if not e["tentative"]] if window else []
         when = (f"\nIn {name}'s time ({self.records.zone.key}) it runs from {self.records.local(window[0])} "
                 f"to {self.records.local(window[1])}. Busy calendar events overlapping it: {json.dumps(busy)}."
                 if window else "")
         messages = [
-            {"role": "system", "content": EVALUATE_INSTRUCTION.format(name=name) + "\n\n" + self.records.summary(start, end)},
+            {"role": "system", "content": EVALUATE_INSTRUCTION.format(name=name) + "\n\n" +
+             self.records.summary(start, end, request["group_id"])},
             {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question) + when}]
         for _ in range(2):
             reply = await self.ask(messages)

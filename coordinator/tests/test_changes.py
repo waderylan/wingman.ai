@@ -8,14 +8,15 @@ import os
 from datetime import timedelta
 
 import pytest
-from a2a.helpers import new_data_part
-from a2a.types import Artifact, Task, TaskState, TaskStatus
+from a2a.helpers import new_data_part, new_text_part
+from a2a.types import Artifact, Message, Role, Task, TaskState, TaskStatus
 
 from coordinator.tests.groups import checked_draft
 from coordinator.app.a2a_client import AgentUnavailable
 from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, RateLimited, now
 from coordinator.app.model_client import Answer
 from coordinator.app.outbox import Dispatcher
+from coordinator.app.schemas import validation_errors
 from coordinator.tests.groups import (all_evaluate, created, decide, evaluation, evaluating, group, joined, new_store,
                                       proposal, terms)
 
@@ -331,3 +332,61 @@ async def failed_step_scenario():
 
 def test_a_step_that_raises_is_retried_and_recorded():
     asyncio.run(failed_step_scenario())
+
+
+class NoticeAgent(FlakyAgent):
+    """Completes plan checks; completes, refuses, or cannot be reached for PlanAgreed."""
+
+    def __init__(self, outcome: str):
+        super().__init__(0)
+        self.outcome = outcome
+        self.notices = []
+
+    async def send(self, agent, payload, wait=False):
+        if payload["type"] != "PlanAgreed":
+            return await super().send(agent, payload, wait)
+        self.notices.append(payload)
+        if self.outcome == "unreachable":
+            raise AgentUnavailable("ConnectError: connection refused")
+        state = TaskState.TASK_STATE_COMPLETED if self.outcome == "completed" else TaskState.TASK_STATE_REJECTED
+        return Task(id=f"notice-{len(self.notices)}", context_id="ctx", status=TaskStatus(
+            state=state, message=Message(role=Role.ROLE_AGENT, message_id="x", parts=[new_text_part("PRIVATE TEXT")])))
+
+
+@pytest.mark.parametrize("outcome", ["completed", "refused", "unreachable"])
+def test_agreement_sends_one_plan_agreed_per_member_and_its_outcome_never_changes_the_group(outcome):
+    async def run():
+        lifecycle, db = await new_store()
+        g, _ = await evaluating(lifecycle)
+        await all_evaluate(lifecycle, g, 1)
+        await decide(lifecycle, g, "a", 1)
+        ops = []
+        for op in await decide(lifecycle, g, "b", 1):
+            ops += await lifecycle.record_evaluation(op, evaluation(op), "t", "c")
+        assert sorted(ops) == [f"{g}-v1.agreed.rep-a", f"{g}-v1.agreed.rep-b"]
+        before = await group(lifecycle, g)
+        events = len(await lifecycle.group_ref(g).collection("events").get())
+        participant = NoticeAgent(outcome)
+        worker, scheduled = await dispatcher(db, lifecycle, a2a=participant)
+        for op in ops:
+            for _ in range(5):
+                await worker.run(op)
+        assert await group(lifecycle, g) == before
+        assert len(await lifecycle.group_ref(g).collection("events").get()) == events
+        records = {op: (await db.collection("outbox").document(op).get()).to_dict() for op in ops}
+        for op, record in records.items():
+            message = record["outbound_message"]
+            assert not validation_errors("plan-agreed.schema.json", message)
+            assert (message["proposal_id"], message["terms"]) == (f"{g}-v1", (await proposal(lifecycle, g, 1))["terms"])
+            assert "PRIVATE TEXT" not in json.dumps(record, default=str)
+        statuses = {(r["status"], r["attempts"], r["last_error"]) for r in records.values()}
+        if outcome == "completed":
+            assert statuses == {("done", 0, None)} and len(participant.notices) == 2
+        elif outcome == "refused":
+            assert statuses == {("failed", 1, "agent refused the request")} and len(participant.notices) == 2
+        else:
+            assert statuses == {("failed", 3, "agent unavailable")}
+            assert [n["message_id"] for n in participant.notices] == [records[ops[0]]["message_id"]] * 3 + [
+                records[ops[1]]["message_id"]] * 3  # a transport retry resends the same message
+            assert [delay for _, delay in scheduled] == [10.0, 30.0, 10.0, 30.0]
+    asyncio.run(run())

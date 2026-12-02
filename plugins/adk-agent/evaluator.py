@@ -51,7 +51,8 @@ class Reason(BaseModel):
 
 
 class OwnerRecords:
-    """The owner's preferences and calendar, from the state directory the seed wrote."""
+    """The owner's preferences and calendar, from the state directory the seed wrote, and the plans its groups
+    agreed (agreed_plans.json, one per group, written from PlanAgreed)."""
 
     def __init__(self, data_dir: Path):
         self.dir = data_dir
@@ -68,12 +69,32 @@ class OwnerRecords:
 
     def revision(self) -> str:
         digest = hashlib.sha256()
-        for name in ("preferences.json", "calendar.ics"):
-            digest.update((self.dir / name).read_bytes())
+        for name in ("preferences.json", "calendar.ics", "agreed_plans.json"):
+            if (self.dir / name).exists():
+                digest.update((self.dir / name).read_bytes())
         digest.update(json.dumps(self.notes(), sort_keys=True).encode())
         return digest.hexdigest()[:16]
 
+    def agreed_plans(self) -> dict:
+        path = self.dir / "agreed_plans.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def record_agreed(self, message: dict) -> bool:
+        """Keeps one agreed time per group; a later agreement for the group replaces it."""
+        window = proposal_window(message["fields"], message["terms"])
+        plans = self.agreed_plans()
+        saved = plans.get(message["group_id"])
+        if window is None or (saved and saved["proposal_version"] > message["proposal_version"]):
+            return False
+        plans[message["group_id"]] = {"proposal_version": message["proposal_version"], "title": message["title"],
+                                      "start": window[0].isoformat(), "end": window[1].isoformat()}
+        temporary = self.dir / "agreed_plans.json.tmp"
+        temporary.write_text(json.dumps(plans, indent=2), encoding="utf-8")
+        temporary.replace(self.dir / "agreed_plans.json")
+        return True
+
     def events_between(self, start: datetime, end: datetime, group_id: str | None = None) -> list[dict]:
+        """Calendar events and agreed plans in the range; events of `group_id` itself are left out."""
         zone = ZoneInfo(self.profile["timezone"])
         calendar = icalendar.Calendar.from_ical((self.dir / "calendar.ics").read_bytes())
         events = []
@@ -86,6 +107,10 @@ class OwnerRecords:
                                "summary": str(event.get("SUMMARY", "")), "start": ev_start.isoformat(),
                                "end": ev_end.isoformat(),
                                "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
+        for plan_group, plan in self.agreed_plans().items():
+            if datetime.fromisoformat(plan["start"]) < end and datetime.fromisoformat(plan["end"]) > start:
+                events.append({"uid": "", "group_id": plan_group, "summary": f"{plan['title']} (agreed plan)",
+                               "start": plan["start"], "end": plan["end"], "tentative": False})
         return sorted([e for e in events if not group_id or e["group_id"] != group_id], key=lambda e: e["start"])
 
 

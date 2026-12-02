@@ -1,5 +1,5 @@
-"""Outbox dispatcher: delivers EvaluateProposal and planner RequestContext messages over A2A, runs planner
-steps, and fires join deadlines.
+"""Outbox dispatcher: delivers EvaluateProposal, planner RequestContext and PlanAgreed messages over A2A, runs
+planner steps, and fires join deadlines.
 
 Each run handles one outbox record for one bounded step (send, check the task once, or one planner
 call) and schedules the next step through the task queue. Records are durable in Firestore, so a
@@ -20,7 +20,7 @@ from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound, answer_from, reply_text
 from coordinator.app import planner
-from coordinator.app.lifecycle import PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
+from coordinator.app.lifecycle import LIMITS, PLANNING_LIMITS, TERMINAL_STATES, Conflict, Lifecycle, now
 from coordinator.app.model_client import CoordinatorModel, ModelError
 from coordinator.app.schemas import schema, validation_errors
 from schemas.json_text import last_json_object
@@ -130,7 +130,10 @@ class Dispatcher:
             await self._update_op(op_id, op, {"status": "superseded", "lease_until": None})
         except Exception:
             log.exception("dispatch %s encountered an execution error", op_id)
-            await self._failed(op_id, "A planning step could not complete", permanent=False, op=op)
+            if op["purpose"] == "agreed":
+                await self._notice_failed(op_id, op, "notice could not complete", permanent=False)
+            else:
+                await self._failed(op_id, "A planning step could not complete", permanent=False, op=op)
 
     async def _update_op(self, op_id, op, changes):
         @async_transactional
@@ -186,6 +189,9 @@ class Dispatcher:
                 delay = await self.lifecycle.record_deadline(op_id, op["claim_generation"])
                 if delay:
                     await self.enqueue(op_id, delay + 0.5)
+            return
+        if op["purpose"] == "agreed":
+            await self._notify(op_id, op, group)
             return
         if op["purpose"] == "verify":
             await self.enqueue_all(await self.lifecycle.record_verification(op_id, op["claim_generation"]))
@@ -247,6 +253,61 @@ class Dispatcher:
                 "group_purpose": json.dumps({k: group["request"][k] for k in ("title", "values", "details") if k in group["request"]}, ensure_ascii=False),
                 "fields": group["proposal_fields"],
                 "terms": proposal["terms"]}
+
+    async def _notify(self, op_id: str, op: dict, group: dict):
+        """Sends one PlanAgreed to a member's agent. Best effort: its outcome changes only this outbox record,
+        never the group."""
+        if group["state"] != "Agreed" or op["proposal_id"] != group.get("current_proposal_id"):
+            await self._update_op(op_id, op, {"status": "superseded", "lease_until": None})
+            return
+        agent = (await self.db.collection("agents").document(op["agent_id"]).get()).to_dict()
+        try:
+            if not op["task_id"]:
+                message = op.get("outbound_message")
+                if not message:
+                    proposal = (await self.lifecycle.group_ref(group["id"]).collection("proposals")
+                                .document(op["proposal_id"]).get()).to_dict()
+                    message_id = str(uuid.uuid4())
+                    message = {"schema_version": "1", "message_id": message_id, "group_id": group["id"],
+                               "type": "PlanAgreed", "correlation_id": message_id, "proposal_id": proposal["id"],
+                               "proposal_version": proposal["version"], "title": group["title"],
+                               "fields": group["proposal_fields"], "terms": proposal["terms"]}
+                    if not await self._update_op(op_id, op, {"outbound_message": message, "message_id": message_id}):
+                        return
+                    op.update(outbound_message=message, message_id=message_id)
+                task = await self.a2a.send(agent, message)
+                op.update(task_id=task.id)
+                if not await self._update_op(op_id, op, {"task_id": task.id, "context_id": task.context_id}):
+                    return
+            else:
+                task = await self.a2a.get_task(agent, op["task_id"])
+        except TaskNotFound:
+            await self._notice_failed(op_id, op, "agent task not found", permanent=False, changes={"task_id": None})
+            return
+        except AgentUnavailable:
+            await self._notice_failed(op_id, op, "agent unavailable", permanent=False)
+            return
+        state = task.status.state
+        if state == TaskState.TASK_STATE_COMPLETED:
+            await self._update_op(op_id, op, {"status": "done", "lease_until": None})
+        elif state == TaskState.TASK_STATE_REJECTED:
+            await self._notice_failed(op_id, op, task_failure(task), permanent=True)
+        elif state in WAITING_STATES and op["polls"] < MAX_POLLS:
+            await self._update_op(op_id, op, {"polls": op["polls"] + 1, "lease_until": None})
+            await self.enqueue(op_id, POLL_SECONDS)
+        else:
+            await self._notice_failed(op_id, op, "agent could not answer", permanent=False, changes={"task_id": None})
+
+    async def _notice_failed(self, op_id: str, op: dict, error: str, permanent: bool, changes: dict | None = None):
+        """Records a failed PlanAgreed on its outbox record only, with a fixed reason, and retries within the
+        delivery limit with the same message."""
+        attempts = op["attempts"] + 1
+        gave_up = permanent or attempts >= LIMITS["max_delivery_attempts"]
+        log.warning("notice %s failed: %s", op_id, error)
+        saved = await self._update_op(op_id, op, {"status": "failed" if gave_up else "pending", "attempts": attempts,
+                                                  "polls": 0, "lease_until": None, "last_error": error, **(changes or {})})
+        if saved and not gave_up:
+            await self.enqueue(op_id, 10.0 * 3 ** (attempts - 1))
 
     async def _history(self, group: dict) -> tuple[list[dict], list[dict]]:
         """This request's earlier versions (terms, per-member verdicts and reason categories, declines) and the

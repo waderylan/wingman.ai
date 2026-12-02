@@ -4,7 +4,7 @@ Every operation reads, decides, and writes in one Firestore transaction. A trans
 the outbox records for the work it creates are written together; the caller enqueues the
 returned operation IDs after the transaction commits. Outbox purposes: `evaluate` and `recheck`
 (EvaluateProposal over A2A), `draft` (one planner step), `ask` (a planner RequestContext over A2A),
-and `deadline` (the join timeout).
+`agreed` (a best-effort PlanAgreed notice over A2A) and `deadline` (the join timeout).
 """
 
 import hashlib
@@ -360,6 +360,8 @@ class Lifecycle:
             group["blocker_kind"], group["blocker"] = plan.blocker
         if plan.agreed:
             tx.update(proposals.document(group["current_proposal_id"]), {"status": "agreed", "agreed_at": now()})
+            ops += [self._op(tx, f"{group['current_proposal_id']}.agreed.{m['agent_id']}", group, "agreed",
+                             m["agent_id"], m["name"]) for m in group["members"] if not m.get("withdrawn")]
         return ops
 
     def _op(self, tx: AsyncTransaction, op_id: str, group: dict, purpose: str, agent_id: str, name: str, **extra):
@@ -439,7 +441,10 @@ class Lifecycle:
             if group["state"] not in ("Agreed", "Closed"):
                 self._invalidate_planning(tx, group, {"type": "withdrawal", "member": owner_id})
             for snap in pending:
-                if snap.to_dict()["status"] not in ("done", "failed", "superseded"):
+                record = snap.to_dict()
+                if record["purpose"] == "agreed" and record["agent_id"] != member["agent_id"]:
+                    continue  # the agreed plan stands for everyone else
+                if record["status"] not in ("done", "failed", "superseded"):
                     tx.update(snap.reference, {"status": "superseded", "lease_until": None})
             if group["state"] not in ("Agreed", "Closed"):
                 text = f"{member['name']} left the group. Planning stops."
