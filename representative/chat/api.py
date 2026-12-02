@@ -160,8 +160,12 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI, c
     async def home(request: Request):
         owner(request)
         try:
-            data = await coordinator.home()
-            data["friend_requests"] = (await coordinator.friends())["incoming"]
+            answers = await asyncio.gather(coordinator.home(), coordinator.friends(), return_exceptions=True)
+            failed = next((a for a in answers if isinstance(a, BaseException)), None)
+            if failed:
+                raise failed
+            data = answers[0]
+            data["friend_requests"] = answers[1]["incoming"]
         except httpx.HTTPError:
             data = None
         if data:

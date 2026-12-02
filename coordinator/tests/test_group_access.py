@@ -738,3 +738,36 @@ def test_membership_lock_wait_uses_the_existing_message_deadline_and_can_retry(c
     monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 45)
     recovered = client.post(route + "/messages", headers=as_("b"), json=payload)
     assert recovered.status_code == 200 and "added Eve" in recovered.json()["entries"][-1]["text"]
+
+
+@pytest.fixture
+def overlapping_reads(monkeypatch):
+    """Counts the most Firestore reads in flight at once (a collection read is made through its query)."""
+    from google.cloud.firestore_v1 import async_document, async_query
+    reads = {"now": 0, "most": 0}
+    for cls in (async_query.AsyncQuery, async_document.AsyncDocumentReference):
+        original = cls.get
+
+        async def counted(self, *args, _original=original, **kwargs):
+            reads["now"] += 1
+            reads["most"] = max(reads["most"], reads["now"])
+            try:
+                return await _original(self, *args, **kwargs)
+            finally:
+                reads["now"] -= 1
+        monkeypatch.setattr(cls, "get", counted)
+    return reads
+
+
+def test_home_and_the_group_view_read_their_records_together(client, overlapping_reads):
+    async def prepare():
+        return [(await evaluating(client.app.state.lifecycle))[0] for _ in range(3)]
+
+    groups = client.portal.call(prepare)
+    overlapping_reads["most"] = 0
+    home = client.get("/api/owner/home", headers=as_("b")).json()
+    assert sorted(g["id"] for g in home["groups"]) == sorted(groups)
+    assert overlapping_reads["most"] >= 6  # three groups, each reading its proposal, evaluations and decisions
+    overlapping_reads["most"] = 0
+    assert client.get(f"/api/groups/{groups[0]}", headers=as_("a")).status_code == 200
+    assert overlapping_reads["most"] >= 6  # ten collections, read together

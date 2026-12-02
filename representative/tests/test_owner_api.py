@@ -4,9 +4,11 @@ held for confirmation, and auto-join with the owner's default sharing. No server
 
 import asyncio
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
@@ -686,3 +688,37 @@ def test_notes_and_rules_save_without_waiting_for_the_group_check(tmp_path):
     wish = client.post("/api/rules", json={"rule": rule, "revision": 1}, headers=csrf)
     assert wish.status_code == 200 and wish.json()["notices"] == []
     assert (notifier.requested, notifier.calls) == (2, 0)
+
+
+class SlowCoordinator(Coordinator):
+    """Each answer takes 0.2 s; `friends_down` makes the friends read fail as an unreachable coordinator would."""
+
+    def __init__(self, friends_down=False):
+        super().__init__()
+        self.friends_down = friends_down
+
+    async def home(self):
+        await asyncio.sleep(0.2)
+        return await super().home()
+
+    async def friends(self):
+        await asyncio.sleep(0.2)
+        if self.friends_down:
+            raise httpx.ConnectError("coordinator unreachable")
+        return {"friends": [], "incoming": [{"username": "bob"}], "outgoing": []}
+
+
+def test_home_reads_the_groups_and_the_friend_requests_together(tmp_path):
+    client, _ = app_for("alice", tmp_path, coordinator=SlowCoordinator())
+    signed_in(client, "alice")
+    started = time.monotonic()
+    home = client.get("/api/home").json()
+    assert time.monotonic() - started < 0.35  # one after another would take 0.4 s
+    assert home["offline"] is False and home["friend_requests"] == [{"username": "bob"}]
+    assert [i["group_id"] for i in home["invitations"]] == ["g1"]
+
+
+def test_home_is_offline_when_either_read_fails(tmp_path):
+    client, _ = app_for("alice", tmp_path, coordinator=SlowCoordinator(friends_down=True))
+    signed_in(client, "alice")
+    assert client.get("/api/home").json()["offline"] is True
