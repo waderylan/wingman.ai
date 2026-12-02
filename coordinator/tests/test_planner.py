@@ -155,6 +155,17 @@ def test_code_stops_on_an_objection_to_a_value_the_request_fixes():
     assert planner.deterministic_stop(g, [busy, busy, busy]) is None
 
 
+def test_code_stops_on_a_fixed_value_objection_while_other_times_are_still_open():
+    g = group()
+    fee = {"version": 1, "terms": terms(start=iso(0), end=iso(1.5)), "outcome": "superseded", "declined_by": [],
+           "evaluations": [{"member": "carol", "verdict": "objection",
+                            "reasons": [{"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
+    availability = [{"member": "alice", "item": "availability", "status": "answered", "busy": []}]
+    assert planner.open_times(g, [fee], availability)
+    assert planner.deterministic_stop(g, [fee], availability) == (
+        "Carol can't accept the requested cost per person, “$0”. Alice can change it in Edit request.")
+
+
 @pytest.mark.parametrize("domain_id", ["plan"])
 def test_output_schema_lists_every_field_and_limits_choices(domain_id):
     domain = domains()[domain_id]

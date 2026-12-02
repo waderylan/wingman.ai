@@ -307,17 +307,14 @@ def deterministic_stop(group: dict, versions: list[dict], context: list[dict] = 
     blocked = no_time_left(group, versions)
     if blocked:
         return blocked
+    names = {m["owner_id"]: m["name"] for m in group["members"]}
+    if not untried_choices(group, versions):
+        # No other time or answer changes a value the request fixes, so open windows do not postpone this stop.
+        blocker = fixed_value_objection(group, versions, names)
+        if blocker:
+            return blocker
     if untried_choices(group, versions) or unasked_busy(group, versions, context) or open_times(group, versions, context):
         return None
-    names = {m["owner_id"]: m["name"] for m in group["members"]}
-    last = versions[-1] if versions else None
-    if last:
-        fixed = fixed_fields(group, group["request"], last["terms"])
-        for e in last["evaluations"]:
-            for r in e["reasons"]:
-                if e["verdict"] == "objection" and r["category"] == "hard_requirement" and r.get("field") in fixed:
-                    return fixed_value_blocker(group, names.get(e["member"], e["member"]), r["field"],
-                                               last["terms"][r["field"]])
     if len(versions) >= 3:
         def objections(v):
             return {(e["member"], r["category"], r.get("field")) for e in v["evaluations"] if e["verdict"] == "objection"
@@ -327,6 +324,20 @@ def deterministic_stop(group: dict, versions: list[dict], context: list[dict] = 
             member, category, field = sorted(common, key=str)[0]
             return reason_line(names.get(member, member), {"category": category, "field": field},
                                group["proposal_fields"])
+    return None
+
+
+def fixed_value_objection(group: dict, versions: list[dict], names: dict[str, str]) -> str | None:
+    """The blocker for a member's must-have objection to a value the request fixes in the latest plan."""
+    last = versions[-1] if versions else None
+    if not last:
+        return None
+    fixed = fixed_fields(group, group["request"], last["terms"])
+    for e in last["evaluations"]:
+        for r in e["reasons"]:
+            if e["verdict"] == "objection" and r["category"] == "hard_requirement" and r.get("field") in fixed:
+                return fixed_value_blocker(group, names.get(e["member"], e["member"]), r["field"],
+                                           last["terms"][r["field"]])
     return None
 
 
