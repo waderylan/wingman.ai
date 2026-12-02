@@ -738,3 +738,66 @@ def test_membership_lock_wait_uses_the_existing_message_deadline_and_can_retry(c
     monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 45)
     recovered = client.post(route + "/messages", headers=as_("b"), json=payload)
     assert recovered.status_code == 200 and "added Eve" in recovered.json()["entries"][-1]["text"]
+
+
+@pytest.fixture
+def overlapping_reads(monkeypatch):
+    """Counts the most Firestore reads in flight at once (a collection read is made through its query)."""
+    from google.cloud.firestore_v1 import async_document, async_query
+    reads = {"now": 0, "most": 0}
+    for cls in (async_query.AsyncQuery, async_document.AsyncDocumentReference):
+        original = cls.get
+
+        async def counted(self, *args, _original=original, **kwargs):
+            reads["now"] += 1
+            reads["most"] = max(reads["most"], reads["now"])
+            try:
+                return await _original(self, *args, **kwargs)
+            finally:
+                reads["now"] -= 1
+        monkeypatch.setattr(cls, "get", counted)
+    return reads
+
+
+def test_home_and_the_group_view_read_their_records_together(client, overlapping_reads):
+    async def prepare():
+        return [(await evaluating(client.app.state.lifecycle))[0] for _ in range(3)]
+
+    groups = client.portal.call(prepare)
+    overlapping_reads["most"] = 0
+    home = client.get("/api/owner/home", headers=as_("b")).json()
+    assert sorted(g["id"] for g in home["groups"]) == sorted(groups)
+    assert overlapping_reads["most"] >= 6  # three groups, each reading its proposal, evaluations and decisions
+    overlapping_reads["most"] = 0
+    assert client.get(f"/api/groups/{groups[0]}", headers=as_("a")).status_code == 200
+    assert overlapping_reads["most"] >= 6  # ten collections, read together
+
+
+def test_notices_for_several_groups_sent_together_are_each_applied_by_the_coordinator(client, tmp_path):
+    import httpx
+    from representative.agent.context_changes import PendingNotices, context_changed
+    from representative.coordinator_client import CoordinatorOwnerAPI
+
+    async def scenario():
+        lifecycle = client.app.state.lifecycle
+        groups = []
+        for _ in range(4):
+            g, _ = await evaluating(lifecycle)
+            await all_evaluate(lifecycle, g, 1)
+            groups.append(g)
+        api = CoordinatorOwnerAPI("http://127.0.0.1:8010", "a-token")
+        await api.close()
+        api._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=client.app),
+                                      base_url="http://127.0.0.1:8010", headers=as_("a"))
+        try:
+            queue = tmp_path / "pending.json"
+            queue.write_text(json.dumps({g: context_changed(g, f"{g}-v1", "1" * 16) for g in groups}))
+            notices = PendingNotices(api, queue)
+            lines = await notices.send_pending()
+            assert len(lines) == 4 and all(line.endswith("· re-checking") for line in lines)
+            assert json.loads(queue.read_text()) == {}
+            for g in groups:
+                assert (await lifecycle.group_ref(g).get()).to_dict()["state"] == "Evaluating"
+        finally:
+            await api.close()
+    client.portal.call(scenario)

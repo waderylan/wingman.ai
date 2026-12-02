@@ -223,3 +223,8 @@ class OwnerWrites:
         if any(c["evaluation_input"] for c in changes):
             return await self.notifier.context_changed()
         return []
+
+    def after_soon(self, changes: list[dict]):
+        """`after()` for a screen that shows no notices: returns at once and the groups are checked in the background."""
+        if any(c["evaluation_input"] for c in changes):
+            self.notifier.request_check()

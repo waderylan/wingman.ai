@@ -195,8 +195,15 @@ class Hosted:
                 events = [e for e in events if e.get("group_id") not in linked] + overlays
             return {"events": events}
 
-        async def outcome(result: dict) -> JSONResponse:
-            notices = await writes.after([result])
+        async def notices_for(result: dict, wait: bool) -> list[str]:
+            """The notices of a change. Notes and rules show none, so their saves don't wait for the group check."""
+            if wait:
+                return await writes.after([result])
+            writes.after_soon([result])
+            return []
+
+        async def outcome(result: dict, wait: bool = True) -> JSONResponse:
+            notices = await notices_for(result, wait)
             if result.get("stale"):
                 return JSONResponse({"change": result}, status_code=412)
             return JSONResponse({"change": result, "notices": notices}, status_code=200 if result["saved"] else 409)
@@ -258,21 +265,23 @@ class Hosted:
                 raise HTTPException(422, "title is required")
             if not body.operation_id:
                 raise HTTPException(422, "a change identifier is required")
-            return await outcome(await asyncio.to_thread(writes.create_note, body.title, body.content, body.operation_id))
+            return await outcome(await asyncio.to_thread(writes.create_note, body.title, body.content, body.operation_id),
+                                 wait=False)
 
         @app.put("/api/notes/{note_id}")
         async def update_note(note_id: int, body: NoteBody, request: Request):
             owner(request)
             if not body.etag:
                 raise HTTPException(422, "read the note before changing it")
-            return await outcome(await asyncio.to_thread(writes.update_note, note_id, body.content, body.etag))
+            return await outcome(await asyncio.to_thread(writes.update_note, note_id, body.content, body.etag),
+                                 wait=False)
 
         @app.delete("/api/notes/{note_id}")
         async def delete_note(note_id: int, request: Request, etag: str | None = None):
             owner(request)
             if not etag:
                 raise HTTPException(422, "read the note before deleting it")
-            return await outcome(await asyncio.to_thread(writes.delete_note, note_id, etag))
+            return await outcome(await asyncio.to_thread(writes.delete_note, note_id, etag), wait=False)
 
         @app.get("/api/rules")
         async def rules(request: Request):
@@ -283,7 +292,7 @@ class Hosted:
             if result.get("pending"):
                 result["thread_id"] = await writes.ask(result)
             result = {k: v for k, v in result.items() if k != "confirm"}
-            return JSONResponse({"change": result, "notices": await writes.after([result])},
+            return JSONResponse({"change": result, "notices": await notices_for(result, wait=False)},
                                 status_code=200 if result["saved"] or result.get("pending") else 409)
 
         @app.post("/api/rules")
