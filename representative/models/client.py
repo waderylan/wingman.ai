@@ -21,6 +21,7 @@ from pathlib import Path
 import httpx
 
 from shared.models.catalog import MODELS, PROVIDERS
+from shared.models.tool_calls import ToolCall, normalize_tool_calls
 
 log = logging.getLogger(__name__)
 
@@ -49,12 +50,6 @@ class ModelError(Exception):
         self.usage = usage
 
 
-@dataclass
-class ToolCall:
-    id: str
-    name: str
-    arguments: dict
-    parse_error: str | None = None
 
 
 @dataclass
@@ -100,32 +95,6 @@ class Pacer:
         return True
 
 
-def normalize_tool_calls(raw_calls: list | None) -> list[ToolCall]:
-    calls = []
-    for i, raw in enumerate(raw_calls or []):
-        raw = raw or {}
-        function = raw.get("function") or {}
-        name = function.get("name") or ""
-        text = function.get("arguments")
-        call = ToolCall(id=raw.get("id") or f"call_{i}", name=name, arguments={})
-        if not name:
-            call.parse_error = "tool call has no function name"
-        elif isinstance(text, dict):
-            call.arguments = text
-        elif text in (None, "", "null"):
-            call.arguments = {}
-        else:
-            try:
-                parsed = json.loads(text)
-            except (TypeError, ValueError) as exc:
-                call.parse_error = f"arguments are not valid JSON: {exc}"
-            else:
-                if isinstance(parsed, dict):
-                    call.arguments = parsed
-                else:
-                    call.parse_error = "arguments must be a JSON object"
-        calls.append(call)
-    return calls
 
 
 class ModelClient:

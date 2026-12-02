@@ -5,6 +5,7 @@ from representative.agent.rule_compiler import compile_rule
 from representative.tools import preferences
 from representative.agent.owner_tools.context import OwnerToolTurn
 
+
 def rules_tools(turn: OwnerToolTurn) -> list[Tool]:
     writes = turn.writes
     said, rule_scope = turn.said, turn.rule_scope

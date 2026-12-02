@@ -7,7 +7,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from coordinator.app import planning
-from coordinator.app.lifecycle import terms_digest
+from coordinator.app.lifecycle_rules import terms_digest
 from coordinator.tests.test_planner import CANARY, SOON, group, iso, study_request, terms
 
 

@@ -6,6 +6,7 @@ from schemas.research import merge_options, prepare_research, validate_research,
 from shared.web_search import SearchUnavailable, discover_options
 from representative.agent.intake_review import request_problems, _missing, _question, _summary
 
+
 class IntakeResearch:
     """Run optional source discovery for a validated draft, with no personal-record tools."""
 

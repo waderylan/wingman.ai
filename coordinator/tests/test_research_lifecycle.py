@@ -4,7 +4,8 @@ import os
 
 import pytest
 
-from coordinator.app.lifecycle import Conflict, Lifecycle
+from coordinator.app.lifecycle import Lifecycle
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.proposals import domains
 from coordinator.app.outbox import Dispatcher
 from coordinator.tests.groups import SHARES, group, new_store, request
@@ -117,7 +118,7 @@ def test_missing_local_area_stops_for_its_question_without_mcp_or_retries_and_re
 
 @pytest.mark.parametrize("status", ["complete", "partial"])
 def test_restart_after_discovery_before_strategy_reuses_completed_research(monkeypatch, status):
-    from coordinator.app import outbox
+    from coordinator.app import planning_work
 
     async def run():
         lifecycle, db = await new_store()
@@ -137,7 +138,7 @@ def test_restart_after_discovery_before_strategy_reuses_completed_research(monke
                     "url": "https://example.org/resource", "title": "Found Resource", "quote": "Found Resource exists.",
                     "price": None, "price_quote": "", "retrieved_at": datetime.now(timezone.utc).isoformat()}]}
 
-        monkeypatch.setattr(outbox, "discover_options", discover)
+        monkeypatch.setattr(planning_work, "discover_options", discover)
         dispatcher = Dispatcher(db, lifecycle, None, None)
         op = (await db.collection("outbox").document(op_id).get()).to_dict()
         completed = await dispatcher._research(op_id, await group(lifecycle, gid), op)

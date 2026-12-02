@@ -7,7 +7,7 @@ import pytest
 
 from coordinator.tests.groups import checked_draft
 from coordinator.app import planner
-from coordinator.app.lifecycle import Conflict
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.proposals import bound_errors, domains, request_errors
 from coordinator.tests.groups import (all_evaluate, decide, group, joined, new_store, proposal, request, terms)
 from coordinator.tests.test_planner import group as planner_group

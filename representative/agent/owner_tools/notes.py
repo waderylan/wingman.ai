@@ -6,6 +6,7 @@ from representative.agent.loop import Tool, ToolInputError
 from representative.tools.nextcloud import WriteError
 from representative.agent.owner_tools.context import OwnerToolTurn
 
+
 def notes_tools(turn: OwnerToolTurn) -> list[Tool]:
     writes = turn.writes
     said, turn_id = turn.said, turn.turn_id

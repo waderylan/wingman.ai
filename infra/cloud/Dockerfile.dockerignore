@@ -2,5 +2,6 @@
 !coordinator/**
 !schemas/**
 !domains/**
+!shared/**
 **/__pycache__
 coordinator/tests

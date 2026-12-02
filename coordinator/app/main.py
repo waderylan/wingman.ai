@@ -25,7 +25,8 @@ from coordinator.app.views import group_view as build_group_view, member_view, o
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
 from coordinator.app import conversation, enrollment, friends
 from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollment
-from coordinator.app.lifecycle import Conflict, Lifecycle, MembershipBusy, RateLimited
+from coordinator.app.lifecycle import Lifecycle
+from coordinator.app.lifecycle_rules import Conflict, MembershipBusy, RateLimited
 from coordinator.app.model_client import CoordinatorModel
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher
 from coordinator.app.proposals import domains, request_errors

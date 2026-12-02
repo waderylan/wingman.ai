@@ -7,6 +7,7 @@ from schemas.validation import validation_errors
 from schemas.requests import fixed_values, request_errors
 from schemas.proposals import field_applies
 
+
 def describe_contract(domains: dict[str, dict]) -> str:
     return json.dumps(list(domains.values()), ensure_ascii=False)
 

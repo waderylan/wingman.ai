@@ -665,7 +665,7 @@ def test_removed_view_freezes_proposal_agreement_metadata_and_delivery_state(cli
 
 @pytest.mark.parametrize("failure", ["aborted", "exhausted", "committed"])
 def test_membership_contention_keeps_message_retryable_without_a_completed_failure_reply(client, monkeypatch, failure):
-    from coordinator.app.lifecycle import MembershipBusy
+    from coordinator.app.lifecycle_rules import MembershipBusy
     from google.api_core.exceptions import Aborted
     class MembershipModel:
         async def complete_json(self, messages, schema, *args):

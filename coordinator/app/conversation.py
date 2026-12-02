@@ -7,7 +7,10 @@ import re
 
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
-from schemas.requests import CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_duration, request_values_schema, request_duration, resolved_title, supplied_total_quote
+from schemas.requests import (
+    CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_duration, request_values_schema, request_duration,
+    resolved_title, supplied_total_quote,
+)
 from schemas.research import public_sources, search_off_reply
 from schemas.timezones import explicit_zone
 from zoneinfo import ZoneInfo

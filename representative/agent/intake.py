@@ -11,15 +11,21 @@ from zoneinfo import ZoneInfo
 from pydantic_ai import ModelRetry
 
 from representative.agent.intake_drafts import IntakeDrafts
-from representative.agent.intake_updates import CLOCK, NO_PEOPLE_CHANGES, _date_bounds, apply_draft_patch, relative_day
-from representative.agent.intake_review import describe_contract, request_problems, open_fields, _missing, _question, _summary
+from representative.agent.intake_updates import (
+    CLOCK, NO_PEOPLE_CHANGES, _date_bounds, apply_draft_patch, relative_day,
+)
+from representative.agent.intake_review import (
+    describe_contract, request_problems, open_fields, _missing, _question, _summary,
+)
 from representative.agent.intake_research import IntakeResearch
 from representative.agent.loop import Tool, ToolInputError
 from representative.agent.owner_inputs import next_days
 from representative.agent.progress import Progress
 from representative.models.client import usage_scope
 from representative.models.structured import structured_result
-from schemas.requests import CONTEXT_EDITS_SCHEMA, quoted_duration, request_errors, request_values_schema, resolved_title
+from schemas.requests import (
+    CONTEXT_EDITS_SCHEMA, quoted_duration, request_errors, request_values_schema, resolved_title,
+)
 from schemas.model_output import without_placeholders
 from schemas.timezones import explicit_zone
 from schemas.research import mark_owner_prices, public_sources, search_off_reply

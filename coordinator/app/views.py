@@ -4,9 +4,10 @@ from fastapi import HTTPException
 from google.cloud.firestore import AsyncClient
 from google.cloud.firestore_v1 import FieldFilter
 
-from coordinator.app.lifecycle import open_suggestion
+from coordinator.app.lifecycle_rules import open_suggestion
 from coordinator.app.planning_view import public_planning, public_planning_events
 from schemas.research import public_sources
+
 
 async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
     snap = await db.collection("groups").document(group_id).get()

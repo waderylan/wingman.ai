@@ -8,7 +8,7 @@ import pytest
 from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.tests.groups import checked_draft
-from coordinator.app.lifecycle import Conflict
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.proposals import domains
 from coordinator.tests.groups import (SHARES, all_evaluate, created, decide, evaluation, evaluating, group, joined,
                                       new_store, proposal, request, spending_assessment, terms)

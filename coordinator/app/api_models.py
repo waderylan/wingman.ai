@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 OWNER_ID_PATTERN = "^[a-z][a-z0-9-]{1,31}$"
 
+
 class EnrollmentBody(BaseModel):
     owner_id: str = Field(pattern=OWNER_ID_PATTERN)
     name: str = Field(min_length=1, max_length=128)

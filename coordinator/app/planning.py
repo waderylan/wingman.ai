@@ -6,9 +6,11 @@ from copy import deepcopy
 from jsonschema import Draft202012Validator
 
 from coordinator.app import planner
-from coordinator.app.lifecycle import terms_digest
+from coordinator.app.lifecycle_rules import terms_digest
 from coordinator.app.proposals import amount_supplied, bound_errors
-from schemas.planning import conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value
+from schemas.planning import (
+    conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value,
+)
 from schemas.proposals import aware_time, free_fields, same_value, unresolved_fields, with_free_costs
 from schemas.requests import choice_sets, fixed_fields, fixed_values
 

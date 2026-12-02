@@ -67,7 +67,7 @@ def source_fingerprint():
     tracked = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT, text=True).splitlines()
     digest = hashlib.sha256()
     for filename in sorted(set(tracked)):
-        if (filename == "web_search.py" or filename.startswith(("coordinator/app/", "representative/", "schemas/", "domains/", "plugins/adk-agent/"))) \
+        if filename.startswith(("shared/", "coordinator/app/", "representative/", "schemas/", "domains/", "plugins/adk-agent/", "plugins/text-agent/")) \
                 and "/tests/" not in filename and (ROOT / filename).is_file():
             digest.update(filename.encode())
             digest.update((ROOT / filename).read_bytes())

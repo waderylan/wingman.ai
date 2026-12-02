@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from coordinator.app.conversation import compile_correction
-from coordinator.app.lifecycle import Conflict, Lifecycle
+from coordinator.app.lifecycle import Lifecycle
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.outbox import Dispatcher
 from coordinator.tests.groups import SHARES, decide, evaluation, group, new_store, request, terms
 from coordinator.tests.test_planning import strategy

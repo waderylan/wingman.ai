@@ -1,4 +1,4 @@
-from coordinator.app.lifecycle import plan_next
+from coordinator.app.lifecycle_rules import plan_next
 import pytest
 
 MEMBERS = [{"owner_id": "a", "agent_id": "rep-a", "name": "A", "role": "organizer", "required": True},

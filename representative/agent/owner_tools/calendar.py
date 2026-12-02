@@ -9,6 +9,7 @@ from representative.agent.owner_tools.context import OwnerToolTurn
 
 MAX_CALENDAR_WINDOW = timedelta(days=31)
 
+
 def calendar_tools(turn: OwnerToolTurn) -> list[Tool]:
     zone, writes = turn.zone, turn.writes
     said, turn_id = turn.said, turn.turn_id

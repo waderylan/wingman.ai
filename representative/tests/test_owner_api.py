@@ -251,7 +251,7 @@ def test_a_planning_chat_needs_a_valid_draft_with_an_owner_message(tmp_path):
     intake.link_group("bad-draft", "../escape")
     intake.link_group("empty", "draft0002")
     intake._append("draft0002", {"role": "intake", "text": "What would you like to plan?", "at": 1.0})
-    assert "bad-draft" not in intake._links()
+    assert "bad-draft" not in intake.drafts._links()
     assert not intake.has_planning_chat("bad-draft") and not intake.has_planning_chat("empty")
     assert intake.planning_chat("empty") == []
 

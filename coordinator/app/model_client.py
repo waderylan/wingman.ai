@@ -26,6 +26,7 @@ from google.cloud.firestore_v1 import FieldFilter
 from coordinator.app.lifecycle import now
 from schemas.model_output import without_placeholders
 from shared.models.catalog import COORDINATOR_MODELS as MODELS, PROVIDERS
+from shared.models.tool_calls import structured_tool_output
 
 log = logging.getLogger(__name__)
 
@@ -268,16 +269,10 @@ class CoordinatorModel:
         if finish not in ("stop", "tool_calls"):
             raise ModelError(f"finish_{finish or 'missing'}", retryable=True, usage=data.get("usage"))
         calls = message.get("tool_calls") or []
-        if calls:
-            try:
-                outputs = [json.loads(call["function"]["arguments"]) if isinstance(call["function"]["arguments"], str)
-                           else call["function"]["arguments"] for call in calls]
-                if any(call["function"]["name"] != "planner_step" for call in calls) or any(
-                        output != outputs[0] for output in outputs[1:]):
-                    raise ValueError("conflicting terminal results")
-            except (KeyError, TypeError, ValueError):
-                raise ModelError("ambiguous_structured_output", retryable=True, usage=data.get("usage")) from None
-        text = ((calls[0].get("function") or {}).get("arguments") if calls else message.get("content")) or ""
+        try:
+            text = (structured_tool_output(calls, "planner_step") if calls else message.get("content")) or ""
+        except (KeyError, TypeError, ValueError):
+            raise ModelError("ambiguous_structured_output", retryable=True, usage=data.get("usage")) from None
         if not str(text).strip():
             raise ModelError("empty_content", retryable=True, usage=data.get("usage"))
         return Answer(text=text if isinstance(text, str) else json.dumps(text), provider=spec["provider"],

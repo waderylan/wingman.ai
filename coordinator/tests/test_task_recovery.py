@@ -14,7 +14,8 @@ from a2a.types import Task, TaskState, TaskStatus
 
 from coordinator.app import a2a_client
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, TaskNotFound
-from coordinator.app.lifecycle import Conflict, now
+from coordinator.app.lifecycle import now
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.tests.groups import decide, evaluation, evaluating, group, new_store
 from coordinator.tests.test_changes import FlakyAgent, dispatcher
 from coordinator.tests.test_planning_runtime import installed, revising, with_ask

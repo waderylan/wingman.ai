@@ -12,7 +12,7 @@ import json
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from coordinator.app.lifecycle import terms_digest
+from coordinator.app.lifecycle_rules import terms_digest
 from coordinator.app.proposals import bound_errors, numeric_variant_errors
 from schemas.proposals import SPENDING_RULE, shown_value
 from schemas.requests import fixed_fields

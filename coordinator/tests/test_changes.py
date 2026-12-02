@@ -13,7 +13,8 @@ from a2a.types import Artifact, Message, Role, Task, TaskState, TaskStatus
 
 from coordinator.tests.groups import checked_draft
 from coordinator.app.a2a_client import AgentUnavailable
-from coordinator.app.lifecycle import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, RateLimited, now
+from coordinator.app.lifecycle import now
+from coordinator.app.lifecycle_rules import MAX_CONTEXT_REQUESTS_PER_HOUR, Conflict, RateLimited
 from coordinator.app.model_client import Answer
 from coordinator.app.outbox import Dispatcher
 from schemas.validation import validation_errors

@@ -1,1 +1,1 @@
-"""Shared model-provider definitions."""
+"""Shared provider definitions and tool-call parsing."""

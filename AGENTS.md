@@ -21,17 +21,55 @@ EXTERNAL_AGENTS.md   what a connected agent must implement
 AI_LOG.md            interaction log (git-ignored)
 docs/                brief, tech spec, deployment topology, launch video brief, EVALUATION.md, assignment/
   research/          one file per topic: facts with evidence (providers, experiment results)
-schemas/             JSON Schemas and proposal validation shared by coordinator and representatives
+schemas/             canonical formats and validation shared by coordinator and representatives
+  validation.py      JSON Schema loading, reference resolution and document validation
   messages/          application message types
   persona-*.json     persona profile and preferences formats
-shared/              implementation used by both services: public search and model/provider catalog
+shared/              implementation used by both services
+  web_search.py      official Tavily MCP client, cache and source-grounded discovery
+  models/catalog.py  provider definitions, model capabilities and role-specific model settings
+  models/tool_calls.py provider tool-call parsing and terminal-output checks
 coordinator/         Python/FastAPI service on Cloud Run (JSON API only)
-  app/               API, A2A client, lifecycle, request and proposal checks, planner and its model client, outbox
+  app/
+    main.py          service startup and authenticated JSON endpoints
+    api_models.py    validated HTTP request bodies
+    views.py         read-only group and Home projections with explicit shared-field lists
+    lifecycle.py     public group operations and common Firestore transaction helpers
+    lifecycle_rules.py pure state-transition decisions, errors and lifecycle limits
+    membership.py    group creation, joining, membership changes and departure history
+    decisions.py     evaluations, exact owner decisions and freshness changes
+    planning_transactions.py planning admission, budgets and fenced result completion
+    research_transactions.py search authority and saved public evidence
+    outbox.py        durable work claims, A2A delivery, retries and recovery
+    planning_work.py execution of claimed planning and public-research work
+    planning.py      saved strategy construction, dependencies and binding checks
+    planner.py       proposal inputs, validation and stopping checks
+    model_client.py  coordinator model calls and durable attempt accounting
+    a2a_client.py    authenticated participant transport
   tests/
-web/                 React app for each person, served by that person's representative
+web/                 React app served by the representative service
+  src/
+    main.jsx         application startup, shell and screen selection
+    context.js       signed-in account context; screens import this instead of main.jsx
+    navigation.jsx   links and browser navigation
+    hooks.js         shared data polling and planning-start context
+    components/      controls, plans, decisions, research sources and inspector components
+    screens/         person-facing screens
+    styles.css       shared visual tokens and styles
 representative/      default personal agent service (Python, LangGraph); one process hosts every account
-  agent/             LangGraph loop, owner path and coordination path
-  models/            provider-agnostic model client and tool-call normalization
+  coordinator_client.py owner-authenticated coordinator HTTP client
+  agent/
+    loop.py          bounded tool execution and terminal-result checks
+    intake.py        private group-setup conversation orchestration
+    intake_drafts.py  owner-local transcripts and group-to-setup-chat links
+    intake_updates.py deterministic sparse request updates, dates and price evidence
+    intake_review.py readiness checks, missing facts and concise setup reviews
+    intake_research.py bounded optional public discovery for a setup draft
+    owner_chat.py    private-turn routing, execution and recovery
+    owner_inputs.py  owner-supplied identities, local times and text interpretation
+    owner_tools/     explicit calendar, note and rule tool definitions bound to one owner turn
+    owner_writes.py  shared verified mutation path for chat and direct app edits
+  models/            representative model calls and structured extraction
   a2a_adapter/       A2A server and restricted coordination worker
   disclosure/        group grants, projections, probing limits
   tools/             Nextcloud calendar and notes, preferences store
@@ -71,6 +109,19 @@ scratch/             git-ignored one-off scripts and output
 - New personas use simple, common first names in the Alice, Bob, Carol, Dave style (id = lowercase first name, e.g. `alice`).
 - Add personas with the `add-persona` skill (see Skills) or write them directly against the persona schemas.
 - `evals/results/` keeps the latest run only; replace it rather than accumulating runs.
+
+## Extending the code
+
+- Add shared implementation to `shared/` only when both services use it. Keep canonical data definitions and validation in `schemas/`; do not create generic utility collections or duplicate a contract in a service.
+- Coordinator endpoints authenticate, validate input and invoke an operation. Put read-only group and Home response assembly in `views.py`, preserving explicit shared-field lists and frozen departure views. HTTP body models belong in `api_models.py`; canonical application formats remain in `schemas/`.
+- Put pure group-state decisions in `lifecycle_rules.py`. Put a state-changing operation in its membership, decisions, planning or research transaction module and expose it through `Lifecycle`. Use the facade's common helpers so transitions, events and outgoing work commit atomically. Preserve claim generations, semantic revisions, exact approvals and cumulative limits. Perform model and network calls outside transactions.
+- The dispatcher owns work claims, delivery and retries. `planning_work.py` executes claimed planning and research and submits results through the fenced lifecycle operations. Add no alternate planner or activity-specific execution path.
+- Extend group setup through the canonical contract and `schemas/requests.py`. Deterministic draft changes belong in `intake_updates.py`, readiness and review text in `intake_review.py`, private transcript persistence in `intake_drafts.py`, and optional discovery in `intake_research.py`. `Intake` orchestrates the conversation; it has no personal-write tools and does not bypass reviewed submission.
+- Implement personal source access in `representative/tools/`. Put every mutation through `OwnerWrites`, including authoritative readback and revision checks. Define chat tools in the appropriate `agent/owner_tools/` family and preserve the router's read/write selection. Direct app edits use the same mutation path. Coordination and setup never receive those tools.
+- Keep provider facts in `shared/models/catalog.py`, model routes in configuration, and request/response handling in each role's model adapter. Preserve role-specific output settings, fallback behavior and usage recording. Private owner traces stay local; coordinator attempts remain in Firestore.
+- Screens import account context from `context.js`, data hooks from `hooks.js`, navigation from `navigation.jsx`, and reusable rendering from `components/`. Keep screen-specific behavior with its screen and visual tokens in `styles.css`; do not import a screen or shared context from the application entry point.
+- Give key classes and functions concise docstrings where authority, input/output contracts, transaction boundaries or recovery guarantees need explanation. Do not document trivial helpers or narrate implementation line by line.
+- Preserve persisted record formats during structural cleanup. A change to product behavior, permissions, privacy or a Decided contract follows the question rule below.
 
 ## Skills
 
@@ -173,3 +224,6 @@ scratch/             git-ignored one-off scripts and output
 
 - Reviews, simulated users, and new evaluation cases come from an isolated subagent given only the brief and tech spec, not the implementation or prior results.
 - Prompt-injection tests run against the system's real attack surfaces and save their execution traces.
+- Run backend checks against the separate Firestore emulator on `127.0.0.1:8086`; `8085` holds application data. Use `.venv\Scripts\python -m pytest coordinator/tests representative/tests evals/test_m5a_planning.py` with `FIRESTORE_EMULATOR_HOST` set. Run plug-in checks in their compatible environments and frontend checks with `npm test` and `npm run build` in `web/`.
+- Validate structural changes through real application behavior as well as focused tests: private writes and authoritative readbacks, multi-turn setup, authenticated A2A checks, exact owner approval, and restart recovery when those paths change. Use isolated simulated accounts and store projects for scripted acceptance, retain the evidence in `scratch/`, and preserve the owner's existing records. Automated acceptance does not complete the owner's browser demo.
+- Update the README Capability-to-Code Map when responsibilities move. Include every shared module in runtime source hashing, experiment fingerprints and the coordinator container build context. Check the container locally when its packaging changes; cloud deployment remains a separate task.

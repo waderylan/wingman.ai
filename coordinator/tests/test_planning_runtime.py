@@ -11,7 +11,8 @@ from google.cloud.firestore_v1 import FieldFilter
 from a2a.helpers import new_data_part
 from a2a.types import Artifact, Task, TaskState, TaskStatus
 
-from coordinator.app.lifecycle import Conflict, Lifecycle, now
+from coordinator.app.lifecycle import Lifecycle, now
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.outbox import Dispatcher
 from coordinator.app.a2a_client import AgentUnavailable
 from coordinator.tests.groups import SHARES, created, evaluation, group, new_store, request, spending_assessment, terms

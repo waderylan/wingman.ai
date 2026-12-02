@@ -6,7 +6,7 @@ import os
 import pytest
 
 from coordinator.app.friends import friendship, friendship_id
-from coordinator.app.lifecycle import Conflict
+from coordinator.app.lifecycle_rules import Conflict
 from coordinator.tests.groups import (SHARES, all_evaluate, decide, evaluation, evaluating, group,
                                       new_store, proposal, spending_assessment, checked_draft, request, terms)
 
