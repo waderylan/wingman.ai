@@ -8,24 +8,24 @@
 ## Implementation
 
 - A person signs up with a hosted representative or connects their own A2A agent. Each runtime is an account part plus a hosted part or a connected part (`representative/runtime.py`, `representative/connected/`, `representative/chat/hosted_routes.py`).
-- Connect: `/api/connect/keys` reads the Agent Card and issues the Groups key and Chat key; `/api/connect/check` requires a wrong key refused and both keys accepted. A connect is claimed once by the flow that started it. Connected accounts have no Nextcloud user; their owner token never leaves the service.
+- Connect: `/api/connect/keys` reads the Agent Card and issues the Groups key and Chat key; `/api/connect/check` requires a wrong key refused, both keys accepted and a verdict from one sample plan check on the Groups key within 60 seconds. Malformed replies fail cleanly. A connect is claimed once by the flow that started it. Connected accounts have no Nextcloud user; their owner token never leaves the service.
 - Connected accounts join groups with the owner token, relay Chat to the agent with the Chat key, show Check again after `owner_input_required`, and can Reconnect or switch to hosted from the avatar menu.
 - The coordinator reads text answers (`evaluation_from_text`), asks again with a new message id after an unreadable one, and stores only fixed delivery reasons, never agent text.
 - Test agents: Dave's Google ADK plug-in (`plugins/adk-agent/`) and Erin's text-only plug-in (`plugins/text-agent/`), files in `infra/local/agents/<id>/` with only the two keys. Seeding connects them through the connected provisioning.
 
 ## Evidence and limitations
 
-- Tests on the branch: 748 coordinator and representative (emulator 8086), 26 ADK, 9 text-agent, 84 web; build passes. An independent review's findings are fixed.
+- Fixes 1 and 2 are committed. Connect Check sample verdicts and malformed-response handling pass 39 targeted tests (emulator 8086); integrated tests and the owner demo are pending.
 - Live checks on the local stack: Dave's chat relay with a real model; real A2A plan checks from both agents (structured and text) give correct verdicts; Connect Check fails without keys and passes with them; hosted-only routes answer 404 for connected accounts.
 - Not done: a full group plan with connected members through the browser (the owner demo); phone-width layout check; OpenClaw; attack cases on connected agents (M6).
 - Connected agents learn agreed plans from PlanAgreed and hold them as busy for other groups; reopening or closing a group sends nothing, so the last agreed time stays until a later agreement replaces it.
 
 ## Open items
 
-- Existing groups cannot add people; the request edit has no friend picker.
+- Group membership changes are being implemented; tunnel activation awaits approval for cloudflared or additional ngrok domains. Firestore persistence code passes an isolated real restart; live activation is pending.
 
 ## Running services
 
-- The main checkout is detached at the branch head and the local stack runs it: coordinator 8010, app `http://localhost:9200`, A2A 9100, Dave's agent 9104, Erin's agent 9105, and a scratch copy of the text-only agent on 9106 (`scratch/demo-agent/`) for the connect demo. The state before switching is backed up in `scratch/state-backup-20261201-1621`; returning to main needs Dave's old files restored from it.
+- The main checkout runs feedback commit `4733fe3`, before the committed fixes, and needs updating and restart: coordinator 8010, app `http://localhost:9200`, A2A 9100, Dave's agent 9104, Erin's agent 9105, and a scratch copy of the text-only agent on 9106 (`scratch/demo-agent/`) for the connect demo. The state before switching is backed up in `scratch/state-backup-20261201-1621`; returning to main needs Dave's old files restored from it.
 - Do not run `docker compose up` on this machine without approval: the running `local-firestore-1` container holds every local store in memory. Recreating or stopping it erases all groups.
 - Nextcloud runs on 8080. No cloud deployment is claimed.

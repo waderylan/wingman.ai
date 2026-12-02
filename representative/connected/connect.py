@@ -4,26 +4,38 @@ The address must pass the enrollment URL rules and the card's interfaces must si
 owner token (never shown), the groups key (the coordinator token) and, when the card lists text input, the chat
 key. Check sends three GetTask calls for a task id that does not exist, so none reaches the agent's model: a
 random wrong key must be refused with 401, and the groups key and chat key must each be accepted, which shows as
-"task not found". A pending connect lives in memory for 30 minutes; nothing is written until sign-up or reconnect.
+"task not found". It then sends one sample plan check on the groups key and needs a verdict back, which an agent
+holding the chat key there cannot give. Nothing from the agent's reply is shown or stored. A pending connect lives in memory for 30 minutes; nothing is written until sign-up or reconnect.
 A connect belongs to the flow that started it: one started by sign-up finishes only a sign-up, and one started for
 reconnect only that owner's reconnect. Finishing claims it first, so two requests cannot both use it.
 """
 
+import asyncio
+import json
 import os
 import secrets
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from a2a.client import A2ACardResolver, A2AClientError
 
 from schemas.agent_urls import agent_url_error, enrolled_endpoint
+from schemas.json_text import last_json_object
+from schemas.proposals import domains
+from schemas.reply_format import reply_format, verdicts
 
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 PENDING_SECONDS = 30 * 60
 CHECKS_PER_CONNECT = 5
 TASK_NOT_FOUND = -32001
 A2A_HEADERS = {"A2A-Version": "1.0"}
+SAMPLE_SECONDS = 60
+SAMPLE_POLL_SECONDS = 1.0
+SAMPLE_WORKING = ("TASK_STATE_SUBMITTED", "TASK_STATE_WORKING")
+NO_SAMPLE_ANSWER = "It didn't answer a sample plan check. Check the Groups key."
+SAMPLE_TOO_SLOW = "It didn't answer a sample plan check in time."
 
 
 class ConnectError(Exception):
@@ -51,20 +63,102 @@ async def read_card(url: str, transport: httpx.AsyncBaseTransport | None = None)
     return {"url": url, "rpc_url": rpc, "name": card.name, "chat": "text/plain" in card.default_input_modes}
 
 
-async def get_task(http: httpx.AsyncClient, rpc_url: str, key: str, task_id: str) -> httpx.Response:
+async def rpc(http: httpx.AsyncClient, rpc_url: str, key: str, method: str, params: dict) -> httpx.Response:
     return await http.post(rpc_url, headers={"Authorization": f"Bearer {key}", **A2A_HEADERS},
-                           json={"jsonrpc": "2.0", "id": str(uuid.uuid4()), "method": "GetTask", "params": {"id": task_id}})
+                           json={"jsonrpc": "2.0", "id": str(uuid.uuid4()), "method": method, "params": params})
+
+
+async def get_task(http: httpx.AsyncClient, rpc_url: str, key: str, task_id: str) -> httpx.Response:
+    return await rpc(http, rpc_url, key, "GetTask", {"id": task_id})
 
 
 def task_not_found(response: httpx.Response) -> bool:
     try:
-        return response.status_code == 200 and response.json().get("error", {}).get("code") == TASK_NOT_FOUND
+        body = response.json() if response.status_code == 200 else None
     except ValueError:
         return False
+    error = body.get("error") if isinstance(body, dict) else None
+    return isinstance(error, dict) and error.get("code") == TASK_NOT_FOUND
+
+
+def sample_plan_check() -> dict:
+    """A schema-valid EvaluateProposal for a made-up group, with terms built from the plan domain's own fields
+    and set a week ahead."""
+    fields = domains()["plan"]["proposal_fields"]
+    start = (datetime.now(timezone.utc) + timedelta(days=7)).replace(minute=0, second=0, microsecond=0)
+    roles = {"window_start": start, "window_end": start + timedelta(hours=1)}
+    terms = {}
+    for field in fields:
+        if field.get("role") in roles:
+            terms[field["name"]] = roles[field["role"]].isoformat()
+        elif field["type"] == "enum":
+            terms[field["name"]] = field["values"][0]
+        elif field["type"] == "string" and field.get("required") is not False:
+            terms[field["name"]] = "Sample plan"
+    message_id = str(uuid.uuid4())
+    return {"schema_version": "1", "message_id": message_id, "group_id": "connect-check", "type": "EvaluateProposal",
+            "correlation_id": message_id, "proposal_id": "connect-check-proposal", "proposal_version": 1,
+            "purpose": "evaluate", "domain": "plan", "fields": fields, "terms": terms,
+            "group_purpose": json.dumps({"title": "Sample plan check",
+                                         "details": "A sample plan sent while connecting. No group exists."})}
+
+
+def has_verdict(task: dict) -> bool:
+    """Whether the finished task holds an Evaluation data part with a valid verdict, or a text reply whose last
+    JSON object has one."""
+    artifacts = task.get("artifacts", [])
+    if not isinstance(artifacts, list):
+        return False
+    for artifact in artifacts:
+        if not isinstance(artifact, dict) or not isinstance(artifact.get("parts"), list):
+            return False
+        if any(not isinstance(part, dict) for part in artifact["parts"]):
+            return False
+    data = [p["data"] for a in artifacts for p in a.get("parts", []) if isinstance(p.get("data"), dict)]
+    if data:
+        return data[0].get("verdict") in verdicts()
+    texts = ["\n".join(p["text"] for p in a.get("parts", []) if isinstance(p.get("text"), str)) for a in artifacts]
+    answer = last_json_object(next((t for t in reversed(texts) if t.strip()), ""))
+    return answer is not None and answer.get("verdict") in verdicts()
+
+
+async def sample_check(http: httpx.AsyncClient, agent: dict):
+    """Sends one sample plan check on the groups key, returning immediately, and polls its task. Raises
+    ConnectError unless the task finishes within SAMPLE_SECONDS with a verdict. The reply is not kept."""
+    payload = sample_plan_check()
+    message = {"messageId": payload["message_id"], "role": "ROLE_USER",
+               "parts": [{"data": payload}, {"text": reply_format()}]}
+    try:
+        async with asyncio.timeout(SAMPLE_SECONDS):
+            response = await rpc(http, agent["rpc_url"], agent["coordinator_token"], "SendMessage",
+                                 {"message": message, "configuration": {"returnImmediately": True}})
+            task = result_task(response)
+            while task and task.get("status", {}).get("state") in SAMPLE_WORKING:
+                await asyncio.sleep(SAMPLE_POLL_SECONDS)
+                response = await get_task(http, agent["rpc_url"], agent["coordinator_token"], task["id"])
+                task = result_task(response)
+    except (TimeoutError, httpx.TimeoutException):
+        raise ConnectError(SAMPLE_TOO_SLOW) from None
+    if not task or task["status"]["state"] != "TASK_STATE_COMPLETED" or not has_verdict(task):
+        raise ConnectError(NO_SAMPLE_ANSWER)
+
+
+def result_task(response: httpx.Response) -> dict | None:
+    """The task in a SendMessage or GetTask answer; None when the agent did not return one."""
+    try:
+        body = response.json() if response.status_code == 200 else None
+    except ValueError:
+        return None
+    result = body.get("result") if isinstance(body, dict) and "error" not in body else None
+    task = result.get("task", result) if isinstance(result, dict) else None
+    if not isinstance(task, dict) or not isinstance(task.get("id"), str) or not task["id"]:
+        return None
+    status = task.get("status")
+    return task if isinstance(status, dict) and isinstance(status.get("state"), str) else None
 
 
 async def check(agent: dict, transport: httpx.AsyncBaseTransport | None = None):
-    """Raises ConnectError with the reason unless the agent refuses a wrong key and accepts the keys issued."""
+    """Requires the agent to refuse a wrong key, accept its keys and answer a sample plan check on the groups key."""
     task_id = str(uuid.uuid4())
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, transport=transport) as http:
         try:
@@ -75,6 +169,7 @@ async def check(agent: dict, transport: httpx.AsyncBaseTransport | None = None):
             for key, refused in keys:
                 if agent.get(key) and not task_not_found(await get_task(http, agent["rpc_url"], agent[key], task_id)):
                     raise ConnectError(refused)
+            await sample_check(http, agent)
         except httpx.HTTPError:
             raise ConnectError("No answer at that address") from None
 

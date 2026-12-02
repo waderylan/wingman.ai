@@ -6,6 +6,7 @@ import asyncio
 import importlib.util
 import json
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,11 +20,14 @@ from representative.chat.api import build_owner_app
 from representative.chat.host import build_host
 from representative.chat.inspector import RelayInspector
 from representative.connected import relay as relay_module
+from representative.connected import connect as connect_module
 from representative.connected.connect import ConnectError, check, read_card
 from representative.connected.relay import ChatRelay
 from representative.connected.runtime import Connected, ConnectedMembership
 from representative.provisioning import Provisioner
 from representative.schemas import validation_errors
+from schemas.proposals import proposal_errors
+from schemas.reply_format import reply_format
 from representative.service import Service
 from representative.accounts import Taken
 from representative.tests.test_accounts import FakeEnrollment, FakeNextcloud
@@ -80,7 +84,7 @@ def local_agents(monkeypatch):
 
 
 def test_check_passes_an_agent_that_enforces_the_keys_it_was_given(tmp_path):
-    transport = httpx.ASGITransport(app=text_agent(tmp_path))
+    transport = httpx.ASGITransport(app=text_agent(tmp_path, reply=VERDICT_TEXT))
     card = asyncio.run(read_card(AGENT, transport))
     assert card == {"url": AGENT, "rpc_url": f"{AGENT}/a2a/jsonrpc", "name": "Erin's representative (text-only)",
                     "chat": True}
@@ -89,10 +93,12 @@ def test_check_passes_an_agent_that_enforces_the_keys_it_was_given(tmp_path):
         asyncio.run(check({**card, "coordinator_token": "not-installed", "chat_token": CHAT}, transport))
     with pytest.raises(ConnectError, match="It refused the Chat key"):
         asyncio.run(check({**card, "coordinator_token": GROUPS, "chat_token": "not-installed"}, transport))
+    with pytest.raises(ConnectError, match="It didn't answer a sample plan check. Check the Groups key."):
+        asyncio.run(check({**card, "coordinator_token": CHAT, "chat_token": GROUPS}, transport))
 
 
 def test_check_refuses_an_agent_that_accepts_a_wrong_key(tmp_path):
-    agent = text_agent(tmp_path)
+    agent = text_agent(tmp_path, reply=VERDICT_TEXT)
 
     async def any_key(scope, receive, send):
         if scope["type"] == "http":
@@ -102,6 +108,114 @@ def test_check_refuses_an_agent_that_accepts_a_wrong_key(tmp_path):
 
     with pytest.raises(ConnectError, match="It accepted a wrong key"):
         asyncio.run(check({**connected(), "chat_token": None}, httpx.ASGITransport(app=any_key)))
+
+
+class ScriptedAgent:
+    """A bare A2A JSON-RPC app: each key's SendMessage makes a task that works for one poll, then completes with
+    the parts given for that key. `sent` keeps every SendMessage as (key, params)."""
+
+    def __init__(self, groups_parts, chat_parts=None, stays_working=False):
+        self.parts = {GROUPS: groups_parts, CHAT: chat_parts or [{"text": "Sure."}]}
+        self.stays_working = stays_working
+        self.sent, self.tasks = [], {}
+
+    async def __call__(self, scope, receive, send):
+        body = b""
+        while True:
+            event = await receive()
+            body += event.get("body", b"")
+            if not event.get("more_body"):
+                break
+        key = dict(scope["headers"]).get(b"authorization", b"").decode().removeprefix("Bearer ")
+        if key not in self.parts:
+            status, reply = 401, {"error": "unauthorized"}
+        else:
+            request = json.loads(body)
+            status, reply = 200, {"jsonrpc": "2.0", "id": request["id"]}
+            if request["method"] == "SendMessage":
+                self.sent.append((key, request["params"]))
+                task_id = f"task-{len(self.sent)}"
+                self.tasks[(key, task_id)] = 0
+                reply["result"] = {"task": {"id": task_id, "status": {"state": "TASK_STATE_SUBMITTED"}}}
+            elif (key, request["params"]["id"]) not in self.tasks:
+                reply["error"] = {"code": -32001, "message": "Task not found"}
+            else:
+                task_id = request["params"]["id"]
+                self.tasks[(key, task_id)] += 1
+                done = self.tasks[(key, task_id)] > 1 and not self.stays_working
+                task = {"id": task_id, "status": {"state": "TASK_STATE_COMPLETED" if done else "TASK_STATE_WORKING"}}
+                if done:
+                    task["artifacts"] = [{"artifactId": "a", "parts": self.parts[key]}]
+                reply["result"] = task
+        payload = json.dumps(reply).encode()
+        await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": payload})
+
+
+@pytest.fixture
+def quick_polls(monkeypatch):
+    monkeypatch.setattr(connect_module, "SAMPLE_POLL_SECONDS", 0.01)
+
+
+VERDICT_TEXT = 'Works for me.\n{"verdict": "acceptable", "reasons": []}'
+EVALUATION = {"type": "Evaluation", "verdict": "objection", "reasons": [{"category": "schedule_conflict"}]}
+
+
+@pytest.mark.parametrize("parts", [[{"text": VERDICT_TEXT}], [{"data": EVALUATION}]], ids=["text", "data"])
+def test_check_sends_one_sample_plan_check_on_the_groups_key_and_passes_a_verdict(parts, quick_polls):
+    agent = ScriptedAgent(parts)
+    asyncio.run(check(connected(), httpx.ASGITransport(app=agent)))
+    [(key, params)] = agent.sent
+    assert key == GROUPS and params["configuration"] == {"returnImmediately": True}
+    data, text = params["message"]["parts"]
+    assert validation_errors("evaluate-proposal.schema.json", data["data"]) == []
+    assert proposal_errors(data["data"]["domain"], data["data"]["fields"], data["data"]["terms"]) == []
+    assert datetime.fromisoformat(data["data"]["terms"]["start"]) > datetime.now(timezone.utc)
+    assert data["data"]["group_id"] == "connect-check" and text["text"] == reply_format()
+
+
+@pytest.mark.parametrize("parts", [[{"text": "Happy to chat about your week."}], [{"text": '{"verdict": "maybe"}'}],
+                                   [{"data": {"verdict": "maybe"}}]], ids=["prose", "bad text verdict", "bad data verdict"])
+def test_check_fails_when_the_groups_key_answers_without_a_verdict(parts, quick_polls):
+    with pytest.raises(ConnectError, match="It didn't answer a sample plan check. Check the Groups key.$"):
+        asyncio.run(check(connected(), httpx.ASGITransport(app=ScriptedAgent(parts))))
+
+
+def test_check_fails_when_the_sample_plan_check_does_not_finish_in_time(monkeypatch, quick_polls):
+    monkeypatch.setattr(connect_module, "SAMPLE_SECONDS", 0.2)
+    with pytest.raises(ConnectError, match="It didn't answer a sample plan check in time.$"):
+        asyncio.run(check(connected(), httpx.ASGITransport(app=ScriptedAgent([{"text": VERDICT_TEXT}],
+                                                                            stays_working=True))))
+
+
+@pytest.mark.parametrize("answer", [
+    [],
+    {"result": {"id": "sample", "status": {}}},
+    {"result": {"id": {}, "status": {"state": "TASK_STATE_COMPLETED"}}},
+    {"result": {"id": "sample", "status": {"state": "TASK_STATE_COMPLETED"}, "artifacts": None}},
+    {"result": {"id": "sample", "status": {"state": "TASK_STATE_COMPLETED"},
+                "artifacts": [{"parts": [None]}]}},
+    {"error": {"code": -32603}, "result": {"id": "sample", "status": {"state": "TASK_STATE_COMPLETED"},
+                                           "artifacts": [{"parts": [{"text": VERDICT_TEXT}]}]}},
+], ids=["non-object", "missing-state", "invalid-id", "null-artifacts", "invalid-part", "error-with-result"])
+def test_check_reports_a_failed_sample_for_malformed_agent_answers(answer):
+    def respond(request):
+        if request.headers["Authorization"] not in (f"Bearer {GROUPS}", f"Bearer {CHAT}"):
+            return httpx.Response(401)
+        body = json.loads(request.content)
+        return httpx.Response(200, json=answer if body["method"] == "SendMessage" else {"error": {"code": -32001}})
+
+    with pytest.raises(ConnectError, match="It didn't answer a sample plan check. Check the Groups key.$"):
+        asyncio.run(check(connected(), httpx.MockTransport(respond)))
+
+
+@pytest.mark.parametrize("answer", [[], {"error": None}])
+def test_check_reports_a_refused_key_for_malformed_task_not_found_answers(answer):
+    def respond(request):
+        return httpx.Response(200, json=answer) if request.headers["Authorization"] == f"Bearer {GROUPS}" else httpx.Response(401)
+
+    with pytest.raises(ConnectError, match="It refused the Groups key$"):
+        asyncio.run(check(connected(), httpx.MockTransport(respond)))
 
 
 def test_a_card_pointing_outside_its_address_or_a_disallowed_address_is_refused(tmp_path, monkeypatch):

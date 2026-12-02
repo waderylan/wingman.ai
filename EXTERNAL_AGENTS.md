@@ -21,7 +21,8 @@ does those things.
    - refuse any other key with HTTP 401. An agent that accepts a wrong key cannot connect.
 4. **Task lookup (`GetTask`).** The coordinator sends a plan check, gets the task back at once, and polls
    it until it finishes. A task id that does not exist must return the A2A "task not found" error, not 401.
-5. **Plan checks (EvaluateProposal) on the groups key.** Details below.
+5. **Plan checks (EvaluateProposal) on the groups key.** Details below. When the person presses Check, the app also
+   sends one sample plan check on the groups key and needs a verdict back within 60 seconds; the reply is not kept.
 
 ## Optional
 
