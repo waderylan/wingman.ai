@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start', 'Stop', 'Status', 'Config')][string]$Action = 'Status',
+    [ValidateSet('Start', 'Stop', 'Status', 'Check', 'Config')][string]$Action = 'Status',
     [string]$CloudflaredPath = (Join-Path $env:LOCALAPPDATA 'Programs/cloudflared/cloudflared.exe')
 )
 $ErrorActionPreference = 'Stop'
@@ -34,6 +34,11 @@ if ($Action -eq 'Stop') {
     $verified = @($saved | ForEach-Object { Get-TunnelProcess $_ })
     $verified | Where-Object { $_ } | ForEach-Object { Stop-Process -Id $_.Id }
     if (Test-Path -LiteralPath $manifestPath) { Save-Tunnels @() }
+    # Quick tunnels that lost their registration keep running without being reachable; stop any left for these ports.
+    $ports = $targets | ForEach-Object { [int](Get-Content -LiteralPath (Join-Path $projectRoot $_.Config) -Raw | ConvertFrom-Json).a2a.port }
+    Get-CimInstance Win32_Process -Filter "Name = 'cloudflared.exe'" |
+        Where-Object { $_.CommandLine -match "tunnel --url http://127\.0\.0\.1:(\d+)" -and [int]$Matches[1] -in $ports } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
     Write-Output 'A2A tunnels stopped. Start creates new addresses; seed accounts and restart services afterward.'
     return
 }
@@ -97,6 +102,24 @@ if ($Action -eq 'Start') {
     }
     Save-Tunnels $saved
     Write-Output 'A2A addresses updated. Seed accounts, then restart services to load the generated configs.'
+}
+
+if ($Action -eq 'Check') {
+    $unreachable = 0
+    foreach ($target in $targets) {
+        $tunnel = $saved | Where-Object Name -EQ $target.Name | Select-Object -First 1
+        $status = 0
+        try {
+            if ($tunnel -and $tunnel.Url -and (Get-TunnelProcess $tunnel)) {
+                $status = [int](Invoke-WebRequest -Uri "$($tunnel.Url)/.well-known/agent-card.json" -UseBasicParsing -TimeoutSec 10).StatusCode
+            }
+        } catch { if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode } }
+        # Any answer below 500 came from the local service; a dead tunnel fails DNS or returns a Cloudflare 5xx.
+        $reachable = $status -gt 0 -and $status -lt 500
+        if (!$reachable) { $unreachable++ }
+        Write-Output "$($target.Name): $(if ($reachable) { 'Reachable' } else { 'Unreachable' }) | $($tunnel.Url)"
+    }
+    exit [int]($unreachable -gt 0)
 }
 
 if ($Action -eq 'Config') {

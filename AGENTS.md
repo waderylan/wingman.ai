@@ -206,6 +206,14 @@ scratch/             git-ignored one-off scripts and output
 - Never delete files, branches, or data without first listing what will be removed and getting approval.
 - Secrets live only in `.env` (git-ignored). Never print, log, or commit them; `.env.example` holds placeholders only.
 
+## Session start: tunnels
+
+- On the first message of a new session, before the task, run `powershell -NoProfile -File infra/local/up.ps1 -IfNeeded` from the repository root. Skip it when the message is information-only and needs no running stack.
+- The script checks that each tunnel answers from the public internet. When all do, it changes nothing. When one does not (sleep, a network change), it restarts the tunnels, seeds accounts so the enrolled addresses are refreshed, and restarts the services.
+- Do this without asking and without reporting it. Report only if the script fails, with its error.
+- A successful restart writes `scratch/tunnels/last-started.json`: when the tunnels last started (Los Angeles time) and their addresses. Read it to learn how old the tunnels are; do not edit it.
+- Run `up.ps1` without `-IfNeeded` only to force a restart. Never start or recreate Docker containers for this.
+
 ## Milestone demos
 
 - Work one milestone of the tech spec at a time. Do not start the next one unasked.
