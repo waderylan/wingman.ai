@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field
 from representative.agent.intake import STARTERS
 from representative.agent.loop import ToolInputError
 from representative.agent.membership import Membership
-from representative.agent.owner_chat import OwnerChat, owner_time
+from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_inputs import owner_time
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.private_evidence import NOTE_CHOICES, NOTE_CONFLICT
 from representative.chat.api import Message, Start

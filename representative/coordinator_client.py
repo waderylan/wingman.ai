@@ -1,5 +1,7 @@
 """Owner-authenticated coordinator operations; owner credentials never enter model tools."""
 
+from urllib.parse import quote
+
 import httpx
 from fastapi import HTTPException
 

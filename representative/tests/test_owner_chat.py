@@ -10,7 +10,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from representative.agent.loop import ToolInputError
-from representative.agent.owner_chat import OwnerChat, owner_says_tentative
+from representative.agent.owner_chat import OwnerChat
+from representative.agent.owner_inputs import owner_says_tentative
 from representative.agent.owner_writes import OwnerWrites
 from representative.tools import preferences
 from representative.tools.nextcloud import describe

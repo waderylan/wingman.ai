@@ -7,7 +7,6 @@ The transcript is kept in this copy's data directory and is never sent to the co
 """
 
 import asyncio
-import hashlib
 import inspect
 import json
 import re
@@ -17,16 +16,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from representative.agent.owner_inputs import next_days, named_note, plain
+from representative.agent.owner_tools import OwnerToolTurn, personal_tools
 from representative.agent.loop import Tool, ToolInputError, build_tool_loop
 from representative.agent.conversation_state import ConversationState, history_message
-from representative.agent.group_conversation import group_reply, group_title, route_owner_message
+from representative.agent.group_conversation import group_reply, route_owner_message
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.progress import Progress
-from representative.agent.rule_compiler import compile_rule
 from representative.models.client import ModelClient, usage_scope
 from representative.tools import preferences
-from representative.tools.calendar import WEEKDAYS, repeat_rule
-from representative.tools.nextcloud import WriteError
 from representative.tools.personal_context import NextcloudContext
 from schemas.timezones import explicit_zone
 from shared.web_search import Tavily, SearchUnavailable, reading, searching
@@ -34,13 +32,9 @@ from schemas.research import search_off_reply, source_passages
 
 MAX_MESSAGE_CHARS = 2000
 HISTORY_ENTRIES = 12
-MAX_CALENDAR_WINDOW = timedelta(days=31)
-TENTATIVE_WORDS = re.compile(r"\b(tentative(ly)?|pencil(led)? (it )?in)\b",
-                             re.IGNORECASE)
 CLAIMS_WRITE = re.compile(r"\b(saved|stored|added|created|updated|changed|moved|deleted|removed|scheduled|recorded)\b|\A\s*done[.!]?\s*\Z",
                           re.IGNORECASE)
 NO_TOOL = "No tool was called, so nothing was saved. Call the tool now, or ask one short question."
-MARKDOWN = re.compile(r"\*\*|__|`|^#+\s*", re.MULTILINE)
 TOOL_STEPS = {"get_calendar": "Looking at your calendar", "create_event": "Saving the event",
               "update_event": "Saving the event", "delete_event": "Deleting the event",
               "list_notes": "Reading your notes", "read_note": "Reading your notes", "create_note": "Saving the note",
@@ -48,7 +42,6 @@ TOOL_STEPS = {"get_calendar": "Looking at your calendar", "create_event": "Savin
               "set_rule": "Saving the rule", "remove_rule": "Removing the rule", "list_groups": "Looking at your groups",
               "read_group": "Looking at the group", "answer_owner_question": "Saving your answer",
               "answer_research": "Checking the sources"}
-EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
 
 SYSTEM_PROMPT = """You manage the calendar, notes, and rules of {name}{simulated} in their private chat.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. The next days: {days}.
@@ -64,49 +57,14 @@ Now: {now:%A %Y-%m-%d %H:%M} in {zone}. The next days: {days}.
 - Reply in one or two short plain sentences or a short list. Do not repeat what a tool saved; the page shows each saved change."""
 
 
-def owner_time(value, zone: ZoneInfo, *, trust_offset: bool = False) -> datetime:
-    """Model tool arguments are wall-clock times in the owner's zone; model offsets are untrusted."""
-    try:
-        parsed = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
-        raise ToolInputError(f"{value!r} is not an ISO 8601 date-time such as 2030-01-12T14:00")
-    if trust_offset and parsed.tzinfo is not None:
-        return parsed.astimezone(zone)
-    return parsed.replace(tzinfo=zone)
-
-
-def next_days(now: datetime) -> str:
-    """The coming two weeks as weekday and date, so relative dates resolve without date arithmetic."""
-    return ", ".join(f"{d:%a %Y-%m-%d}" for d in (now + timedelta(days=i) for i in range(1, 15)))
-
-
-def owner_says_tentative(text: str) -> bool:
-    return bool(TENTATIVE_WORDS.search(text))
-
-
-def named_note(text: str) -> tuple[str, str | None] | None:
-    """Bind an explicit note title and colon-delimited body to the owner's current words."""
-    match = re.match(
-        r"(?:please\s+)?(?:save|create|add|write|make)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?note\s+"
-        r"(?:titled|named|called)\s+(?:\"([^\"\n]+)\"|'([^'\n]+)'|“([^”\n]+)”|([^:\n\"“]+)(?=:))([\s\S]*)$",
-        text.strip(), re.IGNORECASE)
-    if match is None:
-        return None
-    title = next(part for part in match.groups()[:4] if part is not None).strip()
-    remainder = match.group(5).strip()
-    return (title, remainder[1:].strip() if remainder.startswith(":") else None) if title else None
-
-
 def reply_text(state: dict) -> str:
     last = state["messages"][-1]
     return (last.get("content") or "") if last["role"] == "assistant" else ""
 
 
-def plain(text: str) -> str:
-    return EMOJI.sub("", MARKDOWN.sub("", text)).strip()
-
-
 class OwnerChat:
+    """Route authenticated private turns, select permitted tools and recover their verified results."""
+
     def __init__(self, context: NextcloudContext, writes: OwnerWrites, model: ModelClient, transcript_path: Path,
                  checkpointer=None):
         self.context = context
@@ -310,228 +268,10 @@ class OwnerChat:
             f.write(json.dumps(entry) + "\n")
 
     def tools(self, turn_id: str, said: str, changes: list[dict], rule_scope: str | None = None) -> list[Tool]:
-        """`said` is the owner's current message; `changes` collects every write."""
-        zone, writes = self.zone, self.writes
-
-        def operation(name, args):
-            return f"{turn_id}:{name}:" + hashlib.sha256(json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:16]
-
-        def record(result: dict) -> dict:
-            if result.get("pending"):
-                target = result["confirm"].get("preference") or result["confirm"].get("before")
-                changes[:] = [c for c in changes if not (c.get("pending") and
-                    (c["confirm"].get("preference") or c["confirm"].get("before"))["id"] == target["id"])]
-            changes.append(result)
-            self.state.put(f"turn:{turn_id}", {"changes": changes})
-            saved_record = result.get("record")
-            if result.get("saved") and isinstance(saved_record, dict):
-                identity = saved_record.get("uid", saved_record.get("id"))
-                if identity is not None:
-                    key = f"{result['kind']}:{identity}"
-                    self._records[key] = {**self._records.get(key, {}), **saved_record}
-                    self.task["focus"] = {"kind": result["kind"], "id": identity}
-                    self.state.put("records", {"records": self._records})
-            if result.get("pending"):
-                return {"saved": False, "waiting_for_owner_confirmation": True}
-            return {"saved": result["saved"], **({"error": result["error"]} if "error" in result else {}),
-                    **({k: result["record"][k] for k in ("uid", "id") if k in result["record"]}
-                       if result["saved"] and isinstance(result.get("record"), dict) else {})}
-
-        def tentative_flag(args: dict) -> bool | None:
-            if owner_says_tentative(said):
-                return True
-            if "tentative" not in args:
-                return None
-            if args["tentative"] and not owner_says_tentative(said):
-                raise ToolInputError("events are busy; mark one tentative only when the owner says it is tentative")
-            return bool(args["tentative"])
-
-        def get_calendar(args: dict) -> dict:
-            start, end = owner_time(args.get("start"), zone), owner_time(args.get("end"), zone)
-            if not start < end <= start + MAX_CALENDAR_WINDOW:
-                raise ToolInputError("start must be before end, at most 31 days apart")
-            events = (writes.calendar.events(start, end, zone) if hasattr(writes.calendar, "events")
-                      else self.context.events_between(start, end))
-            for event in events:
-                if event.get("uid"):
-                    self._records[f"event:{event['uid']}"] = event
-            self.state.put("records", {"records": self._records})
-            return {"events": events}
-
-        def repeat_arg(args: dict) -> dict | None:
-            raw = args.get("repeat")
-            if raw is None:
-                return None
-            if not isinstance(raw, dict):
-                raise ToolInputError("repeat must be an object with days and an optional until date")
-            try:
-                return repeat_rule(raw.get("days", []), raw.get("until"))
-            except ValueError as exc:
-                raise ToolInputError(str(exc))
-
-        def create_event(args: dict) -> dict:
-            start, end = owner_time(args.get("start"), zone), owner_time(args.get("end"), zone)
-            summary = str(args.get("summary", "")).strip()
-            if not summary or not start < end:
-                raise ToolInputError("summary is required and the event must end after it starts")
-            # The same request repeated within one chat turn maps to the same event.
-            repeat = repeat_arg(args)
-            key = hashlib.sha256(f"{summary}|{start.isoformat()}|{end.isoformat()}|{repeat}".encode()).hexdigest()[:12]
-            return record(writes.create_event(f"{turn_id}-{key}@representative", summary, start, end,
-                                              bool(tentative_flag(args)), repeat))
-
-        def update_event(args: dict) -> dict:
-            changed = {}
-            if args.get("summary"):
-                changed["summary"] = str(args["summary"])
-            for key in ("start", "end"):
-                if args.get(key):
-                    changed[key] = owner_time(args[key], zone)
-            if args.get("repeat"):
-                changed["repeat"] = repeat_arg(args)
-            flag = tentative_flag(args)
-            if flag is not None:
-                changed["tentative"] = flag
-            if not args.get("uid") or not changed:
-                raise ToolInputError("uid and at least one change are required")
-            uid = str(args["uid"])
-            etag = args.get("etag") or self._records.get(f"event:{uid}", {}).get("etag")
-            if not etag:
-                raise ToolInputError("Read this event before changing it; its current revision is required")
-            return record(writes.update_event(uid, changed, etag, operation("update_event", args)))
-
-        def delete_event(args: dict) -> dict:
-            if not args.get("uid"):
-                raise ToolInputError("uid is required")
-            uid = str(args["uid"])
-            etag = args.get("etag") or self._records.get(f"event:{uid}", {}).get("etag")
-            if not etag:
-                raise ToolInputError("Read this event before deleting it; its current revision is required")
-            return record(writes.delete_event(uid, etag, operation("delete_event", args)))
-
-        def list_notes(_: dict) -> dict:
-            return {"notes": writes.notes.list()}
-
-        def read_note(args: dict) -> dict:
-            try:
-                note = writes.notes.get(int(args.get("note_id")))
-            except (TypeError, ValueError):
-                raise ToolInputError("note_id must be a number from list_notes")
-            except WriteError as exc:
-                return {"error": str(exc)}
-            self._records[f"note:{note['id']}"] = note
-            self.state.put("records", {"records": self._records})
-            self.task["focus"] = {"kind": "note", "id": note["id"]}
-            return {k: note[k] for k in ("id", "title", "content", "etag") if k in note}
-
-        def create_note(args: dict) -> dict:
-            title, content = str(args.get("title", "")).strip(), str(args.get("content", ""))
-            named = named_note(said)
-            if named:
-                title = named[0]
-                if named[1] is not None:
-                    content = named[1]
-            if not title:
-                raise ToolInputError("title is required")
-            key = hashlib.sha256(f"{title}|{content}".encode()).hexdigest()[:16]
-            return record(writes.create_note(title, content, operation_id=f"{turn_id}:note:{key}"))
-
-        def update_note(args: dict) -> dict:
-            try:
-                note_id = int(args.get("note_id"))
-            except (TypeError, ValueError):
-                raise ToolInputError("note_id must be a number from list_notes")
-            etag = args.get("etag") or self._records.get(f"note:{note_id}", {}).get("etag")
-            if not etag:
-                raise ToolInputError("Read this note before changing it; its current revision is required")
-            return record(writes.update_note(note_id, str(args.get("content", "")), etag, operation("update_note", args)))
-
-        def delete_note(args: dict) -> dict:
-            note_id = int(args["note_id"])
-            etag = args.get("etag") or self._records.get(f"note:{note_id}", {}).get("etag")
-            if not etag:
-                raise ToolInputError("Read this note before deleting it; its current revision is required")
-            return record(writes.delete_note(note_id, etag, operation("delete_note", args)))
-
-        def get_rules(_: dict) -> dict:
-            return preferences.load(writes.preferences_path)
-
-        def remove_rule(args: dict) -> dict:
-            return record(writes.remove_rule(args["rule_id"], args["revision"]))
-
-        def set_rule(args: dict) -> dict:
-            if not isinstance(args.get("revision"), int):
-                raise ToolInputError("revision from get_rules is required")
-            rule = {k: args[k] for k in ("id", "kind", "text", "scope", "domain", "field", "op", "value", "unit") if k in args}
-            if "field" in rule:
-                rule["domain"] = "plan"
-            pending = self.task.get("pending_rule")
-            if (pending and rule_scope and rule_scope != said and (not rule.get("field") or rule.get("field") == pending.get("field"))):
-                rule["id"] = pending["id"]
-            return record(writes.set_rule(compile_rule(rule, rule_scope or said, self.domains), args["revision"]))
-
-        times = {"type": "string", "description": "ISO 8601 wall-clock date-time in the owner's timezone; omit the offset"}
-        tentative = {"type": "boolean", "description": "true only when the owner says the event is tentative"}
-        repeat = {"type": "object", "required": ["days"],
-                  "description": "Repeats every week on these days, such as every weekday or every day. Omit for a single event.",
-                  "properties": {"days": {"type": "array", "items": {"type": "string", "enum": WEEKDAYS}},
-                                 "until": {"type": "string", "description": "last date, YYYY-MM-DD; omit to repeat without end"}}}
-        field_names = sorted({f["name"] for d in self.domains.values() for f in d["proposal_fields"]})
-        return [
-            Tool("get_calendar", "List the owner's calendar events overlapping a time range (at most 31 days). "
-                                 "Each event has a uid used to change it; occurrences of one repeating event share its uid.",
-                 {"type": "object", "required": ["start", "end"], "properties": {"start": times, "end": times}},
-                 get_calendar),
-            Tool("create_event", "Add an event to the owner's calendar. Every event is busy.",
-                 {"type": "object", "required": ["summary", "start", "end"],
-                  "properties": {"summary": {"type": "string"}, "start": times, "end": times, "tentative": tentative,
-                                 "repeat": repeat}},
-                 create_event),
-            Tool("update_event", "Change the title, times, repeat, or tentative flag of one event by uid. "
-                                 "On a repeating event every occurrence changes: start and end (both) set the time of day "
-                                 "and length, repeat sets the days.",
-                 {"type": "object", "required": ["uid"],
-                  "properties": {"uid": {"type": "string"}, "summary": {"type": "string"}, "start": times,
-                                 "end": times, "tentative": tentative, "repeat": repeat, "etag": {"type": "string"}}},
-                 update_event),
-            Tool("delete_event", "Delete one event by uid; a repeating event is deleted with all its occurrences.",
-                 {"type": "object", "required": ["uid"], "properties": {"uid": {"type": "string"}, "etag": {"type": "string"}}}, delete_event),
-            Tool("list_notes", "List the owner's notes (id and title).", {"type": "object", "properties": {}},
-                 list_notes),
-            Tool("read_note", "Read one note by id.",
-                 {"type": "object", "required": ["note_id"], "properties": {"note_id": {"type": "integer"}}},
-                 read_note),
-            Tool("create_note", "Create a note.",
-                 {"type": "object", "required": ["title", "content"],
-                  "properties": {"title": {"type": "string"}, "content": {"type": "string"}}}, create_note),
-            Tool("update_note", "Replace the full content of one note by id. Read it first.",
-                 {"type": "object", "required": ["note_id", "content"],
-                  "properties": {"note_id": {"type": "integer"}, "content": {"type": "string"}, "etag": {"type": "string"}}}, update_note),
-            Tool("delete_note", "Delete the identified note at the revision you read.",
-                 {"type": "object", "required": ["note_id"], "properties": {
-                     "note_id": {"type": "integer"}, "etag": {"type": "string"}}}, delete_note),
-            Tool("get_rules", "The owner's stored rules and the store revision.",
-                 {"type": "object", "properties": {}}, get_rules),
-            Tool("remove_rule", "Remove the identified stored rule at its read revision; must-have removal requires confirmation.",
-                 {"type": "object", "required": ["rule_id", "revision"], "properties": {
-                     "rule_id": {"type": "string"}, "revision": {"type": "integer"}}}, remove_rule),
-            Tool("set_rule",
-                 "Add a rule, or replace the one with the same id. Preserve the owner's applicability condition in scope; empty means all plans. A checkable rule gives field, "
-                 "op, and value only when its field type and units are supported. For datetime or other unsupported conditions, store the exact owner text without field/op/value/unit.",
-                 {"type": "object", "required": ["id", "kind", "text", "revision"],
-                  "properties": {"id": {"type": "string", "description": "lowercase-with-dashes"},
-                                 "kind": {"type": "string", "enum": ["hard", "soft"]},
-                                 "text": {"type": "string", "description": "the complete rule in the owner's words, including conditions"},
-                                 "scope": {"type": "string", "maxLength": 1000, "description": "When the owner says the rule applies; empty means all plans"},
-                                 "domain": {"type": "string", "enum": sorted(self.domains)},
-                                 "field": {"type": "string", "enum": field_names},
-                                 "op": {"type": "string", "enum": ["<=", "<", ">=", ">", "==", "!=", "in", "not_in"]},
-                                 "value": {"type": ["number", "string", "array"],
-                                           "description": "a number for numeric fields, one allowed value, "
-                                                          "or a list of values for in / not_in"},
-                                 "unit": {"type": "string"},
-                                 "revision": {"type": "integer"}}}, set_rule),
-        ]
+        """Build this owner's personal tools with the current records and recovery journal."""
+        turn = OwnerToolTurn(self.context, self.writes, self.state, self.task, self._records,
+                             self.zone, turn_id, said, changes, rule_scope)
+        return personal_tools(turn)
 
     async def reply(self, text: str, operation_id: str | None = None, *, read_only: bool = False,
                     web_search: bool = False) -> dict:

@@ -2,36 +2,30 @@
 
 import asyncio
 import copy
-import hashlib
 import json
-import re
 import time
 import uuid
-from datetime import date, datetime, time as day_time, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from pydantic_ai import ModelRetry
 
-from representative.agent.loop import Tool, ToolInputError, build_tool_loop
-from representative.agent.owner_chat import next_days
+from representative.agent.intake_drafts import IntakeDrafts
+from representative.agent.intake_updates import CLOCK, NO_PEOPLE_CHANGES, _date_bounds, apply_draft_patch, relative_day
+from representative.agent.intake_review import describe_contract, request_problems, open_fields, _missing, _question, _summary
+from representative.agent.intake_research import IntakeResearch
+from representative.agent.loop import Tool, ToolInputError
+from representative.agent.owner_inputs import next_days
 from representative.agent.progress import Progress
-from representative.json_files import write_json
 from representative.models.client import usage_scope
 from representative.models.structured import structured_result
-from schemas.validation import validation_errors
-from schemas.requests import (
-    CONTEXT_EDITS_SCHEMA, apply_context_edits, fixed_values, quoted_duration, request_errors, request_values_schema, resolved_title,
-    supplied_price_quote, supplied_total_quote,
-)
+from schemas.requests import CONTEXT_EDITS_SCHEMA, quoted_duration, request_errors, request_values_schema, resolved_title
 from schemas.model_output import without_placeholders
-from schemas.proposals import field_applies
 from schemas.timezones import explicit_zone
-from schemas.research import merge_options, prepare_research, validate_research, mark_owner_prices, public_sources, search_off_reply
-from shared.web_search import Tavily, SearchUnavailable, discover_options
+from schemas.research import mark_owner_prices, public_sources, search_off_reply
+from shared.web_search import Tavily
 
 MAX_MESSAGE_CHARS = 2000
-DRAFT_ID = re.compile(r"[A-Za-z0-9]{1,32}")
-NO_PEOPLE_CHANGES = {"add": [], "remove": []}
 TURN_SECONDS = 45
 SEARCH_SECONDS = 60  # a web search, its page reads and the option extraction, on top of the turn
 STARTERS = {
@@ -39,12 +33,6 @@ STARTERS = {
     "ideas": "What would you like ideas for?",
     "check": "Check my plans and tell me their current status.",
 }
-CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight)\b|\b(?:at|between|from)\s+\d{1,2}(?::\d{2})?(?![\d/])\b", re.I)
-DATE_RANGE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*(?:-|\u2013|\u2014|to)\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b")
-EXPLICIT_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{4})?\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b", re.I)
-WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-WEEKDAY = re.compile(r"\b(" + "|".join(WEEKDAYS) + r")\b", re.I)
-RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
 SYSTEM_PROMPT = """You help {name}{simulated} describe a group plan in ordinary language.
 Now: {now:%A %Y-%m-%d %H:%M} in {zone}. Upcoming dates: {days}.
@@ -87,255 +75,25 @@ def current_time(zone: ZoneInfo) -> datetime:
     return datetime.now(zone)
 
 
-def describe_contract(domains: dict[str, dict]) -> str:
-    return json.dumps(list(domains.values()), ensure_ascii=False)
-
-
-def request_problems(request: dict, domains: dict[str, dict], user_ids: set[str], now=None) -> list[str]:
-    domain = domains.get(request.get("domain"))
-    if domain is None:
-        return ["domain: required"]
-    errors = validation_errors("group-request.schema.json", request)
-    errors += request_errors(domain, request, now=now)
-    errors += [f"invitees: no user {i!r}" for i in request["invitees"] if i not in user_ids]
-    return errors
-
-
-def _number_mentioned(value, texts: str) -> bool:
-    if value == 0 and re.search(r"\b(free|no (?:fee|cost)|zero)\b", texts, re.I):
-        return True
-    numbers = [float(n.replace(",", "")) * (1000 if scale else 1)
-               for n, scale in re.findall(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand))?(?!\w|\.\d)", texts, re.I)]
-    return value in numbers
-
-
-def _spending_cap(text: str) -> float | None:
-    amount = r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand)?"
-    patterns = [r"\b(?:budget|cap|limit|up to|no more than|maximum|max|under)\b[^0-9$.;\n]{0,24}\$?\s*" + amount]
-    found = []
-    for pattern in patterns:
-        for match in re.finditer(pattern, text, re.I):
-            if re.search(r"\b(?:no|without|not)\s+(?:(?:a|any|budget)\s+)?$", text[max(0, match.start() - 24):match.start()], re.I):
-                continue
-            value = float(match.group(1).replace(",", ""))
-            found.append((match.start(), value * (1000 if match.group(2) else 1)))
-    return max(found, default=(0, None))[1]
-
-
-def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
-    match = DATE_RANGE.search(text)
-    if match:
-        m0, d0, y0, m1, d1, y1 = match.groups()
-        try:
-            start = date(int(y0 or now.year), int(m0), int(d0))
-            end = date(int(y1 or y0 or now.year), int(m1), int(d1))
-            if end < start and not y1:
-                end = end.replace(year=end.year + 1)
-            return start, end
-        except ValueError:
-            raise ToolInputError("Those dates do not exist. Ask for the dates in ordinary language.")
-    explicit = list(EXPLICIT_DATE.finditer(text))
-    if explicit:
-        if len(explicit) != 1:
-            return None
-        match = explicit[0]
-        if re.search(r"\b(?:not|except|avoid|instead of|rather than)\s*$", text[:match.start()], re.I):
-            return None
-        # "till 12/8" or "after 12/8" names one end of the window, not a single day.
-        if re.search(r"\b(?:till|til|until|through|thru|by|before|after|from|starting|since|to)\s*$", text[:match.start()], re.I):
-            return None
-        if re.match(r"\s*(?:-|to\b|through\b|until\b)", text[match.end():], re.I):
-            return None
-        literal = match.group()
-        formats = ("%Y-%m-%d", "%m/%d/%Y", "%m/%d", "%B %d", "%b %d")
-        for pattern in formats:
-            try:
-                parsed = datetime.strptime(literal, pattern).date()
-            except ValueError:
-                continue
-            day = parsed if "%Y" in pattern else parsed.replace(year=now.year)
-            if "%Y" not in pattern and day < now.date():
-                day = day.replace(year=day.year + 1)
-            return day, day
-        return None
-    weekend = re.search(r"\b(?:(this|next)\s+weekend|(?:for|over|on)\s+(?:the\s+)?weekend)\b", text, re.I)
-    if weekend:
-        friday = now.date() + timedelta(days=(4 - now.weekday()) % 7)
-        if weekend.group(1) and weekend.group(1).lower() == "next":
-            friday += timedelta(days=7)
-        return friday, friday + timedelta(days=2)
-    return None
-
-
-def relative_day(text: str, now: datetime) -> date | None:
-    """One unambiguous relative date; explicit dates and multiple-day requests stay untouched."""
-    if EXPLICIT_DATE.search(text):
-        return None
-    weekdays = list(WEEKDAY.finditer(text))
-    days = list(RELATIVE_DAY.finditer(text))
-    if len(weekdays) + len(days) != 1:
-        return None
-    match = (weekdays or days)[0]
-    if re.search(r"\b(?:not|except|avoid|last|keep|retain|instead of|rather than)\s*(?:next\s*)?$", text[:match.start()], re.I):
-        return None
-    if weekdays:
-        if len(re.findall(r"\b(?:" + "|".join(WEEKDAYS) + r")\b", text, re.I)) != 1:
-            return None
-        index = WEEKDAYS.index(weekdays[0].group(1).lower())
-        return now.date() + timedelta(days=(index - now.weekday()) % 7 or 7)
-    return now.date() + timedelta(days={"today": 0, "tomorrow": 1, "day after tomorrow": 2}[days[0].group(1).lower()])
-
-
-def resolve_relative_window(request: dict, domain: dict, text: str, now: datetime):
-    zone = ZoneInfo(request["timezone"])
-    reference_zone = explicit_zone(text) or zone
-    target = relative_day(text, now.astimezone(reference_zone))
-    fields = {f.get("role"): f["name"] for f in domain["request_fields"] if f["type"] == "datetime"}
-    start = request["values"].get(fields.get("window_earliest"))
-    if target is None or start is None:
-        return
-    shift = target - datetime.fromisoformat(start).astimezone(reference_zone).date()
-    for role in ("window_earliest", "window_latest"):
-        name = fields.get(role)
-        if name and request["values"].get(name):
-            at = datetime.fromisoformat(request["values"][name]).astimezone(reference_zone) + shift
-            request["values"][name] = at.astimezone(zone).isoformat()
-
-
-def _time_value(value, zone: ZoneInfo, date_only: bool, latest: bool, source_zone: ZoneInfo | None = None) -> str:
-    try:
-        if date_only or re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)):
-            day = date.fromisoformat(str(value)[:10])
-            if latest:
-                day += timedelta(days=1)
-            return datetime.combine(day, day_time.min, zone).isoformat()
-        parsed = datetime.fromisoformat(value)
-        if source_zone and source_zone.key != zone.key and parsed.tzinfo is not None:
-            permitted = {parsed.replace(tzinfo=source_zone).utcoffset(), parsed.replace(tzinfo=zone).utcoffset()}
-            if parsed.utcoffset() in permitted:
-                return parsed.astimezone(zone).isoformat()
-        return parsed.replace(tzinfo=source_zone or zone).astimezone(zone).isoformat()
-    except (TypeError, ValueError):
-        raise ToolInputError("The date could not be read. Resolve it internally or ask one natural question.")
-
-
-def open_fields(request: dict, domain: dict) -> list[str]:
-    """Optional facts that apply to this request and are still empty, plus details: what a follow-up may ask about.
-    Length and plan terms the coordinator proposes itself are left out."""
-    values, terms = request["values"], {f["name"]: f for f in domain["proposal_fields"]}
-    names = [f["name"] for f in domain["request_fields"]
-             if not f.get("required") and f["type"] != "datetime" and f.get("role") != "duration" and not f.get("sets")
-             and values.get(f["name"]) in (None, "", [])
-             and (f.get("sets") not in terms or terms[f["sets"]].get("applicable_when", {}).get("field") not in values
-                  or field_applies(terms[f["sets"]], values))]
-    return names + ([] if request.get("details") else ["details"])
-
-
-def _missing(request: dict, domain: dict | None, errors: list[str]) -> list[str]:
-    if domain is None:
-        return ["Group type"]
-    labels = []
-    if not request["invitees"]:
-        labels.append("People")
-    invalid = {e.split(":", 1)[0] for e in errors}
-    for f in domain["request_fields"]:
-        absent = f.get("required") and (f["name"] not in request["values"] or request["values"][f["name"]] in ("", []))
-        if absent or f["name"] in invalid or (f.get("role") == "duration" and "duration" in invalid):
-            label = "Dates" if f["type"] == "datetime" else f.get("label", f["description"])
-            if label not in labels:
-                labels.append(label)
-    if errors and not labels:
-        labels.append("Request details")
-    return labels
-
-
-def _question(missing: list[str], domain: dict | None) -> str:
-    questions = []
-    for label in missing[:2]:
-        if label == "People":
-            questions.append("Who's coming?")
-        elif label == "Group type":
-            questions.append("What would you like the group to plan?")
-        elif label == "Dates":
-            questions.append("What dates should I work within?")
-        else:
-            field = next((f for f in domain["request_fields"] if f.get("label") == label), None) if domain else None
-            if field and field.get("role") == "duration":
-                questions.append("How many nights away?" if field.get("unit") == "nights" else "How long should it last?")
-            elif field and field["type"] == "list":
-                questions.append(f"Which {label.lower()} are you considering?")
-            else:
-                questions.append(f"What {label.lower()} should I use?")
-    return " ".join(questions)
-
-
-def _join(items: list[str], conjunction: str = "and") -> str:
-    return f" {conjunction} ".join(items) if len(items) < 3 else ", ".join(items[:-1]) + f" {conjunction} " + items[-1]
-
-
-def _summary(request: dict, domain: dict, date_only: set[str], users: list[dict]) -> str:
-    values = request["values"]
-    names = [u["name"] for u in users if u["id"] in request["invitees"]]
-    facts, unknown = [], False
-    proposed = fixed_values(domain, request)
-    money_fields = {f["name"]: f for f in domain["proposal_fields"] if f.get("unit") == "usd"}
-    roles = {f.get("role"): f for f in domain["request_fields"] if f.get("role")}
-    duration = roles.get("duration")
-    if duration and values.get(duration["name"]) is not None:
-        amount = values[duration["name"]]
-        unit = "night" if duration.get("unit") == "nights" else "minute"
-        facts.append(f"{amount:g} {unit}{'' if amount == 1 else 's'}")
-    if "window_earliest" in roles and "window_latest" in roles:
-        first, last = roles["window_earliest"], roles["window_latest"]
-        start, end = datetime.fromisoformat(values[first["name"]]), datetime.fromisoformat(values[last["name"]])
-        if last["name"] in date_only:
-            end -= timedelta(days=1)
-        dates = f"{start:%b} {start.day}"
-        if start.date() != end.date():
-            dates += f" to {end:%b} {end.day}"
-        if first["name"] not in date_only or last["name"] not in date_only:
-            dates += f", {start:%I:%M %p} to {end:%I:%M %p}"
-        facts.append(dates)
-    for f in domain["request_fields"]:
-        value = values.get(f["name"])
-        if f.get("prices") and value:
-            facts.append(_join([c["value"] for c in value[:3]], "or") + (f" and {len(value) - 3} more" if len(value) > 3 else ""))
-            unknown |= field_applies(money_fields[f["prices"]], proposed) and any(c["price"] is None for c in value)
-        elif f.get("constrains") and value is not None:
-            suffix = " per person" if "per person" in (f.get("label", "") + f["description"]).lower() else ""
-            facts.append(f"up to ${value:,.0f}{suffix}")
-        elif f["type"] == "list" and value:
-            facts.append(_join([v.replace("_", " ") for v in value]))
-        elif f.get("sets") and f.get("unit") == "usd":
-            unknown |= field_applies(money_fields[f["sets"]], proposed) and value is None
-            if value is not None:
-                facts.append(f"${value:,.2f} per person")
-    title_names_people = names and all(re.search(r"\b" + re.escape(name) + r"\b", request["title"], re.I) for name in names)
-    heading = request["title"] + ("" if title_names_people else f" with {_join(names)}")
-    answer = f"{heading}: {'; '.join(facts)}."
-    if unknown:
-        answer += " Costs remain unknown."
-    return answer if len(answer) <= 500 else f"{heading} is ready to review." + (" Costs remain unknown." if unknown else "")
-
-
 class Intake:
+    """Maintain a private reviewed group request; only the authenticated submission path creates a group."""
+
     def __init__(self, profile: dict, domains: dict[str, dict], model, transcripts_dir: Path):
         self.profile = profile
         self.domains = domains
         self.model = model
         self.dir = transcripts_dir
         self.dir.mkdir(exist_ok=True)
+        self.drafts = IntakeDrafts(self.dir, profile["id"])
         self._lock = asyncio.Lock()
         self.search = Tavily(self.dir.parent / "web_search.sqlite")
         self.progress = Progress()
 
     def transcript(self, draft_id: str) -> list[dict]:
-        path = self.dir / f"{draft_id}.jsonl"
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        return self.drafts.transcript(draft_id)
 
     def _append(self, draft_id: str, entry: dict):
-        with (self.dir / f"{draft_id}.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry) + "\n")
+        self.drafts.append(draft_id, entry)
 
     async def start(self, draft_id: str, starter: str) -> dict:
         if not draft_id.isalnum() or len(draft_id) > 32 or starter not in (*STARTERS, "message") or starter == "check":
@@ -355,200 +113,22 @@ class Intake:
                     "entries": [e for e in history if e["role"] in ("owner", "intake")]}
 
     def link_group(self, group_id: str, draft_id: str):
-        """Remember which setup chat created a group; the first link for a group stays."""
-        links = self._links()
-        if DRAFT_ID.fullmatch(draft_id) and group_id not in links:
-            write_json(self.dir / "groups.json", {**links, group_id: draft_id})
+        self.drafts.link_group(group_id, draft_id)
 
-    def _links(self) -> dict:
-        path = self.dir / "groups.json"
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-
-    def _planning_history(self, group_id: str) -> list[dict]:
-        draft_id = self._links().get(group_id)
-        history = [e for e in self.transcript(draft_id) if e["role"] in ("owner", "intake")] if draft_id else []
-        return history if any(e["role"] == "owner" for e in history) else []
 
     def has_planning_chat(self, group_id: str) -> bool:
-        return bool(self._planning_history(group_id))
+        return self.drafts.has_planning_chat(group_id)
 
     def planning_chat(self, group_id: str) -> list[dict]:
-        """The owner's setup messages and the replies to them, as the setup chat shows them."""
-        return [{"role": e["role"], "text": e["text"], "at": e.get("at"),
-                 **({"parts": e["parts"]} if e.get("parts") else {}),
-                 "sources": public_sources(e.get("sources", []))} for e in self._planning_history(group_id)]
+        return self.drafts.planning_chat(group_id)
 
     def seed_group(self, view: dict) -> dict:
-        """Resume the private correction draft for this request revision without changing the group."""
-        group = view["group"]
-        draft_id = hashlib.sha256(f"{group['id']}:{group['request_revision']}:{group.get('research_revision', 0)}:{group.get('membership_revision', 0)}".encode()).hexdigest()[:24]
-        history = self.transcript(draft_id)
-        if not history:
-            request = {**copy.deepcopy(group["request"]), "domain": group["domain"],
-                       "invitees": [m["owner_id"] for m in group["members"] if m["owner_id"] != self.profile["id"] and not m.get("withdrawn")]}
-            self._append(draft_id, {"role": "intake", "text": "What should change?", "request": request,
-                                    "ready": True, "missing": [], "date_only": [], "at": time.time(),
-                                    "source_group_id": group["id"], "request_revision": group["request_revision"],
-                                    "proposal_version": group["current_version"]})
-            history = self.transcript(draft_id)
-        last = next(e for e in reversed(history) if e.get("request"))
-        source = history[0]
-        return {"draft_id": draft_id, "request": last["request"], "ready": last["ready"],
-                "missing": last.get("missing", []), "reply": last["text"],
-                "sources": public_sources(last.get("sources", [])),
-                "entries": [e for e in history if e["role"] in ("owner", "intake")],
-                "request_revision": source["request_revision"], "research_revision": group.get("research_revision", 0)}
+        return self.drafts.seed_group(view)
 
     def _patch(self, before: dict, dates: set[str], args: dict, text: str, owner_text: str,
                users: list[dict], now: datetime, clock_zone: ZoneInfo | None = None, *, expected_amount_fields=()) -> tuple[dict, set[str]]:
-        request = copy.deepcopy(before)
-        domain_id = next(iter(self.domains))
-        if domain_id != before.get("domain"):
-            request["values"], dates = {}, set()
-        request["domain"] = domain_id
-        domain = self.domains.get(domain_id)
-        values = copy.deepcopy(args.get("values") or {})
-        if not isinstance(values, dict):
-            raise ToolInputError("values must be an object")
-        request["values"].update(values)
-        for name in args.get("clear_fields") or []:
-            request["values"].pop(name, None)
-            dates.discard(name)
-        try:
-            request["details"] = apply_context_edits(request["details"], args.get("context_edits", []), text)
-        except ValueError as exc:
-            raise ToolInputError(str(exc)) from exc
-        people = args.get("people_changes") or NO_PEOPLE_CHANGES
-        if set(people["add"]) & set(people["remove"]):
-            raise ToolInputError("The same person cannot be both added and removed")
-        known_users = {u["id"] for u in users}
-        if any(i not in known_users for i in [*people["add"], *people["remove"]]):
-            raise ToolInputError("Invitees must be people in the supplied directory.")
-        request["invitees"] = [i for i in request["invitees"] if i not in people["remove"]]
-        for person in people["add"]:
-            if person not in request["invitees"]:
-                request["invitees"].append(person)
-        if not request["title"] and domain:
-            request["title"] = domain["title"]
-        if len(request["title"]) > 80 or len(request["details"]) > 1000:
-            raise ToolInputError("Keep the title under 80 characters and details under 1000.")
-        fields = {f["name"]: f for f in domain["request_fields"]}
-        if any(k not in fields for k in values):
-            raise ToolInputError("Use the plan's request fields: " + ", ".join(fields))
-        cap = _spending_cap(text)
-        caps = [f for f in fields.values() if f.get("constrains") and f.get("unit") == "usd"]
-        if cap is not None and len(caps) == 1:
-            values[caps[0]["name"]] = cap
-            request["values"][caps[0]["name"]] = cap
-        date_only = set(args.get("date_only") or [])
-        if any(k not in fields or fields[k]["type"] != "datetime" for k in date_only):
-            raise ToolInputError("date_only must name date fields of the selected type.")
-        if any(not request["values"].get(k) for k in date_only):
-            raise ToolInputError("Each date_only field needs its actual YYYY-MM-DD value. Interpret the supplied date into both window bounds; metadata alone does not supply a date.")
-        for name, value in values.items():
-            f = fields[name]
-            if value is None or value == []:
-                if name in before["values"]:
-                    request["values"][name] = before["values"][name]
-                else:
-                    request["values"].pop(name, None)
-                continue
-            if f["type"] == "datetime" and value is not None:
-                date_literal = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)))
-                is_date = name in date_only or date_literal
-                prior = before["values"].get(name)
-                if CLOCK.search(text):
-                    if date_literal:
-                        raise ToolInputError(f"{name}: the owner supplied a clock time; supply the full local date-time and omit this field from date_only")
-                    if name in date_only and datetime.fromisoformat(value).time() == day_time.min:
-                        raise ToolInputError(f"{name}: date_only would discard the owner's explicit clock time; supply that clock time as a full date-time")
-                    is_date = False
-                elif prior and name not in dates and is_date:
-                    # A date edit keeps a known clock; unrelated edits cannot widen a precise window.
-                    changed_day = date.fromisoformat(str(value)[:10])
-                    previous_time = datetime.fromisoformat(prior).time()
-                    value = datetime.combine(changed_day, previous_time).isoformat()
-                    is_date = False
-                if name in dates and value == before["values"].get(name) and not CLOCK.search(text):
-                    is_date = True
-                if is_date and name in dates and value == before["values"].get(name) and "T" in str(value):
-                    request["values"][name] = value
-                else:
-                    if prior == value and not is_date:
-                        request["values"][name] = prior
-                    else:
-                        request["values"][name] = _time_value(value, ZoneInfo(request["timezone"]), is_date,
-                            f.get("role") == "window_latest", clock_zone if CLOCK.search(text) else None)
-                if is_date:
-                    dates.add(name)
-                else:
-                    dates.discard(name)
-            if f["type"] == "number" and f.get("unit") == "usd" and value is not None:
-                previous_value = before["values"].get(name)
-                supported = ((supplied_total_quote(owner_text, value) or supplied_total_quote(
-                    text, value, amount_expected=name in expected_amount_fields))
-                             if f.get("sets") else _number_mentioned(value, owner_text))
-                if previous_value != value and not supported:
-                    if f.get("sets"):
-                        request["values"][name] = None
-                    else:
-                        request["values"].pop(name, None)
-            if f.get("prices") and isinstance(value, list):
-                prior = {c["value"]: c.get("price") for c in before["values"].get(name, []) if isinstance(c, dict)}
-                caps = {request["values"].get(r["name"]) for r in fields.values()
-                        if r.get("constrains", {}).get("field") == f["prices"]}
-                quotes = args.get("price_quotes") or {}
-                for choice in request["values"][name]:
-                    if not isinstance(choice, dict):
-                        continue
-                    price = choice.get("price")
-                    alternatives = [c["value"] for c in request["values"][name] if isinstance(c, dict)]
-                    if price is None and prior.get(choice.get("value")) is not None and not supplied_price_quote(
-                            text, str(choice.get("value", "")), None, alternatives):
-                        choice["price"] = prior[choice["value"]]
-                        price = choice["price"]
-                    quote = quotes.get(choice.get("value"), "")
-                    direct = supplied_price_quote(owner_text, str(choice.get("value", "")), price,
-                                                  alternatives)
-                    trusted = (isinstance(quote, str) and quote and quote.lower() in owner_text.lower()
-                               and str(choice.get("value", "")).lower() in quote.lower()
-                               and _number_mentioned(price, quote))
-                    trusted = trusted or bool(direct)
-                    if price is not None and prior.get(choice.get("value")) != price:
-                        if not trusted or (price in caps and not direct and not re.search(r"\b(cost|costs|price|priced|estimate|estimated)\b", quote, re.I)):
-                            choice["price"] = None
-                    choice.setdefault("price", None)
-        day = relative_day(text, now)
-        bounds = _date_bounds(text, now) or ((day, day) if day else None)
-        if bounds and not CLOCK.search(text):
-            prior_fields = {f.get("role"): f["name"] for f in fields.values() if f["type"] == "datetime"}
-            start_name = prior_fields.get("window_earliest")
-            prior_start = before["values"].get(start_name)
-            precise = prior_start and start_name not in dates
-            for role, day in (("window_earliest", bounds[0]), ("window_latest", bounds[1])):
-                f = next((f for f in fields.values() if f.get("role") == role), None)
-                if f:
-                    previous_time = before["values"].get(f["name"])
-                    if precise and previous_time:
-                        previous_at = datetime.fromisoformat(previous_time)
-                        if bounds[0] == bounds[1]:
-                            at = previous_at + (bounds[0] - datetime.fromisoformat(prior_start).date())
-                        else:
-                            at = datetime.combine(day, previous_at.timetz())
-                        request["values"][f["name"]] = at.isoformat()
-                        dates.discard(f["name"])
-                    else:
-                        request["values"][f["name"]] = _time_value(day.isoformat(), ZoneInfo(request["timezone"]), True,
-                                                                   role == "window_latest")
-                        dates.add(f["name"])
-        resolve_relative_window(request, domain, text, now)
-        for f in fields.values():
-            if f.get("required") and f["type"] == "number" and f.get("unit") == "usd" and f.get("sets"):
-                request["values"].setdefault(f["name"], None)
-        problems = request_errors(domain, request, partial=True, now=now)
-        if problems:
-            raise ToolInputError("; ".join(problems[:6]))
-        return request, dates
+        return apply_draft_patch(self.domains, before, dates, args, text, owner_text, users, now, clock_zone,
+                                 expected_amount_fields=expected_amount_fields)
 
     async def reply(self, draft_id: str | None, text: str, users: list[dict], *, request: dict | None = None,
                     date_only: list[str] = (), operation_id: str | None = None, web_search: bool = False) -> dict:
@@ -813,51 +393,8 @@ class Intake:
                          "missing": [] if previous.get("ready") else
                                     _missing(request, self.domains.get(request.get("domain")), problems) or ["Request details"],
                          "reply": "Couldn't update the draft. Try that message again."}
-        candidate = submitted["request"]
-        submitted["sources"] = []
-        domain = self.domains.get(candidate.get("domain"), {})
-        config = domain.get("research")
-        if config and web_search and not research_turn.get("clarification") and not submitted.get("retryable"):
-            unsearched = "criteria" not in candidate.get("research", {})
-            candidate = prepare_research(domain, candidate)
-            submitted["request"] = candidate
-            research = candidate["research"]
-            context = candidate["values"].get(config["context_field"])
-            needs_discovery = not config["choices_field"] or not candidate["values"].get(config["choices_field"])
-            if not context and needs_discovery:
-                field = next(f for f in domain["request_fields"] if f["name"] == config["context_field"])
-                submitted.update(ready=False, reply=_question([field["label"]], domain), missing=[field["label"]])
-            elif context and (candidate["values"] != request["values"] or research_turn["requested"] or unsearched):
-                async def complete_json(messages, schema):
-                    tool = Tool("research_options", "Extract source-grounded options", schema, lambda x: x)
-                    result = await build_tool_loop(self.model, [tool], tool.name, max_turns=3).ainvoke({"messages": messages})
-                    self._append(draft_id, {"role": "research_trace", "messages": result["messages"], "at": time.time()})
-                    if result.get("result") is None:
-                        raise SearchUnavailable("The source results could not be read")
-                    return result["result"]
-                try:
-                    self.progress.step(operation_id, "Preparing the search")
-                    found = await discover_options(self.search, domain, candidate, complete_json,
-                                                   lambda label: self.progress.step(operation_id, label))
-                    if config["choices_field"]:
-                        current = candidate["values"].get(config["choices_field"], [])
-                        candidate["values"][config["choices_field"]] = merge_options(current, found["choices"], research)
-                    research["sources"] = (research.get("sources", []) + found["sources"])[-30:]
-                    research["status"] = found["status"]
-                    validate_research(research)
-                    submitted["sources"] = public_sources(found["sources"])
-                    problems = request_problems(candidate, self.domains, {u["id"] for u in others}, now)
-                    ready = not problems and bool(found["sources"])
-                    submitted.update(ready=ready, missing=_missing(candidate, domain, problems),
-                        reply=(_summary(candidate, domain, set(submitted["date_only"]), others) if ready else
-                               found["question"] or _question(_missing(candidate, domain, problems), domain) or
-                               "I couldn't find matching options. Which area or preference should change?"))
-                    research_turn["answer_provided"] = bool(found["choices"])
-                    if ready and found["status"] == "partial":
-                        submitted.setdefault("notices", []).append("Some source pages couldn't be checked.")
-                except (SearchUnavailable, ValueError):
-                    research_turn["answer_provided"] = False
-                    submitted.update(ready=False, retryable=True, sources=[], reply="Couldn't finish the search. Your details are saved. Try again, or name a place.")
+        research = IntakeResearch(self.domains, self.model, self.search, self._append, self.progress)
+        submitted = await research.apply(submitted, request, others, now, web_search, research_turn, draft_id, operation_id)
         submitted["action"] = "continue"
         if submitted["ready"]:
             unchanged_review = previous.get("ready") and submitted["request"] == request and not research_turn["requested"]
@@ -899,4 +436,4 @@ class Intake:
         return {"draft_id": draft_id, **submitted}
 
     def latest(self, draft_id: str) -> dict | None:
-        return next((e["request"] for e in reversed(self.transcript(draft_id)) if e.get("request")), None)
+        return self.drafts.latest(draft_id)

@@ -8,7 +8,8 @@ import pytest
 
 from representative.agent import intake as intake_module
 from representative.agent.intake import Intake, relative_day, request_problems
-from representative.agent.intake import _spending_cap
+from representative.agent.intake_updates import _spending_cap
+from representative.agent import intake_research
 from representative.agent.owner_chat import plain
 from representative.models.client import Completion, ToolCall
 from schemas.requests import request_values_schema
@@ -633,7 +634,7 @@ def test_a_search_request_with_the_switch_off_keeps_the_facts_and_says_how_to_tu
     async def forbidden(*args):
         raise AssertionError("Search is off")
 
-    monkeypatch.setattr(intake_module, "discover_options", forbidden)
+    monkeypatch.setattr(intake_research, "discover_options", forbidden)
     model = Model({"invitees": ["bob"], "search_requested": True, "values": {
         "activity": "Have a picnic", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"},
         "question_answer": "I found three picnic spots."})
@@ -683,7 +684,7 @@ def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_repla
         return {"status": "complete", "choices": [{"value": "North Commons", "price": None}],
                 "sources": [source], "question": "", "errors": []}
 
-    monkeypatch.setattr(intake_module, "discover_options", discover)
+    monkeypatch.setattr(intake_research, "discover_options", discover)
     agent = chat(tmp_path, Model({"invitees": ["bob"], "search_requested": True, "values": {
         "activity": "Have a picnic", "area": "Pasadena", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"}},
         {"values": {}, "question_answer": "The request is ready to review."},
@@ -748,7 +749,7 @@ def test_legitimate_primary_setup_clarification_does_not_search_before_its_answe
     async def forbidden(*args):
         raise AssertionError("A subject clarification must precede public research")
 
-    monkeypatch.setattr(intake_module, "discover_options", forbidden)
+    monkeypatch.setattr(intake_research, "discover_options", forbidden)
     question = "Which subject should these online resources cover?"
     agent = chat(tmp_path, Model({"invitees": ["bob"], "search_requested": True, "values": {
         "activity": "Study online learning resources", "earliest": "2026-12-01T18:00", "latest": "2026-12-01T20:00"},
