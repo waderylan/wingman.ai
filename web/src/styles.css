@@ -433,6 +433,7 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .intake-idea { transition: none; } }
 .setup-message { align-self: flex-start; max-width: 84%; }
 .setup-message .message-bubble { background: var(--surface); box-shadow: none; }
+.setup-message .message-bubble + .message-bubble { margin-top: 4px; }
 .setup-message.outgoing { align-self: flex-end; }
 .setup-message.outgoing .message-bubble { background: var(--own); color: var(--own-text); }
 .setup-review { display: flex; flex-direction: column; flex: none; gap: 14px; margin-top: 4px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--border); }

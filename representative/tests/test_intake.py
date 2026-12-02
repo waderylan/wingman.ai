@@ -638,7 +638,7 @@ def test_a_search_request_with_the_switch_off_keeps_the_facts_and_says_how_to_tu
         "activity": "Have a picnic", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"},
         "question_answer": "I found three picnic spots."})
     result = turn(chat(tmp_path, model), "Search for picnic spots with Bob December 1 noon to 4pm")
-    assert result["reply"].startswith("Web search is off. Turn it on with the globe button, then ask again.")
+    assert result["parts"][-1] == "Web search is off. Turn it on with the globe button, then ask again."
     assert "I found" not in result["reply"] and result["sources"] == []
     assert result["ready"] and result["request"]["web_search"] is False and "research" not in result["request"]
 

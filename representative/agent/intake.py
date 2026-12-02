@@ -569,7 +569,8 @@ class Intake:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
                     "action": existing.get("action", "review" if existing["ready"] else "continue"),
                     "reply": existing["text"], "sources": public_sources(existing.get("sources", [])),
-                    "people_changes": existing.get("people_changes", NO_PEOPLE_CHANGES), "follow_up": existing.get("follow_up")}
+                    "people_changes": existing.get("people_changes", NO_PEOPLE_CHANGES), "follow_up": existing.get("follow_up"),
+                    "parts": existing.get("parts", [existing["text"]])}
         history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
             domain = self.domains[baseline["domain"]]
@@ -695,8 +696,9 @@ class Intake:
                 else _question(missing, self.domains.get(candidate.get("domain"))))
             if research_turn["refused"]:
                 # Code owns this reply: the model cannot claim a search that did not run.
-                answer = search_off_reply() + " " + (_summary(candidate, self.domains[candidate["domain"]], date_fields, others)
-                    if ready else _question(missing, self.domains.get(candidate.get("domain"))))
+                answer = (_summary(candidate, self.domains[candidate["domain"]], date_fields, others)
+                          if ready else _question(missing, self.domains.get(candidate.get("domain"))))
+                submitted["notices"] = [search_off_reply()]
             follow_up = args.get("follow_up") or {}
             if not (follow_up_allowed and ready and not previous.get("ready") and not explanation and not research_turn["refused"]
                     and follow_up.get("field") in open_fields(candidate, self.domains[candidate["domain"]])
@@ -821,11 +823,12 @@ class Intake:
                     problems = request_problems(candidate, self.domains, {u["id"] for u in others}, now)
                     ready = not problems and bool(found["sources"])
                     submitted.update(ready=ready, missing=_missing(candidate, domain, problems),
-                        reply=(_summary(candidate, domain, set(submitted["date_only"]), others) +
-                               (" Some source pages couldn't be checked." if found["status"] == "partial" else "") if ready else
+                        reply=(_summary(candidate, domain, set(submitted["date_only"]), others) if ready else
                                found["question"] or _question(_missing(candidate, domain, problems), domain) or
                                "I couldn't find matching options. Which area or preference should change?"))
                     research_turn["answer_provided"] = bool(found["choices"])
+                    if ready and found["status"] == "partial":
+                        submitted.setdefault("notices", []).append("Some source pages couldn't be checked.")
                 except (SearchUnavailable, ValueError):
                     research_turn["answer_provided"] = False
                     submitted.update(ready=False, retryable=True, sources=[], reply="Couldn't finish the search. Your details are saved. Try again, or name a place.")
@@ -842,17 +845,19 @@ class Intake:
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
         question = submitted.pop("follow_up_question", "")
         suggested_search = submitted.pop("suggested_search", False)
-        if suggested_search:
-            submitted["reply"] = f"{submitted['reply']} Turn on web search to find options."
+        # The reply goes out as separate messages: what changed, what it asks, then side notes.
+        parts = [submitted["reply"]]
         if question and submitted["ready"]:
-            submitted["reply"] = f"{submitted['reply']} {question}"
+            parts.append(question)
         elif question:
             submitted["follow_up"] = None
+        parts += submitted.pop("notices", []) + (["Turn on web search to find options."] if suggested_search else [])
+        submitted.update(reply=" ".join(parts), parts=parts)
         # The browser applies these to the person's current list rather than replacing it.
         final = submitted["request"]["invitees"]
         submitted["people_changes"] = {"add": [i for i in final if i not in request["invitees"]],
                                        "remove": [i for i in request["invitees"] if i not in final]}
-        self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
+        self._append(draft_id, {"role": "intake", "text": submitted["reply"], "parts": parts, "request": submitted["request"],
                                 "action": submitted["action"],
                                 "sources": submitted["sources"],
                                 "answer_provided": research_turn.get("answer_provided", False),

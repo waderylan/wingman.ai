@@ -205,7 +205,7 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
       const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending, isComplete), pending: null,
         request_revision: reply.request_revision, research_revision: reply.research_revision, followUp: reply.follow_up ?? null,
         turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
-          { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
+          { role: "reply", text: reply.reply, parts: reply.parts, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
       if (reply.action === "submit" && next.ready && !next.requestDirty && !touched) await onSubmit(next);
     } catch (e) {
       setError(e.message);
@@ -222,7 +222,7 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
         {people}
         {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
-            <div className="message-bubble"><p>{t.text}</p></div>
+            {(t.parts ?? [t.text]).map((part, j) => <div key={j} className="message-bubble"><p>{part}</p></div>)}
             <ResearchSources sources={t.sources} timeZone={me.timezone} />
             {me.inspect && t.role !== "owner" && <TurnDetails operationId={t.operation_id} draftId={draft.id} />}
           </div>)}
