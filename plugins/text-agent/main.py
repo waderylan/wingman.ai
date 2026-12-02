@@ -96,9 +96,13 @@ class Records:
             if str(event.get("STATUS", "")).upper() == "CANCELLED":
                 continue
             ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=self.zone) for t in (event.start, event.end))
-            events.append({"summary": str(event.get("SUMMARY", "")), "start": ev_start.isoformat(),
-                           "end": ev_end.isoformat(), "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
+            events.append({"summary": str(event.get("SUMMARY", "")), "start": self.local(ev_start),
+                           "end": self.local(ev_end), "tentative": str(event.get("STATUS", "")).upper() == "TENTATIVE"})
         return sorted(events, key=lambda e: e["start"])
+
+    def local(self, moment: datetime) -> str:
+        """Weekday, date and clock time in the owner's zone, worked out here rather than by the model."""
+        return moment.astimezone(self.zone).strftime("%A %Y-%m-%d %H:%M")
 
     def summary(self, start: datetime, end: datetime) -> str:
         return "\n".join((f"Preferences: {json.dumps(self.preferences())}",
@@ -182,9 +186,11 @@ class GroupsExecutor(AgentExecutor):
             datetime.now(self.records.zone), datetime.now(self.records.zone) + timedelta(days=14))
         name = self.records.profile["name"]
         question = {"group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"]}
+        when = (f"\nIn {name}'s time ({self.records.zone.key}) it runs from {self.records.local(window[0])} "
+                f"to {self.records.local(window[1])}." if window else "")
         reply = await self.ask([
             {"role": "system", "content": EVALUATE_INSTRUCTION.format(name=name) + "\n\n" + self.records.summary(start, end)},
-            {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question)}])
+            {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question) + when}])
         answer = last_json_object(reply)
         if not answer or answer.get("verdict") not in VERDICTS or not isinstance(answer.get("reasons"), list):
             raise ValueError("model reply has no verdict and reasons object")
