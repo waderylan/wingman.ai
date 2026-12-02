@@ -397,6 +397,10 @@ the same message; `new_request` (an unreadable answer) asks again with a new mes
 agent was offline, otherwise a new draft (or a new wait for joins)."""
         return await decisions.resume(self, group_id, owner_id)
 
+    async def skip_answer(self, group_id: str, organizer_id: str, member_owner_id: str) -> list[str]:
+        """The organizer stops waiting for a member's answer to a private question; it counts as an objection."""
+        return await decisions.skip_answer(self, group_id, organizer_id, member_owner_id)
+
     async def append_conversation(self, group_id: str, owner_id: str, entry: dict):
         @async_transactional
         async def run(tx: AsyncTransaction):

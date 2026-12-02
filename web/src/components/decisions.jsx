@@ -19,7 +19,7 @@ export function OwnerQuestion({ question, onDone }) {
   if (question.kind === "note_conflict") {
     return <section className="banner notice" aria-label="Your answer is needed">
       <p>{question.question}</p>
-      <button className="btn" disabled={busy} onClick={() => submit("keep")}>Keep my preference</button>
+      <button className="btn" disabled={busy} onClick={() => submit("keep")}>Doesn't work for me</button>
       <button className="btn primary" disabled={busy} onClick={() => submit("allow")}>It's fine this time</button>
       {error && <p className="text-bad" role="alert">{error}</p>}
     </section>;

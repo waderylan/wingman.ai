@@ -78,7 +78,7 @@ async def group_view(db: AsyncClient, group_id: str, owner: dict, group: dict, *
         add("evaluations", e, {"name": names[e["agent_id"]], "owner_id": owners[e["agent_id"]],
                               **{k: e.get(k) for k in (
             "purpose", "verdict", "reasons", "received_at", "late", "a2a_task_id", "a2a_context_id",
-            "message_id", "grant_revision", "context_revision")},
+            "message_id", "grant_revision", "context_revision")}, "skipped": bool(e.get("skipped_by")),
                               **({"reply_text": e["reply_text"]} if inspect and e.get("reply_text") and
                                  owners[e["agent_id"]] == owner["id"] else {})})
     for d in (s.to_dict() for s in decision_snaps):
@@ -201,7 +201,8 @@ async def home_entry(db: AsyncClient, owner: dict, group: dict) -> dict:
     names = {m["agent_id"]: m for m in group["members"] if m["required"] and not m.get("withdrawn")}
     active_owners = {m["owner_id"] for m in names.values()}
     shared_evaluations = [{"owner_id": names[e["agent_id"]]["owner_id"], "name": names[e["agent_id"]]["name"],
-                           **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")}}
+                           **{k: e.get(k) for k in ("purpose", "verdict", "reasons", "late")},
+                           "skipped": bool(e.get("skipped_by"))}
                           for e in current_evaluations if not e.get("late") and e["agent_id"] in names
                           and (not member.get("withdrawn_at") or e["received_at"] <= member["withdrawn_at"])]
     shared_decisions = [{"owner_id": d["owner_id"], "decision": d["decision"], "reason": d.get("reason")}

@@ -101,15 +101,11 @@ class PrivateEvidence:
         """Asks whether a note that conflicts with a requested value is acceptable this time.
 
         The choice binds to the group, the note passage and the requested value, so a revised time or
-        version of the plan keeps it and an edited note or request asks again.
+        version of the plan keeps it and an edited note or request asks again. A group has one open
+        question at a time.
         """
         with sqlite3.connect(self.path) as db:
-            for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
-                old = json.loads(raw)
-                if (old_key != key and old["status"] == "pending" and old.get("kind") == NOTE_CONFLICT
-                        and old["group_id"] == request["group_id"] and old["field"] == field):
-                    old["status"] = "superseded"
-                    db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(old), old_key))
+            self._settle(db, request["group_id"], key)
             row = db.execute("SELECT saved FROM owner_questions WHERE id = ?", (key,)).fetchone()
             saved = json.loads(row[0]) if row else {"id": key, "kind": NOTE_CONFLICT, "group_id": request["group_id"],
                                                     "field": field, "status": "pending", "fingerprint": None,
@@ -118,6 +114,20 @@ class PrivateEvidence:
                 saved.update(status="pending", proposal_id=request["proposal_id"], request=request,
                              terms_digest=self.terms_key(request), question=question)
                 db.execute("INSERT OR REPLACE INTO owner_questions VALUES (?, ?)", (key, json.dumps(saved)))
+
+    def settle_choices(self, group_id: str):
+        """Withdraws a group's open note questions once a check no longer needs the owner to answer them."""
+        with sqlite3.connect(self.path) as db:
+            self._settle(db, group_id, None)
+
+    @staticmethod
+    def _settle(db, group_id: str, keep: str | None):
+        for old_key, raw in db.execute("SELECT id, saved FROM owner_questions").fetchall():
+            old = json.loads(raw)
+            if (old_key != keep and old["status"] == "pending" and old.get("kind") == NOTE_CONFLICT
+                    and old["group_id"] == group_id):
+                old["status"] = "superseded"
+                db.execute("UPDATE owner_questions SET saved = ? WHERE id = ?", (json.dumps(old), old_key))
 
     def choice(self, key: str) -> str | None:
         with sqlite3.connect(self.path) as db:

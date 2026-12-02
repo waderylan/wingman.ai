@@ -70,6 +70,7 @@ function reasonSentence(reason, fields) {
 }
 
 function verdictText(e, fields, when) {
+  if (e.skipped) return `The organizer skipped ${e.name}'s answer, so this plan counts as not working for them.`;
   let text = ({ acceptable: when ? `No conflicts found for ${when}.` : "No conflicts found.", objection: `This plan doesn't work for ${e.name}.`,
     unknown: `Couldn't confirm this plan for ${e.name} yet.`, owner_input_required: `Waiting for ${e.name} to answer a question.` })[e.verdict] ?? e.verdict;
   const reasons = (e.reasons ?? []).map((r) => reasonSentence(r, fields));
@@ -170,7 +171,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
     for (const e of p.evaluations) {
       add(`evaluation:${p.id}:${e.owner_id ?? e.name}:${e.purpose}`, e.received_at,
         speaker(byOwner(e.owner_id) ?? byName(e.name)), verdictText(e, group.proposal_fields, when),
-        { exchange: `${representative(e.name)} answered${e.purpose === "recheck" ? " the recheck" : ""}: ${VERDICT_WORDS[e.verdict] ?? `needs ${e.name} to review`}`,
+        { exchange: `${representative(e.name)} answered${e.purpose === "recheck" ? " the recheck" : ""}: ${e.skipped ? "skipped by the organizer" : VERDICT_WORDS[e.verdict] ?? `needs ${e.name} to review`}`,
           details: { type: "Evaluation", proposal_id: p.id,
           proposal_version: p.version, ...e } });
     }

@@ -459,6 +459,23 @@ def test_private_status_retries_read_current_state_without_reclassifying_or_bloc
     assert len([entry for entry in chat.transcript() if entry["role"] == "owner"]) == 1
 
 
+def test_a_skipped_answer_is_reported_as_skipped_not_as_the_owners_own_objection(prefs, tmp_path):
+    class Coordinator:
+        async def home(self):
+            return {"groups": [{"id": "mine", "title": "Workshop"}], "reopen": []}
+        async def group(self, gid):
+            return {"group": {"id": gid, "title": "Workshop", "state": "Revising", "current_proposal_id": "p1",
+                "members": [{"owner_id": "alice", "name": "Alice"}, {"owner_id": "bob", "name": "Bob"}]},
+                "proposals": [{"id": "p1", "terms": {}, "decisions": [], "evaluations": [
+                    {"owner_id": "alice", "purpose": "evaluate", "verdict": "objection", "skipped": True,
+                     "reasons": [{"category": "hard_requirement"}]}]}]}
+    chat = OwnerChat(Profile(), writes(prefs), None, tmp_path / "status.jsonl")
+    chat.coordinator = Coordinator()
+    chat.private_evaluation = lambda *args: None
+    result = asyncio.run(chat.reply("Check my plans", "check-plans-skipped", read_only=True))
+    assert "The organizer skipped your answer" in result["text"] and "must-have" not in result["text"]
+
+
 def test_check_plans_preserves_a_known_reopen_notice_without_reading_private_evidence(prefs, tmp_path):
     class Coordinator:
         async def home(self):

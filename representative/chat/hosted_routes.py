@@ -125,7 +125,7 @@ class Hosted:
         proposal = next((p for p in view["proposals"] if p["id"] == group["current_proposal_id"]), None)
         choosing = question.get("kind") == NOTE_CONFLICT
         if choosing and text.strip() not in NOTE_CHOICES:
-            raise ToolInputError("Choose “It's fine this time” or “Keep my preference” on the group page")
+            raise ToolInputError("Choose “It's fine this time” or “Doesn't work for me” on the group page")
         fingerprint = None if choosing else await asyncio.to_thread(
             self.worker.inputs_fingerprint, question["request"], include_answers=False)
         grant = load_grants(self.membership.grants_path).get(question["group_id"])

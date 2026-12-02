@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { joinNames } from "../conversation.js";
 import { DECLINE_REASONS } from "../format.js";
 import { Icon } from "../icons.jsx";
-import { changeOptions, declinedText, memberLine, sharedItems, whenLabel } from "../plan.js";
+import { changeOptions, checkOf, declinedText, memberLine, sharedItems, whenLabel } from "../plan.js";
 import { Speaker } from "./GroupConversation.jsx";
 
 function ChangeMenu({ group, proposal, busy, onAction, onReload }) {
@@ -105,8 +105,18 @@ function SharedNote({ group, shares, open, sharingAvailable, onChangeSharing }) 
   </div>;
 }
 
-export function PlanPeople({ group, proposal, me, colors, myTurn, sharingAvailable, onChangeSharing }) {
+export function PlanPeople({ group, proposal, me, colors, myTurn, sharingAvailable, onChangeSharing, onReload }) {
   const [open, setOpen] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  const [error, setError] = useState("");
+  const skip = async (member) => {
+    setSkipping(true); setError("");
+    try {
+      await api(`/api/groups/${group.id}/skip-answer`, { method: "POST", body: { member } });
+      onReload();
+    } catch (e) { setError(e.message || "Couldn't skip"); }
+    setSkipping(false);
+  };
   return <div className="plan-people" aria-live="polite">{group.members.map((m) => {
     const own = m.owner_id === me.id;
     const line = own && myTurn ? { text: "Your call", tone: "text-accent" } : memberLine(m, group, proposal, group.proposal_fields, me.id);
@@ -115,10 +125,13 @@ export function PlanPeople({ group, proposal, me, colors, myTurn, sharingAvailab
       {m.role === "organizer" && <span title="Organizer"><Icon name="users" label="Organizer" /></span>}
       <span key={line.text} className={`plan-person-state ${line.tone} ${line.checking ? "checking" : ""}`}>{line.text}</span>
     </>;
-    if (!own) return <div key={m.owner_id} className="plan-person">{row}</div>;
+    const skippable = group.members.find((o) => o.role === "organizer")?.owner_id === me.id && !own && group.state === "AwaitingOwners"
+      && checkOf(proposal, m.owner_id)?.verdict === "owner_input_required";
+    if (!own) return <div key={m.owner_id} className="plan-person">{row}{skippable &&
+      <button className="plan-link" disabled={skipping} onClick={() => skip(m.owner_id)}>Skip {m.name}'s answer</button>}</div>;
     return <details key={m.owner_id} className="plan-person-own" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="plan-person">{row}<Icon name="chevron-right" /></summary>
       <SharedNote group={group} shares={m.shares} open={open} sharingAvailable={sharingAvailable} onChangeSharing={onChangeSharing} />
     </details>;
-  })}</div>;
+  })}{error && <p className="text-bad" role="alert">{error}</p>}</div>;
 }

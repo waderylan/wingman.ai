@@ -21,6 +21,15 @@ test("a row shows checking until the check arrives, then the real result", () =>
   assert.deepEqual(memberLine(members[1], evaluating, proposal([objection]), fields, "a"), { text: "Busy then", tone: "text-bad" });
 });
 
+test("a skipped answer reads as skipped, not as an objection from that person", () => {
+  const skipped = check("b", "objection", { skipped: true, reasons: [{ category: "hard_requirement" }] });
+  const revising = group("Revising");
+  assert.deepEqual(memberLine(members[1], revising, proposal([skipped]), fields, "a"), { text: "Skipped", tone: "muted" });
+  const why = whyLine(revising, proposal([check("a", "acceptable"), skipped]), "a");
+  assert.match(why, /Skipped the answer from Bob/);
+  assert.doesNotMatch(why, /Doesn't work/);
+});
+
 test("decisions and failed checks replace the check result", () => {
   const awaiting = group("AwaitingOwners");
   const approved = proposal([check("b", "acceptable")], { decisions: [{ owner_id: "b", decision: "approve" }] });

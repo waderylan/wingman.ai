@@ -48,6 +48,10 @@ class ReopenBody(BaseModel):
     reopen: bool
 
 
+class SkipAnswerBody(BaseModel):
+    member: str = Field(min_length=1, max_length=128)
+
+
 class JoinBody(BaseModel):
     operations: list[str] = Field(max_length=40)
 

@@ -305,9 +305,9 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI, c
             except KeyError:
                 raise HTTPException(404, "You're not in this group")
         active_group(group_id)
-        if action not in ("reopen", "resume", "retry", "close"):
+        if action not in ("reopen", "resume", "retry", "close", "skip-answer"):
             raise HTTPException(404)
-        body = await request.json() if action in ("reopen", "retry") else {}
+        body = await request.json() if action in ("reopen", "retry", "skip-answer") else {}
         if action == "retry":
             if "request" in body:
                 body = {**body, "request": {**body["request"], "timezone": profile["timezone"]}}

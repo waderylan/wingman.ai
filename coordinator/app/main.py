@@ -19,7 +19,7 @@ from a2a.types import TaskState
 
 from coordinator.app.api_models import (
     OWNER_ID_PATTERN, AgentBody, ContextRequestBody, DecisionBody, DispatchBody, EnrollmentBody,
-    FriendRequestBody, GroupMessageBody, JoinBody, ReopenBody, WebSearchBody,
+    FriendRequestBody, GroupMessageBody, JoinBody, ReopenBody, SkipAnswerBody, WebSearchBody,
 )
 from coordinator.app.views import group_view as build_group_view, member_view, owner_home as build_owner_home
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
@@ -363,6 +363,14 @@ async def resume_group(group_id: str, request: Request):
     owner = await owner_from(request, request.app.state.db)
     await run_lifecycle(request, request.app.state.lifecycle.resume, group_id, owner["id"])
     return {"resumed": group_id}
+
+
+@app.post("/api/groups/{group_id}/skip-answer")
+async def skip_answer(group_id: str, body: SkipAnswerBody, request: Request):
+    """The organizer stops waiting for a member's answer; the member's check counts as an objection."""
+    owner = await owner_from(request, request.app.state.db)
+    await run_lifecycle(request, request.app.state.lifecycle.skip_answer, group_id, owner["id"], body.member)
+    return {"skipped": body.member}
 
 
 @app.post("/api/groups/{group_id}/web-search")

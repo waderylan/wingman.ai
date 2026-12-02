@@ -14,7 +14,7 @@ def test_note_citation_is_private_durable_and_identifies_changed_context(tmp_pat
     request = dinner_request()
     path = tmp_path / "evidence.sqlite"
     passage = source.notes()[0]["content"]
-    model = ScriptedModel([[("submit_note_check", {"status": "conflict", "owner_question": "",
+    model = ScriptedModel([[("submit_note_check", {"status": "conflict", "firmness": "firm", "owner_question": "",
             "comparison": "Known venue conflicts with the owner's direct preference",
             "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option"})]])
     draft = asyncio.run(CoordinationWorker(source, model, path).evaluate(request))
@@ -47,7 +47,7 @@ def test_removed_conflict_has_before_after_evidence_without_other_group_sources(
     path = tmp_path / "evidence.sqlite"
     worker = CoordinationWorker(source, None, path)
     citations = [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "field": "option", "quote": source.notes()[0]["content"]}]
-    checked = compile_note_check(source.notes()[0], request, {"status": "conflict",
+    checked = compile_note_check(source.notes()[0], request, {"status": "conflict", "firmness": "firm",
         "comparison": "The chosen food conflicts with the stated dislike", "passage_ids": [citations[0]["passage_id"]],
         "field": "option", "owner_question": ""})
     worker._reconcile(request, {"verdict": "acceptable", "reasons": [], "_note_checks": [checked]})
