@@ -90,7 +90,7 @@ states the limit.
     commitments and change notices.
   - **Connected part**: the chat relay and joining groups. It has no personal records and no A2A server.
 - **Routes**: a route without a part answers 404.
-- **Scheduler**: unchanged. Connected runtimes run only `join_invitations`.
+- **Scheduler**: unchanged. Connected runtimes run only their joining step.
 
 ### Connect, check and enroll
 
