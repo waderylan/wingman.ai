@@ -254,10 +254,6 @@ class Evaluator:
             """Assess every scoped/text rule and compare applicable structured requirements in code.
             A judgment's field is empty, or exactly one of the proposal's field names."""
             judgments = [a if isinstance(a, dict) else a.model_dump() for a in assessments]
-            names = [f["name"] for f in request["fields"]]
-            invented = sorted({j["field"] for j in judgments if j.get("field") and j["field"] not in names})
-            if invented:
-                return {"error": f"{invented} are not proposal fields. A judgment's field is empty or one of {names}"}
             try:
                 parsed = validate_assessments(preferences, judgments, request["fields"])
             except ValueError as exc:
