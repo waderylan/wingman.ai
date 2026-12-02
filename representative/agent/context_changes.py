@@ -10,6 +10,7 @@ import json
 import asyncio
 import os
 import logging
+import secrets
 import uuid
 from pathlib import Path
 
@@ -20,6 +21,27 @@ from representative.disclosure.gate import load_grants
 from representative.disclosure.probing import RequestLedger
 
 log = logging.getLogger(__name__)
+FINISHED = ("Agreed", "Closed")
+
+
+def context_changed(group_id: str, proposal_id: str, context_revision: str) -> dict:
+    message_id = str(uuid.uuid4())
+    return {"schema_version": "1", "message_id": message_id, "group_id": group_id, "type": "ContextChanged",
+            "correlation_id": message_id, "proposal_id": proposal_id, "context_revision": context_revision}
+
+
+async def check_again(coordinator, group_id: str, proposal_id: str) -> dict:
+    """Asks the coordinator to check the group's current plan again with this owner's representative, saying
+    nothing about why; used by Check again, reconnect and the switch to hosted."""
+    return await coordinator.context_changed(context_changed(group_id, proposal_id, secrets.token_hex(8)))
+
+
+async def check_planning_groups(coordinator):
+    """Check again for every group of this owner that is still planning; agreed plans stay agreed."""
+    home = await coordinator.home()
+    for group in home["groups"]:
+        if group["state"] not in FINISHED and not group.get("left") and group.get("current_proposal_id"):
+            await check_again(coordinator, group["id"], group["current_proposal_id"])
 
 
 class ContextChanges:
@@ -57,11 +79,8 @@ class ContextChanges:
                 log.exception("could not recompute the inputs of %s; notifying", last["proposal_id"])
                 changed = True
             if changed:
-                message_id = str(uuid.uuid4())
-                pending[group_id] = {"schema_version": "1", "message_id": message_id, "group_id": group_id,
-                                     "type": "ContextChanged", "correlation_id": message_id,
-                                     "proposal_id": last["proposal_id"],
-                                     "context_revision": await asyncio.to_thread(self.worker.source.context_revision)}
+                pending[group_id] = context_changed(group_id, last["proposal_id"],
+                                                    await asyncio.to_thread(self.worker.source.context_revision))
         self._save_pending(pending)
         return await self._send_pending()
 

@@ -63,3 +63,22 @@ class Inspector:
 
     def group(self, group_id: str) -> list[dict]:
         return self.calls(group_id=group_id)
+
+
+class RelayInspector(Inspector):
+    """A connected account's inspector: a relayed chat turn is one `a2a` row per relay ledger entry, with the raw
+    A2A request and reply as JSON text; New group turns read as a hosted account's do; the account has no
+    representative model calls for a group, since its agent's models are not visible to this app."""
+
+    def __init__(self, data_dir: Path):
+        super().__init__(data_dir)
+        self.relay_ledger = data_dir / "relay_ledger.jsonl"
+
+    def turn(self, operation_id: str, draft_id: str | None = None) -> list[dict]:
+        if draft_id:
+            return super().turn(operation_id, draft_id)
+        return [{"kind": "a2a", **{k: row[k] for k in ("at", "seconds", "status", "agent", "request", "reply")}}
+                for row in self._lines(self.relay_ledger) if row["operation_id"] == operation_id]
+
+    def group(self, group_id: str) -> list[dict]:
+        return []

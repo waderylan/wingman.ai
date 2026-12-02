@@ -229,14 +229,17 @@ def test_the_setup_routes_need_the_owners_session_and_report_what_is_missing(tmp
 
     from representative.agent.membership import Membership
     from representative.chat.api import build_owner_app
+    from representative.chat.hosted_routes import Hosted
     from representative.disclosure.probing import RequestLedger
-    from representative.tests.test_owner_api import Coordinator, SESSIONS, host_for, signed_in
+    from representative.tests.test_owner_api import Coordinator, DOMAINS, SESSIONS, host_for, signed_in
 
     setup, writes, _ = owner(tmp_path, [CLIMBING])
     coordinator = Coordinator()
-    app = build_owner_app({**PROFILE, "id": "rhea"}, SESSIONS, coordinator, InMemorySaver(), writes, SimpleNamespace(), None,
-                          Membership(coordinator, tmp_path / "grants.json", tmp_path / "sharing.json"),
-                          RequestLedger(tmp_path / "ledger.sqlite"), setup=setup)
+    profile = {**PROFILE, "id": "rhea"}
+    membership = Membership(coordinator, tmp_path / "grants.json", tmp_path / "sharing.json")
+    hosted = Hosted(profile, coordinator, membership, writes, SimpleNamespace(), RequestLedger(tmp_path / "ledger.sqlite"),
+                    setup=setup)
+    app = build_owner_app(profile, SESSIONS, coordinator, InMemorySaver(), None, membership, DOMAINS, hosted)
     client = host_for(tmp_path, {"rhea": app})
     assert client.get("/api/setup/status").status_code == 401
     headers = signed_in(client, "rhea")

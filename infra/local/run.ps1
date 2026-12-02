@@ -14,10 +14,14 @@ $serviceConfig = Get-Content -LiteralPath $serviceConfigPath -Raw | ConvertFrom-
 $appUrl = [uri]$serviceConfig.app_url
 $components += @{ Name = 'representatives'; Python = $python; Ports = @($appUrl.Port, $serviceConfig.a2a.port); Health = '/api/hello';
     Hostname = $appUrl.Authority; Arguments = @('-m', 'representative', '--config', $serviceConfigPath) }
-$plugin = Get-Content -LiteralPath 'plugins/adk-agent/config/dave.json' -Raw | ConvertFrom-Json
-$pluginUrl = [uri]$plugin.owner_page_url
-$components += @{ Name = 'dave'; Python = Join-Path $projectRoot 'plugins/adk-agent/.venv/Scripts/python.exe'; Ports = @($pluginUrl.Port);
-    Health = '/api/hello'; Hostname = $pluginUrl.Authority; Arguments = @('plugins/adk-agent/main.py', '--config', 'plugins/adk-agent/config/dave.json') }
+# Connected test agents: separate processes reached only over A2A; their health is the public Agent Card.
+foreach ($plugin in @(@('adk-agent', 'dave'), @('text-agent', 'erin'))) {
+    $configPath = "plugins/$($plugin[0])/config/$($plugin[1]).json"
+    $pluginUrl = [uri](Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).a2a.public_url
+    $components += @{ Name = $plugin[1]; Python = Join-Path $projectRoot "plugins/$($plugin[0])/.venv/Scripts/python.exe"; Ports = @($pluginUrl.Port);
+        Health = '/.well-known/agent-card.json'; Hostname = $pluginUrl.Authority; Card = $true
+        Arguments = @("plugins/$($plugin[0])/main.py", '--config', $configPath) }
+}
 foreach ($component in $components) { $component.Port = $component.Ports[0] }
 $listeners = { param($component) Get-NetTCPConnection -LocalPort $component.Ports -State Listen -ErrorAction SilentlyContinue }
 if ($Action -in @('Stop', 'Restart')) {
@@ -64,6 +68,6 @@ foreach ($component in $components) {
         } catch { if ($attempt + 1 -lt $attempts) { Start-Sleep -Milliseconds 500 } }
     }
     $listening = @(& $listeners $component | Select-Object -ExpandProperty LocalPort -Unique)
-    $state = if ($listening.Count -ne $component.Ports.Count) { 'Stopped' } elseif (!$result) { 'Running; health unavailable' } elseif ($result.runtime.source_sha256 -eq $expected) { 'Running current source' } else { 'Running; source differs or is unidentified' }
+    $state = if ($listening.Count -ne $component.Ports.Count) { 'Stopped' } elseif (!$result) { 'Running; health unavailable' } elseif ($component.Card) { 'Running' } elseif ($result.runtime.source_sha256 -eq $expected) { 'Running current source' } else { 'Running; source differs or is unidentified' }
     Write-Output "$($component.Name): $state | http://$($component.Hostname)"
 }

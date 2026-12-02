@@ -1,6 +1,6 @@
 {
   "persona": "dave",
-  "data_dir": "infra/local/state/dave",
+  "data_dir": "infra/local/agents/dave",
   "a2a": { "host": "127.0.0.1", "port": 9104, "public_url": "http://127.0.0.1:9104" },
   "model": { "name": "openai/nvidia/Nemotron-3_5-Lightning", "base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY",
              "extra_body": { "chat_template_kwargs": { "enable_thinking": false } } }

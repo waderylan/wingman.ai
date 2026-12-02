@@ -2,7 +2,7 @@
 
 Starts two servers. The owner-app server (bound to localhost, one origin for every account) signs people in
 and passes each request to the signed-in owner's app. The A2A server is reachable by the coordinator and
-serves each account's A2A app under /a2a/<owner id>; it serves nothing else. Both run in one process with
+serves each hosted account's A2A app under /a2a/<owner id>; it serves nothing else. Both run in one process with
 every account's runtime (representative/runtime.py).
 """
 
@@ -40,7 +40,8 @@ async def run(config: dict):
                           config.get("inspect", False))
         resources.push_async_callback(service.close)
         await service.start_all()
-        host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, config["app_url"])
+        host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, config["app_url"],
+                          reconnect=service.reconnect, switch=service.switch_to_hosted)
         servers = [
             uvicorn.Server(uvicorn.Config(service.a2a_host, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),

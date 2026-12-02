@@ -49,8 +49,6 @@ def state(tmp_path) -> Path:
     (tmp_path / "preferences.json").write_text(json.dumps(
         {"revision": 1, "preferences": PREFERENCES}))
     (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": "token", "chat_token": "chat"}))
-    (tmp_path / "grants.json").write_text(json.dumps({"g1": {"revision": 1, "domain": "plan",
-                                                        "operations": ["verdict"]}}))
     return tmp_path
 
 
@@ -132,10 +130,10 @@ def test_a2a_boundary_follows_the_contract(state, monkeypatch):
     assert evaluated.status.state == TaskState.TASK_STATE_COMPLETED
     evaluation = get_data_parts(evaluated.artifacts[0].parts)[0]
     assert main.errors("evaluation.schema.json", evaluation) == []
-    # The grant permits the verdict only, so the reasons are not disclosed.
-    assert (evaluation["verdict"], evaluation["reasons"], evaluation["correlation_id"]) == ("objection", [], "m1")
+    assert (evaluation["verdict"], evaluation["correlation_id"]) == ("objection", "m1")
+    assert {r["category"] for r in evaluation["reasons"]} == {"hard_requirement"}
     assert context.status.state == TaskState.TASK_STATE_REJECTED
-    assert other_group.status.state == TaskState.TASK_STATE_REJECTED and not other_group.artifacts
+    assert other_group.status.state == TaskState.TASK_STATE_COMPLETED
     assert wrong_type.status.state == TaskState.TASK_STATE_REJECTED and not wrong_type.artifacts
     assert missing_term.status.state == TaskState.TASK_STATE_REJECTED and not missing_term.artifacts
     assert unknown_amount.status.state == TaskState.TASK_STATE_COMPLETED
@@ -209,17 +207,9 @@ def test_changed_context_and_sharing_fail_stale_transport_replays(state, monkeyp
         assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
         request = {**request, "message_id": "fresh-2", "correlation_id": "fresh-2"}
         assert (await send(app, request)).status.state == TaskState.TASK_STATE_COMPLETED
-        grants = json.loads((state / "grants.json").read_text())
-        grants["g1"]["revision"] = 2
-        (state / "grants.json").write_text(json.dumps(grants))
-        assert (await send(app, request)).status.state == TaskState.TASK_STATE_FAILED
-        request = {**request, "message_id": "fresh-3", "correlation_id": "fresh-3"}
-        completed = await send(app, request)
-        assert completed.status.state == TaskState.TASK_STATE_COMPLETED
-        assert get_data_parts(completed.artifacts[0].parts)[0]["grant_revision"] == 2
 
     asyncio.run(scenario())
-    assert calls == ["m1", "fresh-2", "fresh-3"]
+    assert calls == ["m1", "fresh-2"]
 
 
 def test_a_free_plan_has_no_missing_cost(state):

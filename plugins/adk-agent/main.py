@@ -45,6 +45,8 @@ from personal_context import ParticipantLedger
 from schemas.proposals import proposal_errors
 
 RPC_PATH = "/a2a/jsonrpc"
+# What Dave shares with every group the coordinator asks about; the coordinator enforces membership.
+SHARED = {"revision": 1, "operations": ["verdict", "reason_categories"]}
 log = logging.getLogger("adk-agent")
 
 
@@ -60,10 +62,9 @@ def errors(name: str, document) -> list[str]:
 
 
 class ContractExecutor(AgentExecutor):
-    def __init__(self, evaluator: Evaluator, grants_path: Path):
+    def __init__(self, evaluator: Evaluator, data_dir: Path):
         self.evaluator = evaluator
-        self.grants_path = grants_path
-        self.ledger = ParticipantLedger(grants_path.parent)
+        self.ledger = ParticipantLedger(data_dir)
         self._evaluation_lock = asyncio.Lock()
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
@@ -86,22 +87,12 @@ class ContractExecutor(AgentExecutor):
         if invalid:
             await updater.reject(new_text_message(f"invalid request: {invalid[:3]}"))
             return
-        grant = json.loads(self.grants_path.read_text(encoding="utf-8")).get(request["group_id"])
-        if grant and "pending_operations" in grant:
-            await updater.failed(new_text_message("sharing update pending; retry later"))
-            return
-        if not grant or grant.get("revoked") or "verdict" not in grant.get("operations", []):
-            await updater.reject(new_text_message("no active grant for this group"))
-            return
-        if request["domain"] != grant.get("domain"):
-            await updater.reject(new_text_message("group type does not match the owner's grant"))
-            return
+        grant = {**SHARED, "domain": request["domain"]}
         request = {**request, "domain": grant["domain"]}
         if proposal_errors(grant["domain"], request["fields"], request["terms"]):
             await updater.reject(new_text_message("proposal does not match the group's declared fields"))
             return
         context_revision = self.evaluator.records.revision()
-        original_grant = grant
         reserved = self.ledger.reserve(request, grant, context_revision)
         if reserved.get("refused"):
             await updater.reject(new_text_message(reserved["refused"]))
@@ -122,20 +113,6 @@ class ContractExecutor(AgentExecutor):
             await updater.failed(new_text_message("request failed; retry later"))
             return
         message_id = str(uuid.uuid4())
-        grant = json.loads(self.grants_path.read_text(encoding="utf-8")).get(request["group_id"])
-        if grant and "pending_operations" in grant:
-            self.ledger.finish(request)
-            await updater.failed(new_text_message("sharing update pending; retry later"))
-            return
-        if not grant or grant.get("revoked") or grant.get("domain") != request["domain"] \
-                or "verdict" not in grant["operations"]:
-            self.ledger.finish(request)
-            await updater.reject(new_text_message("no active grant for this group"))
-            return
-        if grant != original_grant:
-            self.ledger.finish(request)
-            await updater.failed(new_text_message("sharing changed; retry current checks"))
-            return
         if self.evaluator.records.revision() != context_revision:
             self.ledger.finish(request)
             await updater.failed(new_text_message("owner context changed; retry current checks"))
@@ -144,7 +121,7 @@ class ContractExecutor(AgentExecutor):
                       "type": "Evaluation", "correlation_id": request["message_id"],
                       "proposal_id": request["proposal_id"], "proposal_version": request["proposal_version"],
                       "verdict": result["verdict"],
-                      "reasons": result["reasons"] if "reason_categories" in grant["operations"] else [],
+                      "reasons": result["reasons"],
                       "grant_revision": grant["revision"], "context_revision": self.evaluator.records.revision()}
         if errors("evaluation.schema.json", evaluation):
             self.ledger.finish(request)
@@ -216,7 +193,7 @@ def build_app(config: dict) -> KeyRouter:
     records = OwnerRecords(data_dir)
     card = agent_card(records.profile["name"], config["a2a"]["public_url"])
     groups = DefaultRequestHandler(
-        agent_executor=ContractExecutor(Evaluator(records, config["model"]), data_dir / "grants.json"),
+        agent_executor=ContractExecutor(Evaluator(records, config["model"]), data_dir),
         task_store=InMemoryTaskStore(), agent_card=card)
     chat = DefaultRequestHandler(agent_executor=ChatExecutor(records, build_model(config["model"])),
                                  task_store=InMemoryTaskStore(), agent_card=card)

@@ -16,6 +16,7 @@ from representative.accounts import Accounts
 from representative.agent.membership import Membership
 from representative.agent.owner_writes import OwnerWrites
 from representative.chat.api import build_owner_app
+from representative.chat.hosted_routes import Hosted
 from representative.chat.host import SIGN_INS_PER_USERNAME, build_host
 from representative.chat.sessions import Sessions
 from representative.disclosure.probing import RequestLedger
@@ -85,8 +86,9 @@ def owner_app_for(persona: str, tmp_path: Path, coordinator=None, notifier=None,
     chat.writes = writes
     coordinator = coordinator or Coordinator()
     membership = Membership(coordinator, tmp_path / f"{persona}-grants.json", tmp_path / f"{persona}-sharing.json")
-    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), writes, chat, intake, membership,
-                          RequestLedger(tmp_path / f"{persona}.sqlite"), inspector=inspector)
+    hosted = Hosted(profile, coordinator, membership, writes, chat, RequestLedger(tmp_path / f"{persona}.sqlite"))
+    app = build_owner_app(profile, sessions, coordinator, InMemorySaver(), intake, membership, DOMAINS, hosted,
+                          inspector=inspector)
     return app, prefs
 
 

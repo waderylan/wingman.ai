@@ -4,7 +4,8 @@
     python experiments/m5a_planning.py inspect --manifest scratch/m5a/RUN/manifest.json
 
 Each run creates new accounts and a new emulator project, and starts one coordinator and one representative
-service that hosts every default-representative owner (a plug-in owner runs as its own process). Existing
+service that hosts every owner's account. A plug-in owner is a connected account whose agent, the ADK plug-in,
+runs as its own process with its files in its own directory. Existing
 projects, accounts, and calendar records are never reset. Private inputs and raw evidence stay in scratch;
 result.json contains public terms, identifiers, predicate results and metadata only.
 """
@@ -239,7 +240,7 @@ def create_hosted_owner(provisioner, service, profile, password=None, populate=N
 def isolated_ports(manifest):
     service = manifest.get("service")
     return [manifest["coordinator_port"], *([service["app_port"], service["a2a_port"]] if service else []),
-            *[owner[key] for owner in manifest["owners"].values() if owner.get("plugin") for key in ("app_port", "a2a_port")]]
+            *[owner["a2a_port"] for owner in manifest["owners"].values() if owner.get("plugin")]]
 
 
 def source_events(person, monday, user):
@@ -272,9 +273,7 @@ def prepare(args):
     coordinator_port = getattr(args, "coordinator_port", 8065)
     plugin_slots = {person["id"]: index for index, person in enumerate(case["people"], 1)
                     if person.get("adapter") == "existing ADK participant"}
-    hosted = len(plugin_slots) < len(case["people"])
-    ports = [coordinator_port] + ([base, a2a_base] if hosted else []) + [
-        port_base + index for index in plugin_slots.values() for port_base in (base, a2a_base)]
+    ports = [coordinator_port, base, a2a_base] + [a2a_base + index for index in plugin_slots.values()]
     if any(port_open(port) for port in ports):
         raise SetupIncompatibility("An isolated port is occupied; no accounts or records were created")
     directory = ROOT / "scratch" / "m5a" / run_id
@@ -300,12 +299,11 @@ def prepare(args):
     nextcloud_url = env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080"
     admin = (env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"])
     db = database(manifest)
-    if hosted:
-        manifest["service"] = write_service(directory, "m5a.localhost", base, a2a_base, manifest["coordinator_url"])
-        save(directory / "manifest.json", manifest)
-        provisioner = Provisioner(directory, f"http://127.0.0.1:{a2a_base}",
-                                  RunNextcloud(nextcloud_url, admin, f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}"),
-                                  DirectEnrollment(db), Accounts(directory / "accounts.sqlite"))
+    manifest["service"] = write_service(directory, "m5a.localhost", base, a2a_base, manifest["coordinator_url"])
+    save(directory / "manifest.json", manifest)
+    provisioner = Provisioner(directory, f"http://127.0.0.1:{a2a_base}",
+                              RunNextcloud(nextcloud_url, admin, f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}"),
+                              DirectEnrollment(db), Accounts(directory / "accounts.sqlite"))
     for person in case["people"]:
         owner = person["id"]
         plugin = owner in plugin_slots
@@ -327,15 +325,13 @@ def prepare(args):
             save(directory / "manifest.json", manifest)
             continue
         index = plugin_slots[owner]
-        state = directory / owner
+        state = directory / f"{owner}-agent"
         state.mkdir()
         config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
-        config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix(),
-            owner_page_url=f"http://{owner}.localhost:{base + index}", coordinator_url=manifest["coordinator_url"])
-        config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index,
-                         "public_url": f"http://127.0.0.1:{a2a_base + index}"}
-        credentials = {key: secrets.token_urlsafe(32) for key in
-                       ("owner_token", "owner_password", "coordinator_token", "session_secret")}
+        config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix())
+        url = f"http://127.0.0.1:{a2a_base + index}"
+        config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index, "public_url": url}
+        credentials = {key: secrets.token_urlsafe(32) for key in ("coordinator_token", "chat_token")}
         user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
         calendar = icalendar.Calendar()
         calendar.add("version", "2.0")
@@ -351,13 +347,14 @@ def prepare(args):
                 ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
                 ("config.json", config)):
             save(state / filename, value)
-        db.collection("owners").document(owner).create({"name": profile["name"], "simulated": True,
-            "token_hash": hashlib.sha256(credentials["owner_token"].encode()).hexdigest()})
-        db.collection("agents").document(f"adk-agent-{owner}").create({"owner_id": owner,
-            "a2a_url": config["a2a"]["public_url"], "coordinator_token": credentials["coordinator_token"]})
-        manifest["owners"][owner] = {"directory": str(state), "config": str(state / "config.json"),
-            "owner_page_url": config["owner_page_url"], "a2a_port": a2a_base + index,
-            "app_port": base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
+        password = secrets.token_urlsafe(24)
+        provisioner.create_connected(profile, password, {
+            "url": url, "rpc_url": url + "/a2a/jsonrpc", "name": f"{profile['name']}'s representative", "chat": True,
+            "owner_token": secrets.token_urlsafe(32), **credentials})
+        (directory / owner / "sign_in_password").write_text(password, encoding="utf-8")
+        manifest["owners"][owner] = {"directory": str(state), "state_directory": str(directory / owner),
+            "config": str(state / "config.json"), "owner_page_url": manifest["service"]["app_url"],
+            "a2a_port": a2a_base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
             "plugin": True, "sharing": sharing}
         save(directory / "manifest.json", manifest)
     for pair in itertools.combinations(manifest["owners"], 2):
@@ -373,11 +370,9 @@ class SimulatedOwner(OwnerApp):
         url = httpx.URL(manifest["owners"][owner]["owner_page_url"])
         self.http = httpx.Client(base_url=f"http://127.0.0.1:{url.port}",
             headers={"Host": f"{url.host}:{url.port}"}, timeout=180)
-        directory = Path(manifest["owners"][owner]["directory"])
-        if manifest["owners"][owner].get("plugin"):
-            sign_in = {"password": load(directory / "credentials.json")["owner_password"]}
-        else:
-            sign_in = {"username": owner, "password": (directory / "sign_in_password").read_text(encoding="utf-8")}
+        entry = manifest["owners"][owner]
+        directory = Path(entry.get("state_directory", entry["directory"]))
+        sign_in = {"username": owner, "password": (directory / "sign_in_password").read_text(encoding="utf-8")}
         response = self.http.post("/api/session", json=sign_in)
         response.raise_for_status()
         self.http.cookies = response.cookies
@@ -404,11 +399,7 @@ class SimulatedOwner(OwnerApp):
         return response.json()
 
     def decide(self, group_id, proposal_id=None):
-        home = self.get("/api/home")
-        if self.manifest["owners"][self.owner].get("plugin"):
-            item = next(p for p in home["pending"] if p["group_id"] == group_id)
-            return self.send("POST", "/api/decide", {"group_id": group_id,
-                "proposal_id": item["proposal_id"], "decision": "approve"})
+        self.get("/api/home")
         if proposal_id is None:
             proposal_id = self.get(f"/api/groups/{group_id}")["group"]["current_proposal_id"]
         return self.send("POST", f"/api/groups/{group_id}/decide",
@@ -428,14 +419,6 @@ def serve(manifest_path, role):
         from representative.__main__ import run
         logging.basicConfig(level=logging.WARNING)
         asyncio.run(run(load(manifest["service"]["config"])))
-    else:
-        import asyncio
-        sys.path.insert(0, str(ROOT / "plugins" / "adk-agent"))
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("m5a_adk_main", ROOT / "plugins" / "adk-agent" / "main.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        asyncio.run(module.serve(load(manifest["owners"][role]["config"])))
 
 
 def port_open(port):

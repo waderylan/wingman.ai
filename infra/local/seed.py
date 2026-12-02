@@ -4,20 +4,26 @@
 
 Runs only against the Firestore emulator (FIRESTORE_EMULATOR_HOST) and the local Nextcloud. It creates
 missing accounts and preserves existing groups, credentials, state, and personal records; an existing
-persona is registered in the account store and pointed at the representative service. A persona with a
-plug-in config (plugins/<name>/config/<persona>.json) gets no Nextcloud account and no sign-in on the
-service; its state directory receives the shifted calendar file instead. Each new service account is
+persona is registered in the account store and pointed at the representative service. Each new account is
 created through representative/provisioning.py, exactly as at sign-up, so the coordinator must be running
-with ENROLLMENT_TOKEN set; it receives its calendar and notes from data/personas/<id>/. Only personas that
-already have credentials (and plug-in personas) have their coordinator records written here directly,
-because that is migration of existing state, not enrollment. Every pair of personas becomes accepted
-friends; a pair that already are friends is left as it is. Calendars are shifted by whole weeks so the anchor week
-(Monday 2030-01-07) is the coming week. The local demo password of each persona is the persona id.
+with ENROLLMENT_TOKEN set. A hosted account receives its calendar and notes from data/personas/<id>/.
+
+A persona with a plug-in config (plugins/<name>/config/<persona>.json) becomes a connected account whose agent
+is that plug-in, at the config's `a2a.public_url`. Its plug-in files (shifted calendar, profile, preferences,
+grants, and a credentials file holding only the groups key and chat key) go to the config's `data_dir`
+(infra/local/agents/<persona>); the owner token stays in the service's state directory. A plug-in persona whose
+state directory already holds credentials from before connected accounts is moved over in place, keeping its
+coordinator records, its keys and its groups. Only personas that already have credentials have their
+coordinator records written here directly, because that is migration of existing state, not enrollment. Every
+pair of personas becomes accepted friends; a pair that already are friends is left as it is. Calendars are
+shifted by whole weeks so the anchor week (Monday 2030-01-07) is the coming week. Every account signs in at the
+app URL; the local demo password of each persona is the persona id.
 """
 
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
@@ -35,13 +41,15 @@ from coordinator.app.auth import token_hash  # noqa: E402
 from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from coordinator.app.schemas import validation_errors  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
-from representative.provisioning import Provisioner  # noqa: E402
+from representative.provisioning import Provisioner, agent_credentials  # noqa: E402
 from representative.tools.nextcloud import CalendarWriter, Notes, wrap  # noqa: E402
 
 ANCHOR_MONDAY = date(2030, 1, 7)
 LOS_ANGELES = ZoneInfo("America/Los_Angeles")
 COMPOSE = ["docker", "compose", "--env-file", str(ROOT / ".env"), "-f", str(ROOT / "infra" / "local" / "compose.yaml")]
 LEGACY_CREDENTIALS = ("owner_password", "session_secret")
+PLUGIN_RPC_PATH = "/a2a/jsonrpc"  # where both plug-ins serve JSON-RPC
+SERVICE_FILES = ("credentials.json", "profile.json", "memberships.json", "relay_transcript.jsonl")
 
 
 def load(path: Path):
@@ -115,26 +123,74 @@ def check_coordinator_credentials(db, persona_id: str, credentials: dict):
         raise SystemExit(f"{persona_id}: local and coordinator credentials differ; restore matching state")
 
 
-def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, config: dict, plugin: str, db, weeks: int):
-    state_dir = ROOT / config["data_dir"]
+def plugin_connect(profile: dict, config: dict, owner_token: str, coordinator_token: str, chat_token: str) -> dict:
+    """The connect a sign-up would have after Check. The plug-in is not running while seeding, so its card is
+    not read: its JSON-RPC address is the plug-ins' fixed path, and it chats."""
+    url = config["a2a"]["public_url"]
+    return {"url": url, "rpc_url": url.rstrip("/") + PLUGIN_RPC_PATH, "name": f"{profile['name']}'s representative",
+            "chat": True, "owner_token": owner_token, "coordinator_token": coordinator_token, "chat_token": chat_token}
+
+
+def write_plugin_files(agent_dir: Path, connect: dict, profile: dict, persona_dir: Path, preferences: list, weeks: int):
+    """The plug-in's own files; an existing file is kept."""
+    agent_dir.mkdir(parents=True, exist_ok=True)
+    files = {"credentials.json": lambda: json.dumps({k: connect[k] for k in ("coordinator_token", "chat_token")}, indent=2),
+             "profile.json": lambda: json.dumps(profile, indent=2),
+             "preferences.json": lambda: json.dumps({"revision": 1, "preferences": preferences}, indent=2),
+             "grants.json": lambda: "{}"}
+    for name, content in files.items():
+        if not (agent_dir / name).exists():
+            (agent_dir / name).write_text(content(), encoding="utf-8")
+    if not (agent_dir / "calendar.ics").exists():
+        (agent_dir / "calendar.ics").write_bytes(shifted_calendar(persona_dir / "calendar.ics", weeks).to_ical())
+
+
+def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: list, config: dict, plugin: str,
+                provisioner: Provisioner, db, weeks: int):
+    agent_dir = ROOT / config["data_dir"]
+    state_dir = provisioner.state_root / persona_id
+    if provisioner.accounts.get(persona_id):
+        return
     if (state_dir / "credentials.json").exists():
-        credentials = load(state_dir / "credentials.json")
-        check_coordinator_credentials(db, persona_id, credentials)
+        migrate_plugin(persona_id, profile, persona_dir, preferences, config, plugin, provisioner, db, weeks)
+        return
+    if (agent_dir / "credentials.json").exists():  # a seed stopped after writing the plug-in's files
+        keys = load(agent_dir / "credentials.json")
     else:
-        credentials = {"owner_token": secrets.token_urlsafe(32), "owner_password": persona_id,
-                       "coordinator_token": secrets.token_urlsafe(32), "session_secret": secrets.token_urlsafe(32)}
-        state_dir.mkdir(parents=True)
-        (state_dir / "calendar.ics").write_bytes(shifted_calendar(persona_dir / "calendar.ics", weeks).to_ical())
-        write_state(state_dir, credentials, profile, load(persona_dir / "preferences.json"))
-    register_directly(db, persona_id, profile["name"], credentials, f"{plugin}-{persona_id}", config["a2a"]["public_url"])
+        keys = {"coordinator_token": secrets.token_urlsafe(32), "chat_token": secrets.token_urlsafe(32)}
+    connect = plugin_connect(profile, config, secrets.token_urlsafe(32), keys["coordinator_token"], keys["chat_token"])
+    write_plugin_files(agent_dir, connect, profile, persona_dir, preferences, weeks)
+    provisioner.create_connected(profile, persona_id, connect)
 
 
-def write_state(state_dir: Path, credentials: dict, profile: dict, preferences: list):
-    (state_dir / "credentials.json").write_text(json.dumps(credentials, indent=2), encoding="utf-8")
-    (state_dir / "profile.json").write_text(json.dumps(profile, indent=2), encoding="utf-8")
-    (state_dir / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": preferences}, indent=2),
-                                                encoding="utf-8")
-    (state_dir / "grants.json").write_text("{}", encoding="utf-8")
+def migrate_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: list, config: dict, plugin: str,
+                   provisioner: Provisioner, db, weeks: int):
+    """Moves a plug-in persona that was registered directly, with the plug-in sharing the service's state
+    directory, to a connected account: the plug-in's files move to its own directory, its grants become the
+    account's membership record, and the owner token stays only in the service's credentials. Its coordinator
+    records and groups are kept. Each step can run again after an interruption."""
+    agent_dir = ROOT / config["data_dir"]
+    state_dir = provisioner.state_root / persona_id
+    credentials = load(state_dir / "credentials.json")
+    check_coordinator_credentials(db, persona_id, credentials)
+    agent_dir.mkdir(parents=True, exist_ok=True)
+    for entry in state_dir.iterdir():
+        if entry.name not in SERVICE_FILES and not (agent_dir / entry.name).exists():
+            shutil.move(str(entry), str(agent_dir / entry.name))
+    if (agent_dir / "grants.json").exists() and not (state_dir / "memberships.json").exists():
+        shutil.copyfile(agent_dir / "grants.json", state_dir / "memberships.json")
+    plugin_keys = load(agent_dir / "credentials.json") if (agent_dir / "credentials.json").exists() else {}
+    connect = plugin_connect(profile, config, credentials["owner_token"], credentials["coordinator_token"],
+                             plugin_keys.get("chat_token") or credentials.get("chat_token") or secrets.token_urlsafe(32))
+    (agent_dir / "credentials.json").write_text(json.dumps(
+        {"coordinator_token": connect["coordinator_token"], "chat_token": connect["chat_token"]}, indent=2), encoding="utf-8")
+    write_plugin_files(agent_dir, connect, profile, persona_dir, preferences, weeks)
+    (state_dir / "credentials.json").write_text(json.dumps({"owner_token": connect["owner_token"], **agent_credentials(connect)},
+                                                           indent=2), encoding="utf-8")
+    if not (state_dir / "relay_transcript.jsonl").exists():
+        (state_dir / "relay_transcript.jsonl").write_text("", encoding="utf-8")
+    register_directly(db, persona_id, profile["name"], connect, f"{plugin}-{persona_id}", connect["url"])
+    provisioner.accounts.add(persona_id, profile["name"], profile["timezone"], persona_id, representative="connected")
 
 
 def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: list, provisioner: Provisioner, db, weeks: int):
@@ -185,11 +241,11 @@ def seed():
         require_valid("persona-preferences.schema.json", preferences, f"{persona_id} preferences")
         plugin = plugin_config(persona_id)
         if plugin:
-            seed_plugin(persona_id, profile, persona_dir, *plugin, db, weeks)
-            logins.append(f"{persona_id}: {plugin[0]['owner_page_url']}  password: {persona_id}")
+            seed_plugin(persona_id, profile, persona_dir, preferences, *plugin, provisioner, db, weeks)
         else:
             seed_hosted(persona_id, profile, persona_dir, preferences, provisioner, db, weeks)
-            logins.append(f"{persona_id}: {config['app_url']}  username: {persona_id}  password: {persona_id}")
+        logins.append(f"{persona_id}: {config['app_url']}  username: {persona_id}  password: {persona_id}"
+                      + ("  (connected)" if plugin else ""))
     seed_friendships(db, personas)
 
     print(f"Seeded {len(personas)} simulated accounts, their friendships, and no groups; anchor week shifted by {weeks} weeks.")

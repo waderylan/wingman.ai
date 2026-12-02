@@ -32,7 +32,6 @@ def client(tmp_path, monkeypatch):
     (tmp_path / "profile.json").write_text(json.dumps({"name": "Dave", "timezone": "UTC"}))
     (tmp_path / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": []}))
     (tmp_path / "calendar.ics").write_text("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n")
-    (tmp_path / "grants.json").write_text("{}")
     (tmp_path / "credentials.json").write_text(json.dumps({"coordinator_token": GROUPS_KEY, "chat_token": CHAT_KEY}))
     config = {"data_dir": str(tmp_path), "a2a": {"public_url": "http://127.0.0.1:9104"},
               "model": {"name": "openai/test", "base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY"}}
