@@ -434,6 +434,7 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .intake-idea { transition: none; } }
 .setup-message { align-self: flex-start; max-width: 84%; }
 .setup-message .message-bubble { background: var(--surface); box-shadow: none; }
+.setup-message .message-bubble + .message-bubble { margin-top: 4px; }
 .setup-message.outgoing { align-self: flex-end; }
 .setup-message.outgoing .message-bubble { background: var(--own); color: var(--own-text); }
 .setup-review { display: flex; flex-direction: column; flex: none; gap: 14px; margin-top: 4px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--border); }
@@ -445,6 +446,10 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .setup-review-terms > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: baseline; gap: 12px; }
 .setup-review-terms dt { color: var(--muted); font-size: 14px; }
 .setup-review-terms dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.setup-review-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.setup-review-add .chip .icon { width: 16px; height: 16px; }
+.setup-review-add-field { display: flex; align-items: flex-end; gap: 8px; }
+.setup-review-add-field .field { flex: 1; }
 .setup-review-description { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .setup-review-description.abbreviated { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .setup-review-details > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; list-style: none; color: var(--muted); font-size: 13px; cursor: pointer; }

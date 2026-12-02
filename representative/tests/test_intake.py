@@ -638,7 +638,7 @@ def test_a_search_request_with_the_switch_off_keeps_the_facts_and_says_how_to_tu
         "activity": "Have a picnic", "earliest": "2026-12-01T12:00", "latest": "2026-12-01T16:00"},
         "question_answer": "I found three picnic spots."})
     result = turn(chat(tmp_path, model), "Search for picnic spots with Bob December 1 noon to 4pm")
-    assert result["reply"].startswith("Web search is off. Turn it on with the globe button, then ask again.")
+    assert result["parts"][-1] == "Web search is off. Turn it on with the globe button, then ask again."
     assert "I found" not in result["reply"] and result["sources"] == []
     assert result["ready"] and result["request"]["web_search"] is False and "research" not in result["request"]
 
@@ -755,3 +755,36 @@ def test_legitimate_primary_setup_clarification_does_not_search_before_its_answe
         "question_answer": question, "question_fields": ["preferences"]}))
     result = turn(agent, "Find good online resources for Bob and me December 1 from 6pm to 8pm", web_search=True)
     assert result["reply"] == question and not result["ready"] and result["sources"] == []
+
+
+@pytest.mark.parametrize("text", ["sushi anytime now till 12/8", "dinner after 12/3", "any day before 12/8"])
+def test_a_date_after_a_bound_word_is_one_end_of_the_window_not_the_whole_window(text):
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 12, 1, 12, tzinfo=ZoneInfo("America/Los_Angeles"))
+    assert intake_module._date_bounds(text, now) is None
+    assert intake_module._date_bounds("dinner on 12/8", now) == (date(2026, 12, 8), date(2026, 12, 8))
+
+
+def test_one_optional_follow_up_is_asked_once_when_ready_about_an_open_field(tmp_path):
+    ready = {"invitees": ["bob"], "values": {"activity": "Hike", "earliest": "2026-12-01T09:00", "latest": "2026-12-01T13:00"}}
+    model = Model({**ready, "values": {**ready["values"], "area": "Torrey Pines"}, "follow_up": {"field": "area", "question": "Which hike?"}},
+                  {**ready, "follow_up": {"field": "preferences", "question": "How hard a trail?"}},
+                  {"values": {"preferences": "Easy"}, "follow_up": {"field": "area", "question": "Where?"}})
+    agent = chat(tmp_path, model)
+    filled = turn(agent, "Hike with Bob December 1 from 9 to 1")
+    assert filled["ready"] and "Which hike?" not in filled["reply"] and filled["follow_up"] is None
+    asked = turn(agent, "Hike with Bob December 1 from 9 to 1", filled["draft_id"] + "x")
+    assert asked["ready"] and asked["reply"].endswith("How hard a trail?") and asked["follow_up"] == "preferences"
+    answered = turn(agent, "Easy", asked["draft_id"])
+    assert answered["request"]["values"]["preferences"] == "Easy" and "Where?" not in answered["reply"]
+
+
+def test_the_model_can_suggest_web_search_once_per_draft(tmp_path):
+    facts = {"invitees": ["bob"], "values": {"activity": "Dinner", "earliest": "2026-12-01", "latest": "2026-12-01"}}
+    line = "Turn on web search to find options."
+    model = Model({**facts, "suggest_search": True}, {"values": {"area": "Encinitas"}, "suggest_search": True})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Dinner with Bob December 1")
+    assert first["reply"].endswith(line)
+    assert line not in turn(agent, "In Encinitas", first["draft_id"])["reply"]

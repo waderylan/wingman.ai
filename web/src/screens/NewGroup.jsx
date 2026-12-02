@@ -115,14 +115,22 @@ function RequestForm({ domains, form, setForm, errors, me, people }) {
   );
 }
 
-function Preview({ request, domains, users, me, dateOnly = [], editing, children }) {
+// Optional facts that apply and are still empty: the card offers each as an Add button, except the one a question just asked about.
+function openFields(request, domain, followUp) {
+  const empty = (value) => value == null || value === "" || (Array.isArray(value) && !value.length);
+  const fields = domain.request_fields.filter((f) => !f.required && f.type !== "datetime" && empty(request.values[f.name])
+    && requestFieldApplies(f, domain.proposal_fields, request.values));
+  return [...fields, ...(request.details ? [] : [{ name: "details", label: "Details", type: "string" }])]
+    .filter((f) => f.name !== followUp);
+}
+
+function Preview({ request, domains, users, me, dateOnly = [], editing, followUp, onAdd, children }) {
   const domain = domainOf(domains, request?.domain);
+  const [adding, setAdding] = useState(null);
   if (!request || !domain) return null;
+  const open = onAdd && !editing ? openFields(request, domain, followUp) : [];
+  const field = adding && [...domain.request_fields, { name: "details", label: "Details", type: "string" }].find((f) => f.name === adding);
   const rows = setupReviewRows(request, domain, me.timezone, dateOnly);
-  const primaryFields = new Set(domain.request_fields.filter((field) => field.required || field.unit === "usd"
-    || field.role === "duration" || domain.proposal_fields.find((term) => term.name === field.sets)?.type === "enum").map((field) => field.name));
-  const primaryRows = rows.filter((row) => row.key === "when" || primaryFields.has(row.key));
-  const extraRows = rows.filter((row) => row.key !== "when" && !primaryFields.has(row.key));
   const longDetails = request.details?.length > 160;
   const people = [me, ...(request.invitees ?? []).map((id) => users.find((user) => user.id === id)).filter(Boolean)];
   return (
@@ -133,17 +141,23 @@ function Preview({ request, domains, users, me, dateOnly = [], editing, children
         {people.map((person) => <li key={person.id}><Avatar name={person.name} /><span>{person.id === me.id ? "You" : person.name}</span></li>)}
       </ul>
       <dl className="setup-review-terms">
-        {primaryRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {rows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
         {request.web_search && <div><dt>Web search</dt><dd>On</dd></div>}
       </dl>
       {request.details && <p className={`setup-review-description ${longDetails ? "abbreviated" : ""}`}>{request.details}</p>}
-      {(extraRows.length > 0 || longDetails) && <details className="setup-review-details">
+      {longDetails && <details className="setup-review-details">
         <summary>More details<Icon name="chevron-right" /></summary>
-        <dl className="setup-review-terms">
-          {extraRows.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
-          {longDetails && <div><dt>Details</dt><dd>{request.details}</dd></div>}
-        </dl>
+        <dl className="setup-review-terms"><div><dt>Details</dt><dd>{request.details}</dd></div></dl>
       </details>}
+      {field ? <div className="setup-review-add-field">
+          <RequestField field={field} value={field.name === "details" ? request.details : request.values[field.name]} timeZone={me.timezone}
+            onChange={(value) => onAdd(field.name, value)} />
+          <button type="button" className="btn ghost" onClick={() => setAdding(null)}>Done</button>
+        </div>
+        : open.length > 0 && <div className="setup-review-add">
+          {open.map((f) => <button key={f.name} type="button" className="chip" onClick={() => setAdding(f.name)}>
+            <Icon name="plus" />Add {f.label.toLowerCase()}</button>)}
+        </div>}
       <ResearchSources sources={request.research?.sources} timeZone={me.timezone} />
       {children}
     </article>
@@ -160,6 +174,11 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
   const sending = useRef(false);
   const [error, setError] = useState("");
   const end = useRef(null);
+  const addFact = (name, value) => setDraft((current) => {
+    const request = name === "details" ? { ...current.request, details: value ?? "" }
+      : { ...current.request, values: Object.fromEntries(Object.entries({ ...current.request.values, [name]: value }).filter(([, v]) => v !== undefined && v !== "")) };
+    return { ...current, request, requestDirty: true, ready: !requestMissing(domainOf(domains, request.domain), request, users) };
+  });
   const hasThread = draft.turns.length > 0 || draft.ready || working || error;
   const started = draft.turns.some((t) => t.role === "owner");
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [draft.turns.length, working, draft.ready]);
@@ -185,9 +204,9 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
       // A submit confirms the setup the model saw, so people changed meanwhile wait for the person to confirm.
       const touched = Object.keys(draftRef.current.peopleEdits ?? {}).length > 0;
       const next = setDraft((d) => ({ ...mergeIntakeDraft(d, reply, pending, isComplete), pending: null,
-        request_revision: reply.request_revision, research_revision: reply.research_revision,
+        request_revision: reply.request_revision, research_revision: reply.research_revision, followUp: reply.follow_up ?? null,
         turns: [...d.turns.filter((t) => !(t.role !== "owner" && t.operation_id === pending.operation_id)),
-          { role: "reply", text: reply.reply, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
+          { role: "reply", text: reply.reply, parts: reply.parts, sources: reply.sources ?? [], operation_id: pending.operation_id }] }));
       if (reply.action === "submit" && next.ready && !next.requestDirty && !touched) await onSubmit(next);
     } catch (e) {
       setError(e.message);
@@ -204,13 +223,14 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
         {people}
         {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
           {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
-            <div className="message-bubble"><p>{t.text}</p></div>
+            {(t.parts ?? [t.text]).map((part, j) => <div key={j} className="message-bubble"><p>{part}</p></div>)}
             <ResearchSources sources={t.sources} timeZone={me.timezone} />
             {me.inspect && t.role !== "owner" && <TurnDetails operationId={t.operation_id} draftId={draft.id} />}
           </div>)}
           {working && <WorkingIndicator poll={`/api/progress/${working}`} />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
-          {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}>
+          {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}
+            followUp={draft.followUp} onAdd={working || submitting || creationPending ? null : addFact}>
             {!creationPending && Object.entries(submitErrors).map(([field, text]) => <p key={field} role="alert" className="small text-bad">{text}</p>)}
             {!creationPending && <div className="setup-review-actions">
               <button className="btn primary lg" disabled={working || submitting || Boolean(editId && draft.request_revision == null) || requestMissing(domainOf(domains, draft.request?.domain), draft.request, users)} onClick={() => onSubmit()}>

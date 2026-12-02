@@ -60,6 +60,7 @@ Rules:
 - A short answer fills the pending fields. Put an activity or subject in its configured decision field, not only in details. A single date without a clock fills both window bounds with that same inclusive YYYY-MM-DD value.
 - Priced option lists contain actual named alternatives to compare, not an activity description or private arrangement. Put criteria in preferences and actual arrangements in details. A short location answer supplies area.
 - Web search is {search} for this setup. Only the owner's web search switch changes it; you cannot. Set search_requested true when this message asks to search the web, or to find or check real places, options, prices or public facts. Search is optional: while it is off, plan from what the owner says, keep suggestions general, never claim to search or name unverified venues, and do not require a location or named options.
+- suggest_search is true only when web search is off and this message needs real places, options, prices or public facts that a search would find; the application then tells the owner how to turn it on. False for plans the owner can make from what they know.
 - Distinguish the place an activity happens from the timezone used for its clocks. A city used only to specify a clock timezone does not supply a search area. Ask for an area only when local discovery needs one; online or global resources need none. Never infer a destination from the profile timezone.
 - Keep money per person when its field says per person. A budget is a ceiling, never a destination's cost. Priced choices are {{"value": name, "price": null}} unless the owner actually supplies an estimated price for that choice. Never invent a zero, optional cap, fee, price, duration or time.
 - When supplying a known choice price, put an exact owner quote mentioning that choice and amount in price_quotes, keyed by the choice name. Leave unknown prices null. Required fixed fees not stated by the owner are null too; they do not need another setup question.
@@ -72,8 +73,9 @@ Rules:
 - The application generates draft summaries and reports creation from actual results. Use action answer and question_answer for an actual informational answer or brief acknowledgment without new facts. An answer may accompany fact updates when this message also asks an informational question. Requested ideas and necessary clarification also use question_answer. Leave it empty for ordinary fact updates, review and submit; do not restate dates or acknowledge execution. Never say people were invited, a group was created, or an action is happening. Never return standalone prose instead of the tool result.
 - If the owner asks a question, return its concise answer in question_answer while retaining the draft. If their answer is ambiguous, ask a specific clarification there. Do not use question_answer to avoid applying facts they supplied.
 - A turn without changed facts must answer the current question or briefly acknowledge the message using action answer. Use action review when the owner asks to see the saved setup; do not answer an informational question with the generic draft summary.
-- action describes the owner's current intent: continue saves facts, answer responds to a real question (and may update facts), review shows the setup, and submit confirms the unchanged ready setup. Changes plus a request to send use continue and save the updated review first. A submission must omit all typed/context mutations. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready, so do not keep asking whether they have anything else to add.
-- needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Do not invent optional setup questions to prevent a ready review.
+- action describes the owner's current intent: continue saves facts, answer responds to a real question (and may update facts), review shows the setup, and submit confirms the unchanged ready setup. Changes plus a request to send use continue and save the updated review first. A submission must omit all typed/context mutations. A discussion, hypothetical, negation or quoted instruction is not submission. Never claim the group exists or people are invited; the application performs the action. The application shows the compact review and next action when ready.
+- needs_clarification is true only when an unresolved ambiguity requires an answer before proceeding. A question offering the next step is not a missing fact. Optional questions never block a ready review.
+- follow_up: when follow_up_allowed is true and this turn makes the setup ready, ask one short question about the single open field (from open_fields) whose answer would most change the plan for this particular activity; word it in the activity's own terms. When web search is on, ask what the search needs: area first, then preferences. When it is off, ask only what the owner alone knows, such as preferences, places they already have in mind or a budget; ask for area only when they named places. Otherwise follow_up is null. The ready review still shows; the owner may answer or set up the group.
 - When asking about a request field, put its name in question_fields so the next short answer has a saved field context. A bare amount supplies a price only when answering a question about that price.
 - Setup has no owner-write tools and creates no group. The owner reviews before Create.
 """
@@ -136,6 +138,9 @@ def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
             return None
         match = explicit[0]
         if re.search(r"\b(?:not|except|avoid|instead of|rather than)\s*$", text[:match.start()], re.I):
+            return None
+        # "till 12/8" or "after 12/8" names one end of the window, not a single day.
+        if re.search(r"\b(?:till|til|until|through|thru|by|before|after|from|starting|since|to)\s*$", text[:match.start()], re.I):
             return None
         if re.match(r"\s*(?:-|to\b|through\b|until\b)", text[match.end():], re.I):
             return None
@@ -210,6 +215,18 @@ def _time_value(value, zone: ZoneInfo, date_only: bool, latest: bool, source_zon
         return parsed.replace(tzinfo=source_zone or zone).astimezone(zone).isoformat()
     except (TypeError, ValueError):
         raise ToolInputError("The date could not be read. Resolve it internally or ask one natural question.")
+
+
+def open_fields(request: dict, domain: dict) -> list[str]:
+    """Optional facts that apply to this request and are still empty, plus details: what a follow-up may ask about.
+    Length and plan terms the coordinator proposes itself are left out."""
+    values, terms = request["values"], {f["name"]: f for f in domain["proposal_fields"]}
+    names = [f["name"] for f in domain["request_fields"]
+             if not f.get("required") and f["type"] != "datetime" and f.get("role") != "duration" and not f.get("sets")
+             and values.get(f["name"]) in (None, "", [])
+             and (f.get("sets") not in terms or terms[f["sets"]].get("applicable_when", {}).get("field") not in values
+                  or field_applies(terms[f["sets"]], values))]
+    return names + ([] if request.get("details") else ["details"])
 
 
 def _missing(request: dict, domain: dict | None, errors: list[str]) -> list[str]:
@@ -539,6 +556,9 @@ class Intake:
         now = current_time(zone)
         starter = next((e["starter"] for e in history if e.get("starter")), None)
         needs_ideas = starter == "ideas" and not any(e.get("answer_provided") for e in history)
+        # One optional follow-up per new plan, never while editing an existing group.
+        follow_up_allowed = not any(e.get("follow_up") for e in history) and not (history and history[0].get("source_group_id"))
+        search_suggested = any(e.get("suggested_search") for e in history)
         prior_owner = next((e for e in history if operation_id and e.get("operation_id") == operation_id
                             and e["role"] == "owner"), None)
         if prior_owner and prior_owner["text"] != text:
@@ -549,7 +569,8 @@ class Intake:
             return {"draft_id": draft_id, **{k: existing[k] for k in ("request", "date_only", "ready", "missing")},
                     "action": existing.get("action", "review" if existing["ready"] else "continue"),
                     "reply": existing["text"], "sources": public_sources(existing.get("sources", [])),
-                    "people_changes": existing.get("people_changes", NO_PEOPLE_CHANGES)}
+                    "people_changes": existing.get("people_changes", NO_PEOPLE_CHANGES), "follow_up": existing.get("follow_up"),
+                    "parts": existing.get("parts", [existing["text"]])}
         history = [e for e in history if not operation_id or e.get("operation_id") != operation_id]
         if baseline and baseline.get("domain") in self.domains:
             domain = self.domains[baseline["domain"]]
@@ -675,13 +696,24 @@ class Intake:
                 else _question(missing, self.domains.get(candidate.get("domain"))))
             if research_turn["refused"]:
                 # Code owns this reply: the model cannot claim a search that did not run.
-                answer = search_off_reply() + " " + (_summary(candidate, self.domains[candidate["domain"]], date_fields, others)
-                    if ready else _question(missing, self.domains.get(candidate.get("domain"))))
-            submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer)
-            submitted["question_fields"] = args.get("question_fields", []) if research_turn["clarification"] else []
+                answer = (_summary(candidate, self.domains[candidate["domain"]], date_fields, others)
+                          if ready else _question(missing, self.domains.get(candidate.get("domain"))))
+                submitted["notices"] = [search_off_reply()]
+            follow_up = args.get("follow_up") or {}
+            if not (follow_up_allowed and ready and not previous.get("ready") and not explanation and not research_turn["refused"]
+                    and follow_up.get("field") in open_fields(candidate, self.domains[candidate["domain"]])
+                    and follow_up.get("question", "").strip()):
+                follow_up = {}
+            submitted.update(request=candidate, date_only=sorted(date_fields), ready=ready, missing=missing, reply=answer,
+                             follow_up=follow_up.get("field"), follow_up_question=follow_up.get("question", "").strip(),
+                             suggested_search=bool(args.get("suggest_search")) and not web_search and not search_suggested
+                             and not research_turn["refused"])
+            submitted["question_fields"] = (args.get("question_fields", []) if research_turn["clarification"]
+                                            else [follow_up["field"]] if follow_up and follow_up["field"] != "details" else [])
             research_turn["answer_provided"] = bool(explanation and not research_turn["clarification"])
             return submitted
 
+        follow_up_fields = open_fields(request, self.domains.get(request.get("domain")) or next(iter(self.domains.values())))
         tool = Tool("update_draft", "Save the current partial group draft and one short reply; no group is created.",
                     {"type": "object", "additionalProperties": False,
                      "required": ["values", "search_requested", "context_edits", "duration_quote", "people_changes", "rename_title", "action", "needs_clarification"] + (["question_answer"] if needs_ideas else []), "properties": {
@@ -695,6 +727,11 @@ class Intake:
                         "duration_quote": {"type": ["string", "null"], "description": "Exact current-owner excerpt stating the activity length and unit when changing duration; otherwise null. Availability bounds are not activity length. Code converts this quote to the configured duration unit."},
                         "question_answer": {"type": "string", "description": "An actual informational answer, requested ideas, necessary clarification, or brief acknowledgement without new facts. Empty for ordinary facts, review or submit: the app renders canonical state and actual actions. Never claim creation, invitations or execution. Apply supplied facts in the same turn."},
                         "question_fields": {"type": "array", "items": {"type": "string", "enum": [f["name"] for f in fields]}},
+                        "suggest_search": {"type": "boolean", "description": "True only when web search is off and this message needs real places, options, prices or public facts a search would find."},
+                        "follow_up": {"type": ["object", "null"], "additionalProperties": False, "required": ["field", "question"],
+                            "description": "One optional question when follow_up_allowed is true and the setup becomes ready; otherwise null.",
+                            "properties": {"field": {"type": "string", "enum": follow_up_fields or ["details"]},
+                                           "question": {"type": "string", "maxLength": 160}}},
                         "people_changes": {"type": "object", "additionalProperties": False, "required": ["add", "remove"],
                             "description": "Only people added/removed by this message. Empty lists retain every saved person; do not restate or clear the whole list for unrelated changes.",
                             "properties": {key: {"type": "array", "maxItems": 10, "uniqueItems": True,
@@ -718,7 +755,9 @@ class Intake:
                                       types=describe_contract(configurations), users=json.dumps(others),
                                       draft=json.dumps({"starter": starter, "ideas_pending": needs_ideas,
                                                         "request": interpreted_request, "date_only": sorted(dates),
-                                                        "pending_question": previous.get("text"), "pending_fields": pending}))
+                                                        "pending_question": previous.get("text"), "pending_fields": pending,
+                                                        "follow_up_allowed": follow_up_allowed,
+                                                        "open_fields": follow_up_fields}))
         messages = [{"role": "system", "content": system}]
         messages += [{"role": "user" if e["role"] == "owner" else "assistant", "content": e["text"]}
                      for e in history if e["role"] in ("owner", "intake")][-8:]
@@ -784,11 +823,12 @@ class Intake:
                     problems = request_problems(candidate, self.domains, {u["id"] for u in others}, now)
                     ready = not problems and bool(found["sources"])
                     submitted.update(ready=ready, missing=_missing(candidate, domain, problems),
-                        reply=(_summary(candidate, domain, set(submitted["date_only"]), others) +
-                               (" Some source pages couldn't be checked." if found["status"] == "partial" else "") if ready else
+                        reply=(_summary(candidate, domain, set(submitted["date_only"]), others) if ready else
                                found["question"] or _question(_missing(candidate, domain, problems), domain) or
                                "I couldn't find matching options. Which area or preference should change?"))
                     research_turn["answer_provided"] = bool(found["choices"])
+                    if ready and found["status"] == "partial":
+                        submitted.setdefault("notices", []).append("Some source pages couldn't be checked.")
                 except (SearchUnavailable, ValueError):
                     research_turn["answer_provided"] = False
                     submitted.update(ready=False, retryable=True, sources=[], reply="Couldn't finish the search. Your details are saved. Try again, or name a place.")
@@ -803,17 +843,29 @@ class Intake:
                           (f.get("required") and f["name"] not in submitted["request"]["values"]
                            and not submitted["request"].get("web_search"))]
         pending_fields = list(dict.fromkeys(pending_fields + submitted.pop("question_fields", [])))
+        question = submitted.pop("follow_up_question", "")
+        suggested_search = submitted.pop("suggested_search", False)
+        # The reply goes out as separate messages: what changed, what it asks, then side notes.
+        parts = [submitted["reply"]]
+        if question and submitted["ready"]:
+            parts.append(question)
+        elif question:
+            submitted["follow_up"] = None
+        parts += submitted.pop("notices", []) + (["Turn on web search to find options."] if suggested_search else [])
+        submitted.update(reply=" ".join(parts), parts=parts)
         # The browser applies these to the person's current list rather than replacing it.
         final = submitted["request"]["invitees"]
         submitted["people_changes"] = {"add": [i for i in final if i not in request["invitees"]],
                                        "remove": [i for i in request["invitees"] if i not in final]}
-        self._append(draft_id, {"role": "intake", "text": submitted["reply"], "request": submitted["request"],
+        self._append(draft_id, {"role": "intake", "text": submitted["reply"], "parts": parts, "request": submitted["request"],
                                 "action": submitted["action"],
                                 "sources": submitted["sources"],
                                 "answer_provided": research_turn.get("answer_provided", False),
                                 "retryable": submitted.get("retryable", False),
                                 "operation_id": operation_id,
                                 "people_changes": submitted["people_changes"],
+                                "follow_up": submitted.get("follow_up"),
+                                "suggested_search": suggested_search,
                                 "pending_fields": pending_fields,
                                 "date_only": submitted["date_only"], "ready": submitted["ready"],
                                 "clock_timezone": clock_zone.key,
