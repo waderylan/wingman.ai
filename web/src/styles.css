@@ -432,6 +432,10 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .intake-idea:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
 .intake-idea-lead { font-size: 13px; font-weight: 600; opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .intake-idea { transition: none; } }
+.planning-chat { max-width: 760px; margin: 0 auto; }
+.planning-chat .page-head { margin-bottom: 8px; }
+.planning-chat h1 { font-size: 32px; font-weight: 750; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.planning-chat .thread { overflow: visible; padding: 20px 0 0; gap: 16px; }
 .setup-message { align-self: flex-start; max-width: 84%; }
 .setup-message .message-bubble { background: var(--surface); box-shadow: none; }
 .setup-message .message-bubble + .message-bubble { margin-top: 4px; }
@@ -478,7 +482,7 @@ details.fold[open] > summary .icon { transform: rotate(90deg); }
 .editor textarea { flex: 1; border: 0; outline: none; resize: none; background: transparent; font: 15px/1.6 inherit; font-family: inherit; padding: 0; }
 
 /* Sign in */
-.signin { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; background: var(--page); }
+.signin { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--page); }
 .signin > form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; padding: 36px 32px 28px; border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow-card); }
 .signin .wordmark { margin-bottom: 18px; font-size: 24px; }
 .signin h1 { margin-bottom: 8px; font-size: 26px; }

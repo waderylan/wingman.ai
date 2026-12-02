@@ -28,6 +28,7 @@ export function ConnectSteps({ onConnected, onBack, reconnect = false }) {
   const [keys, setKeys] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState(false);
   const [connected, setConnected] = useState(false);
   const fail = (err) => setError(err.message);
   const submitAddress = async (event) => {
@@ -79,7 +80,13 @@ export function ConnectSteps({ onConnected, onBack, reconnect = false }) {
       {error && <p role="alert" className="small text-bad">{error}</p>}
       <div className="setup-actions"><button className="btn primary" disabled={busy || !url.trim()}>Continue</button></div>
     </form> : <form className="setup-step" onSubmit={check}>
-      <div className="setup-head"><h1>{keys.name}</h1></div>
+      <div className="setup-head">
+        <div className="connect-title"><h1>{keys.name}</h1>
+          <button type="button" className="btn ghost icon-only" aria-label="What to do with these keys" aria-expanded={help}
+            onClick={() => setHelp(!help)}><Icon name="circle-help" /></button>
+        </div>
+        {help && <p className="connect-help">Add these keys to your agent's settings. It should accept the Groups key for plan checks and the Chat key for chat, and refuse any other key. Then press Check.</p>}
+      </div>
       <div>
         <Key label="Groups key" value={keys.groups_key} />
         {keys.chat_key && <Key label="Chat key" value={keys.chat_key} />}

@@ -1,6 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { completeStart, editPeople, getHomeDraft, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey, startFromHome } from "./start.js";
+import { completeStart, editPeople, getHomeDraft, groupCreationBody, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey, startFromHome } from "./start.js";
 
 const values = new Map();
 globalThis.sessionStorage = {
@@ -22,6 +22,14 @@ test("an interrupted setup replays its original snapshot after edits and browser
   assert.equal(recovery.operation_id, first.operation_id);
   assert.deepEqual(recovery.request, { title: "Original setup", values: { duration_minutes: 60 }, invitees: ["bob"] });
   assert.equal(groupCreationOperation({ operation_id: first.operation_id }, original).request, undefined);
+});
+
+test("the creation request carries the setup chat id only when there is one", () => {
+  const operation = { operation_id: "operation-0001", request: { title: "Dinner", invitees: ["bob"] } };
+  assert.deepEqual(groupCreationBody(operation, "draft0001"),
+    { title: "Dinner", invitees: ["bob"], operation_id: "operation-0001", draft_id: "draft0001" });
+  assert.deepEqual(groupCreationBody(operation, null), { title: "Dinner", invitees: ["bob"], operation_id: "operation-0001" });
+  assert.deepEqual(operation.request, { title: "Dinner", invitees: ["bob"] });
 });
 
 test("an intake failure restores the sent message only while its composer is empty", () => {

@@ -62,7 +62,7 @@ export function SignUp({ onSignedIn, onSignIn }) {
     </div></div>;
   }
   if (stage === "choose") {
-    return <div className="signin"><div className="signin-card"><div className="setup">
+    return <div className="signin"><div className="signin-card choose"><div className="setup">
       <div className="setup-top">
         <button type="button" className="btn ghost" disabled={busy} onClick={() => { setError(""); setStage("account"); }}>
           <Icon name="chevron-left" />Back

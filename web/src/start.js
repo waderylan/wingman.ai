@@ -8,6 +8,11 @@ export function groupCreationOperation(previous, request) {
   return previous ?? { operation_id: crypto.randomUUID(), request: structuredClone(request) };
 }
 
+// The setup chat's id rides along so the service can link the chat to the group it created.
+export function groupCreationBody(operation, draftId) {
+  return { ...operation.request, operation_id: operation.operation_id, ...(draftId ? { draft_id: draftId } : {}) };
+}
+
 export function restoreIntakeComposer(draft, message) {
   return { ...draft, composer: draft.composer || message };
 }

@@ -25,6 +25,9 @@
 .choice:disabled { opacity: 0.6; cursor: default; }
 .connect-key { align-items: center; }
 .connect-key-value { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; color: var(--muted); }
+.connect-title { display: flex; align-items: center; gap: 4px; }
+.connect-help { color: var(--text); font-size: 15px; }
+.choose .setup-head, .choose .choice { text-align: center; }
 .connect-done { font-weight: 650; color: var(--ok); }
 @media (max-width: 760px) {
   .signin-card { padding: 20px; }

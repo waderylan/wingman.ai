@@ -29,6 +29,17 @@ export function ResearchSources({ sources = [], timeZone }) {
   </details>;
 }
 
+// One setup chat message: the person's on the right, the reply on the left.
+export function SetupMessage({ turn, timeZone, children }) {
+  return (
+    <div className={`setup-message ${turn.role === "owner" ? "outgoing" : "incoming"}`}>
+      {(turn.parts ?? [turn.text]).map((part, i) => <div key={i} className="message-bubble"><p>{part}</p></div>)}
+      <ResearchSources sources={turn.sources} timeZone={timeZone} />
+      {children}
+    </div>
+  );
+}
+
 // The one web search switch, beside every message box.
 export function WebSearchToggle({ on, onChange, disabled = false, hint }) {
   const label = hint ?? (on ? "Web search is on" : "Web search is off");

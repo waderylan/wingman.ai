@@ -10,6 +10,7 @@ durable approval graph (agent/approval.py).
 """
 
 import asyncio
+import logging
 from urllib.parse import quote
 
 import httpx
@@ -29,6 +30,7 @@ from representative.disclosure.gate import load_grants
 # The coordinator's server (uvicorn) closes a connection idle for 5 s, which is also the poll interval. The
 # client drops its idle connections well before that, so no request goes out on a closing connection.
 IDLE_CONNECTION_SECONDS = 2.0
+log = logging.getLogger(__name__)
 
 
 class CoordinatorOwnerAPI:
@@ -258,7 +260,14 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI, c
     async def create_group(request: Request):
         owner(request)
         body = await request.json()
-        return await coordinator.create({**body, "timezone": profile["timezone"]})
+        draft_id = body.pop("draft_id", None)
+        created = await coordinator.create({**body, "timezone": profile["timezone"]})
+        if isinstance(draft_id, str):
+            try:
+                intake.link_group(created["id"], draft_id)
+            except OSError:  # the group exists either way; only its link to the setup chat is lost
+                log.exception("could not link group %s to its setup chat", created["id"])
+        return created
 
     @app.get("/api/groups/{group_id}")
     async def group(group_id: str, request: Request):
@@ -272,11 +281,20 @@ def build_owner_app(profile: dict, sessions, coordinator: CoordinatorOwnerAPI, c
         state = await graph.aget_state({"configurable": {"thread_id": f"{group_id}:{pid}"}}) if pid else None
         view["my_decision"] = None
         view.update(await part.group_extras(group_id, pid))
+        view["planning_chat"] = intake.has_planning_chat(group_id)
         if state and state.values:
             view["my_decision"] = {"waiting": state.next == ("ask",), "unsent": state.next == ("submit",),
                                    "decision": state.values.get("decision"),
                                    "outcome": state.values.get("outcome"), "request": state.values["request"]}
         return view
+
+    @app.get("/api/groups/{group_id}/planning-chat")
+    async def planning_chat(group_id: str, request: Request):
+        owner(request)
+        entries = intake.planning_chat(group_id)
+        if not entries:
+            raise HTTPException(404, "No planning chat")
+        return {"entries": entries}
 
     @app.post("/api/groups/{group_id}/messages")
     async def message_group(group_id: str, body: Message, request: Request):

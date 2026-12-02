@@ -196,6 +196,66 @@ def test_home_start_uses_owner_session_csrf_and_durable_single_opening(tmp_path)
     assert client.post("/api/chat/start", headers=headers, json=body).status_code == 422
 
 
+def test_the_planning_chat_links_to_the_created_group_and_never_reaches_the_coordinator(tmp_path):
+    from representative.agent.intake import Intake
+    from schemas.proposals import domains
+
+    class CreationCoordinator(Coordinator):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+        async def create(self, request):
+            self.requests.append(request)
+            return {"id": "created-group"}
+        async def group(self, group_id):
+            return {"group": {"id": group_id, "members": [{"owner_id": "alice"}], "current_proposal_id": None}}
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), None, tmp_path / "intake")
+    intake._append("draft0001", {"role": "intake", "text": "What would you like to plan?", "at": 1.0})
+    intake._append("draft0001", {"role": "owner", "text": "Dinner with Bob", "at": 2.0})
+    intake._append("draft0001", {"role": "interpretation", "arguments": {"secret": "model output"}})
+    intake._append("draft0001", {"role": "intake", "text": "Which day?", "parts": ["Which day?"], "sources": [],
+                                 "request": {"title": "Dinner"}, "at": 3.0})
+    coordinator = CreationCoordinator()
+    client, _ = app_for("alice", tmp_path, coordinator=coordinator, intake=intake)
+    assert client.get("/api/groups/created-group/planning-chat").status_code == 401
+    headers = signed_in(client, "alice")
+    assert client.get("/api/groups/created-group/planning-chat", headers=headers).status_code == 404
+    assert client.get("/api/groups/created-group", headers=headers).json()["planning_chat"] is False
+    body = {"domain": "plan", "title": "Dinner", "values": {}, "details": "", "invitees": ["bob"],
+            "operation_id": "setup-browser-draft-01"}
+    for _ in range(2):
+        assert client.post("/api/groups", headers=headers, json={**body, "draft_id": "draft0001"}).status_code == 200
+    assert all("draft_id" not in request for request in coordinator.requests) and len(coordinator.requests) == 2
+    assert json.loads((tmp_path / "intake" / "groups.json").read_text()) == {"created-group": "draft0001"}
+    assert client.get("/api/groups/created-group", headers=headers).json()["planning_chat"] is True
+    chat = client.get("/api/groups/created-group/planning-chat", headers=headers)
+    assert chat.status_code == 200
+    assert chat.json() == {"entries": [
+        {"role": "intake", "text": "What would you like to plan?", "at": 1.0, "sources": []},
+        {"role": "owner", "text": "Dinner with Bob", "at": 2.0, "sources": []},
+        {"role": "intake", "text": "Which day?", "at": 3.0, "parts": ["Which day?"], "sources": []}]}
+
+    def broken_disk(group_id, draft_id):
+        raise OSError("disk full")
+    intake.link_group = broken_disk
+    created = client.post("/api/groups", headers=headers, json={**body, "draft_id": "draft0001"})
+    assert created.status_code == 200 and created.json() == {"id": "created-group"}
+
+
+def test_a_planning_chat_needs_a_valid_draft_with_an_owner_message(tmp_path):
+    from representative.agent.intake import Intake
+    from schemas.proposals import domains
+    profile = {"id": "alice", "name": "Alice", "timezone": "America/Los_Angeles"}
+    intake = Intake(profile, domains(), None, tmp_path / "intake")
+    intake.link_group("bad-draft", "../escape")
+    intake.link_group("empty", "draft0002")
+    intake._append("draft0002", {"role": "intake", "text": "What would you like to plan?", "at": 1.0})
+    assert "bad-draft" not in intake._links()
+    assert not intake.has_planning_chat("bad-draft") and not intake.has_planning_chat("empty")
+    assert intake.planning_chat("empty") == []
+
+
 def test_the_group_search_switch_is_forwarded_with_the_owners_credential(tmp_path):
     class SwitchCoordinator(Coordinator):
         actions = []

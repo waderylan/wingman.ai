@@ -89,6 +89,7 @@ export function GroupView({ data, me, home, busy, error, onAction, onReload, sha
   const waiting = waitingText(group, current);
   const menu = [
     ...(isOrganizer && !left && group.blocker_kind !== "withdrawal" && !["Agreed", "Closed"].includes(group.state) ? [{ label: "Edit request", onSelect: () => navigate(`/new?edit=${group.id}`) }] : []),
+    ...(isOrganizer && data.planning_chat ? [{ label: "Planning chat", onSelect: () => navigate(`/groups/${group.id}/planning`) }] : []),
     ...(sharingAvailable && !left ? [{ label: "Sharing", onSelect: () => setSharing(true) }] : []),
     ...(!left ? [{ label: "Leave group", danger: true, onSelect: () => onAction("withdraw") }] : []),
     ...(isOrganizer && !left && group.state !== "Closed" ? [{ label: "Close group", danger: true, onSelect: () => onAction("close") }] : []),

@@ -9,6 +9,7 @@ import { ChatPage } from "./screens/Chat.jsx";
 import { FriendsPage } from "./screens/Friends.jsx";
 import { GroupPage } from "./screens/Group.jsx";
 import { Home } from "./screens/Home.jsx";
+import { PlanningChat } from "./screens/PlanningChat.jsx";
 import { NewGroup } from "./screens/NewGroup.jsx";
 import { NotesPage } from "./screens/Notes.jsx";
 import { ReconnectPage, AccountAvatar } from "./screens/Representative.jsx";
@@ -31,6 +32,8 @@ function route(location, me) {
   const group = path.match(/^\/groups\/([^/]+)$/);
   const note = path.match(/^\/notes\/(\d+)$/);
   if (group) return { screen: <GroupPage groupId={decodeURIComponent(group[1])} />, tab: "/", bare: true };
+  const planning = path.match(/^\/groups\/([^/]+)\/planning$/);
+  if (planning) return { screen: <PlanningChat groupId={decodeURIComponent(planning[1])} />, tab: "/" };
   if (path === "/new") return { screen: <NewGroup key={location} />, tab: "/" };
   if (path === "/calendar") return { screen: <CalendarPage />, tab: "/calendar", wide: true, bare: true };
   if (path === "/notes" || note) return { screen: <NotesPage noteId={note?.[1]} />, tab: "/notes", bare: true };
@@ -57,6 +60,7 @@ function Shell({ me: signedIn, signOut }) {
   const domains = usePoll("/api/domains", 0);
   const { screen, tab, wide, bare } = route(path, me);
   const count = needsYou(home.data);
+  const badge = (to) => to === "/" ? count : to === "/friends" ? home.data?.friend_requests?.length ?? 0 : 0;
   const links = tabsFor(me);
   const current = (t) => tab === t.to ? "page" : undefined;
   return (
@@ -66,7 +70,7 @@ function Shell({ me: signedIn, signOut }) {
           <Link to="/" className="wordmark">Groups</Link>
           <nav className="topnav-links" aria-label="Main">
             {links.map((t) => <Link key={t.to} to={t.to} className="nav" aria-current={current(t)}>
-              {t.label}{t.to === "/" && count > 0 && <span className="count">{count}</span>}
+              {t.label}{badge(t.to) > 0 && <span className="count">{badge(t.to)}</span>}
             </Link>)}
           </nav>
           <div className="account">
@@ -84,7 +88,7 @@ function Shell({ me: signedIn, signOut }) {
           {links.map((t) => (
             <Link key={t.to} to={t.to} aria-current={current(t)}>
               <Icon name={t.icon} />{t.label}
-              {t.to === "/" && count > 0 && <span className="count">{count}</span>}
+              {badge(t.to) > 0 && <span className="count">{badge(t.to)}</span>}
             </Link>
           ))}
         </nav>

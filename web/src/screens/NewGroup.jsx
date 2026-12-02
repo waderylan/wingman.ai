@@ -5,9 +5,9 @@ import { Icon } from "../icons.jsx";
 import { inclusiveDate, requestBody, requestFieldApplies, requestMissing, setupReviewRows, withPeople } from "../intake.js";
 import { useApp } from "../main.jsx";
 import { isConnected } from "../nav.js";
-import { completeStart, editPeople, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
+import { completeStart, editPeople, groupCreationBody, groupCreationOperation, mergeIntakeDraft, readStart, restoreIntakeComposer, seedInvitees, startDraftKey } from "../start.js";
 import { frequentFriends, homeSuggestions } from "../suggest.js";
-import { Avatar, Link, domainOf, navigate, ResearchSources, ToLine, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
+import { Avatar, Link, domainOf, navigate, ResearchSources, SetupMessage, ToLine, TurnDetails, WebSearchToggle, WorkingIndicator, useStartContext } from "../ui.jsx";
 import { toLocalInput, zonedIso } from "../zoned.js";
 
 const empty = { domain: "", title: "", values: {}, details: "", invitees: [] };
@@ -222,11 +222,9 @@ function IntakeChat({ draft, setDraft, draftRef, domains, users, people, isCompl
       <div className="chat-col">
         {people}
         {hasThread && <div className="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Planning conversation">
-          {draft.turns.map((t, i) => <div key={i} className={`setup-message ${t.role === "owner" ? "outgoing" : "incoming"}`}>
-            {(t.parts ?? [t.text]).map((part, j) => <div key={j} className="message-bubble"><p>{part}</p></div>)}
-            <ResearchSources sources={t.sources} timeZone={me.timezone} />
+          {draft.turns.map((t, i) => <SetupMessage key={i} turn={t} timeZone={me.timezone}>
             {me.inspect && t.role !== "owner" && <TurnDetails operationId={t.operation_id} draftId={draft.id} />}
-          </div>)}
+          </SetupMessage>)}
           {working && <WorkingIndicator poll={`/api/progress/${working}`} />}
           {error && <div role="alert" className="small text-bad">{error}</div>}
           {draft.ready && <Preview request={{ ...draft.request, web_search: Boolean(draft.web_search) }} domains={domains} users={users} me={me} dateOnly={draft.date_only} editing={Boolean(editId)}
@@ -353,7 +351,7 @@ export function NewGroup() {
         const operation = groupCreationOperation(snapshot.createOperation, body);
         const saved = setDraft((current) => ({ ...current, createOperation: operation }));
         sessionStorage.setItem(draftKey, JSON.stringify(saved));
-        const created = await api("/api/groups", { method: "POST", body: { ...operation.request, operation_id: operation.operation_id } });
+        const created = await api("/api/groups", { method: "POST", body: groupCreationBody(operation, snapshot.id) });
         try {
           const latest = draftRef.current;
           const latestBody = requestBody({ ...empty, ...latest.request, domain: currentForm.domain,
