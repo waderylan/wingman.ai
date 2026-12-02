@@ -22,7 +22,7 @@
 
 ## Open items
 
-- Group membership changes are being implemented; tunnel activation awaits approval for cloudflared or additional ngrok domains. The live Firestore emulator uses the packaged snapshot wrapper and a named volume; all 510 coordinator documents match their pre-activation digests after import and restart.
+- Group membership changes are being implemented; Cloudflare tunnel support is configured through `infra/local/tunnels.ps1`; cloudflared is approved and installed. Generated HTTPS configurations and manifests stay under `scratch/tunnels/`; live enrollment/card verification is pending. The live Firestore emulator uses the packaged snapshot wrapper and a named volume; all 510 coordinator documents match their pre-activation digests after import and restart.
 
 ## Running services
 

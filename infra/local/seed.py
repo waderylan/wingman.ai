@@ -41,6 +41,7 @@ from coordinator.app.auth import token_hash  # noqa: E402
 from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from coordinator.app.schemas import validation_errors  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
+from representative.json_files import write_json  # noqa: E402
 from representative.provisioning import Provisioner, agent_credentials  # noqa: E402
 from representative.tools.nextcloud import CalendarWriter, Notes, wrap  # noqa: E402
 
@@ -93,10 +94,10 @@ def shifted_calendar(ics_path: Path, weeks: int) -> icalendar.Calendar:
     return calendar
 
 
-def plugin_config(persona_id: str) -> tuple[dict, str] | None:
+def plugin_config(persona_id: str, configs: dict | None = None) -> tuple[dict, str] | None:
     """The persona's plug-in config and plug-in directory name, or None for a persona the service hosts."""
     for path in sorted((ROOT / "plugins").glob(f"*/config/{persona_id}.json")):
-        return load(path), path.parents[1].name
+        return load(ROOT / (configs or {}).get(persona_id, path)), path.parents[1].name
     return None
 
 
@@ -149,7 +150,16 @@ def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: 
                 provisioner: Provisioner, db, weeks: int):
     agent_dir = ROOT / config["data_dir"]
     state_dir = provisioner.state_root / persona_id
-    if provisioner.accounts.get(persona_id):
+    account = provisioner.accounts.get(persona_id)
+    if account:
+        if provisioner.accounts.representative(persona_id) == "connected":
+            path = state_dir / "credentials.json"
+            credentials = load(path)
+            check_coordinator_credentials(db, persona_id, credentials)
+            connect = plugin_connect(profile, config, credentials["owner_token"], credentials["coordinator_token"],
+                                     credentials.get("chat_token"))
+            provisioner.coordinator.replace_agent(persona_id, connect["url"], connect["coordinator_token"])
+            write_json(path, {**credentials, **agent_credentials(connect)})
         return
     if (state_dir / "credentials.json").exists():
         migrate_plugin(persona_id, profile, persona_dir, preferences, config, plugin, provisioner, db, weeks)
@@ -223,7 +233,12 @@ def seed():
     if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
         raise SystemExit("FIRESTORE_EMULATOR_HOST is not set; seed only runs against the emulator")
     load_dotenv(ROOT / ".env")
-    config = load(ROOT / "representative" / "config" / "service.json")
+    configs = {}
+    if (ROOT / "scratch/tunnels/cloudflared.json").exists():
+        result = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "infra/local/tunnels.ps1"),
+                                 "-Action", "Config"], check=True, capture_output=True, text=True)
+        configs = json.loads(result.stdout)
+    config = load(ROOT / configs.get("hosted", "representative/config/service.json"))
     state_root = ROOT / config["state_dir"]
     personas = sorted(p.name for p in (ROOT / "data" / "personas").iterdir() if (p / "profile.json").exists())
     weeks = anchor_shift_weeks(datetime.now(LOS_ANGELES).date())
@@ -239,7 +254,7 @@ def seed():
         require_valid("persona-profile.schema.json", profile, f"{persona_id} profile")
         preferences = load(persona_dir / "preferences.json")
         require_valid("persona-preferences.schema.json", preferences, f"{persona_id} preferences")
-        plugin = plugin_config(persona_id)
+        plugin = plugin_config(persona_id, configs)
         if plugin:
             seed_plugin(persona_id, profile, persona_dir, preferences, *plugin, provisioner, db, weeks)
         else:
