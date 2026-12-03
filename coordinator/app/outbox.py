@@ -395,7 +395,8 @@ class Dispatcher:
         message = await self._save_message(op_id, op, message)
         agent = (await self.db.collection("agents").document(op["agent_id"]).get()).to_dict()
         outcome = {"status": "unavailable", "draft_round": None if ask.get("wide") else group["round"],
-                   "a2a_task_id": op.get("task_id"), "a2a_context_id": op.get("context_id")}
+                   "a2a_task_id": op.get("task_id"), "a2a_context_id": op.get("context_id"),
+                   **({"wide": True} if ask.get("wide") else {})}
         outcome.update({k: message[k] for k in ("window_start", "window_end") if k in message})
         outcome.update(request_message_id=message["message_id"], correlation_id=message["correlation_id"])
         try:

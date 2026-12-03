@@ -275,7 +275,7 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
                 errors.append("limit ask needs a field")
             errors += planner.output_errors(group, {"action": "ask", "asks": [ask]}, [], asked + asks)
             if any(c["member"] == ask["member"] and planner.share(c) == planner.share(ask)
-                   and c.get("status") == "refused" for c in context):
+                   and c.get("status") == "refused" and not c.get("wide") for c in context):
                 errors.append("a refused item cannot be requested again")
             asks.append(ask)
     if errors:

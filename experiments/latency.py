@@ -210,16 +210,18 @@ def firestore_metrics(manifest, gid):
 
 
 def table_row(summary):
-    """The performance.md row for a measured label; the commit is the checkout's HEAD."""
+    """The performance.md row for a measured label; the commit is the checkout's HEAD. A median no run
+    reached is shown as a dash."""
     commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     calls = summary["model_calls_per_run"]
     detail = "; ".join(f"{name} {v['calls']:g} calls {v['seconds']:g} s {v['reasoning_tokens']:g} reasoning tokens"
                        for name, v in sorted(calls.items()))
     agreed = sum(o == "Agreed" for o in summary["outcomes"])
-    return (f"| {summary['label']} | {commit} | {agreed} of {summary['runs']} | "
-            f"{summary['median_seconds_to_first_plan']:.1f} | {summary['median_seconds_to_checked_plan']:.1f} | "
-            f"{summary['median_seconds_approval_to_agreed']:.1f} | {summary['model_seconds_per_run']:.1f} | "
-            f"{summary['median_evaluation_seconds_on_critical_path']:.1f} | {summary['median_other_seconds_to_checked_plan']:.1f} | {detail} |")
+    seconds = [summary[key] for key in ("median_seconds_to_first_plan", "median_seconds_to_checked_plan",
+                                        "median_seconds_approval_to_agreed", "model_seconds_per_run",
+                                        "median_evaluation_seconds_on_critical_path", "median_other_seconds_to_checked_plan")]
+    return " | ".join(["", commit, f"{agreed} of {summary['runs']}",
+                       *("-" if value is None else f"{value:.1f}" for value in seconds), detail, ""]).strip()
 
 
 def measure(label, runs):
@@ -267,9 +269,9 @@ def bench(label, runs, again=False):
                                 for p in purposes},
     }
     summary["model_seconds_per_run"] = round(sum(v["seconds"] for v in summary["model_calls_per_run"].values()), 1)
-    summary["median_other_seconds_to_checked_plan"] = round(median(
-        r["seconds_to_checked_plan"] - sum(v["seconds"] for v in r["model_calls"].values())
-        - r["evaluation_seconds_on_critical_path"] for r in results), 1)
+    other = median(r["seconds_to_checked_plan"] - sum(v["seconds"] for v in r["model_calls"].values())
+                   - r["evaluation_seconds_on_critical_path"] for r in results if r["seconds_to_checked_plan"] is not None)
+    summary["median_other_seconds_to_checked_plan"] = None if other is None else round(other, 1)
     STATE.mkdir(parents=True, exist_ok=True)
     (STATE / f"{label}.json").write_text(json.dumps({"summary": summary, "runs": results}, indent=1, default=str))
     print(json.dumps(summary, indent=1))

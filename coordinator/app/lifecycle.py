@@ -14,7 +14,7 @@ from weakref import WeakValueDictionary
 from coordinator.app import membership, planning_transactions, decisions, research_transactions
 from coordinator.app.lifecycle_rules import (
     TERMINAL_STATES, REQUEST_KEYS, MAX_CONTEXT_REQUESTS_PER_HOUR, PLANNING_LIMITS, Conflict, RateLimited,
-    terms_digest, Plan, _names, reevaluate,
+    terms_digest, Plan, _names, reevaluate, open_suggestion,
 )
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
@@ -403,7 +403,9 @@ agent was offline, otherwise a new draft (or a new wait for joins)."""
 
     def _suggest(self, tx: AsyncTransaction, group: dict, op_id: str, suggestion: dict):
         """The coordinator's own suggested request change: a conversation line carrying the draft, left open for
-        the organizer to apply like any member's suggestion."""
+        the organizer to apply like any member's suggestion. A member's suggestion still waiting is kept."""
+        if open_suggestion(group):
+            return
         entry_id = f"{op_id}-suggestion"
         at = now()
         if group.get("conversation_at") and at <= group["conversation_at"]:

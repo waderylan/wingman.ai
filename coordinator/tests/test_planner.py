@@ -325,7 +325,7 @@ def test_busy_times_that_cover_the_whole_edited_window_stop_planning_before_any_
 
 
 def test_a_time_a_member_objected_to_in_an_earlier_revision_is_not_proposed_again_while_their_calendar_is_unchanged():
-    g = {**dinner_group(revision=2), "member_context_revisions": {"alice": "same"}}
+    g = {**dinner_group(revision=2, latest="2030-01-12T00:00:00-08:00"), "member_context_revisions": {"alice": "same"}}
     earlier = {"id": "g-v1", "request_revision": 1, "terms": terms(**EVENING)}
     objection = {"agent_id": "rep-alice", "proposal_id": "g-v1", "verdict": "objection", "late": False,
                  "reasons": [{"category": "schedule_conflict"}], "context_revision": "same"}
@@ -374,3 +374,49 @@ def test_plans_stay_between_seven_in_the_morning_and_midnight_unless_the_organiz
                for w in planner.open_times(g, [], [shared_busy(start="12:00", end="12:30")]))
     narrow = dinner_group(earliest="2030-01-10T02:00:00-08:00", latest="2030-01-10T08:00:00-08:00")
     assert planner.known_time_errors(narrow, [], early, []) == []
+
+
+def test_an_edit_back_to_declined_times_overrides_the_earlier_declines():
+    edited = dinner_group(revision=2, earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    decline = {"member": "carol", "item": "ruled_out", "status": "answered", "request_revision": 1, "reason": "day",
+               "start": EVENING["start"], "end": EVENING["end"]}
+    assert planner.usable_context(edited, [decline], {"carol"}) == []
+    wider = dinner_group(revision=2, latest="2030-01-12T00:00:00-08:00")  # another day remains, so the decline holds
+    assert planner.usable_context(wider, [decline], {"carol"})[0]["reason"] == "day"
+
+
+def test_a_refusal_holds_only_for_the_request_it_answered():
+    refused = {"member": "alice", "item": "availability", "status": "refused", "request_revision": 1,
+               "window_start": "2030-01-01T00:00:00-08:00", "window_end": "2030-01-20T00:00:00-08:00"}
+    assert planner.usable_context(dinner_group(revision=1), [refused], {"alice"}) == [refused]
+    assert planner.usable_context(dinner_group(revision=2), [refused], {"alice"}) == []
+
+
+def test_a_requested_overnight_window_allows_overnight_times():
+    night = dinner_group(earliest="2030-01-10T20:00:00-08:00", latest="2030-01-11T08:00:00-08:00", duration_minutes=120)
+    late = terms(start="2030-01-11T01:00:00-08:00", end="2030-01-11T03:00:00-08:00")
+    assert planner.known_time_errors(night, [], late, []) == []
+
+
+def test_another_day_is_offered_only_when_every_member_who_shares_a_calendar_answered_for_it():
+    g = dinner_group(earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    g["members"][1]["shares"] = [*g["members"][1]["shares"], "availability"]
+    now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    wide = planner.wide_window(g, now)
+    answer = {**shared_busy(), "window_start": wide[0].isoformat(), "window_end": wide[1].isoformat()}
+    assert planner.alternative_day(g, [conflict()], [answer], now) is None
+    assert planner.alternative_day(g, [conflict()], [answer, {**answer, "member": "carol", "busy": []}], now)["days"] == 1
+
+
+def test_the_closest_clear_time_offered_in_chat_skips_declined_times_and_night_hours():
+    from coordinator.app.conversation import clear_time_reply
+    g = {**dinner_group(), "current_proposal_id": "p2"}
+    declined = {"id": "p1", "request_revision": 1, "terms": terms(start="2030-01-10T07:00:00-08:00", end="2030-01-10T09:00:00-08:00"),
+                "evaluations": [], "decisions": [{"owner_id": "carol", "decision": "reject", "reason": "time"}]}
+    current = {"id": "p2", "request_revision": 1, "terms": terms(**EVENING), "evaluations": [], "decisions": []}
+    view = {"group": g, "proposals": [declined, current], "shared_busy": [
+        {**shared_busy(start="03:00", end="06:00"), "name": "Alice"}]}
+    revised = {**g["request"], "values": {**g["request"]["values"], "earliest": "2030-01-10T03:00:00-08:00",
+                                          "latest": "2030-01-10T06:00:00-08:00"}}
+    reply = clear_time_reply(view, revised, planner.ZoneInfo("America/Los_Angeles"))
+    assert "closest clear time in the current request is Thu, Jan 10, 9:00 AM" in reply

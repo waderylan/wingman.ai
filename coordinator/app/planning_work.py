@@ -151,7 +151,8 @@ async def _strategy_draft(dispatcher, op_id, op, group):
     else:
         asked = [c for c in context if c.get("draft_round") == group["round"]]
         busy = [m for m in planner.unasked_busy(group, versions, context) if not any(
-            c["member"] == m and c["item"] == "availability" and c.get("status") == "refused" for c in context)]
+            c["member"] == m and c["item"] == "availability" and c.get("status") == "refused" and not c.get("wide")
+            for c in context)]
         consumed = max(len(asked), group.get("asks_this_round", 0))
         if busy and consumed < planner.MAX_ASKS:
             await finish({"action": "ask", "asks": [{"member": member, "item": "availability"}

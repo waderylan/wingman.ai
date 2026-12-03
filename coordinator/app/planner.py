@@ -170,7 +170,7 @@ def covers(record: dict, window: tuple[datetime, datetime]) -> bool:
 def in_scope(group: dict, record: dict) -> bool:
     """A planner record belongs to this request revision. A shared calendar fact outlives edits of the request:
     an availability answer stays usable when it covers the window now requested, and what an earlier revision
-    ruled out stays ruled out."""
+    ruled out stays ruled out (see `usable_context` for when an edit overrides it)."""
     if record.get("request_revision", group["request_revision"]) == group["request_revision"]:
         return True
     return record.get("item") == "ruled_out" or (record.get("item") == "availability"
@@ -179,17 +179,23 @@ def in_scope(group: dict, record: dict) -> bool:
 
 def usable_context(group: dict, records: list[dict], active: set[str]) -> list[dict]:
     """Planner records still true: members still in the group, in scope, and not made stale by a change in the
-    member's context. A record from an earlier request revision joins no draft round, so it is not counted as
-    asked this round."""
+    member's context. A refusal holds only for the request revision it answered. A record from an earlier
+    request revision joins no draft round, so it is not counted as asked this round. When the days and times
+    members declined under earlier revisions leave no time in the edited request, the organizer chose those
+    times again on purpose, so those declines no longer apply."""
     revisions = group.get("member_context_revisions", {})
     usable = []
     for c in records:
         if c["member"] not in active or not in_scope(group, c):
             continue
+        earlier = c.get("request_revision", group["request_revision"]) != group["request_revision"]
         same_context = not revisions.get(c["member"]) or c.get("context_revision") == revisions[c["member"]]
-        if c.get("status") == "refused" or (not c.get("stale") and (same_context or c.get("reason") in ("day", "time"))):
-            earlier = c.get("request_revision", group["request_revision"]) != group["request_revision"]
+        if (not earlier if c.get("status") == "refused"
+                else not c.get("stale") and (same_context or c.get("reason") in ("day", "time"))):
             usable.append({**c, "draft_round": None, "carried": True} if earlier else c)
+    declined = [c for c in usable if c.get("item") == "ruled_out" and c.get("reason") in ("day", "time")]
+    if declined and no_time_left(group, [], declined):
+        usable = [c for c in usable if c not in declined]
     return usable
 
 
@@ -243,12 +249,24 @@ def waking(start: datetime, length: timedelta, zone: ZoneInfo) -> bool:
         last.date(), time.min, zone))
 
 
+def mostly_waking(first: datetime, last: datetime, zone: ZoneInfo) -> bool:
+    """Whether at least half of a window falls between 7:00 AM and midnight in the request's timezone."""
+    awake, day = timedelta(0), first.astimezone(zone).date()
+    while datetime.combine(day, time.min, zone) < last:
+        start = max(first, datetime.combine(day, time(WAKING_FROM), zone))
+        end = min(last, datetime.combine(day + timedelta(days=1), time.min, zone))
+        awake += max(end - start, timedelta(0))
+        day += timedelta(days=1)
+    return awake * 2 >= last - first
+
+
 def daytime_only(group: dict, length: timedelta, anchor: datetime | None, zone: ZoneInfo) -> bool:
     """Whether plans stay in waking hours: a short plan in a window wide enough for a choice of hours, unless the
-    plan it replaces was already outside them (an overnight activity the organizer asked for)."""
+    organizer asked for an overnight activity (a window mostly outside waking hours, or a replaced plan already
+    outside them)."""
     first, last = request_window(group)
-    return length < timedelta(days=1) and last - first >= timedelta(hours=12) and (
-        anchor is None or waking(anchor, length, zone))
+    return length < timedelta(days=1) and last - first >= timedelta(hours=12) and mostly_waking(first, last, zone) \
+        and (anchor is None or waking(anchor, length, zone))
 
 
 def candidate_starts(group: dict, window: tuple[datetime, datetime], busy: list[tuple[datetime, datetime]],
@@ -417,24 +435,31 @@ def wide_window(group: dict, now: datetime) -> tuple[datetime, datetime] | None:
     return (min(w[0] for w in windows), max(w[1] for w in windows)) if windows else None
 
 
+def calendar_sharers(group: dict) -> list[str]:
+    """Required members still in the group who share availability."""
+    return [m["owner_id"] for m in group["members"] if "availability" in m.get("shares", [])
+            and m.get("required", True) and m.get("joined", True) and not m.get("withdrawn")]
+
+
 def unwidened(group: dict, context: list[dict], now: datetime) -> list[str]:
     """Members who share availability and have not been asked about the days around the request."""
     if wide_window(group, now) is None:
         return []
     skip = set(group.get("wider_asked", [])) | {c["member"] for c in context
                                                  if c.get("item") == "availability" and c.get("status") == "refused"}
-    return [m["owner_id"] for m in group["members"] if "availability" in m.get("shares", [])
-            and m.get("joined", True) and not m.get("withdrawn") and m["owner_id"] not in skip]
+    return [m for m in calendar_sharers(group) if m not in skip]
 
 
 def alternative_day(group: dict, versions: list[dict], context: list[dict], now: datetime) -> dict | None:
-    """The nearest day, moving the whole window, on which shared busy times leave a usable time."""
+    """The nearest day, moving the whole window, on which the busy times of every member who shares a calendar
+    leave a usable time. A day counts only when each of them answered for it."""
     length = plan_length(group, versions) or STEP
     anchor = plan_times(group, versions[-1])[0] if versions else None
+    sharers = set(calendar_sharers(group))
     for days in day_offsets(group, now):
         window = shift_window(group, days)
         known = [c for c in shared_availability(context) if covers(c, window)]
-        if not known:
+        if not known or not sharers <= {c["member"] for c in known}:
             continue
         busy = [(datetime.fromisoformat(b["start"]), datetime.fromisoformat(b["end"])) for c in known for b in c["busy"]]
         busy += [(first, last) for first, last, _ in declined_times(group, versions, context)]
