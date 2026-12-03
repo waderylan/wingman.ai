@@ -25,6 +25,9 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 | Cloud Tasks billable operations | first 1,000,000/month | $0.40 per 1M | Per billing account, monthly |
 | Cloud Logging storage | first 50 GiB/project/month | $0.50 per GiB (includes 30 days retention) | Per project, monthly |
 | Cloud Logging retention beyond 30 days | default retention free | $0.01 per GiB-month | n/a |
+| Cloud Scheduler jobs | 3 jobs/month | $0.10 per job per month, per job definition, not per execution | Per billing account |
+| Secret Manager active secret versions | 6/month | about $0.06 per version per location per month | Per billing account, monthly |
+| Secret Manager access operations | 10,000/month | $0.03 per 10,000 on one reading of the price page, $0.06 on another: Unverified | Per billing account, monthly |
 | Artifact Registry storage | first 0.5 GiB-month | $0.000136986 per GiB-hour (about $0.10 per GiB-month, derived) | Per billing account, all projects |
 
 - Cloud Run bills rounded up to the nearest 100 ms. The free tier is applied as a spending-based discount at Tier 1 prices.
@@ -111,6 +114,8 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 - [Cloud Tasks pricing](https://cloud.google.com/tasks/pricing)
 - [Google Cloud Observability pricing](https://cloud.google.com/logging/pricing)
 - [Artifact Registry pricing](https://cloud.google.com/artifact-registry/pricing)
+- [Cloud Scheduler pricing](https://cloud.google.com/scheduler/pricing) (read 2026-12-03)
+- [Secret Manager pricing](https://cloud.google.com/secret-manager/pricing) (read 2026-12-03)
 - [Cloud Run container contract](https://docs.cloud.google.com/run/docs/container-contract)
 - [Cloud Run billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings)
 - [Cloud Run minimum instances](https://docs.cloud.google.com/run/docs/configuring/min-instances)
