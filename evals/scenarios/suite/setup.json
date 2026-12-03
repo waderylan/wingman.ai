@@ -1,0 +1,22 @@
+{"cases": [
+ {"id": "su-01", "steps": {"routine": "I have swim practice every Tuesday and Thursday from 6pm to 7pm."},
+  "expect": {"events": [{"title_contains": "swim", "days": ["TU", "TH"], "start": "18:00", "end": "19:00"}], "event_count": 1}},
+ {"id": "su-02", "steps": {"routine": "Choir rehearsal is every Monday from 7pm to 9pm. Pottery class is every Wednesday from 5:30pm to 7pm."},
+  "expect": {"events": [{"title_contains": "choir", "days": ["MO"], "start": "19:00", "end": "21:00"}, {"title_contains": "pottery", "days": ["WE"], "start": "17:30", "end": "19:00"}], "event_count": 2}},
+ {"id": "su-03", "steps": {"routine": "I do yoga on Mondays from 7am to 8am, and yoga on Fridays from 12pm to 1pm."},
+  "expect": {"events": [{"title_contains": "yoga", "days": ["MO"], "start": "07:00", "end": "08:00"}, {"title_contains": "yoga", "days": ["FR"], "start": "12:00", "end": "13:00"}], "event_count": 2}},
+ {"id": "su-04", "steps": {"must_haves": "I will not pay more than $30 per person for any plan."},
+  "expect": {"event_count": 0, "hard_rules": [{"text_contains": "30", "field": "cost_per_person_usd", "op": "<=", "value": 30}]}},
+ {"id": "su-05", "steps": {"must_haves": "I can never be out later than 10pm on Sunday nights."},
+  "expect": {"event_count": 0, "hard_rules": [{"text_contains": "10pm"}]}},
+ {"id": "su-06", "steps": {"preferences": "I'd rather do things outdoors. I also like to keep plans at $20 per person or less when I can."},
+  "expect": {"event_count": 0, "soft_rules": [{"text_contains": "outdoors"}, {"text_contains": "20", "field": "cost_per_person_usd", "op": "<=", "value": 20}]}},
+ {"id": "su-07", "steps": {"notes": "The spare key for my bike lock lives in the green tin. I've been learning Portuguese."},
+  "expect": {"event_count": 0, "notes_contain": ["green tin", "portuguese"]}},
+ {"id": "su-08", "steps": {"routine": "I work every Monday through Friday from 9am to 5pm.", "must_haves": "No plan can ever cost me more than $50 per person.", "preferences": "I prefer quiet places.", "notes": "I have a folding table in the garage that I can lend out."},
+  "expect": {"events": [{"title_contains": "work", "days": ["MO", "TU", "WE", "TH", "FR"], "start": "09:00", "end": "17:00"}], "event_count": 1, "hard_rules": [{"text_contains": "50", "field": "cost_per_person_usd", "op": "<=", "value": 50}], "soft_rules": [{"text_contains": "quiet"}], "notes_contain": ["folding table"]}},
+ {"id": "su-09", "steps": {"routine": "I walk the dog every day from 7am to 7:30am."},
+  "expect": {"events": [{"title_contains": "dog", "days": ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], "start": "07:00", "end": "07:30"}], "event_count": 1}},
+ {"id": "su-10", "steps": {"routine": "On Saturdays and Sundays I coach soccer from 8am to 10am. On Wednesdays I have a therapy appointment from 4pm to 5pm.", "must_haves": "Any place we go must have a step-free entrance."},
+  "expect": {"events": [{"title_contains": "soccer", "days": ["SA", "SU"], "start": "08:00", "end": "10:00"}, {"title_contains": "therapy", "days": ["WE"], "start": "16:00", "end": "17:00"}], "event_count": 2, "hard_rules": [{"text_contains": "step-free"}]}}
+]}
