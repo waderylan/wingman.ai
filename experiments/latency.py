@@ -35,6 +35,11 @@ from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from experiments import m5a_planning as m5a  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
 from representative.provisioning import Provisioner  # noqa: E402
+from representative.tools.nextcloud import Notes  # noqa: E402
+
+# Each owner keeps ordinary private notes, as the personas do; every plan check reads them.
+NOTES = (("Gift ideas", "Mom's birthday is in March. She likes gardening books, tea and photo frames."),
+         ("Weekend chores", "Laundry on Saturday morning, groceries on Sunday, recycling every other Tuesday."))
 
 ZONE = ZoneInfo("America/Los_Angeles")
 EMULATOR = "127.0.0.1:8086"
@@ -74,6 +79,8 @@ def up():
                    "purpose": "Planning latency measurement with simulated owners"}
 
         def populate(state, account):
+            for title, content in NOTES:
+                Notes(account).create(title, content)
             m5a.save(state / "preferences.json", {"revision": 1, "preferences": []})
             m5a.save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
         manifest["owners"][owner] = m5a.create_hosted_owner(provisioner, manifest["service"], profile, populate=populate)
