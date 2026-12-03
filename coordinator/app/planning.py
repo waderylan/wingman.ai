@@ -101,7 +101,11 @@ def strategy_schema(group, versions=None, context=None):
         result["$defs"]["proposal"]["properties"]["base_version"] = {"type": "integer", "enum": [current]}
         if versions:
             fixed = fixed_fields(group, group["request"], versions[-1]["terms"])
-            mutable = [f["name"] for f in group["proposal_fields"] if f["name"] not in fixed]
+            # A missing amount is the owner's to supply; changing the money fields would only invent one.
+            money = {f["name"] for f in group["proposal_fields"] if f.get("unit") == "usd" or f.get("unresolved_values")}
+            priced = any(t["field"] in money and t["category"] != "missing_information" for t in _objections(versions))
+            mutable = [f["name"] for f in group["proposal_fields"]
+                       if f["name"] not in fixed and (priced or f["name"] not in money)]
             change = result["$defs"]["proposal"]["properties"]["change"]
             if mutable:
                 change["items"] = {"type": "string", "enum": mutable}
@@ -113,7 +117,7 @@ def strategy_schema(group, versions=None, context=None):
 def _projection(group, versions, context, now):
     result = planner.planner_input(group, versions, context, now)
     result["available_targets"] = _objections(versions)
-    for projected, saved in zip(result["answers"], context):
+    for projected, saved in zip(result["answers"], planner.asked_items(context)):
         if "busy" in projected:
             projected["busy"] = [{k: interval[k] for k in ("start", "end")} for interval in projected["busy"]]
         if "limits" in projected:
@@ -179,7 +183,7 @@ def _current_context(group, record):
         return False
     if record.get("group_id", group["id"]) != group["id"]:
         return False
-    if record.get("request_revision", group.get("request_revision")) != group.get("request_revision"):
+    if not planner.in_scope(group, record):
         return False
     member = next((m for m in group["members"] if m["owner_id"] == record.get("member")), None)
     if not member:
@@ -271,7 +275,7 @@ def strategy_errors(group, output, versions, context, previous=None, trigger=Non
                 errors.append("limit ask needs a field")
             errors += planner.output_errors(group, {"action": "ask", "asks": [ask]}, [], asked + asks)
             if any(c["member"] == ask["member"] and planner.share(c) == planner.share(ask)
-                   and c.get("status") == "refused" for c in context):
+                   and c.get("status") == "refused" and not c.get("wide") for c in context):
                 errors.append("a refused item cannot be requested again")
             asks.append(ask)
     if errors:
@@ -512,7 +516,8 @@ def binding_errors(group, output, strategy, versions, context):
         return errors
     errors += _restriction_errors(group, output["terms"], strategy, versions, context)
     if not errors:
-        errors += planner.declined_errors(group, versions, output["terms"])
+        errors += planner.declined_errors(group, versions, output["terms"], context)
+        errors += planner.known_time_errors(group, versions, output["terms"], context)
     for choice in _proposal(strategy)["choice_priority"]:
         if not choice["values"]:
             continue

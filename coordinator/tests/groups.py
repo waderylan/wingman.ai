@@ -8,7 +8,7 @@ from google.cloud.firestore import AsyncClient
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.proposals import domains
 
-SOON = datetime.now(timezone.utc).replace(microsecond=0, second=0, minute=0) + timedelta(days=3)
+SOON = datetime.now(timezone.utc).replace(hour=9, microsecond=0, second=0, minute=0) + timedelta(days=3)
 SHARES = ["verdict", "reason_categories", "availability"]
 
 

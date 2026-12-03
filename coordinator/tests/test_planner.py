@@ -11,7 +11,7 @@ from coordinator.app import planner
 from coordinator.app.proposals import bound_errors, domain_errors, domains, numeric_variant_errors, request_errors
 
 CANARY = "CANARY-7f3a"
-SOON = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+SOON = datetime.now(timezone.utc).replace(hour=20, minute=0, second=0, microsecond=0) + timedelta(days=3)
 
 
 def iso(hours: float) -> str:
@@ -264,3 +264,159 @@ def test_after_a_schedule_conflict_the_member_is_asked_again_before_a_plan_or_a_
         assert planner.output_errors(g, output, [], [], must_ask=["alice"]) == ["ask alice for availability first"]
     assert planner.output_errors(g, {"action": "ask", "asks": [{"member": "alice", "item": "availability"}]}, [], [],
                                  must_ask=["alice"]) == []
+
+
+DINNER_DAY = {"earliest": "2030-01-10T00:00:00-08:00", "latest": "2030-01-11T00:00:00-08:00", "duration_minutes": 120}
+EVENING = {"start": "2030-01-10T18:00:00-08:00", "end": "2030-01-10T20:00:00-08:00"}
+
+
+def dinner_group(revision=1, **values):
+    g = group(study_request(**{**DINNER_DAY, **values}))
+    g["request_revision"] = revision
+    return g
+
+
+def shared_busy(start="09:00", end="21:30", revision=1, member="alice", day="2030-01-10", **extra):
+    return {"member": member, "item": "availability", "status": "answered", "request_revision": revision,
+            "window_start": "2030-01-10T00:00:00-08:00", "window_end": "2030-01-11T00:00:00-08:00",
+            "busy": [{"start": f"{day}T{start}:00-08:00", "end": f"{day}T{end}:00-08:00"}], **extra}
+
+
+def conflict(start="2030-01-10T18:00:00-08:00", end="2030-01-10T20:00:00-08:00", member="alice"):
+    return {"version": 1, "terms": terms(start=start, end=end), "outcome": "superseded", "declined_by": [],
+            "evaluations": [{"member": member, "verdict": "objection", "reasons": [{"category": "schedule_conflict"}]}]}
+
+
+def test_replacement_times_are_nearest_first_and_only_at_waking_hours():
+    g = dinner_group()
+    found = planner.open_times(g, [conflict()], [shared_busy()])
+    assert [w["start"] for w in found] == ["2030-01-10T21:30:00-08:00", "2030-01-10T22:00:00-08:00", "2030-01-10T07:00:00-08:00"]
+    pre_dawn = [{**shared_busy(draft_round=0), "busy": [{"start": "2030-01-10T07:00:00-08:00", "end": "2030-01-11T00:00:00-08:00"}]}]
+    assert planner.open_times(g, [conflict()], pre_dawn) == []
+    assert planner.deterministic_stop(g, [conflict()], pre_dawn).startswith(
+        "The shared busy times leave no other clear time at reasonable hours.")
+    far = terms(start="2030-01-10T05:30:00-08:00", end="2030-01-10T07:30:00-08:00")
+    assert planner.known_time_errors(g, [conflict()], far, [])
+
+
+def test_open_times_with_no_earlier_plan_spread_across_the_clear_stretches():
+    g = dinner_group()
+    found = planner.open_times(g, [], [shared_busy(start="12:00", end="12:30")])
+    assert 8 <= len(found) <= planner.MAX_OPEN_TIMES
+    assert found[0]["start"] == "2030-01-10T07:00:00-08:00" and found[-1]["start"] > "2030-01-10T12:00"
+
+
+def test_an_answer_that_covers_the_edited_window_is_kept_and_not_counted_as_asked_this_round():
+    edited = dinner_group(revision=2, earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    narrow = {**shared_busy(), "window_end": "2030-01-10T12:00:00-08:00", "id": "narrow"}
+    kept = planner.usable_context(edited, [shared_busy(), narrow], {"alice"})
+    assert [c.get("carried") for c in kept] == [True] and kept[0]["draft_round"] is None
+    stale = [{**shared_busy(revision=2), "context_revision": "old"}]
+    assert planner.usable_context({**edited, "member_context_revisions": {"alice": "new"}}, stale, {"alice"}) == []
+    assert planner.usable_context(edited, [shared_busy()], {"carol"}) == []
+
+
+def test_busy_times_that_cover_the_whole_edited_window_stop_planning_before_any_plan():
+    edited = dinner_group(revision=2, earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    context = planner.usable_context(edited, [shared_busy()], {"alice"})
+    assert planner.deterministic_stop(edited, [], context) == (
+        "Alice is busy for the whole requested time. It needs another day or time.")
+    assert planner.deterministic_stop(edited, [], []) is None  # nothing shared yet: other times are unknown, not gone
+
+
+def test_a_time_a_member_objected_to_in_an_earlier_revision_is_not_proposed_again_while_their_calendar_is_unchanged():
+    g = {**dinner_group(revision=2, latest="2030-01-12T00:00:00-08:00"), "member_context_revisions": {"alice": "same"}}
+    earlier = {"id": "g-v1", "request_revision": 1, "terms": terms(**EVENING)}
+    objection = {"agent_id": "rep-alice", "proposal_id": "g-v1", "verdict": "objection", "late": False,
+                 "reasons": [{"category": "schedule_conflict"}], "context_revision": "same"}
+    outdated = {**objection, "context_revision": "old"}
+    decline = {"proposal_id": "g-v1", "owner_id": "carol", "reason": "day"}
+    owners = {"rep-alice": "alice", "rep-carol": "carol"}
+    records = planner.earlier_rule_outs(g, [earlier], [objection, outdated], [decline], owners)
+    assert [(r["member"], r["reason"]) for r in records] == [("carol", "day"), ("alice", "conflict")]
+    context = planner.usable_context(g, records, {"alice", "carol"})
+    assert planner.known_time_errors(g, [], terms(**EVENING), context) == ["alice already has a schedule conflict at that time"]
+    assert planner.declined_errors(g, [], terms(start="2030-01-10T09:00:00-08:00", end="2030-01-10T11:00:00-08:00"), context)
+
+
+def test_when_only_time_is_in_the_way_the_nearby_days_are_asked_about_then_the_nearest_clear_day_is_offered():
+    g = dinner_group(earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    assert planner.time_cause(g, [conflict()]) and planner.time_cause(g, [])
+    assert planner.unwidened(g, [], now) == ["alice"]  # Carol does not share busy times
+    wide = planner.wide_window(g, now)
+    assert wide[1] - wide[0] <= timedelta(days=14) and wide[0] < datetime(2030, 1, 10, tzinfo=timezone.utc) < wide[1]
+    assert planner.unwidened({**g, "wider_asked": ["alice"]}, [], now) == []
+    answer = {**shared_busy(start="09:00", end="21:30"), "window_start": wide[0].isoformat(), "window_end": wide[1].isoformat()}
+    found = planner.alternative_day(g, [conflict()], [answer], now)
+    assert found["days"] == 1 and found["window"][0].isoformat() == "2030-01-11T18:00:00-08:00"
+    blocked_both = {**answer, "busy": answer["busy"] + [{"start": "2030-01-11T09:00:00-08:00", "end": "2030-01-11T22:00:00-08:00"}]}
+    assert planner.alternative_day(g, [conflict()], [blocked_both], now)["days"] == -1
+    assert planner.alternative_day(g, [conflict()], [], now) is None
+    hard = {**conflict(), "evaluations": [{"member": "carol", "verdict": "objection",
+                                            "reasons": [{"category": "hard_requirement", "field": "cost_per_person_usd"}]}]}
+    assert not planner.time_cause(g, [hard])
+
+
+def test_the_nearby_days_are_never_in_the_past_and_stay_inside_one_availability_answer():
+    g = dinner_group(earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    assert planner.day_offsets(g, datetime(2030, 1, 10, 12, tzinfo=timezone.utc)) == [1, 2, 3, 4, 5, 6]
+    huge = dinner_group(earliest="2030-01-01T00:00:00-08:00", latest="2030-01-14T00:00:00-08:00")
+    assert planner.day_offsets(huge, datetime(2029, 12, 1, tzinfo=timezone.utc)) == []
+
+
+def test_plans_stay_between_seven_in_the_morning_and_midnight_unless_the_organizer_chose_the_hours():
+    g = dinner_group()
+    early = terms(start="2030-01-10T05:30:00-08:00", end="2030-01-10T07:30:00-08:00")
+    assert planner.known_time_errors(g, [], early, []) == ["choose a time between 7:00 AM and midnight"]
+    assert planner.known_time_errors(g, [], terms(**EVENING), []) == []
+    assert all(planner.waking(datetime.fromisoformat(w["start"]), timedelta(hours=2), planner.ZoneInfo("America/Los_Angeles"))
+               for w in planner.open_times(g, [], [shared_busy(start="12:00", end="12:30")]))
+    narrow = dinner_group(earliest="2030-01-10T02:00:00-08:00", latest="2030-01-10T08:00:00-08:00")
+    assert planner.known_time_errors(narrow, [], early, []) == []
+
+
+def test_an_edit_back_to_declined_times_overrides_the_earlier_declines():
+    edited = dinner_group(revision=2, earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    decline = {"member": "carol", "item": "ruled_out", "status": "answered", "request_revision": 1, "reason": "day",
+               "start": EVENING["start"], "end": EVENING["end"]}
+    assert planner.usable_context(edited, [decline], {"carol"}) == []
+    wider = dinner_group(revision=2, latest="2030-01-12T00:00:00-08:00")  # another day remains, so the decline holds
+    assert planner.usable_context(wider, [decline], {"carol"})[0]["reason"] == "day"
+
+
+def test_a_refusal_holds_only_for_the_request_it_answered():
+    refused = {"member": "alice", "item": "availability", "status": "refused", "request_revision": 1,
+               "window_start": "2030-01-01T00:00:00-08:00", "window_end": "2030-01-20T00:00:00-08:00"}
+    assert planner.usable_context(dinner_group(revision=1), [refused], {"alice"}) == [refused]
+    assert planner.usable_context(dinner_group(revision=2), [refused], {"alice"}) == []
+
+
+def test_a_requested_overnight_window_allows_overnight_times():
+    night = dinner_group(earliest="2030-01-10T20:00:00-08:00", latest="2030-01-11T08:00:00-08:00", duration_minutes=120)
+    late = terms(start="2030-01-11T01:00:00-08:00", end="2030-01-11T03:00:00-08:00")
+    assert planner.known_time_errors(night, [], late, []) == []
+
+
+def test_another_day_is_offered_only_when_every_member_who_shares_a_calendar_answered_for_it():
+    g = dinner_group(earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
+    g["members"][1]["shares"] = [*g["members"][1]["shares"], "availability"]
+    now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    wide = planner.wide_window(g, now)
+    answer = {**shared_busy(), "window_start": wide[0].isoformat(), "window_end": wide[1].isoformat()}
+    assert planner.alternative_day(g, [conflict()], [answer], now) is None
+    assert planner.alternative_day(g, [conflict()], [answer, {**answer, "member": "carol", "busy": []}], now)["days"] == 1
+
+
+def test_the_closest_clear_time_offered_in_chat_skips_declined_times_and_night_hours():
+    from coordinator.app.conversation import clear_time_reply
+    g = {**dinner_group(), "current_proposal_id": "p2"}
+    declined = {"id": "p1", "request_revision": 1, "terms": terms(start="2030-01-10T07:00:00-08:00", end="2030-01-10T09:00:00-08:00"),
+                "evaluations": [], "decisions": [{"owner_id": "carol", "decision": "reject", "reason": "time"}]}
+    current = {"id": "p2", "request_revision": 1, "terms": terms(**EVENING), "evaluations": [], "decisions": []}
+    view = {"group": g, "proposals": [declined, current], "shared_busy": [
+        {**shared_busy(start="03:00", end="06:00"), "name": "Alice"}]}
+    revised = {**g["request"], "values": {**g["request"]["values"], "earliest": "2030-01-10T03:00:00-08:00",
+                                          "latest": "2030-01-10T06:00:00-08:00"}}
+    reply = clear_time_reply(view, revised, planner.ZoneInfo("America/Los_Angeles"))
+    assert "closest clear time in the current request is Thu, Jan 10, 9:00 AM" in reply

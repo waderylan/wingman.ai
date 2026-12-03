@@ -41,6 +41,7 @@ def test_native_schema_keeps_canonical_validation_and_scopes_reasoning(monkeypat
     assert len(requests) == 2
     assert schema["properties"]["steps"]["uniqueItems"] is True
     assert CoordinatorModel._body(route, [], schema, purpose="binding")["chat_template_kwargs"]["enable_thinking"] is True
+    assert CoordinatorModel._body(route, [], schema, purpose="group_request_correction")["chat_template_kwargs"]["enable_thinking"] is True
 
 
 def test_placeholder_text_is_empty_only_where_the_schema_allows_nothing(monkeypatch):

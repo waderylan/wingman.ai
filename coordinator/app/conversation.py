@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import json
 import re
 
+from coordinator.app import planner
 from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
 from schemas.requests import (
@@ -363,6 +364,48 @@ def status_reply(view: dict, zone: ZoneInfo) -> str:
     return " ".join(filter(None, [recorded, group.get("blocker") or suggestion or waiting]))
 
 
+def ruled_out_plans(group: dict, proposals: list[dict]) -> tuple[set[datetime], list[tuple[datetime, datetime]], datetime | None]:
+    """From the plans members saw: starts already tried in this request or met with a schedule conflict, the
+    days and times members declined, and the current plan's start."""
+    tried, versions, anchor = set(), [], None
+    for p in proposals:
+        try:
+            start, _ = planner.plan_times(group, p)
+        except (KeyError, TypeError, ValueError):
+            continue
+        conflict = any(r["category"] == "schedule_conflict" for e in p.get("evaluations", []) for r in e.get("reasons") or [])
+        if p.get("request_revision") == group["request_revision"] or conflict:
+            tried.add(start)
+        if p["id"] == group.get("current_proposal_id"):
+            anchor = start
+        versions.append({"terms": p["terms"], "declines": [{"member": d["owner_id"], "reason": d["reason"]}
+                                                           for d in p.get("decisions", []) if d.get("reason")]})
+    declined = [(first, last) for first, last, _ in planner.declined_times(group, versions)]
+    return tried, declined, anchor
+
+
+def clear_time_reply(view: dict, revised: dict, zone: ZoneInfo) -> str | None:
+    """Why a suggested window cannot work, when busy times members already shared leave no clear time in it."""
+    group, shared = view["group"], view.get("shared_busy", [])
+    window, current = planner.request_window(group, revised), planner.request_window(group)
+    if window == current or not shared:
+        return None
+    span = window[1] - window[0]
+    length = min(planner.plan_length(group, [], revised) or span, span)
+    busy = planner.busy_times(shared)
+    if planner.free_gaps(window, busy, length):
+        return None
+    people = list(dict.fromkeys(c["name"] for c in shared
+                                if any(first < window[1] and last > window[0] for first, last in planner.busy_times([c]))))
+    when = lambda start, end: when_text(start.isoformat(), end.isoformat(), zone)
+    reply = f"{' and '.join(people)} {'is' if len(people) == 1 else 'are'} busy for all of {when(*window)}."
+    tried, declined, anchor = ruled_out_plans(group, view.get("proposals", []))
+    closest = sorted(planner.candidate_starts(group, current, busy + declined, length, tried, anchor),
+                     key=lambda start: abs(start - window[0]))
+    return reply + (f" The closest clear time in the current request is {when(closest[0], closest[0] + length)}."
+                    if closest else " Try another day or time.")
+
+
 def repeats_latest_line(view: dict, reply: str) -> bool:
     latest = next((e for e in reversed(view.get("conversation", [])) if e.get("role") == "coordinator"), None)
     return bool(latest) and latest["text"] == reply
@@ -380,6 +423,8 @@ async def answer(model, view, owner_id, text, *, speaker_zone=None):
     if isinstance(result, MembershipAction):
         return "", None, [], result
     reply, revised, sources = result
+    if revised and (clear := clear_time_reply(view, revised, zone)):
+        return clear, None, sources, None
     if revised:
         reply = " ".join(filter(None, [reply, next_step(view, owner_id, revised, zone)]))
     return reply, revised, sources, None

@@ -348,9 +348,20 @@ class CoordinationWorker:
             if self.evidence:
                 self.evidence.settle_choices(request["group_id"])
             return {**result, "trace": trace}
-        elif preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
-            answer, evaluation_trace = await self._main_evaluation(request, profile)
-        answer = await self._verify_note_evidence(request, answer, notes)
+        if preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
+            # The main evaluation and the note checks do not depend on each other, so they run together.
+            outcomes = await asyncio.gather(self._main_evaluation(request, profile),
+                                            self._verify_note_evidence(request, answer, notes), return_exceptions=True)
+            failure = next((o for o in outcomes if isinstance(o, BaseException)), None)
+            if failure:
+                raise failure
+            (main, evaluation_trace), noted = outcomes
+            answer = {**main, **{key: noted[key] for key in ("note_evidence", "_note_verification_incomplete",
+                                                              "_note_checks", "_note_trace")},
+                      "owner_question": main.get("owner_question") or noted["owner_question"],
+                      "question_field": main.get("question_field") or noted["question_field"]}
+        else:
+            answer = await self._verify_note_evidence(request, answer, notes)
         reconciled = await asyncio.to_thread(self._reconcile, request, answer, notes)
         if reconciled.get("note_question"):
             self.evidence.ask_choice(request, **reconciled["note_question"])

@@ -14,7 +14,7 @@ from weakref import WeakValueDictionary
 from coordinator.app import membership, planning_transactions, decisions, research_transactions
 from coordinator.app.lifecycle_rules import (
     TERMINAL_STATES, REQUEST_KEYS, MAX_CONTEXT_REQUESTS_PER_HOUR, PLANNING_LIMITS, Conflict, RateLimited,
-    terms_digest, Plan, _names, reevaluate,
+    terms_digest, Plan, _names, reevaluate, open_suggestion,
 )
 from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
@@ -401,6 +401,24 @@ agent was offline, otherwise a new draft (or a new wait for joins)."""
         """The organizer stops waiting for a member's answer to a private question; it counts as an objection."""
         return await decisions.skip_answer(self, group_id, organizer_id, member_owner_id)
 
+    def _suggest(self, tx: AsyncTransaction, group: dict, op_id: str, suggestion: dict):
+        """The coordinator's own suggested request change: a conversation line carrying the draft, left open for
+        the organizer to apply like any member's suggestion. A member's suggestion still waiting is kept."""
+        if open_suggestion(group):
+            return
+        entry_id = f"{op_id}-suggestion"
+        at = now()
+        if group.get("conversation_at") and at <= group["conversation_at"]:
+            at = group["conversation_at"] + timedelta(microseconds=1)
+        group["conversation_at"] = at
+        marker = {"request_revision": group["request_revision"], "research_revision": group.get("research_revision", 0),
+                  "proposal_version": group["current_version"]}
+        tx.set(self.group_ref(group["id"]).collection("conversation").document(entry_id), {
+            "id": entry_id, "role": "coordinator", "owner_id": None, "name": "Coordinator", "text": suggestion["text"],
+            "sources": [], "at": at, **marker,
+            "request_draft": {"id": entry_id, "request": suggestion["request"], "suggested_by": None, **marker}})
+        group["pending_request_draft"] = {"id": entry_id, "suggested_by": None, **marker}
+
     async def append_conversation(self, group_id: str, owner_id: str, entry: dict):
         @async_transactional
         async def run(tx: AsyncTransaction):
@@ -463,7 +481,7 @@ agent was offline, otherwise a new draft (or a new wait for joins)."""
                          pending_request_draft=None,
                          title=request["title"], request_revision=group["request_revision"] + 1,
                          retries=group["retries"] + 1, round=0, blocker=None, blocker_kind=None,
-                         rechecking=False, pending_asks=[])
+                         rechecking=False, pending_asks=[], wider_asked=[])
             self._invalidate_planning(tx, group, {"type": "request_change"})
             group.update(previous_strategy_id=None, strategy_replacements=0,
                          planning_budget={"attempts": 0, "reserved_tokens": 0, "charged_tokens": 0, "active_seconds": 0},

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from google.cloud.firestore import AsyncClient
 from google.cloud.firestore_v1 import FieldFilter
 
+from coordinator.app import planner
 from coordinator.app.lifecycle_rules import open_suggestion
 from coordinator.app.planning_view import public_planning, public_planning_events
 from schemas.research import public_sources
@@ -112,6 +113,11 @@ async def group_view(db: AsyncClient, group_id: str, owner: dict, group: dict, *
                      "status": answer.get("status", "pending"),
                      "answer": {k: answer[k] for k in ("busy", "limits") if k in answer}})
     asks.sort(key=lambda a: a["requested_at"])
+    shared_busy = [{"member": c["member"], "name": names.get(c["member"], c["member"]), "item": "availability",
+                    "status": "answered", "window_start": c.get("window_start"), "window_end": c.get("window_end"),
+                    "busy": [{k: b[k] for k in ("start", "end")} for b in c["busy"]]}
+                   for c in planner.shared_availability(planner.usable_context(
+                       group, [a for a in answers.values() if not left_at or a["at"] <= left_at], set(owners.values())))]
     requests = sorted((s.to_dict() for s in request_snaps
                        if s.to_dict()["agent_id"] in owners), key=lambda r: r["at"])
     public = ("id", "title", "domain", "domain_title", "icon", "proposal_fields", "request_fields", "request",
@@ -132,7 +138,7 @@ async def group_view(db: AsyncClient, group_id: str, owner: dict, group: dict, *
             "conversation": [{k: public_sources(v) if k == "sources" else v for k, v in s.to_dict().items() if k in
                               ("id", "role", "owner_id", "name", "text", "at", "sources", "request_draft", "request_revision", "proposal_version", "operation_id")}
                              for s in conversation_snaps],
-            "planner_asks": asks,
+            "planner_asks": asks, "shared_busy": shared_busy,
             "context_requests": [{**{k: r.get(k) for k in ("id", "asker_id", "asker", "member", "item", "field",
                                                          "window_start", "window_end", "status", "reason", "at",
                                                          "answered_at")},

@@ -90,6 +90,19 @@ def test_replacement_provider_schema_excludes_a_stale_base_proposal():
     assert list(validate.iter_errors(value))
 
 
+def test_a_missing_amount_is_not_something_a_replacement_strategy_may_change_but_a_price_objection_is():
+    missing = history("missing_information", "cost_per_person_usd")
+    validate = Draft202012Validator(planning.strategy_schema(configured(), missing, []))
+    asked = strategy(base=1, change=["start", "end"], targets=[target("missing_information", "cost_per_person_usd")])
+    assert list(validate.iter_errors(asked)) == []
+    for field in ("spending_scope", "cost_per_person_usd"):
+        assert list(validate.iter_errors(strategy(base=1, change=[field], targets=asked["targets"])))
+    priced = history("hard_requirement", "cost_per_person_usd")
+    validate = Draft202012Validator(planning.strategy_schema(configured(), priced, []))
+    assert list(validate.iter_errors(strategy(base=1, change=["spending_scope"],
+                                              targets=[target("hard_requirement", "cost_per_person_usd")]))) == []
+
+
 def test_binding_provider_schema_requires_exact_terms_and_null_unused_decisions():
     validate = Draft202012Validator(planning.binding_schema(configured()))
     assert list(validate.iter_errors(binding())) == []

@@ -8,9 +8,10 @@ and traces never pass.
 
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
+from schemas.probing import MAX_AVAILABILITY_WINDOW
 from schemas.validation import schema, validation_errors
 from representative.tools.preferences import applies
 
@@ -61,9 +62,6 @@ def release(request: dict, draft: dict, grant: dict | None, context_revision: st
     if errors:
         raise Refused(f"answer failed the Evaluation schema: {errors}")
     return answer
-
-
-MAX_AVAILABILITY_WINDOW = timedelta(days=14)
 
 
 def _busy(events: list[dict]) -> list[dict]:
