@@ -1,8 +1,7 @@
 """Planning latency with real models and simulated owners on an isolated local stack.
 
-    python experiments/latency.py up
-    python experiments/latency.py bench LABEL [--runs 3]   # writes scratch/latency/LABEL.json and prints a summary
-    python experiments/latency.py down
+    python experiments/latency.py measure LABEL [--runs 5]   # fresh stack, bench, stop, print the table row
+    python experiments/latency.py up | bench LABEL | down     # the same steps one at a time
 
 Each run creates one game-night group for Alice and Bob; Alice is busy for part of the evening, so the first plan
 conflicts and the group goes through a revision, both owners approve, and the plan is agreed. The summary is the
@@ -141,7 +140,13 @@ def one_run(manifest, index):
     day = (datetime.now(ZONE) + timedelta(days=10 + index)).date()
     event = {"id": "lat-" + uuid.uuid4().hex[:20], "summary": "Busy", "tentative": False,
              "start": local(day, 12).isoformat(), "end": local(day, 20, 30).isoformat()}
-    owners["alice"].send("POST", "/api/calendar", event).raise_for_status()
+    for attempt in range(4):
+        saved = owners["alice"].send("POST", "/api/calendar", event)
+        if saved.status_code != 409:
+            break
+        print("calendar write not saved, retrying:", saved.text[:160], flush=True)
+        time.sleep(3)
+    saved.raise_for_status()
     request = {"domain": "plan", "title": "Game night with Alice", "timezone": str(ZONE), "details": "", "invitees": ["alice"],
                "values": {"activity": "Game night with Alice", "earliest": local(day, 12).isoformat(),
                           "latest": local(day, 23).isoformat(), "duration_minutes": 120,
@@ -182,13 +187,41 @@ def firestore_metrics(manifest, gid):
         row["completion_tokens"] += d.get("completion_tokens") or usage.get("completion_tokens") or 0
         row["reasoning_tokens"] += ((usage.get("completion_tokens_details") or {}).get("reasoning_tokens")) or 0
     ops = {o.id: o.to_dict() for o in db.collection("outbox").where("group_id", "==", gid).stream()}
-    trips = []
+    trips, slowest = [], defaultdict(float)
     for ev in db.collection("groups").document(gid).collection("evaluations").stream():
         e = ev.to_dict()
         op = ops.get(f"{e['proposal_id']}.{e['purpose']}.{e['agent_id']}")
-        if op and e.get("received_at") and op.get("created_at"):
-            trips.append((e["received_at"] - op["created_at"]).total_seconds())
-    return {"model_calls": calls, "evaluation_round_trips": trips}
+        if op and e.get("received_at") and op.get("created_at") and e["purpose"] == "evaluate":
+            trip = (e["received_at"] - op["created_at"]).total_seconds()
+            trips.append(trip)
+            slowest[(e["proposal_id"], e["purpose"])] = max(slowest[(e["proposal_id"], e["purpose"])], trip)
+    # Members are checked in parallel, so each round costs its slowest member.
+    return {"model_calls": calls, "evaluation_round_trips": trips, "evaluation_seconds_on_critical_path": sum(slowest.values())}
+
+
+def table_row(summary):
+    """The performance.md row for a measured label; the commit is the checkout's HEAD."""
+    commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
+    calls = summary["model_calls_per_run"]
+    detail = "; ".join(f"{name} {v['calls']:g} calls {v['seconds']:g} s {v['reasoning_tokens']:g} reasoning tokens"
+                       for name, v in sorted(calls.items()))
+    agreed = sum(o == "Agreed" for o in summary["outcomes"])
+    return (f"| {summary['label']} | {commit} | {agreed} of {summary['runs']} | "
+            f"{summary['median_seconds_to_first_plan']:.1f} | {summary['median_seconds_to_checked_plan']:.1f} | "
+            f"{summary['median_seconds_approval_to_agreed']:.1f} | {summary['model_seconds_per_run']:.1f} | "
+            f"{summary['median_evaluation_seconds_on_critical_path']:.1f} | {summary['median_other_seconds_to_checked_plan']:.1f} | {detail} |")
+
+
+def measure(label, runs):
+    for command in ("down", "up"):
+        subprocess.run([sys.executable, str(Path(__file__).resolve()), command], cwd=ROOT, check=command == "up",
+                       stdout=subprocess.DEVNULL)
+    try:
+        bench(label, runs)
+    finally:
+        subprocess.run([sys.executable, str(Path(__file__).resolve()), "down"], cwd=ROOT, stdout=subprocess.DEVNULL)
+    summary = json.loads((STATE / f"{label}.json").read_text())["summary"]
+    print(table_row(summary))
 
 
 def median(values):
@@ -196,10 +229,16 @@ def median(values):
     return statistics.median(values) if values else None
 
 
-def bench(label, runs):
+def bench(label, runs, again=False):
+    """Runs the scenario, or with again=True recomputes the saved label's metrics from the stack's records."""
     manifest = m5a.load(m5a.load(INDEX)["manifest"])
     results = []
-    for index in range(runs):
+    if again:
+        for saved in json.loads((STATE / f"{label}.json").read_text())["runs"]:
+            results.append({**{k: v for k, v in saved.items() if k not in ("model_calls", "evaluation_round_trips",
+                            "evaluation_seconds_on_critical_path")}, **firestore_metrics(manifest, saved["group_id"])})
+        runs = len(results)
+    for index in range(0 if again else runs):
         result = one_run(manifest, index)
         result.update(firestore_metrics(manifest, result["group_id"]))
         results.append(result)
@@ -212,11 +251,15 @@ def bench(label, runs):
         "median_seconds_to_checked_plan": median(r["seconds_to_checked_plan"] for r in results),
         "median_seconds_approval_to_agreed": median(r["seconds_approval_to_agreed"] for r in results),
         "median_evaluation_round_trip": median(t for r in results for t in r["evaluation_round_trips"]),
+        "median_evaluation_seconds_on_critical_path": median(r["evaluation_seconds_on_critical_path"] for r in results),
         "model_calls_per_run": {p: {key: round(median(r["model_calls"].get(p, {}).get(key, 0) for r in results), 1)
                                     for key in ("calls", "seconds", "prompt_tokens", "completion_tokens", "reasoning_tokens")}
                                 for p in purposes},
     }
     summary["model_seconds_per_run"] = round(sum(v["seconds"] for v in summary["model_calls_per_run"].values()), 1)
+    summary["median_other_seconds_to_checked_plan"] = round(median(
+        r["seconds_to_checked_plan"] - sum(v["seconds"] for v in r["model_calls"].values())
+        - r["evaluation_seconds_on_critical_path"] for r in results), 1)
     STATE.mkdir(parents=True, exist_ok=True)
     (STATE / f"{label}.json").write_text(json.dumps({"summary": summary, "runs": results}, indent=1, default=str))
     print(json.dumps(summary, indent=1))
@@ -224,11 +267,14 @@ def bench(label, runs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["up", "down", "bench", "serve"])
+    parser.add_argument("command", choices=["up", "down", "bench", "measure", "row", "serve"])
     parser.add_argument("label", nargs="?")
-    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--again", action="store_true")
     parser.add_argument("--manifest")
     parser.add_argument("--role")
     args = parser.parse_args()
     {"up": up, "down": down, "serve": lambda: serve(args.manifest, args.role),
-     "bench": lambda: bench(args.label, args.runs)}[args.command]()
+     "bench": lambda: bench(args.label, args.runs, args.again),
+     "measure": lambda: measure(args.label, args.runs),
+     "row": lambda: print(table_row(json.loads((STATE / f"{args.label}.json").read_text())["summary"]))}[args.command]()

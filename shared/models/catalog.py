@@ -47,12 +47,17 @@ MODELS = {
 }
 
 
+# Strategy and consistency calls return a constrained JSON object that code validates, so they run without extended
+# reasoning. Binding picks exact times and values, so it keeps reasoning.
+PLANNING_WITHOUT_THINKING = {"synthesis": NO_THINKING, "public_consistency": NO_THINKING}
+
 COORDINATOR_MODELS = {
-    "nvidia/Nemotron-3.5-Super-VL": {**MODELS["nvidia/Nemotron-3.5-Super-VL"], "structured": False},
+    "nvidia/Nemotron-3.5-Super-VL": {**MODELS["nvidia/Nemotron-3.5-Super-VL"], "structured": False,
+                                     "purpose_extra_body": PLANNING_WITHOUT_THINKING},
     "Qwen/Qwen3-235B-A22B-Instruct-2507": {**MODELS["Qwen/Qwen3-235B-A22B-Instruct-2507"], "structured": True},
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
         **MODELS["nvidia/nemotron-3.5-super-vl-120b-a12b"], "structured": True,
-        "purpose_extra_body": {"synthesis": NO_THINKING},
+        "purpose_extra_body": PLANNING_WITHOUT_THINKING,
         "unsupported_schema_keywords": ("uniqueItems",),
     },
 }
