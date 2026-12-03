@@ -35,8 +35,8 @@ log = logging.getLogger(__name__)
 LEASE = timedelta(seconds=30)
 DRAFT_SECONDS = 540  # two routes, two attempts, two turns, plus persistence
 DRAFT_LEASE = timedelta(seconds=DRAFT_SECONDS + 30)
-POLL_SECONDS = 2.0
-MAX_POLLS = 90
+POLL_SECONDS = 1.0
+MAX_POLLS = 180
 WAITING_STATES = (TaskState.TASK_STATE_SUBMITTED, TaskState.TASK_STATE_WORKING)
 
 
