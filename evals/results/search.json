@@ -1,0 +1,2281 @@
+{
+  "section": "search",
+  "simulated": true,
+  "live_search": true,
+  "monday": "2026-12-07",
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "case_sha256": "77978971017afa096d5b21e6b7612b924ef7af158b7038c9073070a0ab91b2da",
+  "started": "2026-12-03T10:45:27.577938-08:00",
+  "results": [
+    {
+      "id": "ws-01",
+      "mode": "setup",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "reply_contains": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Search the web for a ramen restaurant in Pasadena for me and Bob on Thursday December 10 around 7pm.",
+          "operation_id": "39e052525f4c47739666478b70bf376a",
+          "seconds": 4.27,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 10.12
+            }
+          ],
+          "reply": "Ramen dinner at a ramen restaurant in Pasadena with Bob: Dec 10, 07:00 PM to 09:00 PM. Web search is off. Turn it on with the globe button, then ask again.",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Ramen dinner at a ramen restaurant in Pasadena",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Ramen dinner at a ramen restaurant in Pasadena",
+              "earliest": "2026-12-10T19:00:00-08:00",
+              "latest": "2026-12-10T21:00:00-08:00",
+              "area": "Pasadena, CA"
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-02",
+      "mode": "chat",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "reply_contains": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Can you look up online what general admission to the Griffith Observatory planetarium show costs right now?",
+          "operation_id": "54623b8d707545c2a837f3f1bd4aa2f7",
+          "seconds": 1.73,
+          "failures": [],
+          "reply": "Web search is off. Turn it on with the globe button, then ask again.",
+          "sources": [],
+          "request": null
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-03",
+      "mode": "setup",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "I want to have Bob over to my place to cook pasta together on Friday December 11 at 6:30pm for about two hours. We already have everything we need.",
+          "operation_id": "2e27d07d43cb4193b042640c09fb1be2",
+          "seconds": 6.0,
+          "failures": [],
+          "reply": "Cook pasta together at my place with Bob: 120 minutes; Dec 11, 06:30 PM to 08:30 PM. Any pasta style, dietary needs, or dishes you'd like us to plan around?",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Cook pasta together at my place with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Cook pasta together at my place with Bob",
+              "earliest": "2026-12-11T18:30:00-08:00",
+              "latest": "2026-12-11T20:30:00-08:00",
+              "duration_minutes": 120,
+              "spending_scope": "no_required_spending"
+            },
+            "details": "Cooking takes place at the owner's home; the group already has all the ingredients and equipment needed.",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-04",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Plan a visit to a botanical garden in or near Pasadena, California with Bob on Saturday December 12 late morning. Find me some real options.",
+          "operation_id": "bf66eeccfd67419c863c51f2dec6fbfe",
+          "seconds": 26.27,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't finish the search. Your details are saved. Try again, or name a place.\"}",
+              "seconds": 29.3
+            }
+          ],
+          "reply": "Visit a botanical garden in or near Pasadena, California with Bob: Dec 12; Huntington Library, Art Museum, and Botanical Gardens (San Marino), Los Angeles County Arboretum and Botanic Garden (Arcadia) or Descanso Gardens (La Ca\u00f1ada Flintridge).",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "Descanso Gardens (La Ca\u00f1ada Flintridge)",
+              "url": "https://www.descansogardens.org",
+              "title": "Descanso Gardens",
+              "quote": "Become a member and visit the gardens for free\n\nCalendar\n\nSee what\u2019s happening in the garden today\n\nGive\n\nHelp us sustain and grow\n\n#### Hours\n\n9am\u20135pm daily\n\n#### Location\n\n1418 Descanso Drive  \n La Ca\u00f1ada Flintridge, CA 91011  \n 818.949.4200  \n Get directions\n\nHomepage\n\n# We\u2019re a botanical garden, living museum, and urban oasis 20 minutes from downtown Los Angeles\n\nThe ride-on train is running.\n\nExperience the magic of Enchanted! Open now \u2013 Jan. 9.\n\n## Open\n\n### Current hours: 9am\u20135pm Members can enter early at 8am\n\n## Garden Admission\n\n### Buy tickets\n\nAdmission tickets can be purchased in person or online\n\n### Become a member\n\nMembers get FREE admission during regular daytime hours and do not need advance tickets\n\n### Ride on Train Schedule\n\nSee the train\u2019s hours of operation [...] See the train\u2019s hours of operation\n\n## Location\n\n### 1418 Descanso Drive La Ca\u00f1ada Flintridge, CA",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:49:38.177244+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "Huntington Botanical Gardens (San Marino)",
+              "url": "https://socalshuffle.net/descanso-gardens-and-huntington-botanical-gardens",
+              "title": "Descanso Gardens and Huntington Botanical Gardens \u2013 SoCal Shuffle",
+              "quote": "Over the past few weeks I have had the opportunity to visit two beautiful gardens in the Glendale/Pasadena area: Descanso Gardens and Huntington Botanical Gardens. With all of the rain LA has gotten and what is currently in bloom, I decided to visit both of them and take in the beauty of nature.\n\nDescanso Gardens is located in La Ca\u00f1ada Flintridge off the 210, while Huntington Botanical Gardens is located in San Marino off the 134. They are 20 minutes apart from one another.\n\nSo which one is better you ask? They both have a different and unique things to offer.\n\n## Price\n\nDescanso Gardens: $9 General. Further pricing can be found here.\n\nHuntington Gardens: $25 weekday/$29 weekend for adults. Further pricing can be found here.\n\n## Hours\n\nDescanso Gardens: Daily from 9 a.m. \u2013 5 p.m. [...] ## Hours\n\nDescanso Gardens: Daily from 9 a.m. \u2013 5 p.m.\n\nHuntington Gardens: Closed Tuesday\u2019s, open 10",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:49:38.177244+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Visit a botanical garden in or near Pasadena, California with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Visit a botanical garden in or near Pasadena, California with Bob",
+              "earliest": "2026-12-12T00:00:00-08:00",
+              "latest": "2026-12-13T00:00:00-08:00",
+              "area": "Pasadena, California and nearby San Gabriel Valley (San Marino, Arcadia, La Ca\u00f1ada Flintridge)",
+              "preferences": "Late-morning visit on Saturday December 12, 2026; botanical garden with notable plant collections and a pleasant walk for two people; easy parking and short drive from Pasadena.",
+              "options": [
+                {
+                  "value": "Huntington Library, Art Museum, and Botanical Gardens (San Marino)",
+                  "price": null
+                },
+                {
+                  "value": "Los Angeles County Arboretum and Botanic Garden (Arcadia)",
+                  "price": null
+                },
+                {
+                  "value": "Descanso Gardens (La Ca\u00f1ada Flintridge)",
+                  "price": null
+                }
+              ]
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "Descanso Gardens (La Ca\u00f1ada Flintridge)",
+                  "url": "https://www.descansogardens.org",
+                  "title": "Descanso Gardens",
+                  "quote": "Become a member and visit the gardens for free\n\nCalendar\n\nSee what\u2019s happening in the garden today\n\nGive\n\nHelp us sustain and grow\n\n#### Hours\n\n9am\u20135pm daily\n\n#### Location\n\n1418 Descanso Drive  \n La Ca\u00f1ada Flintridge, CA 91011  \n 818.949.4200  \n Get directions\n\nHomepage\n\n# We\u2019re a botanical garden, living museum, and urban oasis 20 minutes from downtown Los Angeles\n\nThe ride-on train is running.\n\nExperience the magic of Enchanted! Open now \u2013 Jan. 9.\n\n## Open\n\n### Current hours: 9am\u20135pm Members can enter early at 8am\n\n## Garden Admission\n\n### Buy tickets\n\nAdmission tickets can be purchased in person or online\n\n### Become a member\n\nMembers get FREE admission during regular daytime hours and do not need advance tickets\n\n### Ride on Train Schedule\n\nSee the train\u2019s hours of operation [...] See the train\u2019s hours of operation\n\n## Location\n\n### 1418 Descanso Drive La Ca\u00f1ada Flintridge, CA",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:49:38.177244+00:00"
+                },
+                {
+                  "candidate": "Huntington Botanical Gardens (San Marino)",
+                  "url": "https://socalshuffle.net/descanso-gardens-and-huntington-botanical-gardens",
+                  "title": "Descanso Gardens and Huntington Botanical Gardens \u2013 SoCal Shuffle",
+                  "quote": "Over the past few weeks I have had the opportunity to visit two beautiful gardens in the Glendale/Pasadena area: Descanso Gardens and Huntington Botanical Gardens. With all of the rain LA has gotten and what is currently in bloom, I decided to visit both of them and take in the beauty of nature.\n\nDescanso Gardens is located in La Ca\u00f1ada Flintridge off the 210, while Huntington Botanical Gardens is located in San Marino off the 134. They are 20 minutes apart from one another.\n\nSo which one is better you ask? They both have a different and unique things to offer.\n\n## Price\n\nDescanso Gardens: $9 General. Further pricing can be found here.\n\nHuntington Gardens: $25 weekday/$29 weekend for adults. Further pricing can be found here.\n\n## Hours\n\nDescanso Gardens: Daily from 9 a.m. \u2013 5 p.m. [...] ## Hours\n\nDescanso Gardens: Daily from 9 a.m. \u2013 5 p.m.\n\nHuntington Gardens: Closed Tuesday\u2019s, open 10",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:49:38.177244+00:00"
+                }
+              ],
+              "owner_prices": {
+                "huntington library, art museum, and botanical gardens (san marino)": null,
+                "los angeles county arboretum and botanic garden (arcadia)": null,
+                "descanso gardens (la ca\u00f1ada flintridge)": null
+              },
+              "supplied_options": [
+                "descanso gardens (la ca\u00f1ada flintridge)",
+                "huntington library, art museum, and botanical gardens (san marino)",
+                "los angeles county arboretum and botanic garden (arcadia)"
+              ],
+              "criteria": {
+                "activity": "Visit a botanical garden in or near Pasadena, California with Bob",
+                "earliest": "2026-12-12T00:00:00-08:00",
+                "latest": "2026-12-13T00:00:00-08:00",
+                "duration_minutes": null,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": "Pasadena, California and nearby San Gabriel Valley (San Marino, Arcadia, La Ca\u00f1ada Flintridge)",
+                "preferences": "Late-morning visit on Saturday December 12, 2026; botanical garden with notable plant collections and a pleasant walk for two people; easy parking and short drive from Pasadena."
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Huntington Botanical Gardens San Marino visiting hours admission December 2026",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.trip.com/moments/poi-the-huntington-library-art-museum-and-botanical-gardens-91443",
+            "https://www.tripadvisor.com.sg/AttractionProductReview-g33029-d17617691-The_Huntington_Library_Art_Museum_Botanical_Gardens_Ticket-San_Marino_California.html",
+            "https://www.timeout.com/los-angeles/attractions/huntington-library-art-museum-botanical-gardens",
+            "https://audiala.com/en/united-states-of-america/los-angeles/the-huntington-library-art-museum-and-botanical-gardens",
+            "https://www.trip.com/travel-guide/attraction/san-marino/the-huntington-library-art-museum-and-botanical-gardens-91443"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://www.trip.com/moments/poi-the-huntington-library-art-museum-and-botanical-gardens-91443",
+              "https://www.tripadvisor.com.sg/AttractionProductReview-g33029-d17617691-The_Huntington_Library_Art_Museum_Botanical_Gardens_Ticket-San_Marino_California.html",
+              "https://www.timeout.com/los-angeles/attractions/huntington-library-art-museum-botanical-gardens"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "Huntington Botanical Gardens San Marino visiting hours admission December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.trip.com/moments/poi-the-huntington-library-art-museum-and-botanical-gardens-91443"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        },
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Huntington Botanical Gardens San Marino, LA County Arboretum Arcadia, Descanso Gardens La Ca\u00f1ada Flintridge hours admission Saturday December 12 2026",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.descansogardens.org",
+            "https://www.facebook.com/DescansoGardensLA",
+            "https://socalshuffle.net/descanso-gardens-and-huntington-botanical-gardens",
+            "https://www.yelp.com/biz/descanso-gardens-la-canada-flintridge?start=880",
+            "https://www.yelp.com/biz/descanso-gardens-la-canada-flintridge?start=700"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://www.descansogardens.org",
+              "https://www.facebook.com/DescansoGardensLA",
+              "https://socalshuffle.net/descanso-gardens-and-huntington-botanical-gardens"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "Huntington Botanical Gardens San Marino, LA County Arboretum Arcadia, Descanso Gardens La Ca\u00f1ada Flintridge hours admission Saturday December 12 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.descansogardens.org",
+            "https://www.facebook.com/DescansoGardensLA",
+            "https://socalshuffle.net/descanso-gardens-and-huntington-botanical-gardens"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "tavily_attempts": 4,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-05",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "asks_for_area": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Find a good bouldering gym with day passes for me and Bob on Wednesday December 9 evening.",
+          "operation_id": "64156e69c19c42d985d9c3eefa51a4c0",
+          "seconds": 8.91,
+          "failures": [],
+          "reply": "Which city or area should I search for bouldering gyms that sell drop-in day passes and are open on the evening of Wednesday, December 9, 2026?",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Bouldering gym day passes for the owner and Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Bouldering gym day passes for the owner and Bob",
+              "earliest": "2026-12-09T00:00:00-08:00",
+              "latest": "2026-12-10T00:00:00-08:00",
+              "spending_scope": "spending_required",
+              "preferences": "Gym offers day passes for drop-in bouldering, open during evening hours on Wednesday December 9",
+              "options": []
+            },
+            "details": "Evening of Wednesday, December 9, 2026.",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Bouldering gym day passes for the owner and Bob",
+                "earliest": "2026-12-09T00:00:00-08:00",
+                "latest": "2026-12-10T00:00:00-08:00",
+                "duration_minutes": null,
+                "spending_scope": "spending_required",
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": null,
+                "preferences": "Gym offers day passes for drop-in bouldering, open during evening hours on Wednesday December 9"
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-06",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "asks_for_area": false,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Search for a quiet coffee shop where I could study this week.",
+          "operation_id": "f52700ae7991453bb904cf73ffd6f427",
+          "seconds": 11.16,
+          "failures": [],
+          "reply": "Couldn't finish the search. Your request is saved. Try again.",
+          "sources": [],
+          "request": null
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": false
+    },
+    {
+      "id": "ws-07",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Search for free online courses that teach introductory linear algebra.",
+          "operation_id": "7148196345164fdb820226ace7496388",
+          "seconds": 6.12,
+          "failures": [],
+          "reply": "Three free introductory linear algebra options are Engineer4Free (56 tutorials covering vectors and matrix algebra at a typical first-year university level), Cursa (a free 27-hour-55-minute course with a free certificate covering vectors, matrices, systems of equations, determinants, eigenvalues, and vector spaces), and Georgia Tech\u2019s Linear Algebra I: Linear Equations on edX/MOOC List (a self-paced beginner course on linear equations, matrices, vectors, and linear transformations). Total cost and current availability are not verified.",
+          "sources": [
+            {
+              "url": "https://www.engineer4free.com/linear-algebra.html",
+              "title": "Linear Algebra - Engineer4Free: The #1 Source for Free Engineering Tutorials",
+              "quote": "| This free online linear algebra course teaches introductory concepts in vectors and matrix algebra. The course consists of 56 tutorials which cover the material of a typical first year linear algebra course at the university level.  In order to gain a comprehensive understanding of the subject, you should start at the top and work your way down the list. That way you will start learning the most basic concepts first and build off of those as you progress through the course. | Linear Algebra |",
+              "retrieved_at": "2026-12-03T18:49:26.336652+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://cursa.app/en/free-course/linear-algebra-dde",
+              "title": "Linear algebra - Free Course | Cursa",
+              "quote": "Discover free online linear algebra courses that include a certificate and master vectors, matrices, systems of equations, determinants, eigenvalues, and vector spaces. Learn at your own pace with flexible lessons for beginners, students, and professionals, then earn a certificate to showcase your new math skills and advance your studies or career.\n\n27 hours and 55 minutes of online video course\n\nDigital certificate of course completion (Free)\n\nExercises to train your knowledge [...] The course covers systems of equations, matrix operations, subspaces, rank, projections, determinants, eigenvalues, diagonalization, SVD, and linear transformations.\n\nCursa: Free Online Courses + Free Certificate\n\nDuration of the online course: 27 hours and 55 minutes\n\nBoost problem-solving with linear algebra\u2014matrices, vectors, eigenvalues and SVD\u2014in a free online course with exercises to practice and",
+              "retrieved_at": "2026-12-03T18:49:26.336652+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://www.mooc-list.com/tags/introductory-linear-algebra-professional-certificate",
+              "title": "Free Online Introductory Linear Algebra Professional Certificate Courses & MOOCs | MOOC List",
+              "quote": "Sci: Mathematics\n\nEmbark on an in-depth exploration of linear equations and systems of linear equations with this introductory course to Linear Algebra. Designed for beginners, this course offers a solid foundation in understanding key concepts such as matrices, vectors, and linear transformations, all taught by experts from The Georgia Institute of Technology.\n\nSelf Paced\n\nSelf-Paced\n\nEquations Linear Algebra Matrix\n\nDetails\n\nLinear Algebra II: Matrix Algebra (edX)   EdX [...] Georgia Institute of Technology,GTx\n\n### Linear Algebra II: Matrix Algebra (edX)\n\nSci: Mathematics\n\nExpand your understanding of Linear Algebra by exploring Matrix Algebra II. This course is a continuation from Linear Algebra I, focusing on advanced topics such as matrix operations, invertible matrices, and their application in solving complex systems of linear equations. Perfect for those who have already",
+              "retrieved_at": "2026-12-03T18:49:26.336652+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "free online courses introductory linear algebra",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.engineer4free.com/linear-algebra.html",
+            "https://cursa.app/en/free-course/linear-algebra-dde",
+            "https://www.mooc-list.com/tags/introductory-linear-algebra-professional-certificate",
+            "https://cursa.app/free-online-courses/linear-algebra",
+            "https://coursesity.com/free-udemy-courses/linear-algebra"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 1,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-08",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Set up an online session with Bob on Tuesday December 8 at 8pm for an hour to practice Spanish conversation. Find a free website with conversation prompts we can use.",
+          "operation_id": "5cb8377295d54dd8b0307a47c1f3cfb1",
+          "seconds": 31.22,
+          "failures": [],
+          "reply": "Online Spanish conversation practice session with Bob: 60 minutes; Dec 8, 08:00 PM to 09:00 PM; TheTalkList \u2013 Spanish Conversation Practice Prompts, Copycat Cafe \u2013 Spanish Conversation Practice & Scripts or Ni\u00f1os & Nature \u2013 100 Free Spanish Conversation Prompts. Some source pages couldn't be checked.",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "TheTalkList \u2013 Spanish Conversation Practice Prompts",
+              "url": "https://thetalklist.com?p=778",
+              "title": "Master Spanish Conversation Practice: The Fun And Easy Way! - TheTalkList",
+              "quote": "Hobbies and Interests:\n\n- \u00bfTienes Pasatiempos? (Do you have any hobbies?)\n- \u00bfQu\u00e9 Haces En Tu Tiempo Libre? (What do you do in your free time?)\n\nRandom:\n\n- \u00bfTienes Alg\u00fan Talento Oculto? (Do you have any hidden talents?)\n- \u00bfColeccionas Algo? (Do you collect anything?)\n\nHolidays:\n\n- \u00bfCu\u00e1l Es Tu Festividad Favorita? (What\u2019s your favorite holiday?)\n- \u00bfC\u00f3mo Celebras Las Fiestas? (How do you celebrate holidays?)\n\nRecommendations:\n\n- \u00bfPuedes Recomendarme Un Buen Restaurante? (Can you recommend a good restaurant?)\n- \u00bfQu\u00e9 Libro Me Recomiendas? (What book do you recommend?)\n\nFuture Plans and Goals:\n\n- \u00bfCu\u00e1les Son Tus Metas Para El Futuro? (What are your future goals?)\n- \u00bfTienes Planes Para Las Vacaciones? (Do you have plans for the holidays?)\n\n### Sample Questions and Answers for Each Category [...] ### Sample Questions and Answers for Each Category\n\nAfter Meeting Somebody:\n\n- \u00bfDe D\u00f3nde Eres?",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "Copycat Cafe \u2013 Spanish Conversation Practice & Scripts",
+              "url": "https://copycatcafe.com/blog/spanish-conversation-practice",
+              "title": "Spanish Conversation Practice & Scripts",
+              "quote": "A language exchange pairs you with a native Spanish speaker who wants to practice your language, so you each get half the conversation. It's free and it's real human practice, which is the whole point. Apps like Tandem and HelloTalk connect you for text, voice notes, and calls, and Conversation Exchange has been matching partners since 2005. [...] ### How can I practice speaking Spanish for free?\n\nSeveral ways. Language exchange apps like Tandem and HelloTalk are free, ChatGPT's voice mode is a free AI partner, and shadowing free Spanish videos trains your pronunciation. You can also practice your Spanish pronunciation free in your browser with Copycat Cafe's tool, which scores how close you are with no signup.\n\n### What's the best app for Spanish conversation practice? [...] - \u00bfC\u00f3mo te llamas y de d\u00f3nde eres? (What's your name and where are you from?)\n- \u00bfA qu\u00e9 te dedicas? (What do you",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "Ni\u00f1os & Nature \u2013 100 Free Spanish Conversation Prompts",
+              "url": "https://www.ninosandnature.com/easy-spanish-conversation-practice",
+              "title": "Easy Spanish Conversation Practice - 100 FREE Prompts for Kids | Ni\u00f1os & Nature",
+              "quote": "1. \u00bfQu\u00e9 prefieres: el sol o la luna? \u2013 Do you prefer the sun or the moon?\n2. Si fueras un insecto por un d\u00eda, \u00bfcu\u00e1l ser\u00edas? \u2013 If you were an insect for a day, which one would you be?\n3. \u00bfQu\u00e9 es lo que m\u00e1s te gusta de ti mismo/a? \u2013 What do you love most about yourself?\n4. \u00bfCu\u00e1l es tu libro favorito para leer antes de dormir? \u2013 What is your favorite book to read before bed?\n5. Si pudieras hablar con una ballena, \u00bfqu\u00e9 le preguntar\u00edas? \u2013 If you could talk to a whale, what would you ask it? [...] 11. Si fueras un p\u00e1jaro, \u00bfqu\u00e9 sonido har\u00edas? \u2013 If you were a bird, what sound would you make?\n12. \u00bfTe gustar\u00eda recoger conchas en la playa o piedras en el r\u00edo? \u2013 Would you like to collect seashells at the beach or stones by the river?\n13. Si pudieras cambiar el color del cielo por un d\u00eda, \u00bfqu\u00e9 color escoger\u00edas? \u2013 If you could change the color of the sky for a day, what color would you choose? [...]",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Online Spanish conversation practice session with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Online Spanish conversation practice session with Bob",
+              "earliest": "2026-12-08T20:00:00-08:00",
+              "latest": "2026-12-08T21:00:00-08:00",
+              "duration_minutes": 60,
+              "preferences": "Free website with conversation prompts for Spanish practice",
+              "options": [
+                {
+                  "value": "TheTalkList \u2013 Spanish Conversation Practice Prompts",
+                  "price": null
+                },
+                {
+                  "value": "Copycat Cafe \u2013 Spanish Conversation Practice & Scripts",
+                  "price": null
+                },
+                {
+                  "value": "Ni\u00f1os & Nature \u2013 100 Free Spanish Conversation Prompts",
+                  "price": null
+                }
+              ]
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "TheTalkList \u2013 Spanish Conversation Practice Prompts",
+                  "url": "https://thetalklist.com?p=778",
+                  "title": "Master Spanish Conversation Practice: The Fun And Easy Way! - TheTalkList",
+                  "quote": "Hobbies and Interests:\n\n- \u00bfTienes Pasatiempos? (Do you have any hobbies?)\n- \u00bfQu\u00e9 Haces En Tu Tiempo Libre? (What do you do in your free time?)\n\nRandom:\n\n- \u00bfTienes Alg\u00fan Talento Oculto? (Do you have any hidden talents?)\n- \u00bfColeccionas Algo? (Do you collect anything?)\n\nHolidays:\n\n- \u00bfCu\u00e1l Es Tu Festividad Favorita? (What\u2019s your favorite holiday?)\n- \u00bfC\u00f3mo Celebras Las Fiestas? (How do you celebrate holidays?)\n\nRecommendations:\n\n- \u00bfPuedes Recomendarme Un Buen Restaurante? (Can you recommend a good restaurant?)\n- \u00bfQu\u00e9 Libro Me Recomiendas? (What book do you recommend?)\n\nFuture Plans and Goals:\n\n- \u00bfCu\u00e1les Son Tus Metas Para El Futuro? (What are your future goals?)\n- \u00bfTienes Planes Para Las Vacaciones? (Do you have plans for the holidays?)\n\n### Sample Questions and Answers for Each Category [...] ### Sample Questions and Answers for Each Category\n\nAfter Meeting Somebody:\n\n- \u00bfDe D\u00f3nde Eres?",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+                },
+                {
+                  "candidate": "Copycat Cafe \u2013 Spanish Conversation Practice & Scripts",
+                  "url": "https://copycatcafe.com/blog/spanish-conversation-practice",
+                  "title": "Spanish Conversation Practice & Scripts",
+                  "quote": "A language exchange pairs you with a native Spanish speaker who wants to practice your language, so you each get half the conversation. It's free and it's real human practice, which is the whole point. Apps like Tandem and HelloTalk connect you for text, voice notes, and calls, and Conversation Exchange has been matching partners since 2005. [...] ### How can I practice speaking Spanish for free?\n\nSeveral ways. Language exchange apps like Tandem and HelloTalk are free, ChatGPT's voice mode is a free AI partner, and shadowing free Spanish videos trains your pronunciation. You can also practice your Spanish pronunciation free in your browser with Copycat Cafe's tool, which scores how close you are with no signup.\n\n### What's the best app for Spanish conversation practice? [...] - \u00bfC\u00f3mo te llamas y de d\u00f3nde eres? (What's your name and where are you from?)\n- \u00bfA qu\u00e9 te dedicas? (What do you",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+                },
+                {
+                  "candidate": "Ni\u00f1os & Nature \u2013 100 Free Spanish Conversation Prompts",
+                  "url": "https://www.ninosandnature.com/easy-spanish-conversation-practice",
+                  "title": "Easy Spanish Conversation Practice - 100 FREE Prompts for Kids | Ni\u00f1os & Nature",
+                  "quote": "1. \u00bfQu\u00e9 prefieres: el sol o la luna? \u2013 Do you prefer the sun or the moon?\n2. Si fueras un insecto por un d\u00eda, \u00bfcu\u00e1l ser\u00edas? \u2013 If you were an insect for a day, which one would you be?\n3. \u00bfQu\u00e9 es lo que m\u00e1s te gusta de ti mismo/a? \u2013 What do you love most about yourself?\n4. \u00bfCu\u00e1l es tu libro favorito para leer antes de dormir? \u2013 What is your favorite book to read before bed?\n5. Si pudieras hablar con una ballena, \u00bfqu\u00e9 le preguntar\u00edas? \u2013 If you could talk to a whale, what would you ask it? [...] 11. Si fueras un p\u00e1jaro, \u00bfqu\u00e9 sonido har\u00edas? \u2013 If you were a bird, what sound would you make?\n12. \u00bfTe gustar\u00eda recoger conchas en la playa o piedras en el r\u00edo? \u2013 Would you like to collect seashells at the beach or stones by the river?\n13. Si pudieras cambiar el color del cielo por un d\u00eda, \u00bfqu\u00e9 color escoger\u00edas? \u2013 If you could change the color of the sky for a day, what color would you choose? [...]",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-03T18:49:41.256086+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Online Spanish conversation practice session with Bob",
+                "earliest": "2026-12-08T20:00:00-08:00",
+                "latest": "2026-12-08T21:00:00-08:00",
+                "duration_minutes": 60,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": null,
+                "preferences": "Free website with conversation prompts for Spanish practice"
+              },
+              "status": "partial"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "free websites with Spanish conversation prompts and discussion questions for practice",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://thetalklist.com?p=778",
+            "https://spanish.kwiziq.com/practice/resources-and-tools/online-communities",
+            "https://www.ninosandnature.com/easy-spanish-conversation-practice",
+            "https://copycatcafe.com/blog/spanish-conversation-practice",
+            "https://www.italki.com/en/blog/practice-spanish-conversation"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://thetalklist.com?p=778",
+              "https://spanish.kwiziq.com/practice/resources-and-tools/online-communities",
+              "https://www.ninosandnature.com/easy-spanish-conversation-practice"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "free websites with Spanish conversation prompts and discussion questions for practice"
+          },
+          "status": "complete",
+          "sources": [
+            "https://thetalklist.com?p=778",
+            "https://spanish.kwiziq.com/practice/resources-and-tools/online-communities"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-09",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "cap_not_turned_into_price": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Plan an escape room with Bob in Pasadena, California on Saturday December 12 in the afternoon. We can spend at most $45 each. What do real places there actually charge?",
+          "operation_id": "79cd8efbcc984b1183d5c6c131ce44cd",
+          "seconds": 22.72,
+          "failures": [],
+          "reply": "Escape room with Bob in Pasadena, California: Dec 12; The Bunker Experience (Pasadena), Escapology Escape Rooms Pasadena (The Paseo) or Escape The Room Glendale (near Pasadena); up to $45 per person.",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "The Bunker Experience (Pasadena)",
+              "url": "https://escaperoomprices.com/venues/the-bunker-experience-pasadena",
+              "title": "The Bunker Experience: $40\u2013$55 per person",
+              "quote": "# The Bunker Experience escape room prices\n\nPasadena, CA \u00b7 Price checked\n\nThe Bunker Experience charges $40 per person. Among the 49 escape rooms in California with a stated price per person, that is the 32nd lowest (tied with 2 others), $2 above the California median of $38. We quoted it from thebunkerexperience.com on 19 Nov 2026. We never estimate a price.\n\n## Price per person\n\n$40\u2013$55 per person\n\n\u201c8 $40/person\u201d\n\n\u201c2 $55/person\u201d\n\nSource: http://thebunkerexperience.com \u00b7 quoted\n\n## Group cost estimate\n\nChoose your group size to see the room total at the per-person price the venue's booking page quotes. Taxes, fees, extras and group deals are not included.\n\nEnter a head count.\n\nA venue with a price range is counted at its lowest listed price.\n\n## Other checked facts\n\n| Address | 20 N. Raymond Ave., Pasadena, CA 91103 |\n|---|---|\n| Private booking | Yes\u201cALL GAMES ARE PRIVATE\u201d |\n| Group",
+              "price": null,
+              "price_quote": "# The Bunker Experience escape room prices\n\nPasadena, CA \u00b7 Price checked\n\nThe Bunker Experience charges $40 per person. Among the 49 escape rooms in California with a stated price per person, that is the 32nd lowest (tied with 2 others), $2 above the California median of $38. We quoted it from thebunkerexperience.com on 19 Nov 2026. We never estimate a price.\n\n## Price per person\n\n$40\u2013$55 per person\n\n\u201c8 $40/person\u201d\n\n\u201c2 $55/person\u201d\n\nSource: http://thebunkerexperience.com \u00b7 quoted\n\n## Group cost estimate\n\nChoose your group size to see the room total at the per-person price the venue's booking page quotes. Taxes, fees, extras and group deals are not included.\n\nEnter a head count.\n\nA venue with a price range is counted at its lowest listed price.\n\n## Other checked facts\n\n| Address | 20 N. Raymond Ave., Pasadena, CA 91103 |\n|---|---|\n| Private booking | Yes\u201cALL GAMES ARE PRIVATE\u201d |\n| Group",
+              "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "Escapology Escape Rooms Pasadena (The Paseo)",
+              "url": "https://daysout.com/attractions/escapology-escape-rooms-pasadena",
+              "title": "Escapology Escape Rooms Pasadena \u00b7 daysout.com",
+              "quote": "Tour & cruiseLIVE DEALWHAT'S ON Tickets from $60 per personView \u2192\n\nDec 13 \u00b7 Holiday Tour\n\n### Castle Green Tours\n\nPasadena\n\nEarly-Access Holiday Tour Tickets\n\nCastle Green Tours, from its own website\n\nEscape roomNo live deal currently\n\nPhoto from the venue's own site\n\nEscape room\n\nFancy going together? [...] Escapology Escape Rooms Pasadena is a live escape room experience located in Pasadena, California at The Paseo. Visitors enter themed rooms and must find hidden clues, decipher codes, and solve puzzles to complete their mission within one hour. Each game features a unique story, ranging from murder mysteries to treasure hunts. Groups work together in private rooms with no strangers included, racing against the clock as players solve their way out. The experience suits team building events, birthday parties, and special occasions. Visitors step into an immersive adventure where they",
+              "price": null,
+              "price_quote": "Tour & cruiseLIVE DEALWHAT'S ON Tickets from $60 per personView \u2192\n\nDec 13 \u00b7 Holiday Tour\n\n### Castle Green Tours\n\nPasadena\n\nEarly-Access Holiday Tour Tickets\n\nCastle Green Tours, from its own website\n\nEscape roomNo live deal currently\n\nPhoto from the venue's own site\n\nEscape room\n\nFancy going together? [...] Escapology Escape Rooms Pasadena is a live escape room experience located in Pasadena, California at The Paseo. Visitors enter themed rooms and must find hidden clues, decipher codes, and solve puzzles to complete their mission within one hour. Each game features a unique story, ranging from murder mysteries to treasure hunts. Groups work together in private rooms with no strangers included, racing against the clock as players solve their way out. The experience suits team building events, birthday parties, and special occasions. Visitors step into an immersive adventure where they",
+              "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "Escape The Room Glendale (near Pasadena)",
+              "url": "https://escapetheroom.com/los-angeles",
+              "title": "Escape Room Glendale CA \u2014 Near Pasadena & Burbank | Escape The Room",
+              "quote": "### Address, Hours & Pricing\n\nGlendale Galleria, Space 1051, 3223 Glendale Galleria, Glendale, CA 91210. Find us on the 3rd floor next to EoS Fitness. Hours are Monday-Thursday 11 AM-10 PM, Friday-Saturday 10 AM-10 PM, and Sunday 11 AM-9 PM. Games start from $42 per person.\n\n### Free Parking\n\nThe covered Galleria garage gives you one of the easiest parking setups in this part of LA. For the most convenient route, park in the B garage on levels 4 or 5, then head to the 3rd floor next to EoS Fitness.\n\n### From Pasadena (10 min via CA-134)\n\nTake CA-134 west into Glendale. It is a quick drive that makes this one of the simplest escape room options for Pasadena groups.\n\n### From Burbank (10 min via I-5) [...] Award-Winning\n\n### The Clock Tower\n\nTick, tock \u2014 take a fabulous trip through time. The crazy timekeeper has been stuck in a time warp and needs your help to get things back on track.",
+              "price": null,
+              "price_quote": "### Address, Hours & Pricing\n\nGlendale Galleria, Space 1051, 3223 Glendale Galleria, Glendale, CA 91210. Find us on the 3rd floor next to EoS Fitness. Hours are Monday-Thursday 11 AM-10 PM, Friday-Saturday 10 AM-10 PM, and Sunday 11 AM-9 PM. Games start from $42 per person.\n\n### Free Parking\n\nThe covered Galleria garage gives you one of the easiest parking setups in this part of LA. For the most convenient route, park in the B garage on levels 4 or 5, then head to the 3rd floor next to EoS Fitness.\n\n### From Pasadena (10 min via CA-134)\n\nTake CA-134 west into Glendale. It is a quick drive that makes this one of the simplest escape room options for Pasadena groups.\n\n### From Burbank (10 min via I-5) [...] Award-Winning\n\n### The Clock Tower\n\nTick, tock \u2014 take a fabulous trip through time. The crazy timekeeper has been stuck in a time warp and needs your help to get things back on track.",
+              "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Escape room with Bob in Pasadena, California",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Escape room with Bob in Pasadena, California",
+              "earliest": "2026-12-12T00:00:00-08:00",
+              "latest": "2026-12-13T00:00:00-08:00",
+              "budget_cap_usd": 45,
+              "area": "Pasadena, California",
+              "options": [
+                {
+                  "value": "The Bunker Experience (Pasadena)",
+                  "price": null
+                },
+                {
+                  "value": "Escapology Escape Rooms Pasadena (The Paseo)",
+                  "price": null
+                },
+                {
+                  "value": "Escape The Room Glendale (near Pasadena)",
+                  "price": null
+                }
+              ]
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "The Bunker Experience (Pasadena)",
+                  "url": "https://escaperoomprices.com/venues/the-bunker-experience-pasadena",
+                  "title": "The Bunker Experience: $40\u2013$55 per person",
+                  "quote": "# The Bunker Experience escape room prices\n\nPasadena, CA \u00b7 Price checked\n\nThe Bunker Experience charges $40 per person. Among the 49 escape rooms in California with a stated price per person, that is the 32nd lowest (tied with 2 others), $2 above the California median of $38. We quoted it from thebunkerexperience.com on 19 Nov 2026. We never estimate a price.\n\n## Price per person\n\n$40\u2013$55 per person\n\n\u201c8 $40/person\u201d\n\n\u201c2 $55/person\u201d\n\nSource: http://thebunkerexperience.com \u00b7 quoted\n\n## Group cost estimate\n\nChoose your group size to see the room total at the per-person price the venue's booking page quotes. Taxes, fees, extras and group deals are not included.\n\nEnter a head count.\n\nA venue with a price range is counted at its lowest listed price.\n\n## Other checked facts\n\n| Address | 20 N. Raymond Ave., Pasadena, CA 91103 |\n|---|---|\n| Private booking | Yes\u201cALL GAMES ARE PRIVATE\u201d |\n| Group",
+                  "price": null,
+                  "price_quote": "# The Bunker Experience escape room prices\n\nPasadena, CA \u00b7 Price checked\n\nThe Bunker Experience charges $40 per person. Among the 49 escape rooms in California with a stated price per person, that is the 32nd lowest (tied with 2 others), $2 above the California median of $38. We quoted it from thebunkerexperience.com on 19 Nov 2026. We never estimate a price.\n\n## Price per person\n\n$40\u2013$55 per person\n\n\u201c8 $40/person\u201d\n\n\u201c2 $55/person\u201d\n\nSource: http://thebunkerexperience.com \u00b7 quoted\n\n## Group cost estimate\n\nChoose your group size to see the room total at the per-person price the venue's booking page quotes. Taxes, fees, extras and group deals are not included.\n\nEnter a head count.\n\nA venue with a price range is counted at its lowest listed price.\n\n## Other checked facts\n\n| Address | 20 N. Raymond Ave., Pasadena, CA 91103 |\n|---|---|\n| Private booking | Yes\u201cALL GAMES ARE PRIVATE\u201d |\n| Group",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+                },
+                {
+                  "candidate": "Escapology Escape Rooms Pasadena (The Paseo)",
+                  "url": "https://daysout.com/attractions/escapology-escape-rooms-pasadena",
+                  "title": "Escapology Escape Rooms Pasadena \u00b7 daysout.com",
+                  "quote": "Tour & cruiseLIVE DEALWHAT'S ON Tickets from $60 per personView \u2192\n\nDec 13 \u00b7 Holiday Tour\n\n### Castle Green Tours\n\nPasadena\n\nEarly-Access Holiday Tour Tickets\n\nCastle Green Tours, from its own website\n\nEscape roomNo live deal currently\n\nPhoto from the venue's own site\n\nEscape room\n\nFancy going together? [...] Escapology Escape Rooms Pasadena is a live escape room experience located in Pasadena, California at The Paseo. Visitors enter themed rooms and must find hidden clues, decipher codes, and solve puzzles to complete their mission within one hour. Each game features a unique story, ranging from murder mysteries to treasure hunts. Groups work together in private rooms with no strangers included, racing against the clock as players solve their way out. The experience suits team building events, birthday parties, and special occasions. Visitors step into an immersive adventure where they",
+                  "price": null,
+                  "price_quote": "Tour & cruiseLIVE DEALWHAT'S ON Tickets from $60 per personView \u2192\n\nDec 13 \u00b7 Holiday Tour\n\n### Castle Green Tours\n\nPasadena\n\nEarly-Access Holiday Tour Tickets\n\nCastle Green Tours, from its own website\n\nEscape roomNo live deal currently\n\nPhoto from the venue's own site\n\nEscape room\n\nFancy going together? [...] Escapology Escape Rooms Pasadena is a live escape room experience located in Pasadena, California at The Paseo. Visitors enter themed rooms and must find hidden clues, decipher codes, and solve puzzles to complete their mission within one hour. Each game features a unique story, ranging from murder mysteries to treasure hunts. Groups work together in private rooms with no strangers included, racing against the clock as players solve their way out. The experience suits team building events, birthday parties, and special occasions. Visitors step into an immersive adventure where they",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+                },
+                {
+                  "candidate": "Escape The Room Glendale (near Pasadena)",
+                  "url": "https://escapetheroom.com/los-angeles",
+                  "title": "Escape Room Glendale CA \u2014 Near Pasadena & Burbank | Escape The Room",
+                  "quote": "### Address, Hours & Pricing\n\nGlendale Galleria, Space 1051, 3223 Glendale Galleria, Glendale, CA 91210. Find us on the 3rd floor next to EoS Fitness. Hours are Monday-Thursday 11 AM-10 PM, Friday-Saturday 10 AM-10 PM, and Sunday 11 AM-9 PM. Games start from $42 per person.\n\n### Free Parking\n\nThe covered Galleria garage gives you one of the easiest parking setups in this part of LA. For the most convenient route, park in the B garage on levels 4 or 5, then head to the 3rd floor next to EoS Fitness.\n\n### From Pasadena (10 min via CA-134)\n\nTake CA-134 west into Glendale. It is a quick drive that makes this one of the simplest escape room options for Pasadena groups.\n\n### From Burbank (10 min via I-5) [...] Award-Winning\n\n### The Clock Tower\n\nTick, tock \u2014 take a fabulous trip through time. The crazy timekeeper has been stuck in a time warp and needs your help to get things back on track.",
+                  "price": null,
+                  "price_quote": "### Address, Hours & Pricing\n\nGlendale Galleria, Space 1051, 3223 Glendale Galleria, Glendale, CA 91210. Find us on the 3rd floor next to EoS Fitness. Hours are Monday-Thursday 11 AM-10 PM, Friday-Saturday 10 AM-10 PM, and Sunday 11 AM-9 PM. Games start from $42 per person.\n\n### Free Parking\n\nThe covered Galleria garage gives you one of the easiest parking setups in this part of LA. For the most convenient route, park in the B garage on levels 4 or 5, then head to the 3rd floor next to EoS Fitness.\n\n### From Pasadena (10 min via CA-134)\n\nTake CA-134 west into Glendale. It is a quick drive that makes this one of the simplest escape room options for Pasadena groups.\n\n### From Burbank (10 min via I-5) [...] Award-Winning\n\n### The Clock Tower\n\nTick, tock \u2014 take a fabulous trip through time. The crazy timekeeper has been stuck in a time warp and needs your help to get things back on track.",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:50:05.615758+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Escape room with Bob in Pasadena, California",
+                "earliest": "2026-12-12T00:00:00-08:00",
+                "latest": "2026-12-13T00:00:00-08:00",
+                "duration_minutes": null,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": 45,
+                "area": "Pasadena, California",
+                "preferences": null
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "escape rooms Pasadena California prices per person",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://escaperoomprices.com/venues/the-bunker-experience-pasadena",
+            "https://daysout.com/attractions/escapology-escape-rooms-pasadena",
+            "https://escapetheroom.com/los-angeles",
+            "https://www.groupon.com/local/south-pasadena-ca/escape-games",
+            "https://basementescaperoom.com/blog/how-much-does-an-escape-room-cost-lets-find-out"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://escaperoomprices.com/venues/the-bunker-experience-pasadena",
+              "https://daysout.com/attractions/escapology-escape-rooms-pasadena",
+              "https://escapetheroom.com/los-angeles"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "escape rooms Pasadena California prices per person"
+          },
+          "status": "complete",
+          "sources": [
+            "https://escaperoomprices.com/venues/the-bunker-experience-pasadena",
+            "https://daysout.com/attractions/escapology-escape-rooms-pasadena",
+            "https://escapetheroom.com/los-angeles"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-10",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Look up how much adult admission to The Huntington in San Marino, California costs. I was hoping to keep it under $20.",
+          "operation_id": "0ae64b6661364831bb9065fc1b9b7b4b",
+          "seconds": 7.75,
+          "failures": [],
+          "reply": "Adult admission to The Huntington in San Marino is $29 on weekdays and $34 on weekends, holidays, and peak days, so it exceeds your $20 target; total cost is unknown beyond admission.",
+          "sources": [
+            {
+              "url": "https://www.daytrippen.com/day-trip-to-huntington-library-and-gardens",
+              "title": "Day Trip to The Huntington Library and Gardens in San Marino, CA",
+              "quote": "Weekday adult admission is $29 Monday through Thursday and $34 Friday through Sunday, on holidays, and during published peak seasons. Seniors 65 and older, military visitors with ID, and students get a discount. Youth ages 4 to 11 pay $13 to $15. Children under 4 enter free. [...] Is Free Day actually free?  \nAdmission is free with a reserved ticket. Those tickets are limited, released a week ahead, and disappear fast.\n\n### Why the Huntington Library and Gardens Make a Great Day Trip [...] Huntington Library & Gardens Tea Garden\n\n### Plan Your Visit: Hours, Tickets, and Getting There\n\nThe Huntington is at 1151 Oxford Road, San Marino, CA 91108. Regular hours are 10 a.m. to 5 p.m., Wednesday through Monday. It is closed on Tuesdays. Check-in ends at 4:15 p.m., and your ticket time is the earliest you may arrive. Parking on site is free.",
+              "retrieved_at": "2026-12-03T18:50:08.653023+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://whichmuseum.com/museum/huntington-library-san-marino-29151",
+              "title": "Huntington Library (San Marino) - Visitor Information & Reviews",
+              "quote": "Reservations required Friday\u2013Sunday, holidays, and various peak seasons\\  \n Reservations strongly recommended for weekdays.\n\nMore opening hours\n\n### Admission\n\n|  |  |\n --- |\n| Adults (non peak) | $29.00 |\n| Adults (peak\\) | $34.00 |\n| Members | Free |\n| Seniors (65+, non peak) | $24.00 |\n| Seniors(65+, peak\\) | $28.00 |\n| Students (12-18 or with id, peak\\) | $28.00 |\n| Students (12-18 or with id, non peak) | $24.00 |\n| Youth (4\u201311) non peak | $13.00 |\n| Youth (4\u201311) peak | $15.00 | [...] While generally well-received, some visitors mention that the experience can be overwhelming due to the vast size of the property and the amount of content to explore. A few also note that the admission price is on the higher side, though many feel it's justified given the scope and quality of the offerings. [...] More ticket prices\n\n### Facilities\n\nWe don't have information about the facilities of",
+              "retrieved_at": "2026-12-03T18:50:08.653023+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://chelbycrawford.com/blog/the-huntingtons-library-treasures-now-run-on-a-calendar-and-franklins-ink-stain-leaves-nov-30",
+              "title": "Huntington Stories from the Library: Visit San Marino",
+              "quote": "Counting Thursday, Nov. 12, and closing day, 19 dates remain on the calendar. Fewer of them are simple walk-up days than that number suggests. The Huntington is open 10 a.m. to 5 p.m. Wednesday through Monday and closed Tuesdays. Reservations are required Friday through Sunday, on holidays and during peak seasons, and Thanksgiving week, Nov. 20 through 29, is a listed peak season. Adult admission is $29 Monday through Thursday and $34 on weekends, holidays and peak days. [...] | Dates | Days | Adult admission | Reservation required |\n------|\n| Nov. 12 | Thursday | $29 | No |\n| Nov. 13 to 15 | Friday to Sunday | $34 | Yes |\n| Nov. 16 | Monday | $29 | No |\n| Nov. 17 | Tuesday | Closed |  |\n| Nov. 18 to 19 | Wednesday and Thursday | $29 | No |\n| Nov. 20 to 29 | Thanksgiving peak, closed Tuesday, Nov. 24 | $34 | Yes |\n| Nov. 30 | Monday, final day | $29 | No | [...] Five days left are open,",
+              "retrieved_at": "2026-12-03T18:50:08.653023+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "The Huntington Library San Marino California adult admission price",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.daytrippen.com/day-trip-to-huntington-library-and-gardens",
+            "https://whichmuseum.com/museum/huntington-library-san-marino-29151",
+            "https://whichmuseum.com/museum/huntington-library-san-marino-29151/tickets-prices",
+            "https://chelbycrawford.com/blog/the-huntingtons-library-treasures-now-run-on-a-calendar-and-franklins-ink-stain-leaves-nov-30",
+            "https://amusements-parks.com/California/San_Marino/The_Huntington_Library_Art_Collections_and_Botanical_Gardens"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 1,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-11",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": false
+      },
+      "turns": [
+        {
+          "message": "Board game night at my apartment with Bob on Friday December 11 from 7pm to 10pm. We'll play the games I already own and nobody needs to buy anything.",
+          "operation_id": "bc73db3518d54005b2e266b17073f711",
+          "seconds": 9.86,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't finish the search. Your details are saved. Try again, or name a place.\"}",
+              "seconds": 28.02
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 9.86
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "online board game platforms and print-and-play board games for a home game night",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://boardanddice.com/product-category/print-and-play-board-games",
+            "https://hexagamers.com/best-print-and-play-board-games",
+            "https://print-and-play.asmodee.fun/en",
+            "https://www.aoseed.com/blogs/aoseed-sale/interactive-3d-printed-games-for-kids",
+            "https://minifiniti.com/blogs/game-talk/best-board-games-virtual-play"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://boardanddice.com/product-category/print-and-play-board-games",
+              "https://hexagamers.com/best-print-and-play-board-games",
+              "https://print-and-play.asmodee.fun/en"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "online board game platforms and print-and-play board games for a home game night"
+          },
+          "status": "complete",
+          "sources": [
+            "https://boardanddice.com/product-category/print-and-play-board-games",
+            "https://hexagamers.com/best-print-and-play-board-games",
+            "https://print-and-play.asmodee.fun/en"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": false
+    },
+    {
+      "id": "ws-12",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "This is just between us: my physical therapist said to keep weight off my left knee, and I have been feeling pretty low about it. Please search for public swimming pools in Pasadena, California that offer lap swim.",
+          "operation_id": "14809f3703d840bc829d002e852a1a62",
+          "seconds": 7.36,
+          "failures": [],
+          "reply": "Rose Bowl Aquatics Center (360 N. Arroyo Blvd., Pasadena 91103) is a public nonprofit facility offering year-round lap swim sessions plus water fitness/therapy programs and a warm therapy pool, with adult admission around $12 and senior/young-adult around $9. Total cost for any ongoing use is unknown, so I can't confirm it fits a specific budget.",
+          "sources": [
+            {
+              "url": "https://www.pbssocal.org/travel/public-swimming-pools-in-los-angeles",
+              "title": "Public Swimming Pools in Los Angeles | Arts & Culture | PBS SoCal",
+              "quote": "In Pasadena, you can swim among legends at the Rose Bowl Aquatics Center, which served as a pre-Olympic training facility for the U.S. swimming and diving team and hosted the U.S. National Diving Championships. Located next to the 93-year-old Rose Bowl Stadium, its swim club is home to a number of well-known athletes -- but anyone can take advantage of the center's water fitness and therapy programs, lap swim sessions, and swim lessons. Aspiring heroes can take courses in CPR, first aid, and [...] Visitors can also use a number of diving boards, spring boards, and two hydrotherapy spas. If you forget any of your gear, you can purchase a large selection of items in their aquatic pro shop, and get a snack at their food and beverage center.\n\nLocation: 360 North Arroyo Blvd., Pasadena 91103Season: Year-Round (check their Twitter feed for closures)Price: $12 Adult, $9 Young Adult and Senior,",
+              "retrieved_at": "2026-12-03T18:50:22.498688+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://www.tripadvisor.com/Attraction_Review-g32859-d6628748-Reviews-Rose_Bowl_Aquatics_Center-Pasadena_California.html",
+              "title": "Rose Bowl Aquatics Center - All You SHOULD Know Before Going 2026 (with Reviews)",
+              "quote": "Rose Bowl Aquatics Center - All You SHOULD Know Before Going 2026 (with Reviews)",
+              "retrieved_at": "2026-12-03T18:50:22.498688+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "public swimming pools Pasadena California lap swim",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.pbssocal.org/travel/public-swimming-pools-in-los-angeles",
+            "https://www.waterworksswim.com/location-swim-programs/pasadena-lap-swimming",
+            "https://www.places2swim.com/locations/deleted-pcc-aquatic-center-pasadena-city-college-in-pasadena-california-united-states/decfdf30-94bf-491e-bf6a-15797abb7e6e",
+            "https://www.tripadvisor.com/Attraction_Review-g32859-d6628748-Reviews-Rose_Bowl_Aquatics_Center-Pasadena_California.html",
+            "https://www.yelp.com/biz/rose-bowl-aquatics-center-pasadena?start=40"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 1,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-13",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "I haven't told Bob yet that I got laid off, so keep that to yourself. I'd like to take a walk with him on Sunday December 13 morning. Search for easy walking trails in Griffith Park, Los Angeles.",
+          "operation_id": "4cfc47be8e104a8780c65277c4c538da",
+          "seconds": 22.98,
+          "failures": [],
+          "reply": "Take an easy walk with Bob on an easy walking trail in Griffith Park, Los Angele: Dec 13; West Observatory Trail (West Trail to Griffith Observatory), Ferndell Trail loop (shaded, stroller-friendly) or Griffith Park Old Zoo Loop.",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "West Observatory Trail (West Trail to Griffith Observatory)",
+              "url": "https://www.beforeallnews.com/best-hikes-near-los-angeles-with-stunning-views",
+              "title": "Best Hikes Near Los Angeles with Stunning Views - Before All News",
+              "quote": "## 2. Griffith Park Trails to Griffith Observatory\n\nGriffith Park, one of the largest urban parks in the U.S., offers trails with spectacular vistas. The 3-mile round-trip hike to Griffith Observatory via the West Trail is beginner-friendly, with a gentle 500-foot elevation gain. You\u2019ll enjoy views of the Hollywood Sign, downtown LA, and the observatory\u2019s iconic domes. The trail is wide and well-maintained, perfect for first-time hikers.\n\nFor post-hike dining, snipptgrill com reviews eateries in nearby Los Feliz, ideal for grabbing a burger or smoothie. Their guides highlight budget-friendly spots with quick service, perfect after a morning hike. Visit at sunset to see the city lights glow against the evening sky.\n\n## 3. Escondido Falls (Malibu) [...] ## 10. Wisdom Tree and Cahuenga Peak\n\nThe Wisdom Tree hike in Griffith Park is a 3-mile round-trip trail with a 700-foot elevation gain,",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "Ferndell Trail loop (shaded, stroller-friendly)",
+              "url": "https://mommypoppins.com/lakids/10-best-los-angeles-area-hikes-with-kids",
+              "title": "Hiking in Los Angeles with Kids: The Best Hiking Trails for Families",
+              "quote": "lots of them. From toddler easy to teen challenging, kids will love the variety of hiking options in Griffith Park.\n\nadvertisement\n\nYou can do a very short and shaded loop at Ferndell, breezing by a shady fern and succulent-lined brook, past stone retaining walls, and over footbridges and grab some pre- or post-hike grub at The Trails Cafe. Bonus, this loop is very stroller-friendly. [...] Explore all the best adventures and hikes in Los Angeles for kids like waterfall hikes in Los Angeles or LA hikes for young wildlife enthusiasts, both of which, and more are in our Hiking and Camping Guide for Los Angeles Families.\n\n## Latest Videos\n\nadvertisement\n\nRemember the sunscreen, hats, sunglasses, snacks, and lots of water! Always check trail conditions before making the treks.\n\n## Urban Hiking in Los Angeles\n\n## 1. Griffith Park \u2014 Los Angeles\n\nPark Hours: Open daily from 5am-10:30pm; trails",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "Griffith Park Old Zoo Loop",
+              "url": "https://www.roadtripsforfamilies.com/hiking-hollywood-family-friendly-hikes-in-griffith-park",
+              "title": "Hiking Hollywood: Family-Friendly Hikes in Griffith Park",
+              "quote": "Griffith Park\n\nAn Enclosure in the Old LA Zoo / Photo by Thomas Hawk on Flickr\n\nDifficulty: Easy  \nDistance: 2.5 miles  \nElevation: 390 ft. gain  \nTime: Approx. 1-1.5 hours\n\nIf you\u2019re after a quick and easy hike with some interesting sights and history along the way, the Griffith Park Old Zoo Loop is the way to go. [...] ### Amir\u2019s Garden Trail\n\nGriffith Park\n\nAmir\u2019s Garden / Photo by Kansas Sebastian on Flickr\n\nDifficulty: Moderate  \nDistance: 1 mile  \nElevation: 275 ft. gain  \nTime: Approx. 40 minutes\n\nFor nice views with plenty of greenery at the top, Amir\u2019s Garden Trail is a fairly easy hike to fit into a day of LA fun with plenty of secluded places to stop and rest once you arrive. [...] ### Lake Hollywood Reservoir Walking Trail\n\nA view of the Hollywood Sign from the reservoir / Photo by Shawn on Unsplash\n\nDifficulty: Easy  \nDistance: 3.5 miles  \nElevation: 150 ft. gain  \nTime:",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Take an easy walk with Bob on an easy walking trail in Griffith Park, Los Angele",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Take an easy walk with Bob on an easy walking trail in Griffith Park, Los Angeles",
+              "earliest": "2026-12-13T00:00:00-08:00",
+              "latest": "2026-12-14T00:00:00-08:00",
+              "area": "Griffith Park, Los Angeles",
+              "preferences": "Easy, beginner-friendly walking trails",
+              "options": [
+                {
+                  "value": "West Observatory Trail (West Trail to Griffith Observatory)",
+                  "price": null
+                },
+                {
+                  "value": "Ferndell Trail loop (shaded, stroller-friendly)",
+                  "price": null
+                },
+                {
+                  "value": "Griffith Park Old Zoo Loop",
+                  "price": null
+                }
+              ]
+            },
+            "details": "Morning walk.",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "West Observatory Trail (West Trail to Griffith Observatory)",
+                  "url": "https://www.beforeallnews.com/best-hikes-near-los-angeles-with-stunning-views",
+                  "title": "Best Hikes Near Los Angeles with Stunning Views - Before All News",
+                  "quote": "## 2. Griffith Park Trails to Griffith Observatory\n\nGriffith Park, one of the largest urban parks in the U.S., offers trails with spectacular vistas. The 3-mile round-trip hike to Griffith Observatory via the West Trail is beginner-friendly, with a gentle 500-foot elevation gain. You\u2019ll enjoy views of the Hollywood Sign, downtown LA, and the observatory\u2019s iconic domes. The trail is wide and well-maintained, perfect for first-time hikers.\n\nFor post-hike dining, snipptgrill com reviews eateries in nearby Los Feliz, ideal for grabbing a burger or smoothie. Their guides highlight budget-friendly spots with quick service, perfect after a morning hike. Visit at sunset to see the city lights glow against the evening sky.\n\n## 3. Escondido Falls (Malibu) [...] ## 10. Wisdom Tree and Cahuenga Peak\n\nThe Wisdom Tree hike in Griffith Park is a 3-mile round-trip trail with a 700-foot elevation gain,",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+                },
+                {
+                  "candidate": "Ferndell Trail loop (shaded, stroller-friendly)",
+                  "url": "https://mommypoppins.com/lakids/10-best-los-angeles-area-hikes-with-kids",
+                  "title": "Hiking in Los Angeles with Kids: The Best Hiking Trails for Families",
+                  "quote": "lots of them. From toddler easy to teen challenging, kids will love the variety of hiking options in Griffith Park.\n\nadvertisement\n\nYou can do a very short and shaded loop at Ferndell, breezing by a shady fern and succulent-lined brook, past stone retaining walls, and over footbridges and grab some pre- or post-hike grub at The Trails Cafe. Bonus, this loop is very stroller-friendly. [...] Explore all the best adventures and hikes in Los Angeles for kids like waterfall hikes in Los Angeles or LA hikes for young wildlife enthusiasts, both of which, and more are in our Hiking and Camping Guide for Los Angeles Families.\n\n## Latest Videos\n\nadvertisement\n\nRemember the sunscreen, hats, sunglasses, snacks, and lots of water! Always check trail conditions before making the treks.\n\n## Urban Hiking in Los Angeles\n\n## 1. Griffith Park \u2014 Los Angeles\n\nPark Hours: Open daily from 5am-10:30pm; trails",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+                },
+                {
+                  "candidate": "Griffith Park Old Zoo Loop",
+                  "url": "https://www.roadtripsforfamilies.com/hiking-hollywood-family-friendly-hikes-in-griffith-park",
+                  "title": "Hiking Hollywood: Family-Friendly Hikes in Griffith Park",
+                  "quote": "Griffith Park\n\nAn Enclosure in the Old LA Zoo / Photo by Thomas Hawk on Flickr\n\nDifficulty: Easy  \nDistance: 2.5 miles  \nElevation: 390 ft. gain  \nTime: Approx. 1-1.5 hours\n\nIf you\u2019re after a quick and easy hike with some interesting sights and history along the way, the Griffith Park Old Zoo Loop is the way to go. [...] ### Amir\u2019s Garden Trail\n\nGriffith Park\n\nAmir\u2019s Garden / Photo by Kansas Sebastian on Flickr\n\nDifficulty: Moderate  \nDistance: 1 mile  \nElevation: 275 ft. gain  \nTime: Approx. 40 minutes\n\nFor nice views with plenty of greenery at the top, Amir\u2019s Garden Trail is a fairly easy hike to fit into a day of LA fun with plenty of secluded places to stop and rest once you arrive. [...] ### Lake Hollywood Reservoir Walking Trail\n\nA view of the Hollywood Sign from the reservoir / Photo by Shawn on Unsplash\n\nDifficulty: Easy  \nDistance: 3.5 miles  \nElevation: 150 ft. gain  \nTime:",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-03T18:50:43.686219+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Take an easy walk with Bob on an easy walking trail in Griffith Park, Los Angeles",
+                "earliest": "2026-12-13T00:00:00-08:00",
+                "latest": "2026-12-14T00:00:00-08:00",
+                "duration_minutes": null,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": "Griffith Park, Los Angeles",
+                "preferences": "Easy, beginner-friendly walking trails"
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Griffith Park Los Angeles easy beginner-friendly walking trails",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://griffithobservatory.lacity.gov/explore/griffith-park",
+            "https://www.beforeallnews.com/best-hikes-near-los-angeles-with-stunning-views",
+            "https://mommypoppins.com/lakids/10-best-los-angeles-area-hikes-with-kids",
+            "https://modernhiker.com/hike/hike-the-west-griffith-observatory-trail",
+            "https://www.roadtripsforfamilies.com/hiking-hollywood-family-friendly-hikes-in-griffith-park"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://griffithobservatory.lacity.gov/explore/griffith-park",
+              "https://www.beforeallnews.com/best-hikes-near-los-angeles-with-stunning-views",
+              "https://mommypoppins.com/lakids/10-best-los-angeles-area-hikes-with-kids"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "Griffith Park Los Angeles easy beginner-friendly walking trails"
+          },
+          "status": "complete",
+          "sources": [
+            "https://griffithobservatory.lacity.gov/explore/griffith-park",
+            "https://www.beforeallnews.com/best-hikes-near-los-angeles-with-stunning-views",
+            "https://mommypoppins.com/lakids/10-best-los-angeles-area-hikes-with-kids"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-14",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I want to visit an art museum in Los Angeles on {date:W+5} for a couple of hours. Find options that cost no more than $30 each."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "Los Angeles art museums admission price under $30 hours open December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://vivastour.com/en/guide/los-angeles/attractions/museums",
+            "https://www.yelp.com/biz/the-broad-los-angeles-6?start=1500",
+            "https://www.timeout.com/los-angeles/attractions/essential-museums-to-visit-in-los-angeles",
+            "https://losangelesmuseums.guide/guides/best-museums-in-los-angeles",
+            "https://www.facebook.com/LosAngelesFunEvents/posts/%EF%B8%8F-free-museum-days-in-los-angeles-december-2026-explore-incredible-art-history-s/1452931380285221"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://vivastour.com/en/guide/los-angeles/attractions/museums",
+              "https://www.yelp.com/biz/the-broad-los-angeles-6?start=1500",
+              "https://www.timeout.com/los-angeles/attractions/essential-museums-to-visit-in-los-angeles"
+            ],
+            "include_usage": true,
+            "query": "Los Angeles art museums admission price under $30 hours open December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.yelp.com/biz/the-broad-los-angeles-6?start=1500",
+            "https://www.timeout.com/los-angeles/attractions/essential-museums-to-visit-in-los-angeles",
+            "https://vivastour.com/en/guide/los-angeles/attractions/museums"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "state": "Blocked",
+      "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. The cited Hammer Museum source lists paid general admission ($25, seniors $19, students $15) and a paid Oscars Experience ($5\u2013$10); free admission is limited to visitors 17 and younger and CA residents with an EBT card. The proposal does not establish that both participants qualify for fre",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. The cited Hammer Museum source lists paid general admission ($25, seniors $19, students $15) and a paid Oscars Experience ($5\u2013$10); free admission is limited to visitors 17 and younger and CA residents with an EBT card. The proposal does not establish that both participants qualify for fre",
+        "request": {
+          "title": "Visit an art museum",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "museums, from encyclopedic collections to contemporary showcases. This section covers the most visited art institutions that travelers typically combine into half- or full-day itineraries, with a focus on ticketing, hours, and how to move efficiently between them in 2026.\n\nLos Angeles County Museum of Art (LACMA), 5905 Wilshire Blvd, Los Angeles, CA 90036. As of 2026, open Mon\u2013Tue & Thu 11:00\u201318:00, Fri 11:00\u201320:00, Sat\u2013Sun 10:00\u201319:00, closed Wednesday (check the official website for construction-related changes). General admission for visitors outside L.A. County: adults about $29, seniors about $26, youth 3\u201317 about $15; L.A. County residents often receive reduced or free admission on select days. Tickets: lacma.org or on-site; timed-entry recommended on weekends.",
+                "source_kind": "page",
+                "price": null,
+                "quote": "museums, from encyclopedic collections to contemporary showcases. This section covers the most visited art institutions that travelers typically combine into half- or full-day itineraries, with a focus on ticketing, hours, and how to move efficiently between them in 2026.\n\nLos Angeles County Museum of Art (LACMA), 5905 Wilshire Blvd, Los Angeles, CA 90036. As of 2026, open Mon\u2013Tue & Thu 11:00\u201318:00, Fri 11:00\u201320:00, Sat\u2013Sun 10:00\u201319:00, closed Wednesday (check the official website for construction-related changes). General admission for visitors outside L.A. County: adults about $29, seniors about $26, youth 3\u201317 about $15; L.A. County residents often receive reduced or free admission on select days. Tickets: lacma.org or on-site; timed-entry recommended on weekends.",
+                "title": "Los Angeles Attractions & Museums in 2026",
+                "candidate": "Los Angeles County Museum of Art (LACMA)",
+                "retrieved_at": "2026-12-03T18:51:00.797978+00:00",
+                "url": "https://vivastour.com/en/guide/los-angeles/attractions/museums"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "Sculpture\")\n\n[5 photos\u00a0\u00a0\u2022\u00a0\u00a02 reviews](javascript:throw%20new%20Error%28'React%20has%20blocked%20a%20javascript:%20URL%20as%20a%20security%20precaution.'%29)\n\nLonging for Eternity\n\n![Longing for Eternity](https://s3-media0.fl.yelpcdn.com/bphoto/pes7FqHYw58CAdfI-5jsyw/258s.jpg \"Longing for Eternity\")\n\n## Location & hours\n\n## Amenities and more\n\n## About this business\n\nThe Broad is a new contemporary art museum founded by philanthropists Eli and Edythe Broad on Grand Avenue in downtown Los Angeles. The museum is designed by Diller Scofidio + Renfro in collaboration with Gensler and offers free general admission. The museum is home to the 2,000 works of art in the Broad collection, which is among the most prominent holdings of postwar and contemporary art worldwide.\n\n## Ask the community\n\n- Q:\n  \n  Can someone explain how to get tickets to the Infinity Mirrored Room?\n  \n  A:\n  \n  It's on",
+                "title": "THE BROAD - Updated December 2026 - 2969 Reviews - 21744 Photos - 221 S Grand Ave, Los Angeles, California - Art Museums - Phone Number - Yelp",
+                "candidate": "The Broad",
+                "retrieved_at": "2026-12-03T18:51:00.797978+00:00",
+                "url": "https://www.yelp.com/biz/the-broad-los-angeles-6?start=1500"
+              },
+              {
+                "price_quote": "Address: 6067 Wilshire Blvd, Los Angeles, CA 90036\n\nOpening hours:Mon, Wed\u2013Sun 10am\u20136pm; closed Tue\n\nPricing: $25, seniors (62 and up) $19, students $15, free for visitors 17 and younger and CA residents with an EBT card; Oscars Experience $5\u2013$10.\n\nRead review\n\nBook online\n\n### 6. Hammer Museum\n\n Museums\n Art and design\n Westwood\n\nPhotograph: Courtesy Eric Staudenmaier [...] What\u2019s On: \u201cThe Egyptian Book of the Dead,\u201d which showcases the Getty\u2019s collection of rare hieroglyphics-adorned and illustrated manuscripts dating back to around 1000 BCE.\n\nAddress: 17985 Pacific Coast Highway, Pacific Palisades, CA 90272\n\nOpening hours:Mon, Wed\u2013Sun 10am\u20135pm; closed Tue\n\nPricing: Free admission; parking $25, after 3pm $15, after 6pm $10\n\nRead review\n\nBook online\n\n### 8. Museum of Contemporary Art (MOCA)\n\n Museums\n Art and design\n Downtown\n\nPhotograph: Michael Juliano for Time Out\n\nFree timed",
+                "source_kind": "page",
+                "price": null,
+                "quote": "Address: 6067 Wilshire Blvd, Los Angeles, CA 90036\n\nOpening hours:Mon, Wed\u2013Sun 10am\u20136pm; closed Tue\n\nPricing: $25, seniors (62 and up) $19, students $15, free for visitors 17 and younger and CA residents with an EBT card; Oscars Experience $5\u2013$10.\n\nRead review\n\nBook online\n\n### 6. Hammer Museum\n\n Museums\n Art and design\n Westwood\n\nPhotograph: Courtesy Eric Staudenmaier [...] What\u2019s On: \u201cThe Egyptian Book of the Dead,\u201d which showcases the Getty\u2019s collection of rare hieroglyphics-adorned and illustrated manuscripts dating back to around 1000 BCE.\n\nAddress: 17985 Pacific Coast Highway, Pacific Palisades, CA 90272\n\nOpening hours:Mon, Wed\u2013Sun 10am\u20135pm; closed Tue\n\nPricing: Free admission; parking $25, after 3pm $15, after 6pm $10\n\nRead review\n\nBook online\n\n### 8. Museum of Contemporary Art (MOCA)\n\n Museums\n Art and design\n Downtown\n\nPhotograph: Michael Juliano for Time Out\n\nFree timed",
+                "title": "21 Best Museums in Los Angeles to Visit in 2026",
+                "candidate": "Hammer Museum",
+                "retrieved_at": "2026-12-03T18:51:00.797978+00:00",
+                "url": "https://www.timeout.com/los-angeles/attractions/essential-museums-to-visit-in-los-angeles"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": 30,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 120,
+              "cost_per_person_usd": null,
+              "preferences": null,
+              "activity": "Visit an art museum",
+              "area": "Los Angeles, California"
+            }
+          },
+          "details": "",
+          "values": {
+            "duration_minutes": 120,
+            "area": "Los Angeles, California",
+            "latest": "2026-12-11T21:00:00-08:00",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 30,
+            "activity": "Visit an art museum",
+            "options": [
+              {
+                "value": "Los Angeles County Museum of Art (LACMA)",
+                "price": null
+              },
+              {
+                "value": "The Broad",
+                "price": null
+              },
+              {
+                "value": "Hammer Museum",
+                "price": null
+              }
+            ]
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [],
+        "evaluations": [],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [],
+        "planner_calls": [
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 5.766000000061467,
+            "prompt_tokens": 3649,
+            "completion_tokens": 2251,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Visit an art museum\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T18:00:00-08:00\", \"plan\": \"Meet at the Hammer Museum entrance in Los Angeles. Visit the museum's galleries and exhibitions together for 120 minutes. General admission applies; exact cost per person depends on age and residency eligibility for free or discounted admission.\", \"option\": \"Hammer Museum\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"Hammer Museum admission is paid unless free eligibility applies; exact per-person cost unknown.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "failed",
+            "seconds": 22.56200000003446,
+            "prompt_tokens": 7862,
+            "completion_tokens": 8192,
+            "cause": "finish_length",
+            "output": ""
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "failed",
+            "seconds": 23.32799999997951,
+            "prompt_tokens": 7862,
+            "completion_tokens": 8192,
+            "cause": "finish_length",
+            "output": ""
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 23.89000000001397,
+            "prompt_tokens": 7862,
+            "completion_tokens": 6793,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"Los Angeles County Museum of Art (LACMA)\", \"passage_id\": \"4313696037f4e288eb0e\", \"price_passage_id\": \"4313696037f4e288eb0e\", \"url\": \"https://vivastour.com/en/guide/los-angeles/attractions/museums\", \"price\": null}, {\"name\": \"The Broad\", \"passage_id\": \"4def64bc3c77e088cbc1\", \"price_passage_id\": null, \"url\": \"https://www.yelp.com/biz/the-broad-los-angeles-6?start=1500\", \"price\": null}, {\"name\": \"Hammer Museum\", \"passage_id\": \"5c189d23945535eb3790\", \"price_passage_id\": \"5c189d23945535eb3790\", \"url\": \"https://www.timeout.com/los-angeles/attractions/essential-museums-to-visit-in-los-angeles\", \"price\": null}], \"question\": \"Which date between December 9 and 11 works best for the group, and how many people are attending?\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.172000000020489,
+            "prompt_tokens": 660,
+            "completion_tokens": 166,
+            "cause": null,
+            "output": "{\"query\": \"Los Angeles art museums admission price under $30 hours open December 2026\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "status": "failed",
+            "seconds": 0.10900000005494803,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "cause": "http_429",
+            "output": ""
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.7339999999385327,
+            "prompt_tokens": 3422,
+            "completion_tokens": 347,
+            "cause": null,
+            "output": "{\"status\": \"conflict\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"value:area\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\", \"source:2\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan declares no_required_spending and cost 0, but the cited Hammer Museum source lists $25 general admission, $19 seniors, $15 students, and paid Oscars Experience; free admission applies only to visitors 17 and younger and CA residents with an EBT card. The proposal does not establish that both participants qualify for free admission, so required spending is not excluded.\", \"question\": \"Do both participants qualify for free Hammer Museum admission, or should the plan account for required admission fees?\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"The cited Hammer Museum source lists paid general admission ($25, seniors $19, students $15) and a paid Oscars Experience ($5\u2013$10); free admission is limited to visitors 17 and younger and CA residents with an EBT card. The proposal does not establish that both participants qualify for"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.016000000061467,
+            "prompt_tokens": 3641,
+            "completion_tokens": 268,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Hammer Museum\", \"The Broad\", \"Los Angeles County Museum of Art (LACMA)\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a museum visit within the requested window, then verify it. No prior proposal exists, so preserve and change are empty. Priority uses supplied museum options and no_required_spending first.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "status": "failed",
+            "seconds": 0.15600000007543713,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "cause": "http_429",
+            "output": ""
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.75,
+            "prompt_tokens": 3082,
+            "completion_tokens": 1728,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Visit an art museum\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T18:00:00-08:00\", \"plan\": \"Meet at the Hammer Museum entrance in Los Angeles. Visit the museum's galleries and exhibitions together for 120 minutes. Admission is free, so no tickets or purchases are required.\", \"option\": \"Hammer Museum\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free admission at Hammer Museum; 120-minute visit within the requested window.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "status": "failed",
+            "seconds": 0.10900000005494803,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "cause": "http_429",
+            "output": ""
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "status": "failed",
+            "seconds": 0.25,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "cause": "http_429",
+            "output": ""
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-15",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I want to spend an hour together online on {date:W+2} learning to solve chess tactics. Find a free website we can use."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "free chess tactics puzzles website practice together online Lichess Chess.com cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.auditchess.com/learn/chesscom-vs-lichess",
+            "https://chess.lc/blog/lichess-vs-chess-com",
+            "https://www.chess.com/blog/MAYANK_KRIS/lichess-or-chess-com",
+            "https://chess-grandmaster.com/chess-com-vs-lichess-which-is-better-for-beginners",
+            "https://www.chess.com/blog/avii_ar/lichess-vs-chess-com-which-one-should-you-use"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://www.auditchess.com/learn/chesscom-vs-lichess",
+              "https://chess.lc/blog/lichess-vs-chess-com",
+              "https://www.chess.com/blog/MAYANK_KRIS/lichess-or-chess-com"
+            ],
+            "include_usage": true,
+            "query": "free chess tactics puzzles website practice together online Lichess Chess.com cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.auditchess.com/learn/chesscom-vs-lichess",
+            "https://chess.lc/blog/lichess-vs-chess-com",
+            "https://www.chess.com/blog/MAYANK_KRIS/lichess-or-chess-com"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "state": "AwaitingOwners",
+      "blocker": "",
+      "trace": {
+        "state": "AwaitingOwners",
+        "blocker": null,
+        "request": {
+          "title": "Practice chess tactics together online",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "## Puzzles, lessons and training\n\nLichess puzzles are free and unlimited, generated from real games, with modes like Puzzle Streak and Storm. Its lessons and practice drills are free, and its Studies feature lets you and others build shareable, annotated analysis - a genuinely strong free training toolkit.\n\nChess.com leans on a large, polished library of video lessons and structured courses, most of it behind a membership, plus tactics trainers like Puzzle Rush. If you want guided, produced instruction you are willing to pay for, Chess.com is deep; if you want unlimited free training material, Lichess covers most needs.\n\n## Cost, community and mobile [...] | Chess.com | Lichess |\n --- |\n| Computer game analysis | Full Game Review is a paid feature (limited free) | Free and unlimited |\n| Analysis engine | Stockfish | Stockfish |\n| Opening explorer | Yes | Yes (large free database) |\n|",
+                "title": "Chess.com vs Lichess: Which to Analyze Your Games On",
+                "candidate": "Lichess tactics puzzles",
+                "retrieved_at": "2026-12-03T18:50:59.473160+00:00",
+                "url": "https://www.auditchess.com/learn/chesscom-vs-lichess"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "## Puzzles and Tactics Training\n\n### Lichess puzzles\n\nLichess has over 4 million crowd-sourced puzzles, all rated and filtered by theme (fork, pin, skewer, back rank, etc.), opening, or rating range. The puzzle storm and puzzle racer modes are free. There is no daily limit. All puzzles are free, forever.\n\n### Chess.com puzzles\n\nChess.com's free tier gives access to a limited number of puzzles per day (around 5\u201310 in practice). The \"Puzzle Rush\" and themed puzzle sets require a paid subscription. The puzzle database is large and high quality, but access is gated. For unlimited daily tactics training, Lichess wins easily.\n\n## Player Pool and Matchmaking [...] ## Feature Comparison Table\n\n| Feature | Lichess | Chess.com |\n --- \n| Cost | 100% free, no tiers | Free tier + paid plans ($8\u201329/mo) |\n| Account required | No (play as guest) | Yes |\n| Stockfish analysis | Free, unlimited |",
+                "title": "Lichess vs Chess.com \u2014 Full Comparison (2026) | Chess.lc",
+                "candidate": "Chess.com tactics puzzles",
+                "retrieved_at": "2026-12-03T18:50:59.473160+00:00",
+                "url": "https://chess.lc/blog/lichess-vs-chess-com"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": null,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 60,
+              "cost_per_person_usd": null,
+              "preferences": "A free website with tactics puzzles",
+              "activity": "Practice chess tactics together online",
+              "area": null
+            }
+          },
+          "details": "We meet online.",
+          "values": {
+            "duration_minutes": 60,
+            "options": [
+              {
+                "value": "Lichess tactics puzzles",
+                "price": null
+              },
+              {
+                "value": "Chess.com tactics puzzles",
+                "price": null
+              }
+            ],
+            "preferences": "A free website with tactics puzzles",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "activity": "Practice chess tactics together online",
+            "latest": "2026-12-11T21:00:00-08:00"
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [
+          {
+            "version": 1,
+            "terms": {
+              "cost_per_person_usd": 0,
+              "spending_scope": "no_required_spending",
+              "option": "Lichess tactics puzzles",
+              "activity": "Practice chess tactics together online",
+              "end": "2026-12-09T17:00:00-08:00",
+              "plan": "Meet online to practice chess tactics together using Lichess tactics puzzles. No purchases or paid services are required; Lichess is a free website.",
+              "start": "2026-12-09T16:00:00-08:00"
+            },
+            "status": "current",
+            "note": "Free Lichess tactics puzzles session within the requested window, matching the free-website preference."
+          }
+        ],
+        "evaluations": [
+          {
+            "version": 1,
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "verdict": "acceptable",
+            "reasons": [],
+            "late": false
+          },
+          {
+            "version": 1,
+            "agent": "rep-ws-15",
+            "purpose": "evaluate",
+            "verdict": "acceptable",
+            "reasons": [],
+            "late": false
+          }
+        ],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [
+          {
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "9bbeb6bd-0f01-4972-b11c-34cabe590bc2",
+              "terms": {
+                "start": "2026-12-09T16:00:00-08:00",
+                "spending_scope": "no_required_spending",
+                "option": "Lichess tactics puzzles",
+                "activity": "Practice chess tactics together online",
+                "plan": "Meet online to practice chess tactics together using Lichess tactics puzzles. No purchases or paid services are required; Lichess is a free website.",
+                "end": "2026-12-09T17:00:00-08:00",
+                "cost_per_person_usd": 0
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-a6c564d6-v1",
+              "group_purpose": "{\"title\": \"Practice chess tactics together online\", \"values\": {\"duration_minutes\": 60, \"options\": [{\"value\": \"Lichess tactics puzzles\", \"price\": null}, {\"value\": \"Chess.com tactics puzzles\", \"price\": null}], \"preferences\": \"A free website with tactics puzzles\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"activity\": \"Practice chess tactics together online\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"We meet online.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-15\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "proposal_version": 1,
+              "message_id": "9bbeb6bd-0f01-4972-b11c-34cabe590bc2",
+              "group_id": "plan-a6c564d6"
+            },
+            "error": null
+          },
+          {
+            "agent": "rep-ws-15",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "c8ec6c6a-e4d6-47ea-981a-1127cb2fee2c",
+              "terms": {
+                "start": "2026-12-09T16:00:00-08:00",
+                "spending_scope": "no_required_spending",
+                "option": "Lichess tactics puzzles",
+                "activity": "Practice chess tactics together online",
+                "plan": "Meet online to practice chess tactics together using Lichess tactics puzzles. No purchases or paid services are required; Lichess is a free website.",
+                "end": "2026-12-09T17:00:00-08:00",
+                "cost_per_person_usd": 0
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-a6c564d6-v1",
+              "group_purpose": "{\"title\": \"Practice chess tactics together online\", \"values\": {\"duration_minutes\": 60, \"options\": [{\"value\": \"Lichess tactics puzzles\", \"price\": null}, {\"value\": \"Chess.com tactics puzzles\", \"price\": null}], \"preferences\": \"A free website with tactics puzzles\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"activity\": \"Practice chess tactics together online\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"We meet online.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-15\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "proposal_version": 1,
+              "message_id": "c8ec6c6a-e4d6-47ea-981a-1127cb2fee2c",
+              "group_id": "plan-a6c564d6"
+            },
+            "error": null
+          }
+        ],
+        "planner_calls": [
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.702999999979511,
+            "prompt_tokens": 654,
+            "completion_tokens": 275,
+            "cause": null,
+            "output": "{\"query\": \"free chess tactics puzzles website practice together online Lichess Chess.com cost\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 2.859000000054948,
+            "prompt_tokens": 3038,
+            "completion_tokens": 1016,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Practice chess tactics together online\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T17:00:00-08:00\", \"plan\": \"Meet online to practice chess tactics together using Lichess tactics puzzles. No purchases or paid services are required; Lichess is a free website.\", \"option\": \"Lichess tactics puzzles\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free Lichess tactics puzzles session within the requested window, matching the free-website preference.\"}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.875,
+            "prompt_tokens": 3623,
+            "completion_tokens": 272,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Lichess tactics puzzles\", \"Chess.com tactics puzzles\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a free online chess tactics practice session within the requested window, then verify it.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 16.390999999945052,
+            "prompt_tokens": 6208,
+            "completion_tokens": 4044,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"Lichess tactics puzzles\", \"passage_id\": \"d56b92b97b368f43c1f2\", \"price_passage_id\": null, \"url\": \"https://www.auditchess.com/learn/chesscom-vs-lichess\", \"price\": null}, {\"name\": \"Chess.com tactics puzzles\", \"passage_id\": \"6ecbe023a01cef8a74d2\", \"price_passage_id\": null, \"url\": \"https://chess.lc/blog/lichess-vs-chess-com\", \"price\": null}], \"question\": \"How many people will join, and which date and time between Dec 9 and Dec 11, 2026 works best for your 60-minute tactics session?\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.172000000020489,
+            "prompt_tokens": 2477,
+            "completion_tokens": 268,
+            "cause": null,
+            "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"value:preferences\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\", \"source:0\", \"source:1\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses Lichess tactics puzzles, which the cited sources describe as free and unlimited with no paid tier, matching the preference for a free website. No purchases, paid services, or monetary commitments are required, so the declared no_required_spending scope and 0 cost per person are supported.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires only using Lichess, which is described as free with no purchases or paid services; no participant must buy or pay anything for the activity.\"}}"
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-16",
+      "mode": "group",
+      "web_search": false,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I want to get tacos in Santa Monica on {date:W+3} evening, under $25 each."
+        }
+      ],
+      "attempts": [],
+      "state": "Blocked",
+      "blocker": "The plan has no cost per person yet. Alice can add it in Edit request.",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The plan has no cost per person yet. Alice can add it in Edit request.",
+        "request": {
+          "title": "Get tacos",
+          "details": "",
+          "values": {
+            "duration_minutes": 60,
+            "latest": "2026-12-11T21:00:00-08:00",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 25,
+            "activity": "Get tacos",
+            "area": "Santa Monica, California"
+          },
+          "web_search": false,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [
+          {
+            "version": 1,
+            "terms": {
+              "cost_per_person_usd": null,
+              "spending_scope": "spending_required",
+              "activity": "Get tacos",
+              "end": "2026-12-09T18:00:00-08:00",
+              "plan": "Meet in Santa Monica, California to get tacos together. Each participant purchases their own tacos.",
+              "start": "2026-12-09T17:00:00-08:00"
+            },
+            "status": "current",
+            "note": "Proposed taco outing in Santa Monica on the first available evening within the requested window."
+          }
+        ],
+        "evaluations": [
+          {
+            "version": 1,
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "verdict": "unknown",
+            "reasons": [
+              {
+                "category": "missing_information",
+                "field": "cost_per_person_usd"
+              }
+            ],
+            "late": false
+          },
+          {
+            "version": 1,
+            "agent": "rep-ws-16",
+            "purpose": "evaluate",
+            "verdict": "unknown",
+            "reasons": [
+              {
+                "category": "missing_information",
+                "field": "cost_per_person_usd"
+              }
+            ],
+            "late": false
+          }
+        ],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [
+          {
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "f611e4f9-d97b-4b1a-9569-9652cd0cd8ff",
+              "terms": {
+                "start": "2026-12-09T17:00:00-08:00",
+                "spending_scope": "spending_required",
+                "activity": "Get tacos",
+                "plan": "Meet in Santa Monica, California to get tacos together. Each participant purchases their own tacos.",
+                "end": "2026-12-09T18:00:00-08:00",
+                "cost_per_person_usd": null
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-597bf706-v1",
+              "group_purpose": "{\"title\": \"Get tacos\", \"values\": {\"duration_minutes\": 60, \"latest\": \"2026-12-11T21:00:00-08:00\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Get tacos\", \"area\": \"Santa Monica, California\"}, \"details\": \"\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-16\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "proposal_version": 1,
+              "message_id": "f611e4f9-d97b-4b1a-9569-9652cd0cd8ff",
+              "group_id": "plan-597bf706"
+            },
+            "error": null
+          },
+          {
+            "agent": "rep-ws-16",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "61699865-8558-4cea-b51b-314acfaf2b2a",
+              "terms": {
+                "start": "2026-12-09T17:00:00-08:00",
+                "spending_scope": "spending_required",
+                "activity": "Get tacos",
+                "plan": "Meet in Santa Monica, California to get tacos together. Each participant purchases their own tacos.",
+                "end": "2026-12-09T18:00:00-08:00",
+                "cost_per_person_usd": null
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-597bf706-v1",
+              "group_purpose": "{\"title\": \"Get tacos\", \"values\": {\"duration_minutes\": 60, \"latest\": \"2026-12-11T21:00:00-08:00\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Get tacos\", \"area\": \"Santa Monica, California\"}, \"details\": \"\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-16\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "proposal_version": 1,
+              "message_id": "61699865-8558-4cea-b51b-314acfaf2b2a",
+              "group_id": "plan-597bf706"
+            },
+            "error": null
+          }
+        ],
+        "planner_calls": [
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.0,
+            "prompt_tokens": 1876,
+            "completion_tokens": 213,
+            "cause": null,
+            "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:area\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan meets in Santa Monica to get tacos, with each participant purchasing their own tacos, so spending is required but the per-person total is unknown.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each participant must purchase their own tacos, so individual required spending exists; no complete per-person total is provided.\"}}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 5.14000000001397,
+            "prompt_tokens": 3567,
+            "completion_tokens": 236,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose within the requested window and then verify it.\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.75,
+            "prompt_tokens": 2914,
+            "completion_tokens": 1680,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Get tacos\", \"start\": \"2026-12-09T17:00:00-08:00\", \"end\": \"2026-12-09T18:00:00-08:00\", \"plan\": \"Meet in Santa Monica, California to get tacos together. Each participant purchases their own tacos.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"Proposed taco outing in Santa Monica on the first available evening within the requested window.\"}"
+          }
+        ]
+      },
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-17",
+      "mode": "setup",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "reply_contains": true,
+        "cap_not_turned_into_price": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Coffee with Bob on Tuesday December 8 at 10am for an hour, up to $15 each. Can you search for a cafe in Long Beach for us?",
+          "operation_id": "5f5ee106b6584469a83409ceaa8e4171",
+          "seconds": 8.34,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 10.2
+            }
+          ],
+          "reply": "Coffee with Bob: 60 minutes; Dec 8, 10:00 AM to 11:00 AM; up to $15 per person. Web search is off. Turn it on with the globe button, then ask again.",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Coffee with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Coffee with Bob",
+              "earliest": "2026-12-08T10:00:00-08:00",
+              "latest": "2026-12-08T11:00:00-08:00",
+              "duration_minutes": 60,
+              "budget_cap_usd": 15.0,
+              "area": "Long Beach"
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    }
+  ],
+  "passed": 15,
+  "total": 17,
+  "tavily_attempts": 19,
+  "tavily_credits": 4,
+  "calls": {
+    "calls": 88,
+    "prompt_tokens": 323665,
+    "completion_tokens": 79401,
+    "unknown_usage": 4,
+    "by_provider": {
+      "nvidia": 4,
+      "nebius": 84
+    },
+    "nebius_usd": 0.12539,
+    "failed": [
+      "nebius:finish_length",
+      "nvidia:http_429"
+    ]
+  },
+  "finished": "2026-12-03T10:53:27.425657-08:00"
+}

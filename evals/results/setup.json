@@ -1,0 +1,660 @@
+{
+  "section": "setup",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "case_sha256": "52412cbb71678d76cde96a3a65d25960cbb78418a74f03af6ef7b43374533e0c",
+  "started": "2026-12-02T23:01:04.540925-08:00",
+  "results": [
+    {
+      "id": "su-01",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I have swim practice every Tuesday and Thursday from 6pm to 7pm.",
+          "seconds": 11.28,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-3d346a0cca",
+          "summary": "Swim practice",
+          "days": [
+            "TU",
+            "TH"
+          ],
+          "until": null,
+          "start_time": "18:00",
+          "end_time": "19:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-3d346a0cca": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 708,
+        "completion_tokens": 35,
+        "nebius_calls": 0,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-02",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "Choir rehearsal is every Monday from 7pm to 9pm. Pottery class is every Wednesday from 5:30pm to 7pm.",
+          "seconds": 10.36,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-cbf96bc217",
+          "summary": "Choir rehearsal",
+          "days": [
+            "MO"
+          ],
+          "until": null,
+          "start_time": "19:00",
+          "end_time": "21:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-a25939476a",
+          "summary": "Pottery class",
+          "days": [
+            "WE"
+          ],
+          "until": null,
+          "start_time": "17:30",
+          "end_time": "19:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-cbf96bc217": "saved",
+        "event-a25939476a": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 723,
+        "completion_tokens": 62,
+        "nebius_calls": 0,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-03",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I do yoga on Mondays from 7am to 8am, and yoga on Fridays from 12pm to 1pm.",
+          "seconds": 7.2,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-64a01aedbc",
+          "summary": "yoga",
+          "days": [
+            "MO"
+          ],
+          "until": null,
+          "start_time": "07:00",
+          "end_time": "08:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-2a7733c80e",
+          "summary": "yoga",
+          "days": [
+            "FR"
+          ],
+          "until": null,
+          "start_time": "12:00",
+          "end_time": "13:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-64a01aedbc": "saved",
+        "event-2a7733c80e": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 718,
+        "completion_tokens": 60,
+        "nebius_calls": 0,
+        "unknown_usage": 1
+      }
+    },
+    {
+      "id": "su-04",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "must_haves",
+          "message": "I will not pay more than $30 per person for any plan.",
+          "seconds": 5.56,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-ada0211c81",
+          "rule": {
+            "id": "rule-ada0211c81",
+            "kind": "hard",
+            "text": "I will not pay more than $30 per person for any plan.",
+            "scope": "for any plan",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 30,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "rule-ada0211c81": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 796,
+        "completion_tokens": 49,
+        "nebius_calls": 0,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-05",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "must_haves",
+          "message": "I can never be out later than 10pm on Sunday nights.",
+          "seconds": 3.92,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-f27124fa9b",
+          "rule": {
+            "id": "rule-f27124fa9b",
+            "kind": "hard",
+            "text": "I can never be out later than 10pm on Sunday nights.",
+            "scope": "Sunday nights"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "rule-f27124fa9b": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 796,
+        "completion_tokens": 26,
+        "nebius_calls": 0,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-06",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_count": true,
+        "soft_rule_1": true,
+        "soft_rule_2": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "preferences",
+          "message": "I'd rather do things outdoors. I also like to keep plans at $20 per person or less when I can.",
+          "seconds": 2.91,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-c31e2b29af",
+          "rule": {
+            "id": "rule-c31e2b29af",
+            "kind": "soft",
+            "text": "I'd rather do things outdoors.",
+            "domain": "plan",
+            "field": "activity",
+            "op": "==",
+            "value": "outdoors"
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-f78a009c73",
+          "rule": {
+            "id": "rule-f78a009c73",
+            "kind": "soft",
+            "text": "I also like to keep plans at $20 per person or less when I can.",
+            "scope": "when I can",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 20,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "rule-c31e2b29af": "saved",
+        "rule-f78a009c73": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 817,
+        "completion_tokens": 316,
+        "nebius_calls": 1,
+        "unknown_usage": 2
+      }
+    },
+    {
+      "id": "su-07",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_count": true,
+        "notes_contain": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "notes",
+          "message": "The spare key for my bike lock lives in the green tin. I've been learning Portuguese.",
+          "seconds": 6.56,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-e043815bdb",
+          "title": "Bike lock spare key location",
+          "content": "The spare key for my bike lock lives in the green tin.",
+          "state": "proposed"
+        },
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-725273786f",
+          "title": "Learning Portuguese",
+          "content": "I've been learning Portuguese.",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "note-e043815bdb": "saved",
+        "note-725273786f": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 584,
+        "completion_tokens": 43,
+        "nebius_calls": 0,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-08",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "soft_rule_1": true,
+        "notes_contain": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I work every Monday through Friday from 9am to 5pm.",
+          "seconds": 8.83,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "No plan can ever cost me more than $50 per person.",
+          "seconds": 2.84,
+          "failures": []
+        },
+        {
+          "step": "preferences",
+          "message": "I prefer quiet places.",
+          "seconds": 5.55,
+          "failures": []
+        },
+        {
+          "step": "notes",
+          "message": "I have a folding table in the garage that I can lend out.",
+          "seconds": 8.42,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-c236322939",
+          "summary": "Work",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "09:00",
+          "end_time": "17:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-ecfb0bde98",
+          "rule": {
+            "id": "rule-ecfb0bde98",
+            "kind": "hard",
+            "text": "No plan can ever cost me more than $50 per person.",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 50,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-5698591c3e",
+          "rule": {
+            "id": "rule-5698591c3e",
+            "kind": "soft",
+            "text": "I prefer quiet places."
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-062c6e412f",
+          "title": "Folding table available to lend",
+          "content": "I have a folding table in the garage that I can lend out.",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-c236322939": "saved",
+        "rule-ecfb0bde98": "waiting",
+        "rule-5698591c3e": "saved",
+        "note-062c6e412f": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 7,
+        "prompt_tokens": 2880,
+        "completion_tokens": 405,
+        "nebius_calls": 1,
+        "unknown_usage": 3
+      }
+    },
+    {
+      "id": "su-09",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": false
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I walk the dog every day from 7am to 7:30am.",
+          "seconds": 16.16,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-3c76f2608d",
+          "summary": "Walk the dog",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR",
+            "SA",
+            "SU"
+          ],
+          "until": null,
+          "start_time": "07:00",
+          "end_time": "07:30",
+          "date": "2026-12-02",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-3c76f2608d": "failed"
+      },
+      "save_failures": [],
+      "passed": false,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 720,
+        "completion_tokens": 169,
+        "nebius_calls": 1,
+        "unknown_usage": 1
+      }
+    },
+    {
+      "id": "su-10",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "On Saturdays and Sundays I coach soccer from 8am to 10am. On Wednesdays I have a therapy appointment from 4pm to 5pm.",
+          "seconds": 2.12,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "Any place we go must have a step-free entrance.",
+          "seconds": 2.75,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-d582ffc574",
+          "summary": "Coach soccer",
+          "days": [
+            "SA",
+            "SU"
+          ],
+          "until": null,
+          "start_time": "08:00",
+          "end_time": "10:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-3487ffe5b6",
+          "summary": "Therapy appointment",
+          "days": [
+            "WE"
+          ],
+          "until": null,
+          "start_time": "16:00",
+          "end_time": "17:00",
+          "date": "2026-12-02",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-715dcb00c3",
+          "rule": {
+            "id": "rule-715dcb00c3",
+            "kind": "hard",
+            "text": "Any place we go must have a step-free entrance."
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-d582ffc574": "saved",
+        "event-3487ffe5b6": "saved",
+        "rule-715dcb00c3": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 6,
+        "prompt_tokens": 1540,
+        "completion_tokens": 517,
+        "nebius_calls": 2,
+        "unknown_usage": 4
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 10,
+  "calls": {
+    "calls": 25,
+    "prompt_tokens": 10282,
+    "completion_tokens": 1682,
+    "unknown_usage": 11,
+    "by_provider": {
+      "nvidia": 20,
+      "nebius": 5
+    },
+    "nebius_usd": 0.00138,
+    "failed": [
+      "nvidia:http_429",
+      "nvidia:timeout"
+    ]
+  },
+  "finished": "2026-12-02T23:04:18.719500-08:00"
+}

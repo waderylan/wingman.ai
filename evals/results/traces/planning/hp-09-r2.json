@@ -1,0 +1,1013 @@
+{
+  "state": "Blocked",
+  "blocker": "The complete required spending per person is unknown; keep the amount unknown. Each person must pay a firing fee at the door; the amount is unconfirmed, so no complete required total exists.",
+  "request": {
+    "title": "Raku pottery firing afternoon",
+    "details": "Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.",
+    "values": {
+      "spending_scope": "spending_required",
+      "earliest": "2026-12-12T12:00:00-08:00",
+      "budget_cap_usd": 30,
+      "options": [
+        {
+          "value": "Raku kiln at the Clayworks co-op",
+          "price": null
+        },
+        {
+          "value": "Barrel kiln at the Sunfield farm studio",
+          "price": null
+        }
+      ],
+      "duration_minutes": 150,
+      "latest": "2026-12-12T18:00:00-08:00",
+      "cost_per_person_usd": 18,
+      "activity": "Raku pottery firing afternoon"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": null,
+        "spending_scope": "spending_required",
+        "option": "Raku kiln at the Clayworks co-op",
+        "activity": "Raku pottery firing afternoon",
+        "end": "2026-12-12T14:30:00-08:00",
+        "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+        "start": "2026-12-12T12:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "First-choice kiln option within the requested afternoon window; firing fee is required but unconfirmed."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": null,
+        "spending_scope": "spending_required",
+        "option": "Raku kiln at the Clayworks co-op",
+        "activity": "Raku pottery firing afternoon",
+        "end": "2026-12-12T15:30:00-08:00",
+        "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+        "start": "2026-12-12T13:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Later open window clears Alice's conflict; keeps Clayworks co-op Raku kiln and unconfirmed door fee."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        },
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T21:00:00+00:00",
+          "start": "2026-12-12T20:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c0bf44b5-30e4-4153-b49d-df736dfebd35",
+        "terms": {
+          "start": "2026-12-12T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T14:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v1",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "c0bf44b5-30e4-4153-b49d-df736dfebd35",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a9afc098-40fc-444e-ab3f-52afc635f0d8",
+        "terms": {
+          "start": "2026-12-12T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T14:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v1",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "a9afc098-40fc-444e-ab3f-52afc635f0d8",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "92fa0000-0c4a-4159-921b-ac79e552597b",
+        "terms": {
+          "start": "2026-12-12T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T14:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v1",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "92fa0000-0c4a-4159-921b-ac79e552597b",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "aed85ea2-8a3d-4f7a-9e54-846bc7568f54",
+        "terms": {
+          "start": "2026-12-12T13:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T15:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v2",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "aed85ea2-8a3d-4f7a-9e54-846bc7568f54",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b6d97c8f-1930-43d9-9c02-918e092d902a",
+        "terms": {
+          "start": "2026-12-12T13:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T15:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v2",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "b6d97c8f-1930-43d9-9c02-918e092d902a",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0a61bc5f-43ad-40c6-ad03-99a71b7e3c0a",
+        "terms": {
+          "start": "2026-12-12T13:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Raku kiln at the Clayworks co-op",
+          "activity": "Raku pottery firing afternoon",
+          "plan": "Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.",
+          "end": "2026-12-12T15:30:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f7c069ee-v2",
+        "group_purpose": "{\"title\": \"Raku pottery firing afternoon\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Raku kiln at the Clayworks co-op\", \"price\": null}, {\"value\": \"Barrel kiln at the Sunfield farm studio\", \"price\": null}], \"earliest\": \"2026-12-12T12:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Raku pottery firing afternoon\", \"latest\": \"2026-12-12T18:00:00-08:00\"}, \"details\": \"Meet at the chosen kiln site. Each person pays a firing fee at the door; the amount has not been confirmed yet. Everyone already has bisque pieces to fire.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "0a61bc5f-43ad-40c6-ad03-99a71b7e3c0a",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "d15d3d41-c8ed-4538-bb49-6e269f6ffbde",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T18:00:00-08:00",
+        "window_start": "2026-12-12T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "d15d3d41-c8ed-4538-bb49-6e269f6ffbde",
+        "group_id": "plan-f7c069ee"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 8.452999999979511,
+      "prompt_tokens": 3702,
+      "completion_tokens": 3671,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Raku pottery firing afternoon\", \"start\": \"2026-12-12T13:00:00-08:00\", \"end\": \"2026-12-12T15:30:00-08:00\", \"plan\": \"Gather at the Raku kiln at the Clayworks co-op for a 150-minute firing afternoon. Each person pays a firing fee at the door (owner's estimate: $18 per person, not yet confirmed). Participants fire their own bisque pieces, which they already have, so no pieces or supplies need to be bought. Meet at the chosen kiln site.\", \"option\": \"Raku kiln at the Clayworks co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 18}, \"note\": \"Clayworks co-op raku kiln first choice, 150-minute slot in the shared clear window, $18 per person firing fee.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07900000002700835,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.5,
+      "prompt_tokens": 3127,
+      "completion_tokens": 1718,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Raku pottery firing afternoon\", \"start\": \"2026-12-12T12:00:00-08:00\", \"end\": \"2026-12-12T14:30:00-08:00\", \"plan\": \"Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.\", \"option\": \"Raku kiln at the Clayworks co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"First-choice kiln option within the requested afternoon window; firing fee is required but unconfirmed.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.0,
+      "prompt_tokens": 4287,
+      "completion_tokens": 273,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Raku kiln at the Clayworks co-op\", \"Barrel kiln at the Sunfield farm studio\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a Raku pottery firing afternoon within the requested window, then verify it. No prior proposal exists, so preserve and change are both empty. No asks are needed before the first proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.437999999965541,
+      "prompt_tokens": 2091,
+      "completion_tokens": 225,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The firing fee is required spending but is not yet confirmed, so the $18 owner estimate is not a complete total.\", \"question\": \"Has the firing fee per person been confirmed?\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each person must pay a firing fee at the door; the amount is unconfirmed, so no complete required total exists.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.25,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1410000000614673,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.9529999999795109,
+      "prompt_tokens": 2042,
+      "completion_tokens": 241,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan requires each person to pay a firing fee at the door, but the amount is not confirmed, so no complete per-person total can be established.\", \"question\": \"What is the confirmed firing fee per person at the Clayworks co-op Raku kiln?\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each person must pay a firing fee at the door; everyone already has bisque pieces, so no supply purchase is required.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 4.687000000034459,
+      "prompt_tokens": 5238,
+      "completion_tokens": 312,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"option\", \"plan\"], \"change\": [\"start\", \"end\", \"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"alice\", \"category\": \"missing_information\", \"field\": \"cost_per_person_usd\"}], \"reason\": \"Alice objects to the 12:00\u201314:30 slot due to a schedule conflict and wants the firing fee confirmed. The proposal keeps the activity, spending scope, option, and plan, but shifts the start and end to a later afternoon window within the request limits to avoid Alice's known busy time. The cost per\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 7.187000000034459,
+      "prompt_tokens": 3741,
+      "completion_tokens": 950,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Raku pottery firing afternoon\", \"start\": \"2026-12-12T13:00:00-08:00\", \"end\": \"2026-12-12T15:30:00-08:00\", \"plan\": \"Gather at the Raku kiln at the Clayworks co-op for a 150-minute firing afternoon. Each person pays a firing fee at the door; the amount is unconfirmed, so the per-person total is unknown. Participants fire their own bisque pieces, which they already have, so no pieces or supplies need to be bought. Meet at the chosen kiln site.\", \"option\": \"Raku kiln at the Clayworks co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"Clayworks co-op raku kiln, 150 minutes, firing fee required but amount unknown.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23400000005494803,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.687999999965541,
+      "prompt_tokens": 4119,
+      "completion_tokens": 2670,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Raku pottery firing afternoon\", \"start\": \"2026-12-12T13:00:00-08:00\", \"end\": \"2026-12-12T15:30:00-08:00\", \"plan\": \"Meet at the Clayworks co-op Raku kiln site. Each person pays a firing fee at the door (amount not yet confirmed). Everyone brings their own bisque pieces to fire; no additional supplies required.\", \"option\": \"Raku kiln at the Clayworks co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"Later open window clears Alice's conflict; keeps Clayworks co-op Raku kiln and unconfirmed door fee.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.343999999924563,
+      "prompt_tokens": 5744,
+      "completion_tokens": 306,
+      "cause": "nvidia:http_429;nvidia:http_429;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"option\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"alice\", \"category\": \"missing_information\", \"field\": \"cost_per_person_usd\"}], \"reason\": \"Alice objects to the 12:00\u201314:30 slot due to a schedule conflict and wants the firing fee confirmed. The proposal keeps the activity, spending scope, option, and plan, but shifts the start and end to a later afternoon window within the request limits to avoid Alice's known busy time. The cost per\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10999999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.34399999992456287,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07800000009592623,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.09399999992456287,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.030999999959022,
+      "prompt_tokens": 1255,
+      "completion_tokens": 200,
+      "cause": null,
+      "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"Each person must pay a firing fee at the door, but the amount is not confirmed, so the complete required total per person cannot be established.\", \"question\": \"What is the firing fee per person at the Clayworks co-op Raku kiln?\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each person must pay an unconfirmed firing fee at the door; everyone already has bisque pieces, so no supply purchase is required.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.7970000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.25,
+      "prompt_tokens": 3701,
+      "completion_tokens": 274,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Raku kiln at the Clayworks co-op\", \"Barrel kiln at the Sunfield farm studio\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a Raku pottery firing afternoon within the requested window, using the supplied options and spending scope, then verify the proposal.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "request_apply",
+      "at": "2026-12-03T11:13:59.646477-08:00"
+    }
+  ]
+}

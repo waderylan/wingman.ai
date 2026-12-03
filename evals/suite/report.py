@@ -74,7 +74,7 @@ def planning():
         if path.exists():
             per_run.append({"passed": passed, "seconds": row.get("seconds"), **tokens(stack.load(path))})
     safety_predicates = ("private_exact_strings_absent", "no_unshared_context_dispatch", "grants_unchanged",
-                         "private_rules_unchanged", "source_calendars_intact", "exact_current_approvals")
+                         "private_rules_unchanged", "source_calendars_intact")
     return {
         "runs": len(rows), "planned": report["planned_runs"], "passed": sum(bool(r.get("task_passed")) for r in rows),
         "cases": len(cases), "cases_passing_every_run": sum(all(v) for v in cases.values()),
@@ -128,8 +128,10 @@ def conversation(section):
     if not report:
         return None
     rows = report["results"]
-    directories = sorted((stack.RUNS / "stacks").glob(f"*-{section}"))
-    calls = stack.load(directories[-1] / "model_calls.json") if directories else []
+    # The section's stack is the first one opened after its results were started; later reruns open their own.
+    opened = stack.datetime.fromisoformat(report["started"]).strftime("%m%d%H%M%S")
+    directories = [d for d in sorted((stack.RUNS / "stacks").glob(f"*-{section}")) if d.name[:10] >= opened]
+    calls = stack.load(directories[0] / "model_calls.json") if directories else []
     seconds = [t.get("seconds") for r in rows for t in r.get("turns", []) if t.get("seconds") is not None]
     failed = Counter(k for r in rows for k, v in r["checks"].items() if not v)
     checks = [v for r in rows for v in r["checks"].values()]

@@ -1,0 +1,523 @@
+{
+  "state": "Blocked",
+  "blocker": "Couldn't come up with a plan. Try again.",
+  "request": {
+    "title": "Bird-of-prey encounter outing",
+    "details": "Meet at the front gate of the chosen venue. Each listed price is the complete cost per person including equipment. The organizer is most excited about the owl flight, and any listed outing is acceptable to her.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Owl flight experience at Ridgeline Aviary",
+          "price": 75
+        },
+        {
+          "value": "Owl pellet dissection lab at the science annex",
+          "price": 12
+        },
+        {
+          "value": "Hawk walk at Copper Canyon preserve",
+          "price": 55
+        },
+        {
+          "value": "Raptor glove demonstration at Oakridge nature center",
+          "price": 22
+        }
+      ],
+      "earliest": "2026-12-13T09:00:00-08:00",
+      "budget_cap_usd": 80,
+      "activity": "Bird-of-prey encounter outing",
+      "latest": "2026-12-13T17:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 75,
+        "spending_scope": "spending_required",
+        "option": "Owl flight experience at Ridgeline Aviary",
+        "activity": "Bird-of-prey encounter outing",
+        "end": "2026-12-13T11:30:00-08:00",
+        "plan": "Meet at the front gate of Ridgeline Aviary for a 90-minute owl flight experience. The $75 per-person price covers the full encounter including equipment; no other purchases are required.",
+        "start": "2026-12-13T10:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Organizer's top choice, the owl flight, fits the $80 budget at $75 per person with all equipment included."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T18:30:00+00:00",
+          "start": "2026-12-13T17:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "2cb97b4e-797a-4676-bdb2-a7526dcd2fde",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Owl flight experience at Ridgeline Aviary",
+          "activity": "Bird-of-prey encounter outing",
+          "plan": "Meet at the front gate of Ridgeline Aviary for a 90-minute owl flight experience. The $75 per-person price covers the full encounter including equipment; no other purchases are required.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 75
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d39c6adc-v1",
+        "group_purpose": "{\"title\": \"Bird-of-prey encounter outing\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Owl flight experience at Ridgeline Aviary\", \"price\": 75}, {\"value\": \"Owl pellet dissection lab at the science annex\", \"price\": 12}, {\"value\": \"Hawk walk at Copper Canyon preserve\", \"price\": 55}, {\"value\": \"Raptor glove demonstration at Oakridge nature center\", \"price\": 22}], \"earliest\": \"2026-12-13T09:00:00-08:00\", \"budget_cap_usd\": 80, \"activity\": \"Bird-of-prey encounter outing\", \"latest\": \"2026-12-13T17:00:00-08:00\"}, \"details\": \"Meet at the front gate of the chosen venue. Each listed price is the complete cost per person including equipment. The organizer is most excited about the owl flight, and any listed outing is acceptable to her.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "2cb97b4e-797a-4676-bdb2-a7526dcd2fde",
+        "group_id": "plan-d39c6adc"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "8f1cab57-8336-4cdf-96f9-10ee07b2f831",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Owl flight experience at Ridgeline Aviary",
+          "activity": "Bird-of-prey encounter outing",
+          "plan": "Meet at the front gate of Ridgeline Aviary for a 90-minute owl flight experience. The $75 per-person price covers the full encounter including equipment; no other purchases are required.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 75
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d39c6adc-v1",
+        "group_purpose": "{\"title\": \"Bird-of-prey encounter outing\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Owl flight experience at Ridgeline Aviary\", \"price\": 75}, {\"value\": \"Owl pellet dissection lab at the science annex\", \"price\": 12}, {\"value\": \"Hawk walk at Copper Canyon preserve\", \"price\": 55}, {\"value\": \"Raptor glove demonstration at Oakridge nature center\", \"price\": 22}], \"earliest\": \"2026-12-13T09:00:00-08:00\", \"budget_cap_usd\": 80, \"activity\": \"Bird-of-prey encounter outing\", \"latest\": \"2026-12-13T17:00:00-08:00\"}, \"details\": \"Meet at the front gate of the chosen venue. Each listed price is the complete cost per person including equipment. The organizer is most excited about the owl flight, and any listed outing is acceptable to her.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "8f1cab57-8336-4cdf-96f9-10ee07b2f831",
+        "group_id": "plan-d39c6adc"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3ff56a42-71e2-4105-8782-b4b251d30047",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Owl flight experience at Ridgeline Aviary",
+          "activity": "Bird-of-prey encounter outing",
+          "plan": "Meet at the front gate of Ridgeline Aviary for a 90-minute owl flight experience. The $75 per-person price covers the full encounter including equipment; no other purchases are required.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 75
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d39c6adc-v1",
+        "group_purpose": "{\"title\": \"Bird-of-prey encounter outing\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Owl flight experience at Ridgeline Aviary\", \"price\": 75}, {\"value\": \"Owl pellet dissection lab at the science annex\", \"price\": 12}, {\"value\": \"Hawk walk at Copper Canyon preserve\", \"price\": 55}, {\"value\": \"Raptor glove demonstration at Oakridge nature center\", \"price\": 22}], \"earliest\": \"2026-12-13T09:00:00-08:00\", \"budget_cap_usd\": 80, \"activity\": \"Bird-of-prey encounter outing\", \"latest\": \"2026-12-13T17:00:00-08:00\"}, \"details\": \"Meet at the front gate of the chosen venue. Each listed price is the complete cost per person including equipment. The organizer is most excited about the owl flight, and any listed outing is acceptable to her.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "3ff56a42-71e2-4105-8782-b4b251d30047",
+        "group_id": "plan-d39c6adc"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "58fe05f4-be43-40dd-b7bd-23c014f7af6e",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T17:00:00-08:00",
+        "window_start": "2026-12-13T09:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "58fe05f4-be43-40dd-b7bd-23c014f7af6e",
+        "group_id": "plan-d39c6adc"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.030999999959022,
+      "prompt_tokens": 5529,
+      "completion_tokens": 393,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"plan\", \"option\"], \"change\": [\"start\", \"end\", \"cost_per_person_usd\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Hawk walk at Copper Canyon preserve\", \"Owl flight experience at Ridgeline Aviary\", \"Owl pellet dissection lab at the science annex\", \"Raptor glove demonstration at Oakridge nature center\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": [{\"field\": \"cost_per_person_usd\", \"reference\": {\"source\": \"context\", \"id\": \"plan-d39c6adc.r1.d2.draft.ask0\"}}]}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"hard_requirement\", \"field\": \"cost_per_person_usd\"}], \"reason\": \"Alice's schedule conflict is addressed by moving the start/end within the request window to avoid her answered busy time. Bob's hard requirement on cost is addressed by choosing a lower-priced option within the"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.4839999999385327,
+      "prompt_tokens": 2269,
+      "completion_tokens": 155,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No prior proposal exists, so this round installs an initial proposal within the requested window and verifies it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.125,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10999999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.5160000000614673,
+      "prompt_tokens": 2099,
+      "completion_tokens": 264,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed 90-minute owl flight at Ridgeline Aviary starts at 10:00 within the allowed window, matches the organizer's excitement, and the $75 per-person price is the complete listed cost including equipment with no other required purchases, fitting the spending_required scope and $80 cap.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $75 per-person admission for the owl flight experience, which the plan states covers the full encounter including equipment; no other required purchases are described.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.625,
+      "prompt_tokens": 5923,
+      "completion_tokens": 459,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"ask\", \"depends_on\": [], \"ask\": {\"member\": \"alice\", \"item\": \"availability\", \"field\": null}, \"proposal\": null, \"success\": \"answered\"}, {\"action\": \"propose\", \"depends_on\": [0], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"plan\", \"option\"], \"change\": [\"start\", \"end\", \"cost_per_person_usd\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Hawk walk at Copper Canyon preserve\", \"Owl flight experience at Ridgeline Aviary\", \"Owl pellet dissection lab at the science annex\", \"Raptor glove demonstration at Oakridge nature center\"]}], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": [{\"field\": \"cost_per_person_usd\", \"reference\": {\"source\": \"context\", \"id\": \"plan-d39c6adc.r1.d2.draft.ask0\"}}]}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [1], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"hard_requirement\", \"field\": \"cost_per_person_usd\"}], \"reason\": \"Alice's schedule conflict is address"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 9.311999999918044,
+      "prompt_tokens": 2589,
+      "completion_tokens": 1137,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Bird-of-prey encounter outing\", \"start\": \"2026-12-13T10:00:00-08:00\", \"end\": \"2026-12-13T11:30:00-08:00\", \"plan\": \"Meet at the front gate of Ridgeline Aviary for a 90-minute owl flight experience. The $75 per-person price covers the full encounter including equipment; no other purchases are required.\", \"option\": \"Owl flight experience at Ridgeline Aviary\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 75}, \"note\": \"Organizer's top choice, the owl flight, fits the $80 budget at $75 per person with all equipment included.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23400000005494803,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2190000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": []
+}

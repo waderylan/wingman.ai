@@ -1,0 +1,1508 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Bonsai wiring session",
+    "details": "Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Juniper starter session at Fern Hollow garden center",
+          "price": 24
+        },
+        {
+          "value": "Ficus starter session at the Eastside community greenhouse",
+          "price": 19
+        },
+        {
+          "value": "Master class at the county arboretum",
+          "price": 70
+        }
+      ],
+      "earliest": "2026-12-09T16:00:00-08:00",
+      "budget_cap_usd": 30,
+      "activity": "Bonsai wiring session",
+      "latest": "2026-12-09T21:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 19,
+        "spending_scope": "spending_required",
+        "option": "Ficus starter session at the Eastside community greenhouse",
+        "activity": "Bonsai wiring session",
+        "end": "2026-12-09T17:30:00-08:00",
+        "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+        "start": "2026-12-09T16:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Ficus starter session fits the $30 budget at $19 per person and is the highest-priority valid option."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 19,
+        "spending_scope": "spending_required",
+        "option": "Ficus starter session at the Eastside community greenhouse",
+        "activity": "Bonsai wiring session",
+        "end": "2026-12-09T19:00:00-08:00",
+        "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+        "start": "2026-12-09T17:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Later 90-minute Ficus starter session at Eastside greenhouse, $19 per person, within budget and clear of conflicts."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T01:00:00+00:00",
+          "start": "2026-12-10T00:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T01:30:00+00:00",
+          "start": "2026-12-10T01:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "2bfe6f3d-f5ad-4e0d-891a-a71531453083",
+        "terms": {
+          "start": "2026-12-09T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T17:30:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v1",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "2bfe6f3d-f5ad-4e0d-891a-a71531453083",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "53c85bb7-b8ba-49ac-8970-57ca6f541b43",
+        "terms": {
+          "start": "2026-12-09T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T17:30:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v1",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "53c85bb7-b8ba-49ac-8970-57ca6f541b43",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b7a13f79-a66b-4b5d-81ac-974673a09bad",
+        "terms": {
+          "start": "2026-12-09T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T17:30:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v1",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "b7a13f79-a66b-4b5d-81ac-974673a09bad",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "7a552fe4-a5c9-4b43-ae7b-f8ab997a8c5b",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "message_id": "7a552fe4-a5c9-4b43-ae7b-f8ab997a8c5b",
+        "proposal_id": "plan-05e83738-v2",
+        "type": "PlanAgreed",
+        "title": "Bonsai wiring session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "bbff0d33-2ead-4c6f-b23d-29b4a502c081",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "message_id": "bbff0d33-2ead-4c6f-b23d-29b4a502c081",
+        "proposal_id": "plan-05e83738-v2",
+        "type": "PlanAgreed",
+        "title": "Bonsai wiring session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "2b4b23b2-8f05-4169-81fd-ce65c1876c75",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "message_id": "2b4b23b2-8f05-4169-81fd-ce65c1876c75",
+        "proposal_id": "plan-05e83738-v2",
+        "type": "PlanAgreed",
+        "title": "Bonsai wiring session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c608b9e0-97fe-45e8-9b26-2801724bf82c",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "c608b9e0-97fe-45e8-9b26-2801724bf82c",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "aabad8d2-ae1e-4da1-a3bb-8f4e66bafbe6",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "aabad8d2-ae1e-4da1-a3bb-8f4e66bafbe6",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "dd219be2-677b-4a0c-a5ee-f9a5701dca79",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "dd219be2-677b-4a0c-a5ee-f9a5701dca79",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "c76f084b-8dd5-44c6-839d-ed7458670da5",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "c76f084b-8dd5-44c6-839d-ed7458670da5",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "46fa0fce-6138-46bd-a5bf-56f48c2dab30",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "46fa0fce-6138-46bd-a5bf-56f48c2dab30",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "10e05821-feaa-4741-b73c-e54fe70ac0c6",
+        "terms": {
+          "start": "2026-12-09T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Ficus starter session at the Eastside community greenhouse",
+          "activity": "Bonsai wiring session",
+          "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.",
+          "end": "2026-12-09T19:00:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-05e83738-v2",
+        "group_purpose": "{\"title\": \"Bonsai wiring session\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Juniper starter session at Fern Hollow garden center\", \"price\": 24}, {\"value\": \"Ficus starter session at the Eastside community greenhouse\", \"price\": 19}, {\"value\": \"Master class at the county arboretum\", \"price\": 70}], \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bonsai wiring session\", \"latest\": \"2026-12-09T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of whichever venue is chosen. Each listed price is the complete cost per person and includes the tree, wire and use of tools.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "10e05821-feaa-4741-b73c-e54fe70ac0c6",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "98990065-4acd-4c94-bba6-6186966cc629",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-09T21:00:00-08:00",
+        "window_start": "2026-12-09T16:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "98990065-4acd-4c94-bba6-6186966cc629",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "6f3ce9c0-ba84-44e5-8529-69f5d8ef2468",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-09T21:00:00-08:00",
+        "window_start": "2026-12-09T16:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "6f3ce9c0-ba84-44e5-8529-69f5d8ef2468",
+        "group_id": "plan-05e83738"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 12.78200000000652,
+      "prompt_tokens": 3625,
+      "completion_tokens": 1936,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Bonsai wiring session\", \"start\": \"2026-12-09T17:30:00-08:00\", \"end\": \"2026-12-09T19:00:00-08:00\", \"plan\": \"Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.\", \"option\": \"Ficus starter session at the Eastside community greenhouse\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 19}, \"note\": \"Later 90-minute Ficus starter session at Eastside greenhouse, $19 per person, within budget and clear of conflicts.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2339999999385327,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10899999993853271,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 1.5309999999590218,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 1.1099999999860302,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10900000005494803,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.890999999945052,
+      "prompt_tokens": 3729,
+      "completion_tokens": 269,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Ficus starter session at the Eastside community greenhouse\", \"Juniper starter session at Fern Hollow garden center\", \"Master class at the county arboretum\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a bonsai wiring session within the requested 2026-12-09 window, honoring the $30 per-person budget cap by prioritizing the $19 and $24 options over the $70 master class. Then verify the proposal against member availability and constraints.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.4369999999180436,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23400000005494803,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.26500000001397,
+      "prompt_tokens": 2050,
+      "completion_tokens": 213,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, chosen option, spending scope, and complete per-person total.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $19 session price, which includes the tree, wire, and tool use.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.25,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 9.375,
+      "prompt_tokens": 2050,
+      "completion_tokens": 227,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time bounds, duration, venue entrance meeting, selected option, required spending scope, and complete per-person price including tree, wire and tool use.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must pay the $19 session price, which includes the tree, wire and tool use; no other mandatory purchases are described.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.48499999998603,
+      "prompt_tokens": 5305,
+      "completion_tokens": 314,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"The initial 16:00\u201317:30 Pacific proposal conflicts with Alice's and Carol's availability. Move the 90-minute session to a later time within the same 2026-12-09 request window while keeping the $19 Ficus option, spending scope, cost, activity, and plan unchanged. Then verify the revised timing.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 11.937000000034459,
+      "prompt_tokens": 2642,
+      "completion_tokens": 1580,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Bonsai wiring session\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T17:30:00-08:00\", \"plan\": \"Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session; the price includes the tree, wire and tool use.\", \"option\": \"Ficus starter session at the Eastside community greenhouse\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 19}, \"note\": \"Ficus starter session fits the $30 budget at $19 per person and is the highest-priority valid option.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.125,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-03T10:11:42.122757-08:00",
+      "proposal_id": "plan-05e83738-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-03T10:11:42.317503-08:00",
+      "proposal_id": "plan-05e83738-v2"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-03T10:11:46.893743-08:00",
+      "proposal_id": "plan-05e83738-v2"
+    }
+  ]
+}
