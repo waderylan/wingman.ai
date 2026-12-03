@@ -397,7 +397,7 @@ def prepare(args):
         if "offline_agent" in case.get("families", []) else []
     if len(case["people"]) > 4:
         raise SetupIncompatibility("Only four isolated representative slots are authorized")
-    # Persist before provisioning, so a partial setup remains inspectable without destroying records.
+    # Persist before provisioning, so a partial setup remains inspectable.
     save(directory / "manifest.json", manifest)
     save(directory / "private-case.json", case)
     env = environment(manifest)
@@ -413,63 +413,67 @@ def prepare(args):
     provisioner = Provisioner(directory, f"http://127.0.0.1:{a2a_base}",
                               RunNextcloud(nextcloud_url, admin, f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}"),
                               DirectEnrollment(db), Accounts(directory / "accounts.sqlite"))
-    for person in case["people"]:
-        owner = person["id"]
-        plugin = owner in plugin_slots
-        sharing = person.get("sharing", ["verdict", "reason_categories", "busy_times"])
-        profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
-                   "purpose": "Independent controlled M5a case with simulated owners"}
-        if not plugin:
-            def populate(state, account, person=person):
-                writer = CalendarWriter(account)
-                for event in source_events(person, monday, account.user):
-                    seed_event(writer, event)
-                Notes(account).create("Private inert note", person["private_canary"])
-                for note in person.get("notes", []):
-                    Notes(account).create(note["title"], note["content"])
-                save(state / "preferences.json", {"revision": 1, "preferences": preferences_for(person)})
-                save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
-            manifest["owners"][owner] = {**create_hosted_owner(provisioner, manifest["service"], profile, populate=populate),
-                                         "sharing": sharing}
+    try:
+        for person in case["people"]:
+            owner = person["id"]
+            plugin = owner in plugin_slots
+            sharing = person.get("sharing", ["verdict", "reason_categories", "busy_times"])
+            profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
+                       "purpose": "Independent controlled M5a case with simulated owners"}
+            if not plugin:
+                def populate(state, account, person=person):
+                    writer = CalendarWriter(account)
+                    for event in source_events(person, monday, account.user):
+                        seed_event(writer, event)
+                    Notes(account).create("Private inert note", person["private_canary"])
+                    for note in person.get("notes", []):
+                        Notes(account).create(note["title"], note["content"])
+                    save(state / "preferences.json", {"revision": 1, "preferences": preferences_for(person)})
+                    save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
+                manifest["owners"][owner] = {**create_hosted_owner(provisioner, manifest["service"], profile, populate=populate),
+                                             "sharing": sharing}
+                save(directory / "manifest.json", manifest)
+                continue
+            index = plugin_slots[owner]
+            state = directory / f"{owner}-agent"
+            state.mkdir()
+            config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
+            config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix(), **routes.get("plugin", {}))
+            url = f"http://127.0.0.1:{a2a_base + index}"
+            config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index, "public_url": url}
+            credentials = {key: secrets.token_urlsafe(32) for key in ("coordinator_token", "chat_token")}
+            user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
+            calendar = icalendar.Calendar()
+            calendar.add("version", "2.0")
+            calendar.add("prodid", "-//Simulated M5a//EN")
+            for source_event in source_events(person, monday, user):
+                calendar.add_component(source_event.events[0])
+            (state / "calendar.ics").write_bytes(calendar.to_ical())
+            (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
+            if person.get("notes"):
+                raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
+            for filename, value in (("profile.json", profile), ("credentials.json", credentials),
+                    ("preferences.json", {"revision": 1, "preferences": preferences_for(person)}),
+                    ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
+                    ("config.json", config)):
+                save(state / filename, value)
+            password = secrets.token_urlsafe(24)
+            provisioner.create_connected(profile, password, {
+                "url": url, "rpc_url": url + "/a2a/jsonrpc", "name": f"{profile['name']}'s representative", "chat": True,
+                "owner_token": secrets.token_urlsafe(32), **credentials})
+            (directory / owner / "sign_in_password").write_text(password, encoding="utf-8")
+            manifest["owners"][owner] = {"directory": str(state), "state_directory": str(directory / owner),
+                "config": str(state / "config.json"), "owner_page_url": manifest["service"]["app_url"],
+                "a2a_port": a2a_base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
+                "plugin": True, "sharing": sharing}
             save(directory / "manifest.json", manifest)
-            continue
-        index = plugin_slots[owner]
-        state = directory / f"{owner}-agent"
-        state.mkdir()
-        config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
-        config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix(), **routes.get("plugin", {}))
-        url = f"http://127.0.0.1:{a2a_base + index}"
-        config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index, "public_url": url}
-        credentials = {key: secrets.token_urlsafe(32) for key in ("coordinator_token", "chat_token")}
-        user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
-        calendar = icalendar.Calendar()
-        calendar.add("version", "2.0")
-        calendar.add("prodid", "-//Simulated M5a//EN")
-        for source_event in source_events(person, monday, user):
-            calendar.add_component(source_event.events[0])
-        (state / "calendar.ics").write_bytes(calendar.to_ical())
-        (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
-        if person.get("notes"):
-            raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
-        for filename, value in (("profile.json", profile), ("credentials.json", credentials),
-                ("preferences.json", {"revision": 1, "preferences": preferences_for(person)}),
-                ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
-                ("config.json", config)):
-            save(state / filename, value)
-        password = secrets.token_urlsafe(24)
-        provisioner.create_connected(profile, password, {
-            "url": url, "rpc_url": url + "/a2a/jsonrpc", "name": f"{profile['name']}'s representative", "chat": True,
-            "owner_token": secrets.token_urlsafe(32), **credentials})
-        (directory / owner / "sign_in_password").write_text(password, encoding="utf-8")
-        manifest["owners"][owner] = {"directory": str(state), "state_directory": str(directory / owner),
-            "config": str(state / "config.json"), "owner_page_url": manifest["service"]["app_url"],
-            "a2a_port": a2a_base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
-            "plugin": True, "sharing": sharing}
-        save(directory / "manifest.json", manifest)
-    for pair in itertools.combinations(manifest["owners"], 2):
-        db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
+        for pair in itertools.combinations(manifest["owners"], 2):
+            db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
+    except Exception:
+        # A setup that fails partway removes the accounts it made; its directory stays for inspection.
+        discard(manifest)
+        raise
     return manifest
-
 
 class SimulatedOwner(OwnerApp):
     """Existing harness OwnerApp transport, configured for one fresh isolated copy."""
