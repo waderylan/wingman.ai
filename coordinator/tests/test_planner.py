@@ -287,14 +287,14 @@ def conflict(start="2030-01-10T18:00:00-08:00", end="2030-01-10T20:00:00-08:00",
             "evaluations": [{"member": member, "verdict": "objection", "reasons": [{"category": "schedule_conflict"}]}]}
 
 
-def test_a_replacement_time_stays_near_the_time_of_day_it_replaces_and_nearest_first():
+def test_replacement_times_are_nearest_first_and_only_at_waking_hours():
     g = dinner_group()
     found = planner.open_times(g, [conflict()], [shared_busy()])
-    assert [w["start"] for w in found] == ["2030-01-10T21:30:00-08:00", "2030-01-10T22:00:00-08:00"]
+    assert [w["start"] for w in found] == ["2030-01-10T21:30:00-08:00", "2030-01-10T22:00:00-08:00", "2030-01-10T07:00:00-08:00"]
     pre_dawn = [{**shared_busy(draft_round=0), "busy": [{"start": "2030-01-10T07:00:00-08:00", "end": "2030-01-11T00:00:00-08:00"}]}]
     assert planner.open_times(g, [conflict()], pre_dawn) == []
     assert planner.deterministic_stop(g, [conflict()], pre_dawn).startswith(
-        "The shared busy times leave no other clear time near the plan's time of day.")
+        "The shared busy times leave no other clear time at reasonable hours.")
     far = terms(start="2030-01-10T05:30:00-08:00", end="2030-01-10T07:30:00-08:00")
     assert planner.known_time_errors(g, [conflict()], far, [])
 

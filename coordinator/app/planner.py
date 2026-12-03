@@ -22,8 +22,6 @@ MAX_ASKS = 2
 MAX_TEXT = 120
 MAX_OPEN_TIMES = 12
 STEP = timedelta(minutes=30)
-# A revised plan keeps its time of day within this distance of the plan it replaces; a farther time is another activity.
-MAX_DAYPART_SHIFT = timedelta(hours=5)
 WAKING_FROM = 7
 # How many days either side of the requested window are checked for a clear day when this window has none.
 WIDER_DAYS = 7
@@ -237,13 +235,6 @@ def free_gaps(window: tuple[datetime, datetime], busy: list[tuple[datetime, date
     return [(a, b) for a, b in gaps if b - a >= length]
 
 
-def daypart_shift(start: datetime, anchor: datetime, zone: ZoneInfo) -> timedelta:
-    """How far apart two times are on the clock, ignoring the date."""
-    minutes = [t.hour * 60 + t.minute for t in (start.astimezone(zone), anchor.astimezone(zone))]
-    apart = abs(minutes[0] - minutes[1])
-    return timedelta(minutes=min(apart, 1440 - apart))
-
-
 def waking(start: datetime, length: timedelta, zone: ZoneInfo) -> bool:
     """Whether a plan starts at 7:00 AM or later and ends by midnight, in the request's timezone."""
     first = start.astimezone(zone)
@@ -263,15 +254,14 @@ def daytime_only(group: dict, length: timedelta, anchor: datetime | None, zone: 
 def candidate_starts(group: dict, window: tuple[datetime, datetime], busy: list[tuple[datetime, datetime]],
                      length: timedelta, tried=(), anchor: datetime | None = None) -> list[datetime]:
     """Untried starts, on a half-hour step inside the clear gaps, where a plan of this length fits. With an
-    anchor (the plan being replaced) only times of day near it are kept, nearest first."""
+    anchor (the plan being replaced) the starts nearest to it in time come first."""
     zone = ZoneInfo(group["request"]["timezone"])
-    near = anchor is not None and length < timedelta(days=1)
     daytime = daytime_only(group, length, anchor, zone)
     found = []
     for first, last in free_gaps(window, busy, length):
         start = first
         while start + length <= last:
-            if start not in tried and (not near or daypart_shift(start, anchor, zone) <= MAX_DAYPART_SHIFT)                     and (not daytime or waking(start, length, zone)):
+            if start not in tried and (not daytime or waking(start, length, zone)):
                 found.append(start)
             start += STEP
     if anchor is not None:
@@ -313,7 +303,7 @@ def declined_errors(group: dict, versions: list[dict], terms: dict, context: lis
 
 def known_time_errors(group: dict, versions: list[dict], terms: dict, context: list[dict]) -> list[str]:
     """A proposed time that shared facts already rule out: a busy interval a member shared, a time a member
-    already had a schedule conflict on, or a time of day far from the plan being replaced."""
+    already had a schedule conflict on, or a time outside waking hours."""
     _, window = time_fields(group)
     start, end = (datetime.fromisoformat(terms[window[role]]) for role in ("window_start", "window_end"))
     errors = [f"{c['member']} shared a busy time that overlaps the proposed time; choose a time clear of it"
@@ -323,10 +313,6 @@ def known_time_errors(group: dict, versions: list[dict], terms: dict, context: l
                for c in context if c.get("item") == "ruled_out" and c.get("reason") == "conflict"
                and datetime.fromisoformat(c["start"]) == start and datetime.fromisoformat(c["end"]) == end]
     zone = ZoneInfo(group["request"]["timezone"])
-    asked_time = any(d["reason"] == "time" for v in versions for d in v.get("declines", []))
-    if versions and not asked_time and end - start < timedelta(days=1) and \
-            daypart_shift(start, plan_times(group, versions[-1])[0], zone) > MAX_DAYPART_SHIFT:
-        errors.append(f"keep the time of day within {MAX_DAYPART_SHIFT.seconds // 3600} hours of the previous plan's")
     anchor = plan_times(group, versions[-1])[0] if versions else None
     if daytime_only(group, end - start, anchor, zone) and not waking(start, end - start, zone):
         errors.append("choose a time between 7:00 AM and midnight")
@@ -351,7 +337,7 @@ def no_time_left(group: dict, versions: list[dict], context: list[dict] = ()) ->
 
 def open_times(group: dict, versions: list[dict], context: list[dict]) -> list[dict]:
     """Untried windows of the plan's length (minutes, or whole days for nights) inside the request that avoid
-    every busy interval members shared, and whose time of day stays near the plan they replace, nearest first.
+    every busy interval members shared and fall between 7 AM and midnight, nearest the replaced plan first.
     Computed from shared answers only; empty before any availability answer."""
     if not shared_availability(context):
         return []
@@ -405,7 +391,7 @@ def busy_reason(group: dict, versions: list[dict], context: list[dict]) -> str:
     if alone:
         return f"{' and '.join(alone)} {'is' if len(alone) == 1 else 'are'} busy for the whole requested time."
     if free_gaps(window, busy_times(context), length):
-        return "The shared busy times leave no other clear time near the plan's time of day."
+        return "The shared busy times leave no other clear time at reasonable hours."
     return "The shared busy times leave no time that is clear for everyone."
 
 
