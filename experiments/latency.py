@@ -169,12 +169,15 @@ def one_run(manifest, index):
     outcome = view["group"]["state"]
     t_agreed = None
     if outcome == "AwaitingOwners":
-        for name in ("alice", "bob"):
-            owners[name].decide(gid, view["group"]["current_proposal_id"]).raise_for_status()
         approved = time.monotonic()
-        wait(owners["bob"], gid, lambda g: g["state"] in ("Agreed", "Blocked"))
-        t_agreed = time.monotonic() - approved
-        outcome = wait(owners["bob"], gid, lambda g: True)["group"]["state"]
+        refused = [(name, r.text[:120]) for name in ("alice", "bob")
+                   for r in [owners[name].decide(gid, view["group"]["current_proposal_id"])] if r.status_code != 200]
+        if refused:
+            outcome = "Approval refused: " + "; ".join(f"{n}: {t}" for n, t in refused)
+        else:
+            wait(owners["bob"], gid, lambda g: g["state"] in ("Agreed", "Blocked"))
+            t_agreed = time.monotonic() - approved
+            outcome = wait(owners["bob"], gid, lambda g: True)["group"]["state"]
     return {"group_id": gid, "outcome": outcome, "versions": view["group"]["current_version"],
             "seconds_to_first_plan": t_first, "seconds_to_checked_plan": t_checked, "seconds_approval_to_agreed": t_agreed}
 
