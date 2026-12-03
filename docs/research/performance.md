@@ -19,7 +19,7 @@ Scenario without private notes:
 | baseline | fe7deb4 | 5 of 5 | 19.1 | 71.3 | 6.0 | 36.3 | 30.9 | 3.7 | binding 2 calls 6.6 s 1129 reasoning tokens; public_consistency 2 calls 9.4 s 1865 reasoning tokens; synthesis 2 calls 20.3 s 3090 reasoning tokens |
 | 1. thinking off for synthesis and consistency | a79048a | 5 of 5 | 11.3 | 53.2 | 5.4 | 18.3 | 30.2 | 3.6 | binding 2 calls 6.4 s 1689 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9.7 s 0 reasoning tokens |
 
-Scenario with two private notes per owner:
+Scenario with two private notes per owner (a gift-ideas note and a weekend-chores note):
 
 | Step | Commit | Agreed | First plan (s) | Checked plan (s) | Approval to Agreed (s) | Model (s) | Evaluation (s) | Other (s) | Model calls per run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -27,6 +27,13 @@ Scenario with two private notes per owner:
 | 3. note checks run with the main evaluation | 6c8ec47 | 3 of 5 | 13.8 | 85.9 | 8.1 | 16.6 | 63.9 | 8.8 | binding 2 calls 5.2 s 1382 reasoning tokens; public_consistency 2 calls 2.1 s 0 reasoning tokens; synthesis 2 calls 9.3 s 0 reasoning tokens |
 | 4. delivery polled every 1 s | 0ed2abd | 4 of 5 | 13.7 | 133.2 | 4.5 | 17.1 | 110.1 | 4.3 | binding 2 calls 5.3 s 1380 reasoning tokens; public_consistency 2 calls 2.1 s 0 reasoning tokens; synthesis 2 calls 9.7 s 0 reasoning tokens |
 | 5. representatives call Nebius first | e0c931c | 4 of 5 | 13.2 | 48.3 | 4.6 | 17.8 | 28.0 | 5.1 | binding 2 calls 6.1 s 1942 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9.5 s 0 reasoning tokens |
+| final code, weekend-chores note (10 runs) | 32d93d3 | 7 of 10 | 12.2 | 48.9 | 4.6 | 16.9 | 27.2 | 4.8 | binding 2 calls 4.9 s 1392.5 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9.8 s 0 reasoning tokens |
+
+Scenario with two private notes per owner (a gift-ideas note and a shopping-list note), measured after the weekend-chores note was replaced:
+
+| Step | Commit | Agreed | First plan (s) | Checked plan (s) | Approval to Agreed (s) | Model (s) | Evaluation (s) | Other (s) | Model calls per run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| final code, shopping-list note (10 runs) | 44d600d | 10 of 10 | 12.3 | 36.9 | 4.6 | 16.0 | 16.2 | 4.9 | binding 2 calls 4.8 s 1380 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9 s 0 reasoning tokens |
 
 Notes
 
@@ -35,3 +42,4 @@ Notes
 - Step 4: the evaluation column (110 s) is the representatives' model time on the slow NVIDIA route and varies from run to run, so read this step by its other and approval-to-agreed columns: other 8.8 to 4.3 s, approval to Agreed 8.1 to 4.5 s.
 - Step 5: checked plan 133.2 to 48.3 s and evaluation 110.1 to 28.0 s. Within the measurement, three runs took about 45 s, two took 122 s and 158 s, and one run ended Blocked.
 - Prompt-prefix caching: four identical 3,229-token prompts to Nebius `nvidia/Nemotron-3.5-Super-VL` each reported `cached_tokens` 0 and took 1.3 to 1.7 s, so reordering prompts to share a prefix gives no saving on this route. No code change.
+- Blocked and refused-approval runs: in the 10-run weekend-chores measurement, 3 runs did not reach Agreed. In each, a note check on the chores note ("groceries on Sunday", "recycling every other Tuesday", no time of day) came back uncertain on a plan falling on that weekday. The evaluation became unknown, or Bob was asked whether the chore overlaps the evening and the approval was refused until he answered. The note-check prompt asks the owner when applicability is uncertain, so this is the designed behavior. Replacing the note with a date-neutral shopping list gave 10 of 10 Agreed, checked plan 36.9 s (range 32 to 65 s). Rows for steps 1 to 5 use the weekend-chores note and are not comparable with the shopping-list row.
