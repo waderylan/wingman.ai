@@ -1,6 +1,10 @@
-"""Held-out planning cases run end to end through the product, each on its own isolated stack."""
+"""Held-out planning cases run end to end through the product, each on its own isolated stack.
+
+NIM first and Nebius first are separate conditions with their own results, so one never replaces the other.
+"""
 
 import hashlib
+import os
 import queue
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -71,8 +75,14 @@ def calls_summary(calls):
                               if c.get("status") in ("failed", "unknown") and c.get("cause")})}
 
 
+def condition():
+    """The results name of the route order this run uses."""
+    return "planning-nebius-first" if os.environ.get("EVAL_NEBIUS_FIRST") else "planning"
+
+
 def run(repetitions=3, workers=3, only=None):
-    """Runs every case `repetitions` times and replaces the planning results after each run."""
+    """Runs every case `repetitions` times and replaces this condition's results after each run."""
+    name = condition()
     document = stack.load(CASES)
     selected = [c for c in document["cases"] if not only or c["id"] in only]
     monday, freeze = stack.next_monday(), m5a.source_fingerprint()
@@ -95,7 +105,7 @@ def run(repetitions=3, workers=3, only=None):
         finally:
             slots.put(slot)
         if trace is not None:
-            stack.save(stack.RESULTS / "traces" / "planning" / f"{case_id}-r{repetition}.json", trace)
+            stack.save(stack.RESULTS / "traces" / name / f"{case_id}-r{repetition}.json", trace)
         print(f"planning {case_id} r{repetition}: {'pass' if result.get('task_passed') else 'FAIL'} "
               f"state={result.get('state')} seconds={result.get('seconds')} "
               f"{(result.get('failure') or {}).get('message', '')}", flush=True)
@@ -106,5 +116,5 @@ def run(repetitions=3, workers=3, only=None):
         for result in pool.map(one, jobs):
             report["results"].append(result)
             report["finished"] = stack.now().isoformat()
-            stack.save(stack.RESULTS / "planning.json", report)
+            stack.save(stack.RESULTS / f"{name}.json", report)
     return report

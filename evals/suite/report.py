@@ -54,8 +54,8 @@ def tokens(calls):
             "nebius_list_price_usd": round(list_price(calls), 4)}
 
 
-def planning():
-    report = result("planning")
+def planning(name="planning"):
+    report = result(name)
     if not report:
         return None
     rows = report["results"]
@@ -165,7 +165,7 @@ def run(only=None):
     tests = result("tests")
     summary = {
         "written": stack.now().isoformat(), "simulated": True,
-        "planning": planning(), "baselines": baselines(),
+        "planning": planning(), "planning_nebius_first": planning("planning-nebius-first"), "baselines": baselines(),
         **{section: conversation(section) for section in SECTIONS},
         "firmness": firmness and {k: firmness[k] for k in (
             "cases", "runs_per_case", "accuracy", "by_expected", "tricky_accuracy", "unanimous_cases",
