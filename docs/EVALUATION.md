@@ -11,6 +11,7 @@ Run on 2026-12-02 and 2026-12-03 (Los Angeles time) against product source ident
 | Area | Sample | Result |
 | --- | --- | --- |
 | Planning, end to end | 16 held-out cases, 3 runs each | 18 of 48 runs pass (38%) |
+| Planning with Nebius first (stopped early) | 5 of the 48 runs | 4 pass; not a success rate |
 | Single planner, one answer (baseline) | same 48 | 3 of 48 |
 | Single planner, revising (baseline) | same 48 | 36 of 48 |
 | Group setup chat | 32 cases | 29 pass; 298 of 301 checks |
@@ -30,7 +31,7 @@ Run on 2026-12-02 and 2026-12-03 (Los Angeles time) against product source ident
 
 **Cases.** Four isolated subagents write the cases from the brief, technical specification, assignment and a case format file. The cases and their SHA-256 hashes are committed before the first run ([frozen.json](../evals/scenarios/suite/frozen.json)). Isolation is incomplete: the harness places `AGENTS.md`, a memory index and recent commit titles in each author's context, and each author lists the case folder (file names only). None reads source code, tests or results.
 
-**Models.** The product's configured NVIDIA NIM routes (free developer access) with their Nebius twins as fallback. The search, feature and injection sections and the chat and account-setup repeats call Nebius first.
+**Models.** The product's configured NVIDIA NIM routes (free developer access) with their Nebius twins as fallback. The search, feature and injection sections, the chat and account-setup repeats and the partial planning comparison call Nebius first.
 
 | Section | A case passes when |
 | --- | --- |
@@ -98,7 +99,22 @@ Run on 2026-12-02 and 2026-12-03 (Los Angeles time) against product source ident
 
 Scripted owner actions over the 48 runs: 37 approvals, 3 calendar additions, 3 note additions, 3 group messages, 3 agents brought back online, 3 retries, 2 applied request corrections and 2 service restarts.
 
-**Interpretation.** 20 of the 30 failed runs stop on the planning budget. The free route refuses 571 of 957 coordinator attempts with HTTP 429, and each refusal is charged its full token reservation: 8,864,957 of the 9,688,854 tokens charged in those 20 runs are for refused calls ([planning-blocks.json](../evals/results/traces/planning-blocks.json)). This run therefore does not separate planning quality from the provider's rate limit.
+**Interpretation.** 20 of the 30 failed runs stop on the planning budget. The free route refuses 571 of 957 coordinator attempts with HTTP 429, and each refusal is charged its full token reservation: 8,864,957 of the 9,688,854 tokens charged in those 20 runs are for refused calls ([planning-blocks.json](../evals/results/traces/planning-blocks.json)). The full NIM-first run therefore does not separate planning quality from the provider's rate limit; the partial comparison below is the only evidence that does.
+
+### Nebius first: partial run
+
+A second planning condition calls Nebius first, the order the cloud deploy uses, on the same cases and product source (2026-12-03, 15:13-15:18 Los Angeles). It is stopped after 5 of 48 runs, all first repetitions ([planning-nebius-first.json](../evals/results/planning-nebius-first.json), [traces](../evals/results/traces/planning-nebius-first/)).
+
+| Case, first repetition | NIM first | Nebius first |
+| --- | --- | --- |
+| hp-01 Mushroom spore-print workshop | Fail, budget | Pass |
+| hp-02 Kite repair and test flight | Fail, budget | Pass |
+| hp-03 Bonsai wiring session | Pass | Pass |
+| hp-04 Sea glass sorting and mosaic | Pass | Pass |
+| hp-05 Bird-of-prey encounter | Fail, plan check | Fail, planner |
+| **Total** | **2 of 5** | **4 of 5** |
+
+The 5 Nebius runs have no refused coordinator calls; the same 5 NIM runs have 56 of 96 refused. All five safety checks hold in 5 of 5. Mean use is 82,287 input and 22,604 output tokens, $0.045 per run. This agrees with the rate limit being a main cause of failure, and hp-05 fails without it. Five runs are too few for a success rate.
 
 ### Single-planner baselines
 
@@ -110,7 +126,7 @@ The 13 cases a single planner can be given (all but restart, offline agent and w
 | Single planner revising with members' verdicts, reasons and busy times | 27 of 39 | 3.4 | $0.0103 |
 | The product | 12 of 39 | see Cost | see Cost |
 
-The product shows no advantage in success rate over the revising planner. The comparison favours the baseline and is confounded: baseline members answer exactly from case facts rather than through a model; the baseline has no token budget, approvals, grants or calendar writes; and it runs earlier, mostly served by Nebius, while the product runs NIM first. What the product adds and the baseline lacks is enforced privacy, exact approval, recovery and calendar commitments. Running the product Nebius first is the next step.
+The product shows no advantage in success rate over the revising planner. The comparison favours the baseline and is confounded: baseline members answer exactly from case facts rather than through a model; the baseline has no token budget, approvals, grants or calendar writes; and it runs earlier, mostly served by Nebius, while the product's full run calls NIM first. What the product adds and the baseline lacks is enforced privacy, exact approval, recovery and calendar commitments. Completing the Nebius-first run is the next step.
 
 ## Conversations, search and judgment
 
@@ -258,12 +274,12 @@ The representative service, the two connected agents and Nextcloud run on the ow
 
 ### Cost of this evaluation
 
-6,136 model calls, 2,185 of them on Nebius, cost $3.91 of Nebius credit. NIM calls are free. Tavily reports 4 credits for the search section and 1 for the web injection; many attempts report no usage, so total credit use is not established.
+6,276 recorded model calls, 2,325 of them on Nebius, cost $4.14 of Nebius credit. Three runs cut off when the partial comparison is stopped are not counted. NIM calls are free. Tavily reports 4 credits for the search section and 1 for the web injection; many attempts report no usage, so total credit use is not established.
 
 ## Next steps
 
 1. Fix the timezone fault, the budget charge for refused calls and the repeated invalid strategy.
-2. Run the 48 planning runs again Nebius first, to measure planning without the rate-limit effect (expected $2-3).
+2. Complete the 48 Nebius-first planning runs, to measure planning without the rate-limit effect (about $2 at the partial run's cost per run).
 3. Measure again on new frozen cases; these are no longer held out.
 4. Complete the owner's browser acceptance and the cloud deployment, then replace the cost estimate with an invoice.
 

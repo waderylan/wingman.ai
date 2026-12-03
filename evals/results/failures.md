@@ -28,6 +28,7 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 
 - **What is wrong:** a call refused with HTTP 429 uses no tokens but is charged its full reservation. The group reaches the 500,000-token limit and stops with "Planning ran out of room".
 - **Evidence:** `traces/planning-blocks.json`. 571 of 957 coordinator attempts are refused. In the 20 runs that stop on the budget, 8,864,957 of 9,688,854 charged tokens are for refused calls.
+- **Comparison:** with Nebius first, 5 first-repetition runs have no refused calls and 4 pass; the same 5 runs with NIM first pass 2 (`planning-nebius-first.json`; the run is partial).
 - **Cause:** `coordinator/app/planning_transactions.py`, line 80 charges the reservation whenever usage is unknown. The technical specification requires a conservative charge for unknown usage.
 - **Fix:** treat a refusal received before inference (429) as zero tokens while still counting the attempt; keep the conservative charge for timeouts and lost responses. Pace requests per route and honour `Retry-After`. This changes a specified limit and needs an owner decision.
 
@@ -89,6 +90,6 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **What is wrong:** each deploy adds a version of all four secrets. Active versions beyond six are billed.
 - **Fix:** add a version only when the value differs, and destroy the previous one.
 
-## Next step, deferred
+## Next step
 
-Run the 48 planning runs again with Nebius first, the order the cloud deploy uses. It separates the effect of failure 2 from planning quality. Expected cost is about $2-3.
+Complete the 48 planning runs with Nebius first, the order the cloud deploy uses; 5 are done. It separates the effect of failure 2 from planning quality. The full run costs about $2.
