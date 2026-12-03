@@ -26,9 +26,11 @@ Scenario with two private notes per owner:
 | 1. thinking off for synthesis and consistency | a79048a | 3 of 5 | 14.5 | 140.3 | 6.0 | 19.9 | 112.4 | 7.3 | binding 2 calls 6.7 s 2123 reasoning tokens; public_consistency 2 calls 2.3 s 0 reasoning tokens; synthesis 2 calls 10.9 s 0 reasoning tokens |
 | 3. note checks run with the main evaluation | 6c8ec47 | 3 of 5 | 13.8 | 85.9 | 8.1 | 16.6 | 63.9 | 8.8 | binding 2 calls 5.2 s 1382 reasoning tokens; public_consistency 2 calls 2.1 s 0 reasoning tokens; synthesis 2 calls 9.3 s 0 reasoning tokens |
 | 4. delivery polled every 1 s | 0ed2abd | 4 of 5 | 13.7 | 133.2 | 4.5 | 17.1 | 110.1 | 4.3 | binding 2 calls 5.3 s 1380 reasoning tokens; public_consistency 2 calls 2.1 s 0 reasoning tokens; synthesis 2 calls 9.7 s 0 reasoning tokens |
+| 5. representatives call Nebius first | e0c931c | 4 of 5 | 13.2 | 48.3 | 4.6 | 17.8 | 28.0 | 5.1 | binding 2 calls 6.1 s 1942 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9.5 s 0 reasoning tokens |
 
 Notes
 
 - Step 1: a variant that also turned thinking off for binding cut model time to 21.8 s but ended 1 of 5 runs Blocked: the binding answer overlapped Alice's shared busy time twice and the group stopped. Binding keeps reasoning.
 - Notes scenario, steps 1 and 3: 2 of 5 runs end Blocked with "Still need information", because a note check did not finish and the evaluation came back unknown. The representatives' first model route (NVIDIA) timed out at 65 s three times in one run, after which the representative sent calls to the second route for 60 s; calls on the second route (Nebius) took a median 2.7 s against 7.9 s on the first.
 - Step 4: the evaluation column (110 s) is the representatives' model time on the slow NVIDIA route and varies from run to run, so read this step by its other and approval-to-agreed columns: other 8.8 to 4.3 s, approval to Agreed 8.1 to 4.5 s.
+- Step 5: checked plan 133.2 to 48.3 s and evaluation 110.1 to 28.0 s. Within the measurement, three runs took about 45 s, two took 122 s and 158 s, and one run ended Blocked.
