@@ -4,7 +4,7 @@ Measured with `experiments/latency.py` against an isolated local stack with real
 
 ## Method
 
-- Scenario: Bob asks Alice to a two-hour game night within a window of 12:00 PM to 11:00 PM on one day. Alice shares busy times and is busy from 12:00 PM to 8:30 PM, so the first plan conflicts, the coordinator asks for availability, writes a second plan, both owners approve and the plan is agreed. Spending is none, so no cost question stops the run.
+- Scenario (from step 1 on the second table): each owner also keeps two ordinary private notes, so every plan check runs note checks. Bob asks Alice to a two-hour game night within a window of 12:00 PM to 11:00 PM on one day. Alice shares busy times and is busy from 12:00 PM to 8:30 PM, so the first plan conflicts, the coordinator asks for availability, writes a second plan, both owners approve and the plan is agreed. Spending is none, so no cost question stops the run.
 - Command: `python experiments/latency.py measure LABEL` starts a fresh stack, runs the scenario 5 times on different days, stops the stack and prints the table row below. Every step uses this same command and scenario, and each row is pasted from its output.
 - Reported values are medians over runs. Seconds are wall-clock on a laptop against the hosted models; the models' own speed varies from hour to hour, so compare rows measured close in time and read model seconds and tokens alongside wall-clock.
 - Columns: first plan = group created to first plan visible; checked plan = group created to both checks of the final plan back; agreed = both approvals to Agreed; model = coordinator model call seconds per run (synthesis, binding, public consistency); evaluation = for each plan, the slower member's time from the coordinator sending it to the evaluation being recorded, summed over plans; other = checked plan minus model minus evaluation (asks, polling, writes).
@@ -12,11 +12,21 @@ Measured with `experiments/latency.py` against an isolated local stack with real
 
 ## Results
 
+Scenario without private notes:
+
 | Step | Commit | Agreed | First plan (s) | Checked plan (s) | Approval to Agreed (s) | Model (s) | Evaluation (s) | Other (s) | Model calls per run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | baseline | fe7deb4 | 5 of 5 | 19.1 | 71.3 | 6.0 | 36.3 | 30.9 | 3.7 | binding 2 calls 6.6 s 1129 reasoning tokens; public_consistency 2 calls 9.4 s 1865 reasoning tokens; synthesis 2 calls 20.3 s 3090 reasoning tokens |
 | 1. thinking off for synthesis and consistency | a79048a | 5 of 5 | 11.3 | 53.2 | 5.4 | 18.3 | 30.2 | 3.6 | binding 2 calls 6.4 s 1689 reasoning tokens; public_consistency 2 calls 2.2 s 0 reasoning tokens; synthesis 2 calls 9.7 s 0 reasoning tokens |
 
+Scenario with two private notes per owner:
+
+| Step | Commit | Agreed | First plan (s) | Checked plan (s) | Approval to Agreed (s) | Model (s) | Evaluation (s) | Other (s) | Model calls per run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. thinking off for synthesis and consistency | a79048a | 3 of 5 | 14.5 | 140.3 | 6.0 | 19.9 | 112.4 | 7.3 | binding 2 calls 6.7 s 2123 reasoning tokens; public_consistency 2 calls 2.3 s 0 reasoning tokens; synthesis 2 calls 10.9 s 0 reasoning tokens |
+| 3. note checks run with the main evaluation | 6c8ec47 | 3 of 5 | 13.8 | 85.9 | 8.1 | 16.6 | 63.9 | 8.8 | binding 2 calls 5.2 s 1382 reasoning tokens; public_consistency 2 calls 2.1 s 0 reasoning tokens; synthesis 2 calls 9.3 s 0 reasoning tokens |
+
 Notes
 
 - Step 1: a variant that also turned thinking off for binding cut model time to 21.8 s but ended 1 of 5 runs Blocked: the binding answer overlapped Alice's shared busy time twice and the group stopped. Binding keeps reasoning.
+- Notes scenario, steps 1 and 3: 2 of 5 runs end Blocked with "Still need information", because a note check did not finish and the evaluation came back unknown. The representatives' first model route (NVIDIA) timed out at 65 s three times in one run, after which the representative sent calls to the second route for 60 s; calls on the second route (Nebius) took a median 2.7 s against 7.9 s on the first.
