@@ -39,7 +39,7 @@ from representative.tools.nextcloud import Notes  # noqa: E402
 
 # Each owner keeps ordinary private notes, as the personas do; every plan check reads them.
 NOTES = (("Gift ideas", "Mom's birthday is in March. She likes gardening books, tea and photo frames."),
-         ("Weekend chores", "Laundry on Saturday morning, groceries on Sunday, recycling every other Tuesday."))
+         ("Shopping list", "Oat milk, eggs, coffee beans and the unscented laundry detergent."))
 
 ZONE = ZoneInfo("America/Los_Angeles")
 EMULATOR = "127.0.0.1:8086"
