@@ -21,7 +21,7 @@ from coordinator.app.api_models import (
     OWNER_ID_PATTERN, AgentBody, ContextRequestBody, DecisionBody, DispatchBody, EnrollmentBody,
     FriendRequestBody, GroupMessageBody, JoinBody, ReopenBody, SkipAnswerBody, WebSearchBody,
 )
-from coordinator.app.views import group_view as build_group_view, member_view, owner_home as build_owner_home
+from coordinator.app.views import group_view as build_group_view, member_view, owner_home as build_owner_home, owner_sync
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
 from coordinator.app import conversation, enrollment, friends
 from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollment
@@ -242,6 +242,12 @@ async def owner_home(request: Request):
     db = request.app.state.db
     owner = await owner_from(request, db)
     return await build_owner_home(db, owner)
+
+
+@app.get("/api/owner/sync")
+async def sync_owner(request: Request, since: str | None = None):
+    db = request.app.state.db
+    return await owner_sync(db, await owner_from(request, db), since)
 
 
 async def run_lifecycle(request: Request, action, *args):

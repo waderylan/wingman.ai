@@ -17,6 +17,7 @@ gcloud services enable run.googleapis.com firestore.googleapis.com cloudtasks.go
   artifactregistry.googleapis.com iamcredentials.googleapis.com secretmanager.googleapis.com
 gcloud firestore databases describe --database="(default)" >/dev/null 2>&1 \
   || gcloud firestore databases create --database="(default)" --location="$GCP_REGION" --type=firestore-native
+python infra/cloud/indexes.py
 gcloud iam service-accounts describe "$RUN_SA" >/dev/null 2>&1 \
   || gcloud iam service-accounts create coordinator-run --display-name="Coordinator runtime"
 gcloud iam service-accounts describe "$TASKS_SA" >/dev/null 2>&1 \

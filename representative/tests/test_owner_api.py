@@ -50,6 +50,64 @@ class Coordinator:
         raise AssertionError("no decision in these tests")
 
 
+def test_background_runtime_handles_departure_tombstones_and_retains_cursor_after_failed_join_or_read(tmp_path):
+    from representative.runtime import sync_groups
+
+    class Changes:
+        def __init__(self):
+            self.cursors = []
+            self.fail_read = True
+
+        async def sync(self, since):
+            self.cursors.append(since)
+            return {"groups": [{"id": "left", "left": True},
+                               {"id": "g1", "state": "Agreed", "current_proposal_id": "v1", "title": "Lunch"}],
+                    "invitations": [{"group_id": "invite", "title": "Dinner", "domain": "plan", "fields": []}],
+                    "cursor": "new"}
+
+        async def group(self, group_id):
+            assert group_id == "g1"
+            if self.fail_read:
+                self.fail_read = False
+                raise RuntimeError("unavailable")
+            return {"group": {"id": group_id}}
+
+    class Joining:
+        def __init__(self):
+            self.fail = True
+            self.applied = []
+
+        async def sync(self, changes):
+            if self.fail:
+                self.fail = False
+                raise RuntimeError("join not acknowledged")
+            self.applied.append(changes)
+
+    class Commitments:
+        def __init__(self):
+            self.views = []
+
+        def status(self, group_id):
+            return None
+
+        async def reconcile(self, views):
+            self.views.append(views)
+
+    async def scenario():
+        coordinator, membership, commitments = Changes(), Joining(), Commitments()
+        cursor = "old"
+        with pytest.raises(RuntimeError, match="join not acknowledged"):
+            cursor = await sync_groups(coordinator, membership, commitments, cursor)
+        assert cursor == "old"
+        cursor = await sync_groups(coordinator, membership, commitments, cursor)
+        assert cursor == "old" and commitments.views == [[]]
+        cursor = await sync_groups(coordinator, membership, commitments, cursor)
+        assert cursor == "new" and commitments.views[-1] == [{"group": {"id": "g1"}}]
+        assert coordinator.cursors == ["old", "old", "old"]
+        assert all(changes["groups"][0] == {"id": "left", "left": True} for changes in membership.applied)
+    asyncio.run(scenario())
+
+
 class Calendar:
     """One event; an update with an old ETag is refused as Nextcloud would."""
 

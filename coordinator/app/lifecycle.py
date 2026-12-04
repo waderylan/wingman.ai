@@ -16,7 +16,7 @@ from coordinator.app.lifecycle_rules import (
     TERMINAL_STATES, REQUEST_KEYS, MAX_CONTEXT_REQUESTS_PER_HOUR, PLANNING_LIMITS, Conflict, RateLimited,
     terms_digest, Plan, _names, reevaluate, open_suggestion,
 )
-from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
+from google.cloud.firestore import AsyncClient, AsyncTransaction, SERVER_TIMESTAMP, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
 
@@ -232,7 +232,7 @@ class Lifecycle:
             group["planning_deadline_id"] = None
         group["revision"] = group.get("revision", 0) + 1
         group["updated_at"] = now()
-        tx.set(self.group_ref(group["id"]), group)
+        tx.set(self.group_ref(group["id"]), {**group, "sync_updated_at": SERVER_TIMESTAMP})
 
     def _member(self, group: dict, owner_id: str, required: bool = True) -> dict:
         member = next((m for m in group["members"] if m["owner_id"] == owner_id and (m["required"] or not required)),

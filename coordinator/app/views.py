@@ -39,7 +39,9 @@ async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> 
         if member.get("withdrawn"):
             groups.append({"id": group["id"], "left": True})
             continue
-        groups.append({**{k: group.get(k) for k in ("id", "title", "state", "current_proposal_id")}, "left": False})
+        groups.append({**{k: group.get(k) for k in ("id", "title", "domain_title", "state", "current_proposal_id")},
+                       "members": [{k: m.get(k) for k in ("owner_id", "name", "role")} for m in group["members"]],
+                       "left": False})
         if group["state"] != "Closed" and not member["joined"]:
             invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
                                 "fields": [f["name"] for f in group["proposal_fields"]]})

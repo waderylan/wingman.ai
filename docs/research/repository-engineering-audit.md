@@ -17,14 +17,6 @@
 
   **Fix:** atomically bind the operation ID to its payload digest and a durable execution claim before invoking models. Other callers must reuse or wait for that operation. Claim ownership and recovery must work across coordinator instances and process restarts.
 
-- **2. Idle accounts continually reread group history.**
-
-  [Background synchronization](../../representative/service.py#L189) runs invitation synchronization every five seconds for every runtime. The [hosted runtime](../../representative/runtime.py#L99) calls the full coordinator Home endpoint on each pass. [Home assembly](../../coordinator/app/views.py#L166) queries the owner's historical groups, then [reads each group's current proposal, evaluations, and decisions](../../coordinator/app/views.py#L193), including groups whose state is already Agreed or Closed.
-
-  **Cost and impact:** at the configured cadence, an idle account can trigger approximately 17,280 Home requests per day without a browser open. Each request entails authentication and database reads; work grows with accumulated group history. Slow passes can reduce the request count because the scheduler does not overlap the same runtime's step. Production Firestore charges for document reads and other operations; exact charges depend on location, free quota, and returned documents. See [Firestore pricing](https://cloud.google.com/firestore/pricing).
-
-  **Fix:** use a lightweight invitation/change query for background synchronization. Reuse unchanged group projections and avoid rereading unchanged historical records solely to discover invitations or synchronize commitments.
-
 - **3. Independent limiters do not enforce the shared provider quota.**
 
   [Service startup](../../representative/__main__.py#L34) creates separate owner and intake model clients. [Each client creates its own pacer](../../representative/models/client.py#L114), although both use the same provider credential. Coordinator and plug-in processes have additional independent request paths.

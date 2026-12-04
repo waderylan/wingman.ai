@@ -59,6 +59,28 @@ async def nothing():
     """The step of a runtime that has nothing to do at that interval."""
 
 
+async def sync_groups(coordinator, membership, commitments, since: str | None) -> str | None:
+    """Advance the background cursor only after joins and changed agreements are handled."""
+    changes = await coordinator.sync(since)
+    await membership.sync(changes)
+    views = []
+    complete = True
+    for group in changes["groups"]:
+        if group.get("left") or group["state"] != "Agreed":
+            continue
+        saved = commitments.status(group["id"])
+        if (saved and saved["event"]["proposal_id"] == group["current_proposal_id"]
+                and saved["event"]["summary"] == commitments.title_for(group)):
+            continue
+        try:
+            views.append(await coordinator.group(group["id"]))
+        except Exception:
+            complete = False
+            log.warning("could not read an agreed group; calendar sync retries")
+    await commitments.reconcile(views)
+    return changes["cursor"] if complete else since
+
+
 async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessions: Sessions, model: ModelClient,
                        intake_model: ModelClient, inspect: bool = False) -> OwnerRuntime:
     """Builds the runtime from the owner's state directory; `a2a_url` is where the coordinator reaches its A2A app.
@@ -87,7 +109,7 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
     notifier = ContextChanges(worker, ledger, grants_path, coordinator, data_dir / "pending_notices.json")
     commitments.after = notifier.context_changed
     membership = Membership(coordinator, grants_path, data_dir / "sharing.json")
-    seen = {"revision": None}
+    seen = {"revision": None, "sync_cursor": None}
 
     async def resend_and_poll():
         await notifier.send_pending()
@@ -98,21 +120,7 @@ async def open_runtime(data_dir: Path, a2a_url: str, coordinator_url: str, sessi
 
     async def join_invitations():
         await chat.recover_pending()
-        home = await coordinator.home()
-        await membership.sync(home)
-        views = []
-        for group in home["groups"]:
-            if group["state"] != "Agreed" or group.get("left"):
-                continue
-            saved = commitments.status(group["id"])
-            if (saved and saved["event"]["proposal_id"] == group["current_proposal_id"]
-                    and saved["event"]["summary"] == commitments.title_for(group)):
-                continue
-            try:
-                views.append(await coordinator.group(group["id"]))
-            except Exception:
-                log.warning("could not read an agreed group; calendar sync retries")
-        await commitments.reconcile(views)
+        seen["sync_cursor"] = await sync_groups(coordinator, membership, commitments, seen["sync_cursor"])
 
     async with AsyncExitStack() as stack:
         stack.push_async_callback(coordinator.close)

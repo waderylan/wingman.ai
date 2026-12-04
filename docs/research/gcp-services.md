@@ -136,3 +136,5 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 - [Cloud Tasks access control](https://docs.cloud.google.com/tasks/docs/access-control)
 - [python-firestore source (google-cloud-python monorepo)](https://github.com/googleapis/google-cloud-python/tree/main/packages/google-cloud-firestore/google/cloud/firestore_v1)
 - [google-cloud-firestore on PyPI](https://pypi.org/project/google-cloud-firestore/)
+
+- Background membership queries require the `groups` collection index on `member_owner_ids` (array contains) and `sync_updated_at` (ascending). `infra/cloud/firestore.indexes.json` declares it; deployment creates missing indexes with the [gcloud composite-index command](https://cloud.google.com/sdk/gcloud/reference/firestore/indexes/composite/create). Cloud index creation is not validated by the Firestore emulator.
