@@ -1,0 +1,945 @@
+{
+  "state": "Blocked",
+  "blocker": "Planning ran out of room.",
+  "request": {
+    "title": "Overtone singing circle",
+    "details": "Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.",
+    "values": {
+      "duration_minutes": 60,
+      "spending_scope": "no_required_spending",
+      "options": [
+        {
+          "value": "Echo stairwell in the Fifth Street parking structure",
+          "price": 0
+        },
+        {
+          "value": "Old pump house at Miller Reservoir",
+          "price": 0
+        },
+        {
+          "value": "Courtyard of the Linden Street meeting house",
+          "price": 0
+        }
+      ],
+      "earliest": "2026-12-08T17:00:00-08:00",
+      "activity": "Overtone singing circle",
+      "latest": "2026-12-10T21:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "option": "Echo stairwell in the Fifth Street parking structure",
+        "activity": "Overtone singing circle",
+        "end": "2026-12-08T18:00:00-08:00",
+        "plan": "Meet at the entrance of the Echo stairwell in the Fifth Street parking structure for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+        "start": "2026-12-08T17:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Organizer's preferred free stairwell spot, 60 minutes within the requested window, no required spending."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "option": "Old pump house at Miller Reservoir",
+        "activity": "Overtone singing circle",
+        "end": "2026-12-08T19:30:00-08:00",
+        "plan": "Meet at the entrance of the Old pump house at Miller Reservoir for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+        "start": "2026-12-08T18:30:00-08:00"
+      },
+      "status": "current",
+      "note": "First clear window after Alice's conflict; Old pump house, a free option Carol accepts."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "option"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-09T02:30:00+00:00",
+          "start": "2026-12-09T01:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "17711388-107d-4f06-87c5-3e119310925d",
+        "terms": {
+          "start": "2026-12-08T17:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Echo stairwell in the Fifth Street parking structure",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Echo stairwell in the Fifth Street parking structure for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v1",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "17711388-107d-4f06-87c5-3e119310925d",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e617a499-eee0-430d-9ea8-8b269ba39904",
+        "terms": {
+          "start": "2026-12-08T17:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Echo stairwell in the Fifth Street parking structure",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Echo stairwell in the Fifth Street parking structure for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v1",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "e617a499-eee0-430d-9ea8-8b269ba39904",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1f61b7e7-9b68-410b-a135-20df94b99873",
+        "terms": {
+          "start": "2026-12-08T17:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Echo stairwell in the Fifth Street parking structure",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Echo stairwell in the Fifth Street parking structure for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v1",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "1f61b7e7-9b68-410b-a135-20df94b99873",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "72cdc1a9-6388-4856-87fe-1f520314706d",
+        "terms": {
+          "start": "2026-12-08T18:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Old pump house at Miller Reservoir",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Old pump house at Miller Reservoir for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T19:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v2",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "72cdc1a9-6388-4856-87fe-1f520314706d",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "73fe1b20-a6b1-4887-9973-472dfb404b8c",
+        "terms": {
+          "start": "2026-12-08T18:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Old pump house at Miller Reservoir",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Old pump house at Miller Reservoir for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T19:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v2",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "73fe1b20-a6b1-4887-9973-472dfb404b8c",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "13e0f3a0-6b08-43d8-a52e-32fcdf34ad98",
+        "terms": {
+          "start": "2026-12-08T18:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "option": "Old pump house at Miller Reservoir",
+          "activity": "Overtone singing circle",
+          "plan": "Meet at the entrance of the Old pump house at Miller Reservoir for a 60-minute overtone singing circle. The spot is free and needs no equipment.",
+          "end": "2026-12-08T19:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-688bd1e4-v2",
+        "group_purpose": "{\"title\": \"Overtone singing circle\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"options\": [{\"value\": \"Echo stairwell in the Fifth Street parking structure\", \"price\": 0}, {\"value\": \"Old pump house at Miller Reservoir\", \"price\": 0}, {\"value\": \"Courtyard of the Linden Street meeting house\", \"price\": 0}], \"earliest\": \"2026-12-08T17:00:00-08:00\", \"activity\": \"Overtone singing circle\", \"latest\": \"2026-12-10T21:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen spot. All three are free to use and need no equipment. The organizer likes the stairwell acoustics best but is happy with any of the three.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "13e0f3a0-6b08-43d8-a52e-32fcdf34ad98",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "972efb43-850d-4488-97ef-30422a87d854",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T21:00:00-08:00",
+        "window_start": "2026-12-08T17:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "972efb43-850d-4488-97ef-30422a87d854",
+        "group_id": "plan-688bd1e4"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.09299999999348074,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 11.905999999959022,
+      "prompt_tokens": 4472,
+      "completion_tokens": 5074,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Overtone singing circle\", \"start\": \"2026-12-08T18:30:00-08:00\", \"end\": \"2026-12-08T19:30:00-08:00\", \"plan\": \"Meet at the entrance of the Old pump house at Miller Reservoir for a 60-minute overtone singing circle. The spot is free and needs no equipment.\", \"option\": \"Old pump house at Miller Reservoir\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"First clear window after Alice's conflict; Old pump house, a free option Carol accepts.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.09399999992456287,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2970000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5320000000065193,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.26500000001396984,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.079000000027008,
+      "prompt_tokens": 4596,
+      "completion_tokens": 3362,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Overtone singing circle\", \"start\": \"2026-12-08T19:00:00-08:00\", \"end\": \"2026-12-08T20:00:00-08:00\", \"plan\": \"Meet at the entrance of the Courtyard of the Linden Street meeting house for a 60-minute overtone singing circle. The spot is free and needs no equipment.\", \"option\": \"Courtyard of the Linden Street meeting house\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Uses the highest-priority free option at the first open 60-minute window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.25,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2970000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.187000000034459,
+      "prompt_tokens": 5814,
+      "completion_tokens": 288,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Courtyard of the Linden Street meeting house\", \"Echo stairwell in the Fifth Street parking structure\", \"Old pump house at Miller Reservoir\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob's objection on the current proposal has no recorded reason field, so no target can be cited. The strategy keeps the free no-spending terms and moves to a different supplied option within the request window, then verifies the new proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.9530000000959262,
+      "prompt_tokens": 2224,
+      "completion_tokens": 150,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy proposes within the requested window and then verifies.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.625,
+      "prompt_tokens": 2048,
+      "completion_tokens": 267,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, chosen free option, and declared no-required-spending scope with a 0 per-person cost. No purchases, paid admission, rentals, or other monetary commitments are required; participants only meet at the entrance and use the free spot with no equipment.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, paid admission, rentals, or other monetary commitments; the chosen spot is free and needs no equipment, so the complete required total is 0 per person.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.484000000054948,
+      "prompt_tokens": 5489,
+      "completion_tokens": 334,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Old pump house at Miller Reservoir\", \"Courtyard of the Linden Street meeting house\", \"Echo stairwell in the Fifth Street parking structure\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Alice's schedule conflict is addressed by moving the start to a clear window after her busy time; Carol's hard requirement on option is addressed by choosing a different supplied free option. Activity, no-required-spending scope, and zero cost are preserved per the base terms.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 15.797000000020489,
+      "prompt_tokens": 2539,
+      "completion_tokens": 2094,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Overtone singing circle\", \"start\": \"2026-12-08T17:00:00-08:00\", \"end\": \"2026-12-08T18:00:00-08:00\", \"plan\": \"Meet at the entrance of the Echo stairwell in the Fifth Street parking structure for a 60-minute overtone singing circle. The spot is free and needs no equipment.\", \"option\": \"Echo stairwell in the Fifth Street parking structure\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Organizer's preferred free stairwell spot, 60 minutes within the requested window, no required spending.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.14000000001396984,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1869999999180436,
+      "prompt_tokens": 2044,
+      "completion_tokens": 236,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time bounds, duration, chosen free option, meeting place, no-equipment requirement, and declared no-required-spending scope with a 0 per-person cost.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan uses a free spot that needs no equipment, so nobody must buy or pay anything; the 0 per-person total is complete for this declared scope.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1559999999590218,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1869999999180436,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 1.077999999979511,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": []
+}

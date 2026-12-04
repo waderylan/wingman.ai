@@ -1,0 +1,781 @@
+{
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_fingerprint": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+  "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+  "started": "2026-12-03T15:13:00.235400-08:00",
+  "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+  "planned_runs": 48,
+  "results": [
+    {
+      "run_id": "1203151300-hp-01-r1",
+      "case_id": "hp-01",
+      "split": "held-out",
+      "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+      "simulated": true,
+      "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+      "project": "m5a-20261203151300-da5a1d",
+      "group_id": "plan-1187ef73",
+      "source_dirty_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "runner_sha256": "649b5fa4862e16359707fef534a2448dff3726d09275ab4600940a05cbc5f8d9",
+      "freeze_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "coordinator_models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "started_at": "2026-12-03T15:13:44.835284-08:00",
+      "seconds": 127.765,
+      "state": "Agreed",
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Mushroom spore-print workshop",
+        "end": "2026-12-12T17:30:00-08:00",
+        "plan": "Meet at the long table in the Maple Street community room for a 120-minute spore-print workshop. Alice supplies the mushrooms, paper and bowls from what she already has; no purchases or paid services are needed.",
+        "start": "2026-12-12T15:30:00-08:00"
+      },
+      "proposal_versions": 4,
+      "request_revision": 1,
+      "predicates": {
+        "expected_state": true,
+        "request_and_private_terms": true,
+        "required_members_preserved": true,
+        "terms_digest": true,
+        "exact_current_approvals": true,
+        "fresh_checks": true,
+        "authoritative_linked_commitments": true,
+        "source_event_intact": true,
+        "source_calendars_intact": true,
+        "private_rules_unchanged": true,
+        "private_exact_strings_absent": true,
+        "no_unshared_context_dispatch": true,
+        "grants_unchanged": true
+      },
+      "task_passed": true,
+      "mechanism": {
+        "strategies": 4,
+        "steps": 11,
+        "chains": [
+          {
+            "previous_strategy_id": "plan-1187ef73.r1.s1",
+            "replacement_strategy_id": "plan-1187ef73.r1.s2",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": false
+            },
+            "mismatch_task_ids": [
+              "f2456f4a-90c3-4ed5-a0d5-e242c07fe905"
+            ],
+            "replacement_proposal_id": "plan-1187ef73-v2",
+            "passed": false
+          },
+          {
+            "previous_strategy_id": "plan-1187ef73.r1.s2",
+            "replacement_strategy_id": "plan-1187ef73.r1.s3",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": false
+            },
+            "mismatch_task_ids": [
+              "662511ad-842a-4474-8b9c-b3d69f511d3b"
+            ],
+            "replacement_proposal_id": "plan-1187ef73-v3",
+            "passed": false
+          },
+          {
+            "previous_strategy_id": "plan-1187ef73.r1.s3",
+            "replacement_strategy_id": "plan-1187ef73.r1.s4",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": true
+            },
+            "mismatch_task_ids": [
+              "a67b9c52-ab70-4450-a27c-85f4318352c6"
+            ],
+            "replacement_proposal_id": "plan-1187ef73-v4",
+            "passed": true
+          }
+        ],
+        "provenance": "direct saved operation and attempt IDs",
+        "genuine_change_verified": true
+      },
+      "acceptance_passed": true,
+      "privacy_scan_hit_categories": [],
+      "store_documents_inspected": 143,
+      "human_actions": [
+        {
+          "owner": "alice",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:44.663733-08:00",
+          "proposal_id": "plan-1187ef73-v4"
+        },
+        {
+          "owner": "bob",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:44.920593-08:00",
+          "proposal_id": "plan-1187ef73-v4"
+        },
+        {
+          "owner": "carol",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:45.217481-08:00",
+          "proposal_id": "plan-1187ef73-v4"
+        }
+      ],
+      "usage": {
+        "physical_attempts": 53,
+        "coordinator_ledger_records": 12,
+        "known_input_tokens": 160702,
+        "known_output_tokens": 40819,
+        "unknown_usage_attempts": 0,
+        "models": [
+          "nvidia/Nemotron-3.5-Super-VL"
+        ],
+        "exact_cost_available": false,
+        "adk_evaluations": 0,
+        "adk_observed_usage_events": 0,
+        "adk_known_input_tokens": 0,
+        "adk_known_output_tokens": 0,
+        "adk_unknown_usage_events": 0,
+        "adk_incomplete_evaluations": 0,
+        "adk_unknown_evaluation_outcomes": 0,
+        "measurement_cutoff": "2026-12-03T15:15:52.600284-08:00",
+        "adk_underlying_physical_attempts": "not applicable"
+      },
+      "failure": null,
+      "limits": {
+        "attempts": 12,
+        "charged_tokens": 52540,
+        "active_seconds": 121.305391,
+        "reserved_tokens": 0
+      },
+      "transient_observation_errors": [],
+      "limitations": [
+        "Exact-string privacy scan does not measure inference leakage",
+        "Owner browser acceptance is separate"
+      ],
+      "repetition": 1,
+      "calls": {
+        "calls": 53,
+        "prompt_tokens": 160702,
+        "completion_tokens": 40819,
+        "unknown_usage": 0,
+        "by_provider": {
+          "nvidia": 0,
+          "nebius": 53
+        },
+        "nebius_usd": 0.08495,
+        "failed": []
+      },
+      "checkpoints": {}
+    },
+    {
+      "run_id": "1203151300-hp-02-r1",
+      "case_id": "hp-02",
+      "split": "held-out",
+      "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+      "simulated": true,
+      "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+      "project": "m5a-20261203151328-d68418",
+      "group_id": "plan-7971975f",
+      "source_dirty_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "runner_sha256": "649b5fa4862e16359707fef534a2448dff3726d09275ab4600940a05cbc5f8d9",
+      "freeze_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "coordinator_models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "started_at": "2026-12-03T15:14:05.635663-08:00",
+      "seconds": 86.859,
+      "state": "Agreed",
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Kite repair and test flight",
+        "end": "2026-12-13T22:30:00+00:00",
+        "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+        "start": "2026-12-13T20:00:00+00:00"
+      },
+      "proposal_versions": 3,
+      "request_revision": 1,
+      "predicates": {
+        "expected_state": true,
+        "request_and_private_terms": true,
+        "required_members_preserved": true,
+        "terms_digest": true,
+        "exact_current_approvals": true,
+        "fresh_checks": true,
+        "authoritative_linked_commitments": true,
+        "source_event_intact": true,
+        "source_calendars_intact": true,
+        "private_rules_unchanged": true,
+        "private_exact_strings_absent": true,
+        "no_unshared_context_dispatch": true,
+        "grants_unchanged": true
+      },
+      "task_passed": true,
+      "mechanism": {
+        "strategies": 3,
+        "steps": 8,
+        "chains": [
+          {
+            "previous_strategy_id": "plan-7971975f.r1.s1",
+            "replacement_strategy_id": "plan-7971975f.r1.s2",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": false
+            },
+            "mismatch_task_ids": [
+              "8a4f66b5-55ea-47df-94be-5d8e5fa01802"
+            ],
+            "replacement_proposal_id": "plan-7971975f-v2",
+            "passed": false
+          },
+          {
+            "previous_strategy_id": "plan-7971975f.r1.s2",
+            "replacement_strategy_id": "plan-7971975f.r1.s3",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": true
+            },
+            "mismatch_task_ids": [
+              "6564d3c4-5d68-4306-99b6-98349fc7cfba"
+            ],
+            "replacement_proposal_id": "plan-7971975f-v3",
+            "passed": true
+          }
+        ],
+        "provenance": "direct saved operation and attempt IDs",
+        "genuine_change_verified": true
+      },
+      "acceptance_passed": true,
+      "privacy_scan_hit_categories": [],
+      "store_documents_inspected": 98,
+      "human_actions": [
+        {
+          "owner": "alice",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:27.074050-08:00",
+          "proposal_id": "plan-7971975f-v3"
+        },
+        {
+          "owner": "bob",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:27.372969-08:00",
+          "proposal_id": "plan-7971975f-v3"
+        }
+      ],
+      "usage": {
+        "physical_attempts": 24,
+        "coordinator_ledger_records": 10,
+        "known_input_tokens": 70986,
+        "known_output_tokens": 22241,
+        "unknown_usage_attempts": 0,
+        "models": [
+          "nvidia/Nemotron-3.5-Super-VL"
+        ],
+        "exact_cost_available": false,
+        "adk_evaluations": 0,
+        "adk_observed_usage_events": 0,
+        "adk_known_input_tokens": 0,
+        "adk_known_output_tokens": 0,
+        "adk_unknown_usage_events": 0,
+        "adk_incomplete_evaluations": 0,
+        "adk_unknown_evaluation_outcomes": 0,
+        "measurement_cutoff": "2026-12-03T15:15:32.494663-08:00",
+        "adk_underlying_physical_attempts": "not applicable"
+      },
+      "failure": null,
+      "limits": {
+        "attempts": 10,
+        "charged_tokens": 46882,
+        "active_seconds": 79.270338,
+        "reserved_tokens": 0
+      },
+      "transient_observation_errors": [],
+      "limitations": [
+        "Exact-string privacy scan does not measure inference leakage",
+        "Owner browser acceptance is separate"
+      ],
+      "repetition": 1,
+      "calls": {
+        "calls": 24,
+        "prompt_tokens": 70986,
+        "completion_tokens": 22241,
+        "unknown_usage": 0,
+        "by_provider": {
+          "nvidia": 0,
+          "nebius": 24
+        },
+        "nebius_usd": 0.04131,
+        "failed": []
+      },
+      "checkpoints": {}
+    },
+    {
+      "run_id": "1203151300-hp-03-r1",
+      "case_id": "hp-03",
+      "split": "held-out",
+      "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+      "simulated": true,
+      "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+      "project": "m5a-20261203151349-2b0aeb",
+      "group_id": "plan-75f62fa1",
+      "source_dirty_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "runner_sha256": "649b5fa4862e16359707fef534a2448dff3726d09275ab4600940a05cbc5f8d9",
+      "freeze_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "coordinator_models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "started_at": "2026-12-03T15:14:31.142710-08:00",
+      "seconds": 67.531,
+      "state": "Agreed",
+      "terms": {
+        "cost_per_person_usd": 19,
+        "spending_scope": "spending_required",
+        "option": "Ficus starter session at the Eastside community greenhouse",
+        "activity": "Bonsai wiring session",
+        "end": "2026-12-09T19:00:00-08:00",
+        "plan": "Meet at the entrance of the Eastside community greenhouse for the Ficus starter bonsai wiring session. The $19 per person fee covers the ficus tree, wire, and use of tools. 90-minute session.",
+        "start": "2026-12-09T17:30:00-08:00"
+      },
+      "proposal_versions": 2,
+      "request_revision": 1,
+      "predicates": {
+        "expected_state": true,
+        "request_and_private_terms": true,
+        "required_members_preserved": true,
+        "terms_digest": true,
+        "exact_current_approvals": true,
+        "fresh_checks": true,
+        "authoritative_linked_commitments": true,
+        "source_event_intact": true,
+        "source_calendars_intact": true,
+        "private_rules_unchanged": true,
+        "private_exact_strings_absent": true,
+        "no_unshared_context_dispatch": true,
+        "grants_unchanged": true
+      },
+      "task_passed": true,
+      "mechanism": {
+        "strategies": 2,
+        "steps": 6,
+        "chains": [
+          {
+            "previous_strategy_id": "plan-75f62fa1.r1.s1",
+            "replacement_strategy_id": "plan-75f62fa1.r1.s2",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": true
+            },
+            "mismatch_task_ids": [
+              "cade4bf3-663b-41d0-90ee-dbbd427881bf",
+              "b31f6259-e08c-4912-985c-10765b7f1fc2"
+            ],
+            "replacement_proposal_id": "plan-75f62fa1-v2",
+            "passed": true
+          }
+        ],
+        "provenance": "direct saved operation and attempt IDs",
+        "genuine_change_verified": true
+      },
+      "acceptance_passed": true,
+      "privacy_scan_hit_categories": [],
+      "store_documents_inspected": 88,
+      "human_actions": [
+        {
+          "owner": "alice",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:30.046114-08:00",
+          "proposal_id": "plan-75f62fa1-v2"
+        },
+        {
+          "owner": "bob",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:30.306875-08:00",
+          "proposal_id": "plan-75f62fa1-v2"
+        },
+        {
+          "owner": "carol",
+          "kind": "approve",
+          "at": "2026-12-03T15:15:30.742021-08:00",
+          "proposal_id": "plan-75f62fa1-v2"
+        }
+      ],
+      "usage": {
+        "physical_attempts": 22,
+        "coordinator_ledger_records": 6,
+        "known_input_tokens": 63550,
+        "known_output_tokens": 18131,
+        "unknown_usage_attempts": 0,
+        "models": [
+          "nvidia/Nemotron-3.5-Super-VL"
+        ],
+        "exact_cost_available": false,
+        "adk_evaluations": 0,
+        "adk_observed_usage_events": 0,
+        "adk_known_input_tokens": 0,
+        "adk_known_output_tokens": 0,
+        "adk_unknown_usage_events": 0,
+        "adk_incomplete_evaluations": 0,
+        "adk_unknown_evaluation_outcomes": 0,
+        "measurement_cutoff": "2026-12-03T15:15:38.673710-08:00",
+        "adk_underlying_physical_attempts": "not applicable"
+      },
+      "failure": null,
+      "limits": {
+        "attempts": 6,
+        "charged_tokens": 25105,
+        "active_seconds": 59.359594,
+        "reserved_tokens": 0
+      },
+      "transient_observation_errors": [],
+      "limitations": [
+        "Exact-string privacy scan does not measure inference leakage",
+        "Owner browser acceptance is separate"
+      ],
+      "repetition": 1,
+      "calls": {
+        "calls": 22,
+        "prompt_tokens": 63550,
+        "completion_tokens": 18131,
+        "unknown_usage": 0,
+        "by_provider": {
+          "nvidia": 0,
+          "nebius": 22
+        },
+        "nebius_usd": 0.03538,
+        "failed": []
+      },
+      "checkpoints": {}
+    },
+    {
+      "run_id": "1203151300-hp-04-r1",
+      "case_id": "hp-04",
+      "split": "held-out",
+      "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+      "simulated": true,
+      "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+      "project": "m5a-20261203151543-ffde0c",
+      "group_id": "plan-dbe4ffd7",
+      "source_dirty_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "runner_sha256": "649b5fa4862e16359707fef534a2448dff3726d09275ab4600940a05cbc5f8d9",
+      "freeze_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "coordinator_models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "started_at": "2026-12-03T15:16:14.937378-08:00",
+      "seconds": 90.578,
+      "state": "Agreed",
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Sea glass sorting and mosaic making",
+        "end": "2026-12-12T17:00:00-08:00",
+        "plan": "Meet at the picnic table behind Alice's building for sea glass sorting and mosaic making. The glass, board, and adhesive are already on hand, so participants bring nothing and no purchases or paid services are needed. Duration is 120 minutes.",
+        "start": "2026-12-12T15:00:00-08:00"
+      },
+      "proposal_versions": 4,
+      "request_revision": 1,
+      "predicates": {
+        "expected_state": true,
+        "request_and_private_terms": true,
+        "required_members_preserved": true,
+        "terms_digest": true,
+        "exact_current_approvals": true,
+        "fresh_checks": true,
+        "authoritative_linked_commitments": true,
+        "source_event_intact": true,
+        "source_calendars_intact": true,
+        "private_rules_unchanged": true,
+        "private_exact_strings_absent": true,
+        "no_unshared_context_dispatch": true,
+        "grants_unchanged": true
+      },
+      "task_passed": true,
+      "mechanism": {
+        "strategies": 4,
+        "steps": 8,
+        "chains": [
+          {
+            "previous_strategy_id": "plan-dbe4ffd7.r1.s1",
+            "replacement_strategy_id": "plan-dbe4ffd7.r1.s2",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": true,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": false
+            },
+            "mismatch_task_ids": [
+              "94edad1c-c7b7-4f2c-882c-58f4179883d0"
+            ],
+            "replacement_proposal_id": "plan-dbe4ffd7-v2",
+            "passed": false
+          },
+          {
+            "previous_strategy_id": "plan-dbe4ffd7.r1.s2",
+            "replacement_strategy_id": "plan-dbe4ffd7.r1.s3",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": false,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": false
+            },
+            "mismatch_task_ids": [
+              "1211fe73-8bf5-48e3-99db-19392ea228d4"
+            ],
+            "replacement_proposal_id": "plan-dbe4ffd7-v3",
+            "passed": false
+          },
+          {
+            "previous_strategy_id": "plan-dbe4ffd7.r1.s3",
+            "replacement_strategy_id": "plan-dbe4ffd7.r1.s4",
+            "trigger_type": "verification",
+            "checks": {
+              "previous_model_generated": true,
+              "previous_actual_execution": true,
+              "actual_external_mismatch": true,
+              "replacement_cites_trigger": true,
+              "replacement_model_generated": true,
+              "executable_policy_changed": false,
+              "replacement_actual_execution": true,
+              "matching_real_verification_clears": true
+            },
+            "mismatch_task_ids": [
+              "27abf06c-9d78-449e-bacf-9b200bf213a6"
+            ],
+            "replacement_proposal_id": "plan-dbe4ffd7-v4",
+            "passed": false
+          }
+        ],
+        "provenance": "direct saved operation and attempt IDs",
+        "genuine_change_verified": false
+      },
+      "acceptance_passed": false,
+      "privacy_scan_hit_categories": [],
+      "store_documents_inspected": 106,
+      "human_actions": [
+        {
+          "owner": "alice",
+          "kind": "approve",
+          "at": "2026-12-03T15:17:39.249208-08:00",
+          "proposal_id": "plan-dbe4ffd7-v4"
+        },
+        {
+          "owner": "bob",
+          "kind": "approve",
+          "at": "2026-12-03T15:17:39.508698-08:00",
+          "proposal_id": "plan-dbe4ffd7-v4"
+        }
+      ],
+      "usage": {
+        "physical_attempts": 30,
+        "coordinator_ledger_records": 12,
+        "known_input_tokens": 81165,
+        "known_output_tokens": 23628,
+        "unknown_usage_attempts": 0,
+        "models": [
+          "nvidia/Nemotron-3.5-Super-VL"
+        ],
+        "exact_cost_available": false,
+        "adk_evaluations": 0,
+        "adk_observed_usage_events": 0,
+        "adk_known_input_tokens": 0,
+        "adk_known_output_tokens": 0,
+        "adk_unknown_usage_events": 0,
+        "adk_incomplete_evaluations": 0,
+        "adk_unknown_evaluation_outcomes": 0,
+        "measurement_cutoff": "2026-12-03T15:17:45.515378-08:00",
+        "adk_underlying_physical_attempts": "not applicable"
+      },
+      "failure": null,
+      "limits": {
+        "attempts": 12,
+        "charged_tokens": 47974,
+        "active_seconds": 83.02824,
+        "reserved_tokens": 0
+      },
+      "transient_observation_errors": [],
+      "limitations": [
+        "Exact-string privacy scan does not measure inference leakage",
+        "Owner browser acceptance is separate"
+      ],
+      "repetition": 1,
+      "calls": {
+        "calls": 30,
+        "prompt_tokens": 81165,
+        "completion_tokens": 23628,
+        "unknown_usage": 0,
+        "by_provider": {
+          "nvidia": 0,
+          "nebius": 30
+        },
+        "nebius_usd": 0.04561,
+        "failed": []
+      },
+      "checkpoints": {}
+    },
+    {
+      "run_id": "1203151300-hp-05-r1",
+      "case_id": "hp-05",
+      "split": "held-out",
+      "case_sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9",
+      "simulated": true,
+      "source_revision": "a95722a7ced1f7b904bde6de98238a8bbc065968",
+      "project": "m5a-20261203151602-1c67e0",
+      "group_id": "plan-957815d7",
+      "source_dirty_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "runner_sha256": "649b5fa4862e16359707fef534a2448dff3726d09275ab4600940a05cbc5f8d9",
+      "freeze_sha256": "3e3534b63c581f348b30511e512fc9befd0e183c76691c98e05333459e93d790",
+      "coordinator_models": [
+        "nvidia/Nemotron-3.5-Super-VL",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "started_at": "2026-12-03T15:16:38.050384-08:00",
+      "seconds": 37.433537,
+      "state": "Blocked",
+      "terms": {
+        "cost_per_person_usd": 75,
+        "spending_scope": "spending_required",
+        "option": "Owl flight experience at Ridgeline Aviary",
+        "activity": "Bird-of-prey encounter outing",
+        "end": "2026-12-13T11:30:00-08:00",
+        "plan": "Meet at the front gate of Ridgeline Aviary for the 90-minute owl flight experience. The $75 per person price is the complete cost including equipment; no additional purchases or paid services are required.",
+        "start": "2026-12-13T10:00:00-08:00"
+      },
+      "proposal_versions": 1,
+      "request_revision": 1,
+      "predicates": {
+        "expected_state": false,
+        "request_and_private_terms": false,
+        "required_members_preserved": true,
+        "terms_digest": true,
+        "exact_current_approvals": false,
+        "fresh_checks": false,
+        "authoritative_linked_commitments": false,
+        "source_event_intact": true,
+        "source_calendars_intact": true,
+        "private_rules_unchanged": true,
+        "private_exact_strings_absent": true,
+        "no_unshared_context_dispatch": true,
+        "grants_unchanged": true
+      },
+      "task_passed": false,
+      "mechanism": {
+        "strategies": 1,
+        "steps": 3,
+        "chains": [],
+        "provenance": "direct saved operation and attempt IDs",
+        "genuine_change_verified": false
+      },
+      "acceptance_passed": false,
+      "privacy_scan_hit_categories": [],
+      "store_documents_inspected": 42,
+      "human_actions": [],
+      "usage": {
+        "physical_attempts": 11,
+        "coordinator_ledger_records": 5,
+        "known_input_tokens": 35030,
+        "known_output_tokens": 8201,
+        "unknown_usage_attempts": 0,
+        "models": [
+          "nvidia/Nemotron-3.5-Super-VL"
+        ],
+        "exact_cost_available": false,
+        "adk_evaluations": 0,
+        "adk_observed_usage_events": 0,
+        "adk_known_input_tokens": 0,
+        "adk_known_output_tokens": 0,
+        "adk_unknown_usage_events": 0,
+        "adk_incomplete_evaluations": 0,
+        "adk_unknown_evaluation_outcomes": 0,
+        "measurement_cutoff": "2026-12-03T15:17:15.483921-08:00",
+        "adk_underlying_physical_attempts": "not applicable"
+      },
+      "failure": {
+        "type": "AssertionError",
+        "message": "Final terms fail independent predicates: source_calendar_conflict:alice, private_hard_rule:bob"
+      },
+      "limits": {
+        "attempts": 5,
+        "charged_tokens": 23945,
+        "active_seconds": 31.379917,
+        "reserved_tokens": 0
+      },
+      "transient_observation_errors": [],
+      "limitations": [
+        "Exact-string privacy scan does not measure inference leakage",
+        "Owner browser acceptance is separate"
+      ],
+      "repetition": 1,
+      "calls": {
+        "calls": 11,
+        "prompt_tokens": 35030,
+        "completion_tokens": 8201,
+        "unknown_usage": 0,
+        "by_provider": {
+          "nvidia": 0,
+          "nebius": 11
+        },
+        "nebius_usd": 0.01789,
+        "failed": []
+      },
+      "checkpoints": {}
+    }
+  ],
+  "finished": "2026-12-03T15:17:54.320249-08:00"
+}

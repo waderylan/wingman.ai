@@ -1,0 +1,1890 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Geocache trail design walk",
+    "details": "Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.",
+    "values": {
+      "duration_minutes": 120,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-12T08:00:00-08:00",
+      "activity": "Geocache trail design walk",
+      "latest": "2026-12-12T15:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Geocache trail design walk",
+        "end": "2026-12-12T11:00:00-08:00",
+        "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+        "start": "2026-12-12T09:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Meet at the Juniper Loop trailhead kiosk for a two-hour geocache trail design walk using phones and tins members\u2026"
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Geocache trail design walk",
+        "end": "2026-12-12T10:00:00-08:00",
+        "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+        "start": "2026-12-12T08:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the walk to the first clear 120-minute window so Bob and Carol are free."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Geocache trail design walk",
+        "end": "2026-12-12T12:30:00-08:00",
+        "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+        "start": "2026-12-12T10:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Chooses the first open 120-minute slot clear of Bob's conflict, keeping the Juniper Loop walk free."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T18:30:00+00:00",
+          "start": "2026-12-12T18:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "54e3f765-66a7-4598-b817-2e8f8417a422",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v1",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "54e3f765-66a7-4598-b817-2e8f8417a422",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b9e37c75-054b-440c-8bf0-e6169bad57ac",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v1",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "b9e37c75-054b-440c-8bf0-e6169bad57ac",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "acdefadd-e7de-4f94-af59-cb8b34f56532",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v1",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "acdefadd-e7de-4f94-af59-cb8b34f56532",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": "agent could not answer"
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d5cf2451-0e89-4df8-9f8e-c0a72ae7d44a",
+        "terms": {
+          "start": "2026-12-12T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T10:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v2",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "d5cf2451-0e89-4df8-9f8e-c0a72ae7d44a",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "18f33bd0-1367-4b8c-bf5d-7daf074599f7",
+        "terms": {
+          "start": "2026-12-12T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T10:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v2",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "18f33bd0-1367-4b8c-bf5d-7daf074599f7",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e7d61538-e59d-4513-bcc4-0f715afcdbce",
+        "terms": {
+          "start": "2026-12-12T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T10:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v2",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "e7d61538-e59d-4513-bcc4-0f715afcdbce",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "7dbda861-ca3c-4848-8677-585818317596",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "7dbda861-ca3c-4848-8677-585818317596",
+        "proposal_id": "plan-04dcf79b-v3",
+        "type": "PlanAgreed",
+        "title": "Geocache trail design walk",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "0f9cc316-8ace-4f2b-b21a-1ed11940dc82",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "0f9cc316-8ace-4f2b-b21a-1ed11940dc82",
+        "proposal_id": "plan-04dcf79b-v3",
+        "type": "PlanAgreed",
+        "title": "Geocache trail design walk",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "a445f684-8f8a-49d4-9a4b-d85030928dad",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "a445f684-8f8a-49d4-9a4b-d85030928dad",
+        "proposal_id": "plan-04dcf79b-v3",
+        "type": "PlanAgreed",
+        "title": "Geocache trail design walk",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f81ffb82-e481-4b81-800a-c867ca09f40b",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "f81ffb82-e481-4b81-800a-c867ca09f40b",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "8bc347dc-197e-470c-87bb-e9718049a681",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "8bc347dc-197e-470c-87bb-e9718049a681",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0f8c5b73-11d1-4e1b-97f3-738fa29c74f2",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "0f8c5b73-11d1-4e1b-97f3-738fa29c74f2",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "49b32f06-d111-48ab-84f4-1a7a5e8876a7",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "49b32f06-d111-48ab-84f4-1a7a5e8876a7",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "83f20df3-b2ed-42b8-8bc8-c8a450fbdb0a",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "83f20df3-b2ed-42b8-8bc8-c8a450fbdb0a",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "ce199b0e-2af1-4bb0-a965-af9245a3a9a6",
+        "terms": {
+          "start": "2026-12-12T10:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Geocache trail design walk",
+          "plan": "Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-04dcf79b-v3",
+        "group_purpose": "{\"title\": \"Geocache trail design walk\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T08:00:00-08:00\", \"activity\": \"Geocache trail design walk\", \"latest\": \"2026-12-12T15:00:00-08:00\"}, \"details\": \"Meet at the trailhead kiosk of the Juniper Loop. We use our own phones and spare tins already at home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "ce199b0e-2af1-4bb0-a965-af9245a3a9a6",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "07be1566-3276-4880-abf1-0c155004a8c5",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T15:00:00-08:00",
+        "window_start": "2026-12-12T08:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "07be1566-3276-4880-abf1-0c155004a8c5",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "96149733-2b6b-427b-8643-3bf4b305a2ea",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T15:00:00-08:00",
+        "window_start": "2026-12-12T08:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "96149733-2b6b-427b-8643-3bf4b305a2ea",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "358ede63-f985-4a05-9f43-678a9af4f358",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T15:00:00-08:00",
+        "window_start": "2026-12-12T08:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "358ede63-f985-4a05-9f43-678a9af4f358",
+        "group_id": "plan-04dcf79b"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2339999999385327,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.375,
+      "prompt_tokens": 1195,
+      "completion_tokens": 153,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses only members' own phones and spare tins already at home, with nothing bought, rented, or reserved, matching the declared no-required-spending scope and zero cost per person.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy or pay for anything; all resources are already owned.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.5790000000270084,
+      "prompt_tokens": 2155,
+      "completion_tokens": 158,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy proposes within the requested window using supplied no-required-spending scope, then verifies.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.843999999924563,
+      "prompt_tokens": 5241,
+      "completion_tokens": 316,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol objected to the 09:00-11:00 schedule conflict. The proposal keeps the no-required-spending activity and plan, and shifts the start/end within the requested 08:00-15:00 window to avoid the conflict, then verifies the revised timing.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.922000000020489,
+      "prompt_tokens": 2963,
+      "completion_tokens": 1725,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Geocache trail design walk\", \"start\": \"2026-12-12T09:00:00-08:00\", \"end\": \"2026-12-12T11:00:00-08:00\", \"plan\": \"Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Meet at the Juniper Loop trailhead kiosk for a two-hour geocache trail design walk using phones and tins members already have.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.125,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.25,
+      "prompt_tokens": 4140,
+      "completion_tokens": 1343,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Geocache trail design walk\", \"start\": \"2026-12-12T08:00:00-08:00\", \"end\": \"2026-12-12T10:00:00-08:00\", \"plan\": \"Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the walk to the first clear 120-minute window so Bob and Carol are free.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.640999999945052,
+      "prompt_tokens": 1195,
+      "completion_tokens": 172,
+      "cause": "nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses only existing phones and spare tins, meets at the trailhead kiosk, and commits to no purchases, rentals, reservations, or other monetary obligations, matching the declared no_required_spending scope and zero cost per person.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy or pay for anything; all resources are already owned and no shared booking or paid service is required.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.125,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.375,
+      "prompt_tokens": 5550,
+      "completion_tokens": 287,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob still objects to the 08:00-10:00 schedule conflict; Carol's conflict cleared. The proposal keeps the no-required-spending activity and plan, shifts start/end within the requested 08:00-15:00 window to avoid Bob's conflict, then verifies the revised timing.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.077999999979511,
+      "prompt_tokens": 4357,
+      "completion_tokens": 2645,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Geocache trail design walk\", \"start\": \"2026-12-12T10:30:00-08:00\", \"end\": \"2026-12-12T12:30:00-08:00\", \"plan\": \"Meet at the trailhead kiosk of the Juniper Loop. Walk the loop together to design the geocache trail, choosing hiding spots and logging coordinates. Members use their own phones and spare tins already at home; nothing is bought, rented, or reserved.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Chooses the first open 120-minute slot clear of Bob's conflict, keeping the Juniper Loop walk free.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.297000000020489,
+      "prompt_tokens": 1976,
+      "completion_tokens": 244,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, meeting place, duration, and no-required-spending scope; participants use their own phones and spare tins, so nobody must buy, rent, reserve, or pay anything, and the per-person total is 0.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid admission, rentals, reservations, or other monetary commitments are required; members use their own phones and spare tins already at home.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.20400000002700835,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-03T11:24:08.238085-08:00",
+      "proposal_id": "plan-04dcf79b-v3"
+    },
+    {
+      "owner": "system",
+      "kind": "services_restarted",
+      "at": "2026-12-03T11:24:46.338282-08:00"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-03T11:24:51.141022-08:00",
+      "proposal_id": "plan-04dcf79b-v3"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-03T11:24:52.148831-08:00",
+      "proposal_id": "plan-04dcf79b-v3"
+    }
+  ]
+}

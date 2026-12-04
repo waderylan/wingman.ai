@@ -1,0 +1,1181 @@
+{
+  "state": "Blocked",
+  "blocker": "Planning ran out of room.",
+  "request": {
+    "title": "Mural paint mixing and test panels",
+    "details": "Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.",
+    "values": {
+      "duration_minutes": 180,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Spray paint test wall at the rail underpass",
+          "price": 18
+        },
+        {
+          "value": "Mineral paint test kit at the Foundry Yard",
+          "price": 22
+        },
+        {
+          "value": "Recycled latex remix at the reuse depot",
+          "price": 9
+        }
+      ],
+      "earliest": "2026-12-12T10:00:00-08:00",
+      "budget_cap_usd": 25,
+      "activity": "Mural paint mixing and test panels",
+      "latest": "2026-12-13T20:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 18,
+        "spending_scope": "spending_required",
+        "option": "Spray paint test wall at the rail underpass",
+        "activity": "Mural paint mixing and test panels",
+        "end": "2026-12-12T13:00:00-08:00",
+        "plan": "Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.",
+        "start": "2026-12-12T10:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Spray paint option is within the per-person budget and fills the requested length inside the request window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 9,
+        "spending_scope": "spending_required",
+        "option": "Recycled latex remix at the reuse depot",
+        "activity": "Mural paint mixing and test panels",
+        "end": "2026-12-12T18:00:00-08:00",
+        "plan": "Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.",
+        "start": "2026-12-12T15:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Recycled latex remix at $9 per person, within the $25 cap, scheduled clear of Alice's conflict."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "option"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T23:00:00+00:00",
+          "start": "2026-12-12T18:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T06:00:00+00:00",
+          "start": "2026-12-12T23:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "daf7e938-f119-4767-922c-dba360b4dc18",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Spray paint test wall at the rail underpass",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T13:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v1",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "daf7e938-f119-4767-922c-dba360b4dc18",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6c896c5d-0521-4a1f-843a-708c44af6118",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Spray paint test wall at the rail underpass",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T13:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v1",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "6c896c5d-0521-4a1f-843a-708c44af6118",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a7016356-bfe8-467e-a426-456f08054a53",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Spray paint test wall at the rail underpass",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T13:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v1",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "a7016356-bfe8-467e-a426-456f08054a53",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "03da8d3c-2e24-4768-8d46-db45bb648464",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Spray paint test wall at the rail underpass",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T13:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v1",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "03da8d3c-2e24-4768-8d46-db45bb648464",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "4647c55e-62da-4fc7-8107-e5ca3c300b81",
+        "terms": {
+          "start": "2026-12-12T15:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Recycled latex remix at the reuse depot",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T18:00:00-08:00",
+          "cost_per_person_usd": 9
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v2",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "4647c55e-62da-4fc7-8107-e5ca3c300b81",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "2f3f8f1f-6ee3-48a7-bf4c-d5a5976bd3af",
+        "terms": {
+          "start": "2026-12-12T15:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Recycled latex remix at the reuse depot",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T18:00:00-08:00",
+          "cost_per_person_usd": 9
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v2",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "2f3f8f1f-6ee3-48a7-bf4c-d5a5976bd3af",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6a647ea7-fd5f-4838-a2c1-c4346eaced0c",
+        "terms": {
+          "start": "2026-12-12T15:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Recycled latex remix at the reuse depot",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T18:00:00-08:00",
+          "cost_per_person_usd": 9
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v2",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "6a647ea7-fd5f-4838-a2c1-c4346eaced0c",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a452ce06-da1a-4c46-b3bf-7f3d35372e9b",
+        "terms": {
+          "start": "2026-12-12T15:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Recycled latex remix at the reuse depot",
+          "activity": "Mural paint mixing and test panels",
+          "plan": "Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.",
+          "end": "2026-12-12T18:00:00-08:00",
+          "cost_per_person_usd": 9
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-b5fffb7c-v2",
+        "group_purpose": "{\"title\": \"Mural paint mixing and test panels\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Spray paint test wall at the rail underpass\", \"price\": 18}, {\"value\": \"Mineral paint test kit at the Foundry Yard\", \"price\": 22}, {\"value\": \"Recycled latex remix at the reuse depot\", \"price\": 9}], \"earliest\": \"2026-12-12T10:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Mural paint mixing and test panels\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet at the entrance of the chosen setup. Each listed price is the complete cost per person, including panels and paint.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "a452ce06-da1a-4c46-b3bf-7f3d35372e9b",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "a968e4d5-0801-4048-92a4-c8d91d26e4ff",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T20:00:00-08:00",
+        "window_start": "2026-12-12T10:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "a968e4d5-0801-4048-92a4-c8d91d26e4ff",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "35ea4f7b-ac88-4732-88df-2df9d931c5a2",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T20:00:00-08:00",
+        "window_start": "2026-12-12T10:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "35ea4f7b-ac88-4732-88df-2df9d931c5a2",
+        "group_id": "plan-b5fffb7c"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.844000000040978,
+      "prompt_tokens": 4542,
+      "completion_tokens": 3305,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Mural paint mixing and test panels\", \"start\": \"2026-12-12T15:00:00-08:00\", \"end\": \"2026-12-12T18:00:00-08:00\", \"plan\": \"Meet at the entrance of the reuse depot. Mix recycled latex paint and create test panels for three hours. The $9 per person covers panels and paint; no other purchases are required.\", \"option\": \"Recycled latex remix at the reuse depot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 9}, \"note\": \"Recycled latex remix at $9 per person, within the $25 cap, scheduled clear of Alice's conflict.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.9689999999245629,
+      "prompt_tokens": 2086,
+      "completion_tokens": 244,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, selected option, spending scope, and complete per-person total. The plan states the meeting place, activity, resources, and that the $9 per person covers panels and paint with no other required purchases.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay $9 per person for the recycled latex remix, which covers panels and paint; no other required purchases are stated.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07900000002700835,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.60999999998603,
+      "prompt_tokens": 6334,
+      "completion_tokens": 295,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"option\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob's only remaining objection is a schedule conflict on Dec 12 15:00-18:00 PT. Move the proposal to a clear time on Dec 13 within the request window, preserving the $9 recycled latex option and all other terms.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.702999999979511,
+      "prompt_tokens": 1304,
+      "completion_tokens": 151,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan commits everyone to the $18 per-person spray paint option covering panels and paint, matching the spending_required scope and staying under the $25 cap.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The $18 per-person price is the complete cost including panels and paint, with no other required purchases.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.4540000000270084,
+      "prompt_tokens": 2252,
+      "completion_tokens": 153,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No prior proposal exists, so this is the initial propose-then-verify strategy with no asks.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.202999999979511,
+      "prompt_tokens": 6370,
+      "completion_tokens": 350,
+      "cause": "nvidia:http_429;nvidia:http_429;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"option\", \"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Recycled latex remix at the reuse depot\", \"Mineral paint test kit at the Foundry Yard\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob rejected the spray paint option, so switch to the cheapest supplied option, Recycled latex remix at $9 per person, which stays within the $25 budget cap. Alice is busy during the original 10:00-13:00 slot on Dec 12, so move the proposal into her clear window after 23:00 UTC. Preserve the mural-p\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.687999999965541,
+      "prompt_tokens": 3946,
+      "completion_tokens": 292,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"option\", \"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Alice is busy during the original 10:00-13:00 slot on Dec 12, so move the proposal into her clear window after 23:00 UTC. Bob objected to the spray paint option, so switch to the mineral paint test kit at $22 per person, which stays within the $25 budget cap. Preserve the activity, spending scope, $\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 5.109000000054948,
+      "prompt_tokens": 5780,
+      "completion_tokens": 359,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"option\", \"start\", \"end\", \"plan\", \"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Recycled latex remix at the reuse depot\", \"Mineral paint test kit at the Foundry Yard\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob rejected the spray paint option, so switch to the cheapest supplied option, Recycled latex remix at $9 per person, which stays within the $25 budget cap. Alice is busy during the original 10:00-13:00 slot on Dec 12, so move the proposal into her clear window after 23:00 UTC. Preserve the mural-p\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 26.780999999959022,
+      "prompt_tokens": 2570,
+      "completion_tokens": 2523,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Mural paint mixing and test panels\", \"start\": \"2026-12-12T10:00:00-08:00\", \"end\": \"2026-12-12T13:00:00-08:00\", \"plan\": \"Meet at the entrance of the rail underpass setup. Mix spray paint and create test panels for three hours. The $18 per person covers panels and paint; no other purchases are required.\", \"option\": \"Spray paint test wall at the rail underpass\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 18}, \"note\": \"Spray paint option is within the per-person budget and fills the requested length inside the request window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.015999999945052,
+      "prompt_tokens": 6054,
+      "completion_tokens": 302,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"option\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob's only remaining objection is a schedule conflict on Dec 12 15:00-18:00 PT. Move the proposal to a clear time on Dec 13 within the request window, preserving the $9 recycled latex option and all other terms.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.125,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07800000009592623,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.5150000000139698,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.26599999994505197,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": []
+}

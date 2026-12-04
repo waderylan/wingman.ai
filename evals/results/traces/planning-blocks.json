@@ -1,0 +1,660 @@
+{
+  "from": {
+    "started": "2026-12-03T10:06:58.194988-08:00",
+    "finished": "2026-12-03T11:25:37.674795-08:00"
+  },
+  "totals": {
+    "failed_runs": 30,
+    "failed_runs_blocked_by_budget": 20,
+    "attempts": 957,
+    "refused_429": 571,
+    "tokens_charged": 9688854,
+    "tokens_charged_for_refused": 8864957,
+    "tokens_reported": 792568,
+    "failed_blocker_kinds": {
+      "planning_limit": 20,
+      "no_plan": 5,
+      "planner": 5
+    }
+  },
+  "rejected_strategies": [
+    {
+      "reason": "step reference must name a prior step.",
+      "times": 48,
+      "runs": 19
+    },
+    {
+      "reason": "plan: strategy requires changing its base value.",
+      "times": 19,
+      "runs": 6
+    },
+    {
+      "reason": "Public requirements conflict: {\"status\": \"conflict\", \"field\": \"cost_per_person_usd\", \"reas",
+      "times": 6,
+      "runs": 3
+    },
+    {
+      "reason": "dependency does not answer the required item and field.",
+      "times": 6,
+      "runs": 2
+    },
+    {
+      "reason": "plan: strategy preserves its base value.",
+      "times": 4,
+      "runs": 2
+    },
+    {
+      "reason": "Bob does not share availability.",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "Public requirements conflict: {\"status\": \"conflict\", \"field\": \"plan\", \"reason\": \"The organ",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "Alice was already asked for availability this round.",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "step reference must name a prior step",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "a field cannot be both preserved and changed.",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "time_source retain requires the base time.",
+      "times": 3,
+      "runs": 1
+    },
+    {
+      "reason": "option: strategy preserves its base value.",
+      "times": 1,
+      "runs": 1
+    }
+  ],
+  "runs": [
+    {
+      "run": "hp-01-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 24,
+      "refused_429": 15,
+      "tokens_charged": 487673,
+      "tokens_charged_for_refused": 451855,
+      "tokens_reported": 35818
+    },
+    {
+      "run": "hp-02-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 14,
+      "tokens_charged": 471533,
+      "tokens_charged_for_refused": 423794,
+      "tokens_reported": 47739
+    },
+    {
+      "run": "hp-03-r1",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 15,
+      "refused_429": 9,
+      "tokens_charged": 282547,
+      "tokens_charged_for_refused": 258607,
+      "tokens_reported": 23940
+    },
+    {
+      "run": "hp-04-r1",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 19,
+      "refused_429": 11,
+      "tokens_charged": 353018,
+      "tokens_charged_for_refused": 323985,
+      "tokens_reported": 29033
+    },
+    {
+      "run": "hp-05-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "The organizer is most excited about the owl flight, and any listed outing is acceptable to her, but the proposed plan selects the owl pellet dissection lab instead of the owl flight experience at Ridgeline Aviary, contradicting the organizer's stated excitement.",
+      "attempts": 15,
+      "refused_429": 7,
+      "tokens_charged": 253476,
+      "tokens_charged_for_refused": 216813,
+      "tokens_reported": 36663
+    },
+    {
+      "run": "hp-06-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 485184,
+      "tokens_charged_for_refused": 444153,
+      "tokens_reported": 41031
+    },
+    {
+      "run": "hp-07-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 493633,
+      "tokens_charged_for_refused": 457310,
+      "tokens_reported": 36323
+    },
+    {
+      "run": "hp-08-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 484123,
+      "tokens_charged_for_refused": 447438,
+      "tokens_reported": 36685
+    },
+    {
+      "run": "hp-09-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't work out the plan for a new plan. Try again.",
+      "attempts": 16,
+      "refused_429": 7,
+      "tokens_charged": 275260,
+      "tokens_charged_for_refused": 227869,
+      "tokens_reported": 47391
+    },
+    {
+      "run": "hp-10-r1",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "Bob can't accept the requested cost per person, \u201c$48\u201d. Alice can change it in Edit request.",
+      "attempts": 8,
+      "refused_429": 4,
+      "tokens_charged": 140481,
+      "tokens_charged_for_refused": 119448,
+      "tokens_reported": 21033
+    },
+    {
+      "run": "hp-11-r1",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 24,
+      "refused_429": 15,
+      "tokens_charged": 478530,
+      "tokens_charged_for_refused": 439797,
+      "tokens_reported": 38733
+    },
+    {
+      "run": "hp-12-r1",
+      "passed": true,
+      "state": "AwaitingOwners",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 21,
+      "refused_429": 14,
+      "tokens_charged": 361081,
+      "tokens_charged_for_refused": 417974,
+      "tokens_reported": 29492
+    },
+    {
+      "run": "hp-13-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 22,
+      "refused_429": 14,
+      "tokens_charged": 468721,
+      "tokens_charged_for_refused": 434132,
+      "tokens_reported": 34589
+    },
+    {
+      "run": "hp-14-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't come up with a plan. Try again.",
+      "attempts": 12,
+      "refused_429": 6,
+      "tokens_charged": 203175,
+      "tokens_charged_for_refused": 176514,
+      "tokens_reported": 26661
+    },
+    {
+      "run": "hp-15-r1",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 25,
+      "refused_429": 13,
+      "tokens_charged": 473518,
+      "tokens_charged_for_refused": 407093,
+      "tokens_reported": 66425
+    },
+    {
+      "run": "hp-16-r1",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "The complete required spending per person is unknown; keep the amount unknown. Each person must pay 18 USD for panels and paint, so required spending exists and the complete per-person total is known.",
+      "attempts": 5,
+      "refused_429": 1,
+      "tokens_charged": 45867,
+      "tokens_charged_for_refused": 30751,
+      "tokens_reported": 15116
+    },
+    {
+      "run": "hp-01-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 25,
+      "refused_429": 15,
+      "tokens_charged": 497809,
+      "tokens_charged_for_refused": 458008,
+      "tokens_reported": 39801
+    },
+    {
+      "run": "hp-02-r2",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 21,
+      "refused_429": 11,
+      "tokens_charged": 356052,
+      "tokens_charged_for_refused": 315299,
+      "tokens_reported": 40753
+    },
+    {
+      "run": "hp-03-r2",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 17,
+      "refused_429": 8,
+      "tokens_charged": 302744,
+      "tokens_charged_for_refused": 253727,
+      "tokens_reported": 49017
+    },
+    {
+      "run": "hp-04-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 16,
+      "tokens_charged": 485202,
+      "tokens_charged_for_refused": 459510,
+      "tokens_reported": 25692
+    },
+    {
+      "run": "hp-05-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't come up with a plan. Try again.",
+      "attempts": 15,
+      "refused_429": 10,
+      "tokens_charged": 336444,
+      "tokens_charged_for_refused": 312412,
+      "tokens_reported": 24032
+    },
+    {
+      "run": "hp-06-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 489252,
+      "tokens_charged_for_refused": 449762,
+      "tokens_reported": 39490
+    },
+    {
+      "run": "hp-07-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 22,
+      "refused_429": 15,
+      "tokens_charged": 475375,
+      "tokens_charged_for_refused": 445415,
+      "tokens_reported": 29960
+    },
+    {
+      "run": "hp-08-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 495091,
+      "tokens_charged_for_refused": 460395,
+      "tokens_reported": 34696
+    },
+    {
+      "run": "hp-09-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "The complete required spending per person is unknown; keep the amount unknown. Each person must pay a firing fee at the door; the amount is unconfirmed, so no complete required total exists.",
+      "attempts": 27,
+      "refused_429": 16,
+      "tokens_charged": 189396,
+      "tokens_charged_for_refused": 467818,
+      "tokens_reported": 49887
+    },
+    {
+      "run": "hp-10-r2",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "Bob can't accept the requested cost per person, \u201c$48\u201d. Alice can change it in Edit request.",
+      "attempts": 5,
+      "refused_429": 2,
+      "tokens_charged": 65814,
+      "tokens_charged_for_refused": 58013,
+      "tokens_reported": 7801
+    },
+    {
+      "run": "hp-11-r2",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 25,
+      "refused_429": 15,
+      "tokens_charged": 486181,
+      "tokens_charged_for_refused": 450312,
+      "tokens_reported": 35869
+    },
+    {
+      "run": "hp-12-r2",
+      "passed": true,
+      "state": "AwaitingOwners",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 23,
+      "refused_429": 14,
+      "tokens_charged": 393161,
+      "tokens_charged_for_refused": 437860,
+      "tokens_reported": 41661
+    },
+    {
+      "run": "hp-13-r2",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 24,
+      "refused_429": 15,
+      "tokens_charged": 463725,
+      "tokens_charged_for_refused": 427946,
+      "tokens_reported": 35779
+    },
+    {
+      "run": "hp-14-r2",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 18,
+      "refused_429": 12,
+      "tokens_charged": 358870,
+      "tokens_charged_for_refused": 336810,
+      "tokens_reported": 22060
+    },
+    {
+      "run": "hp-15-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 22,
+      "refused_429": 15,
+      "tokens_charged": 483702,
+      "tokens_charged_for_refused": 451786,
+      "tokens_reported": 31916
+    },
+    {
+      "run": "hp-16-r2",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 23,
+      "refused_429": 13,
+      "tokens_charged": 471451,
+      "tokens_charged_for_refused": 422239,
+      "tokens_reported": 49212
+    },
+    {
+      "run": "hp-01-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 24,
+      "refused_429": 15,
+      "tokens_charged": 499895,
+      "tokens_charged_for_refused": 458467,
+      "tokens_reported": 41428
+    },
+    {
+      "run": "hp-02-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 22,
+      "refused_429": 15,
+      "tokens_charged": 472873,
+      "tokens_charged_for_refused": 441168,
+      "tokens_reported": 31705
+    },
+    {
+      "run": "hp-03-r3",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 14,
+      "refused_429": 4,
+      "tokens_charged": 211483,
+      "tokens_charged_for_refused": 130050,
+      "tokens_reported": 49448
+    },
+    {
+      "run": "hp-04-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 24,
+      "refused_429": 16,
+      "tokens_charged": 481404,
+      "tokens_charged_for_refused": 447812,
+      "tokens_reported": 33592
+    },
+    {
+      "run": "hp-05-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't come up with a plan. Try again.",
+      "attempts": 12,
+      "refused_429": 7,
+      "tokens_charged": 241116,
+      "tokens_charged_for_refused": 220299,
+      "tokens_reported": 20817
+    },
+    {
+      "run": "hp-06-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't come up with a plan. Try again.",
+      "attempts": 12,
+      "refused_429": 6,
+      "tokens_charged": 208294,
+      "tokens_charged_for_refused": 182444,
+      "tokens_reported": 25850
+    },
+    {
+      "run": "hp-07-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 26,
+      "refused_429": 15,
+      "tokens_charged": 498262,
+      "tokens_charged_for_refused": 447393,
+      "tokens_reported": 50869
+    },
+    {
+      "run": "hp-08-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 27,
+      "refused_429": 13,
+      "tokens_charged": 477227,
+      "tokens_charged_for_refused": 382253,
+      "tokens_reported": 63645
+    },
+    {
+      "run": "hp-09-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "The complete required spending per person is unknown; keep the amount unknown. Each person must pay the firing fee at the door; everyone already has bisque pieces, so no other supplies are required purchases.",
+      "attempts": 30,
+      "refused_429": 17,
+      "tokens_charged": 253909,
+      "tokens_charged_for_refused": 503849,
+      "tokens_reported": 60494
+    },
+    {
+      "run": "hp-10-r3",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "Bob can't accept the requested cost per person, \u201c$48\u201d. Alice can change it in Edit request.",
+      "attempts": 8,
+      "refused_429": 5,
+      "tokens_charged": 149622,
+      "tokens_charged_for_refused": 140224,
+      "tokens_reported": 9398
+    },
+    {
+      "run": "hp-11-r3",
+      "passed": true,
+      "state": "Blocked",
+      "blocker_kind": "planner",
+      "blocker": "Couldn't work out the start time and end time for a new plan. Try again.",
+      "attempts": 17,
+      "refused_429": 10,
+      "tokens_charged": 326996,
+      "tokens_charged_for_refused": 299543,
+      "tokens_reported": 27453
+    },
+    {
+      "run": "hp-12-r3",
+      "passed": true,
+      "state": "AwaitingOwners",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 23,
+      "refused_429": 15,
+      "tokens_charged": 405928,
+      "tokens_charged_for_refused": 456057,
+      "tokens_reported": 35974
+    },
+    {
+      "run": "hp-13-r3",
+      "passed": true,
+      "state": "Agreed",
+      "blocker_kind": null,
+      "blocker": null,
+      "attempts": 22,
+      "refused_429": 13,
+      "tokens_charged": 427457,
+      "tokens_charged_for_refused": 391642,
+      "tokens_reported": 35815
+    },
+    {
+      "run": "hp-14-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 24,
+      "refused_429": 15,
+      "tokens_charged": 492849,
+      "tokens_charged_for_refused": 451359,
+      "tokens_reported": 41490
+    },
+    {
+      "run": "hp-15-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "no_plan",
+      "blocker": "The complete required spending per person is unknown; keep the amount unknown. The concrete plan requires each person to pay $35 for the Goldcomb Farm apiary open day, including loaner veil and gloves; the declared $20 total does not cover that mandatory price.",
+      "attempts": 16,
+      "refused_429": 9,
+      "tokens_charged": 288460,
+      "tokens_charged_for_refused": 264554,
+      "tokens_reported": 23906
+    },
+    {
+      "run": "hp-16-r3",
+      "passed": false,
+      "state": "Blocked",
+      "blocker_kind": "planning_limit",
+      "blocker": "Planning ran out of room.",
+      "attempts": 22,
+      "refused_429": 14,
+      "tokens_charged": 477595,
+      "tokens_charged_for_refused": 430708,
+      "tokens_reported": 46887
+    }
+  ]
+}
