@@ -4,6 +4,27 @@
 
 The [assignment](assignment/Assignment_4_Description.md) governs submission requirements. The [technical specification](Agent_Coordination_Technical_Spec.md#15-evaluation-safety-and-evidence) defines acceptance predicates. This is a custom evaluation harness. All people, records and owner actions are simulated. Configured models, live Tavily search, owner APIs, A2A exchanges, Firestore, Nextcloud and process restarts execute on running services. The results are controlled outcomes, not universal reliability or human owner acceptance.
 
+## Repository engineering verification
+
+Runtime code is `19f047f`; the verification records retain source fingerprints. All owners and records are simulated. The engineering finding list is empty for the reviewed set; [engineering verification](research/repository-engineering-audit.md) links each boundary to executable checks.
+
+| Check | Result and scope |
+| --- | --- |
+| Backend and independent evaluation checks | 1,004 tests and 7 subtests pass against the separate Firestore emulator on `127.0.0.1:8086`. The README test command includes baseline accounting and descriptive commitment checks. |
+| Connected plug-ins | 31 ADK checks and 13 text-agent checks pass in their compatible environments. Alias denial sends no provider request; SDK retries reserve separate requests. |
+| Frontend | 86 tests and the production build pass. The build reports its existing large-chunk warning. |
+| Live exposed checks | 28 of 28 checks pass from December 3 at 11:59 PM through December 4 at 12:03 AM, Los Angeles time. Real configured models, authenticated A2A, Firestore, Nextcloud and process restarts execute. |
+| Replacement interruption | Thirteen abrupt subprocess exits, independent restarts and host sign-ins pass with simulated remote stores; separate live checks exercise normal hosted switching, real enrollment/source writes and sign-in after restart. |
+| Coordinator packaging | The container builds, starts against the test emulator, returns ready health and refuses unauthenticated owner access. Quota and sync APIs are packaged. The test container is stopped. |
+
+The live checks retain a three-person plan, a declined-time correction, exact approvals, one linked calendar record per owner, a pending approval across restart, explicit Reopen, private-record canary checks and withdrawal. Concurrent same-ID shared messages return one completed response and one busy response; replay reuses the saved reply without another model call. A real DATE-valued calendar record retains local-midnight/exclusive-end bounds. A simulated connected account switches to hosted through the actual provisioning path, signs in after restart and creates one note across a same-ID retry. The connected account's external agent is unavailable and is not part of its switch check.
+
+Local, git-ignored evidence is in `scratch/repository-engineering/`: `backend-complete.log`, `live/result.json`, `live-check.log`, `container-build.log` and `container-check.json`. The live ledger contains 39 physical attempts and an estimated $0.062532 of measured Nebius usage; this is not a provider invoice. The run's isolated accounts, store project and records are retained. Its services and quota authority are stopped.
+
+Descriptive acceptance executes hash-bound predicates across every installed proposal and both baselines. Every clause must fit supported original commitments; unparsed actions, venues, modes or resource requirements remain unresolved. A frozen free-cost expectation of null conflicts with the specification's zero and prevents acceptance. Original fixture bytes and hashes remain intact. These bounded regressions do not establish general prose correctness.
+
+The benchmark scores below retain their recorded source identity. They do not measure the current monetary evidence, descriptive predicates or provider admission. A fresh complete benchmark, cloud deployment and owner browser acceptance require separate evidence.
+
 ## Results
 
 Run on 2026-12-02 and 2026-12-03 (Los Angeles time) against product source identical to commit `631ac63`.
