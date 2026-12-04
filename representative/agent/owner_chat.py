@@ -422,7 +422,7 @@ class OwnerChat:
                 needs_rule = not complete_note and access != "read" and (route["intent"] == "rule_change" or access == "rule_write")
                 if needs_rule and not answer.rstrip().endswith("?") and not any(c["kind"] == "rule" and (c["saved"] or c.get("pending")) for c in changes):
                     state = await invoke(state["messages"] + [{"role": "user", "content":
-                        "The owner stated a rule to store. No rule was saved or prepared for confirmation. Call get_rules then set_rule now, or ask one short question if necessary information is missing. Acknowledgment is not a saved rule."}], ":rule")
+                        "No rule was saved or prepared for confirmation. If the owner stated a rule of their own, call get_rules then set_rule now, or ask one short question if necessary information is missing. Acknowledgment is not a saved rule."}], ":rule")
                     answer = reply_text(state)
                     if not any(c["kind"] == "rule" and (c["saved"] or c.get("pending")) for c in changes) and not answer.rstrip().endswith("?"):
                         answer = "No rule was saved."

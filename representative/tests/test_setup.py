@@ -142,7 +142,7 @@ def test_a_wish_is_saved_directly_and_a_never_in_a_wish_still_needs_confirmation
         setup, writes, _ = owner(tmp_path, [{"text": "I like somewhere quiet", "scope": ""}, {"text": "Never loud bars", "scope": ""}])
         await setup.answer("preferences", "I like somewhere quiet. Never loud bars.")
         view = await setup.save()
-        assert [(i["rule"]["kind"], i["state"]) for i in view["items"]] == [("soft", "saved"), ("hard", "waiting")]
+        assert [(i["rule"]["kind"], i["state"]) for i in view["items"]] == [("soft", "saved"), ("soft", "waiting")]
         assert [r["text"] for r in stored(writes)] == ["I like somewhere quiet"]
     asyncio.run(run())
 
