@@ -1,6 +1,6 @@
 # Deployment technical specification
 
-Status: approved deployment design; implementation and cloud acceptance are pending. Target settings and commands in this document are requirements for implementation, not claims that the public deployment already works.
+Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud deployment). The owner's browser acceptance, the redeploy/restart/recreation rows of section 10 and the seven-day cost measurement remain open.
 
 ## 1. Authority and status
 

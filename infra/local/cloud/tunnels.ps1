@@ -6,7 +6,8 @@
 # scratch/cloud-deployment/. Check exits nonzero unless each target answers its real application check.
 # Only processes recorded in scratch/cloud-deployment/tunnels.json with a matching executable, start time and
 # command line are ever stopped; the local development tunnels (scratch/tunnels/) are never touched.
-param([ValidateSet('Start', 'Stop', 'Status', 'Check', 'Config')][string]$Action = 'Status', [string]$CloudflaredPath)
+param([ValidateSet('Start', 'Stop', 'Status', 'Check', 'Config')][string]$Action = 'Status',
+    [string]$CloudflaredPath = (Join-Path $env:LOCALAPPDATA 'Programs/cloudflared/cloudflared.exe'))
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $evidence = Join-Path $projectRoot 'scratch/cloud-deployment'

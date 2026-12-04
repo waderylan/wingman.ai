@@ -277,7 +277,7 @@ A planning run makes fewer calls than in v1 (35.2 against 57.6) but each call is
 
 ### Deployment cost per week
 
-An estimate from list prices ([GCP services](research/gcp-services.md), us-central1); the cloud deployment is not running and there is no invoice. Assumed week: 5 people with the app open an hour a day, 20 planning sessions, 20 setup chats, 100 private chats, 10 web searches, 10 retained deploys. Assumed per unit: Home polls every 3 s and causes 2 coordinator requests and 25 Firestore reads; 0.2 s of 1 vCPU and 0.5 GiB per request; 100 s of planning compute per session; 20 KB per response; 0.3 GB per image. Model cost uses the v2 per-session list prices above.
+An estimate from list prices ([GCP services](research/gcp-services.md), us-central1); measured cost of the running deployment is under Cloud deployment below. Assumed week: 5 people with the app open an hour a day, 20 planning sessions, 20 setup chats, 100 private chats, 10 web searches, 10 retained deploys. Assumed per unit: Home polls every 3 s and causes 2 coordinator requests and 25 Firestore reads; 0.2 s of 1 vCPU and 0.5 GiB per request; 100 s of planning compute per session; 20 KB per response; 0.3 GB per image. Model cost uses the v2 per-session list prices above.
 
 | Item | Weekly use | List price without free tier | After free tier |
 | --- | --- | --- | --- |
@@ -294,6 +294,17 @@ An estimate from list prices ([GCP services](research/gcp-services.md), us-centr
 | **Total per week** | | **about $3.90** | **about $2.70** |
 
 The representative service, the two connected agents and Nextcloud run on the owner's machine and are not priced.
+
+### Cloud deployment
+
+Deployed 2026-12-04 from commit a9e214c to project gen-lang-client-0023778155, us-central1: coordinator `https://coordinator-50928469041.us-central1.run.app` and website `https://web-50928469041.us-central1.run.app`, on production Firestore, with the laptop side in cloud mode behind four Cloudflare quick tunnels. Accounts are simulated (alice, bob, carol, dave, erin); no groups were seeded.
+
+- `deploy.sh` verification: both services report ready on the deployed commit; the coordinator's packaged source hash matches; `/tasks/sweep`, `/tasks/dispatch`, `/api/friends` and `/api/enrollments` refuse missing and forged credentials (401). Scheduler sweeps return 200 every minute.
+- `scratch/cloud-deployment/check_public.py` (17 of 17): the owner tunnel refuses requests and sign-in without the proxy key (403); a forged proxy key or Authorization from the browser is dropped; wrong password 401; three users sign in through the website (one cookie each); `/api/me`, friends from the coordinator, Home, and an 8-event private calendar read from Nextcloud succeed; API responses are `no-store`; a write without the CSRF token is 403; a connected account has no hosted calendar route; the hosted, Dave and Erin agent cards answer over HTTPS.
+- Offline and boundary behavior before the tunnel existed: API 503 with a plain message, wrong host 307 to the website, dot segments redirected out of `/api` by Google's front end.
+- Budget: $20 for the project, 2026-12-04 to 2026-12-31, alerts at 50%, 80% and 100%, all credits excluded (gross spend).
+- Observed cost: none reported yet; Billing Reports lag by up to a day. The seven-day projection waits for a measured day.
+- Not yet run in the cloud: a full planning group, approval, coordinator redeploy with pending work, representative restart and tunnel recreation (Deployment Topology section 10).
 
 ### Cost of this evaluation
 

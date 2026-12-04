@@ -33,6 +33,8 @@ Scope: facts from official docs and pricing pages (fetched 2026-11-19) on Tailsc
 Quick tunnels (`trycloudflare.com`):
 - No Cloudflare account or domain needed; random hostname changes on every new quick tunnel ([Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)).
 - Up to 200 in-flight requests per tunnel; excess gets 429. SSE not supported. No uptime guarantee. Email auth needs an interactive browser, so it does not work for non-interactive clients.
+- Creating quick tunnels is also rate limited: on 2026-12-04 (morning, Los Angeles) `cloudflared tunnel --url` failed with HTTP 429 at creation; a single attempt at 10:07 the same day succeeded. Observed in `scratch/tunnels/*.err.log`; the limit and its window are not documented.
+- `--http-host-header <host>` makes cloudflared send that Host to the local origin. Verified 2026-12-04 with cloudflared on Windows: the website on Cloud Run calls the tunnel address (Cloudflare routes on Host, so the caller cannot send the website's Host itself), and the owner API's Host check accepted the request as the website's own host (`/api/hello` and sign-in through `https://web-50928469041.us-central1.run.app`).
 
 Named tunnels:
 - Prerequisites: Cloudflare account, a domain on Cloudflare ("required to publish applications"), and egress to Cloudflare on port 7844 ([Setup](https://developers.cloudflare.com/tunnel/setup/), [Create tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/)).
