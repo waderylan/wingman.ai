@@ -198,7 +198,7 @@ PY
     set -- $check
     for credential in "" "Authorization: Bearer forged-credential"; do
       status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X "$1" -H 'Content-Type: application/json' \
-        ${credential:+-H "$credential"} -d "$3" "$COORDINATOR_URL$2")"
+        ${credential:+-H "$credential"} $([ "$1" = POST ] && printf -- '-d %s' "$3") "$COORDINATOR_URL$2")"
       [ "$status" = 401 ] || fail "$1 $2 answered $status with ${credential:-no credential}"
     done
     say "$1 $2 refuses missing and forged credentials (401)"
