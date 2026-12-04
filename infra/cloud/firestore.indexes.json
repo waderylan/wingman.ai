@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "groups",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "member_owner_ids", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "sync_updated_at", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

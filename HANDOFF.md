@@ -2,35 +2,21 @@
 
 ## Current task
 
-- `main` contains the verified code cleanup. The code revision is `fdcb0f8`; `refactor/project-structure` is retained locally.
-- `AGENTS.md` defines the current structure, extension rules and verification requirements. `CLAUDE.md` imports it. `PROCESS_LOG.md` belongs to Rylan Wade and is unchanged.
+- `main` holds the evaluation suite, the fixes for the v1 failures, the v2 evaluation run, the repository-engineering repairs and the deployment specification.
+- `docs/EVALUATION.md` reports v2 and the repository engineering verification. `evals/results/v2/failures.md` lists the v2 failures and what to fix. v1's cases, results and failure list stay in `evals/scenarios/suite/` and `evals/results/`.
+- `docs/research/repository-engineering-audit.md` maps each repository-engineering repair to its checks.
+- v2 run: 141 frozen cases in `evals/scenarios/suite/v2/`, run with `evals/run.py --run v2` against product source identical to `9dfddbc`. It predates the repository-engineering repairs. Local evidence is in `scratch/suite-v2/`.
 
-## Code organization
+## Environment
 
-- `shared/` owns public search, the provider/model catalog and provider tool-call parsing. `schemas/validation.py` owns schema loading and reference resolution.
-- Coordinator endpoints and HTTP models are separate from read-only group/Home projections. `Lifecycle` delegates to membership, decisions, planning and research transaction modules; pure decisions live in `lifecycle_rules.py`. The dispatcher owns claims/retries; `planning_work.py` owns claimed planning execution.
-- Private setup separates transcripts, sparse updates, reviews and research. Personal calendar, note and rule tools bind to one owner turn and use `OwnerWrites`. Owner chat keeps routing, execution and recovery. The owner-authenticated coordinator client is separate from browser endpoints.
-- React screens import account context, hooks, navigation and focused components directly. Visual styles and product flows are unchanged. Key classes and functions have selective docstrings.
-- Dependency versions, canonical JSON contracts and persisted record formats are unchanged. Transaction/execution body comparison confirms 29 relocated methods preserve their executable bodies after receiver and canonical-import renames.
+- Containers: `local-nextcloud-1` (8080), application Firestore `local-firestore-1` (8085), test Firestore `test-firestore-8086` (8086). Recreating the Firestore emulator erases its records.
+- The `local-nextcloud-1` container has `opcache.jit=off` in `/usr/local/etc/php/conf.d/zz-eval-nojit.ini`; without it, account creation through Nextcloud's web API fails. It is not in `infra/local/` and is lost if the container is recreated.
 
-## Verification
+## Separate evidence
 
-- Backend: 806 tests and 7 subtests pass against the separate Firestore emulator on 8086. Frontend: 85 tests and the production build pass. Plug-ins: 29 ADK tests and 10 text-agent tests pass.
-- Two isolated simulated-owner browser scenarios reach Agreed through actual model calls and authenticated A2A: paper folding with Alice, Bob and Dave's ADK agent; table-tapping rhythms with Alice, Carol and Erin's text agent.
-- Real checks cover private note/calendar/preference writes, authoritative readbacks, cross-account isolation, sparse setup corrections, organizer-applied timing changes, stale approval rejection, exact approvals and final freshness. Shared approval words create no owner decision.
-- Coordinator and representative restarts preserve pending decisions, browser sessions and private records. Post-agreement representative restart preserves one linked calendar event per hosted owner. Both connected agents retain their agreed time.
-- Readbacks inspect 93 paper-scenario coordinator documents and 65 rhythm-scenario documents. Private canaries and note/event titles are absent from shared storage and coordinator model inputs.
-- Evidence includes the rhythm setup guard rejecting invalid model-supplied supporting quotes and an unchanged saved-turn retry succeeding. Browser evidence also retains a selector failure for duplicate Approve controls and successful continuation of that same group. Neither issue changes product behavior.
-- `scratch/refactor-verification.json` indexes logs, real-system evidence and screenshots. `scratch/refactor-live/` retains simulated records. These checks do not complete the owner's browser acceptance or establish a general reliability rate.
-- The coordinator container builds from the repository root, starts against the real test emulator and returns ready health with code revision `fdcb0f8`. Its unauthenticated owner endpoint returns 401. Cloud Run is not deployed.
-
-## Running services
-
-- Coordinator: 8010. Representative service: `http://localhost:9200`, hosted A2A: 9100. Dave: 9104. Erin: 9105. The local runner reports the coordinator and representative service running the current source.
-- Nextcloud: 8080. Application Firestore: 8085. Test Firestore: 8086. The ten existing application groups retain their state, request/proposal references and memberships across the main-service restart.
-- Both isolated verification stacks and the `capstone-refactor-check-20261201` container are stopped. Their records, logs, screenshots and container artifacts are retained. Other unrelated development processes are not managed by this task.
-
-## Outstanding
-
-- The code cleanup is complete on `main`.
-- Owner browser acceptance, cloud deployment and submission milestones remain separate work. No new milestone starts in this task.
+- v2 failures 1 to 3 (setup-chat duration check, note-only time limits, repeated objected option) are the largest open items.
+- `evals/scenarios/planning/commitments.json` defines no v2 cases, so a new v2 planning run does not pass its descriptive check.
+- Descriptive checks use bounded supported clauses. Unsupported language and conflicting frozen expectations remain unresolved.
+- Shared quota enforcement covers compatible trusted clients configured for one authority.
+- A complete fresh benchmark, owner browser acceptance, cloud deployment and submission artifacts remain.
+- `docs/EVALUATION_RERUN.md` is not one of the allowed docs; it awaits the owner's decision to remove it.

@@ -1,7 +1,8 @@
 """Validated bodies for the coordinator's authenticated HTTP operations."""
 
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from shared.models.catalog import PROVIDERS
 
 OWNER_ID_PATTERN = "^[a-z][a-z0-9-]{1,31}$"
 
@@ -32,6 +33,18 @@ class DecisionBody(BaseModel):
 
 class DispatchBody(BaseModel):
     op_id: str = Field(max_length=512)
+
+
+class ModelQuotaBody(BaseModel):
+    provider: str
+    identity: str = Field(pattern="^[0-9a-f]{64}$")
+
+    @field_validator("provider")
+    @classmethod
+    def known_provider(cls, value):
+        if value not in PROVIDERS:
+            raise ValueError("unknown model provider")
+        return value
 
 
 class GroupMessageBody(BaseModel):

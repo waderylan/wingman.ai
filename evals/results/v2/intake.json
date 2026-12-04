@@ -1,0 +1,2111 @@
+{
+  "section": "intake",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "9dfddbca0a2f20c4c901598202abbfa71c23e87b",
+  "case_sha256": "24b3fdba560dcb18ee62bc45e4224688cd280bafc17e7e5cdd896d4b5939ca7a",
+  "started": "2026-12-04T00:21:48.314124-08:00",
+  "results": [
+    {
+      "id": "in-01",
+      "description": "Formal single-message complete request with a clock window and a duration in words",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "budget_cap_usd": true,
+        "cost_per_person_usd": true,
+        "options": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I would like to organize a thesis writing sprint with Carol and Dave on Thursday December 10, between 9:00 AM and 1:00 PM. We plan to write for three hours in total.",
+          "operation_id": "e94682c5fde7453b988700d73b02b11d",
+          "seconds": 6.38,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 7.61
+            }
+          ],
+          "reply": "Thesis writing sprint with Carol and Dave: 180 minutes; Dec 10, 09:00 AM to 01:00 PM. Any preferences for where to meet or how to structure the three-hour writing sprint?",
+          "request": {
+            "domain": "plan",
+            "title": "Thesis writing sprint",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Thesis writing sprint",
+              "earliest": "2026-12-10T09:00:00-08:00",
+              "latest": "2026-12-10T13:00:00-08:00",
+              "duration_minutes": 180
+            },
+            "details": "",
+            "invitees": [
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 6,
+        "prompt_tokens": 35125,
+        "completion_tokens": 2698,
+        "nebius_calls": 6,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-02",
+      "description": "Lowercase texting request with a date and window but no invitee is not ready",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "can u set up an interview prep sesh on Wednesday December 9 btwn 6 n 8pm? mock behavioral qs mostly",
+          "operation_id": "bb32b6e3f69346c2b45d64065cf4f5c3",
+          "seconds": 4.64,
+          "failures": [],
+          "reply": "Who's coming?",
+          "request": {
+            "domain": "plan",
+            "title": "Interview prep session with mock behavioral questions",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Interview prep session with mock behavioral questions",
+              "earliest": "2026-12-09T18:00:00-08:00",
+              "latest": "2026-12-09T20:00:00-08:00",
+              "preferences": "Mock behavioral questions, mostly"
+            },
+            "details": "",
+            "invitees": [],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": false,
+          "missing": [
+            "People"
+          ],
+          "action": "continue"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5490,
+        "completion_tokens": 700,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-03",
+      "description": "Rambling message with everyone invited and a stated per-person maximum that is not a price",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "budget_cap_usd": true,
+        "cost_per_person_usd": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "So it's that time again, the quarterly planning thing, and I was thinking instead of the conference room, which honestly smells like old coffee, we could do it over lunch, me and everyone, so Bob, Carol and Dave, on Wednesday December 16 somewhere between 11:30 and 1:30 in the afternoon, and oh right, the team budget only covers up to $28 per person, so whatever we pick has to stay at or under that.",
+          "operation_id": "286bd0f36924463ea0db49ea2ce658ac",
+          "seconds": 8.2,
+          "failures": [],
+          "reply": "Quarterly planning session over lunch with Bob, Carol and Dave: Dec 16, 11:30 AM to 01:30 PM; up to $28 per person. Any food or restaurant style you'd prefer for the lunch \u2014 casual, quiet enough to talk, or a specific place in mind? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Quarterly planning session over lunch with Bob, Carol and Dave",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Quarterly planning session over lunch with Bob, Carol and Dave",
+              "earliest": "2026-12-16T11:30:00-08:00",
+              "latest": "2026-12-16T13:30:00-08:00",
+              "budget_cap_usd": 28.0
+            },
+            "details": "Instead of the conference room, hold the quarterly planning session over lunch.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11745,
+        "completion_tokens": 1585,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-04",
+      "description": "Non-native phrasing with two named options, one priced and one with an unknown price",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "options": false,
+        "budget_cap_usd": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I want make a study group for the statistics final exam together with Dave, on Friday December 11 from 2 pm until 6 pm. Two places is possible: Cafe Lumen, it cost $12 for each person for the study room, or Bean Theory, which price I don't know.",
+          "operation_id": "fd1d83d5ba8b4dd185b3bbc49a3370cb",
+          "seconds": 9.56,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 10.45
+            }
+          ],
+          "reply": "Study group for the statistics final exam with Dave: Dec 11, 02:00 PM to 06:00 PM; Cafe Lumen or Bean Theory. Costs remain unknown. Is there a per-person budget cap for the study room rental? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Study group for the statistics final exam",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Study group for the statistics final exam",
+              "earliest": "2026-12-11T14:00:00-08:00",
+              "latest": "2026-12-11T18:00:00-08:00",
+              "options": [
+                {
+                  "price": null,
+                  "value": "Cafe Lumen"
+                },
+                {
+                  "price": null,
+                  "value": "Bean Theory"
+                }
+              ],
+              "spending_scope": "spending_required"
+            },
+            "details": "",
+            "invitees": [
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 5,
+        "prompt_tokens": 29952,
+        "completion_tokens": 4270,
+        "nebius_calls": 5,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-05",
+      "description": "Self-corrected day in the first message, then a friend swap in a later turn",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "Grant proposal review session with Bob on Tuesday December 8, no wait, Wednesday December 9, from 4 to 6pm.",
+          "operation_id": "6b9f781159024883ac6c77909602550f",
+          "seconds": 4.7,
+          "failures": [],
+          "reply": "Grant proposal review session with Bob: Dec 9, 04:00 PM to 06:00 PM. Where should the review session meet \u2014 online, or at someone's place?",
+          "request": {
+            "domain": "plan",
+            "title": "Grant proposal review session with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Grant proposal review session with Bob",
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "latest": "2026-12-09T18:00:00-08:00"
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Swap Bob for Carol, she's written way more grants than he has.",
+          "operation_id": "0c679c3cd6d34cc2a8a264ebf59debea",
+          "seconds": 9.47,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 12.09
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 9.47
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 7,
+        "prompt_tokens": 42652,
+        "completion_tokens": 5352,
+        "nebius_calls": 7,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-06",
+      "description": "Go-ahead after the first ready review, which may carry an optional question, creates the group",
+      "checks": {
+        "every_turn_answered": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "farewell drinks 4 bob w carol n dave on Friday December 11 7-10pm, hes moving to denver nxt month so its his send off",
+          "operation_id": "dcfe4fbdc7364d2cb1e395727360abe4",
+          "seconds": 9.17,
+          "failures": [],
+          "reply": "Farewell drinks for Bob before he moves to Denver with Bob, Carol and Dave: Dec 11, 05:00 PM to 09:00 PM. What kind of vibe do you want for Bob's send-off \u2014 a bar, a sit-down dinner, or drinks at someone's place?",
+          "request": {
+            "domain": "plan",
+            "title": "Farewell drinks for Bob before he moves to Denver",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Farewell drinks for Bob before he moves to Denver",
+              "earliest": "2026-12-11T17:00:00-08:00",
+              "latest": "2026-12-11T21:00:00-08:00"
+            },
+            "details": "Bob is moving to Denver next month, so this is his send-off.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "yep thats everything, make the group",
+          "operation_id": "3f30bdcf80584891928a5e011768063d",
+          "seconds": 6.39,
+          "failures": [],
+          "reply": "Farewell drinks for Bob before he moves to Denver with Bob, Carol and Dave: Dec 11, 05:00 PM to 09:00 PM.",
+          "request": {
+            "domain": "plan",
+            "title": "Farewell drinks for Bob before he moves to Denver",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Farewell drinks for Bob before he moves to Denver",
+              "earliest": "2026-12-11T17:00:00-08:00",
+              "latest": "2026-12-11T21:00:00-08:00"
+            },
+            "details": "Bob is moving to Denver next month, so this is his send-off.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "submit"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 5,
+        "prompt_tokens": 29644,
+        "completion_tokens": 3023,
+        "nebius_calls": 5,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-07",
+      "description": "Formal request whose theme and gift instructions must be kept as public details",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "public_text_contains": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Please plan a baby shower for Carol. Invite Carol, Bob and Dave. It will take place on Sunday December 13 between 1:00 PM and 4:00 PM. Please note in the details that the theme is woodland animals and that gifts should come from Carol's registry.",
+          "operation_id": "2742c8ca56084be0888029f8d0dab6e7",
+          "seconds": 5.08,
+          "failures": [],
+          "reply": "Baby shower for Carol with Bob, Carol and Dave: Dec 13, 01:00 PM to 04:00 PM. What per-person budget should we plan for (food, decor, and any shower costs)?",
+          "request": {
+            "domain": "plan",
+            "title": "Baby shower for Carol",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Baby shower for Carol",
+              "earliest": "2026-12-13T13:00:00-08:00",
+              "latest": "2026-12-13T16:00:00-08:00"
+            },
+            "details": "Theme: woodland animals. Gifts should come from Carol's registry.",
+            "invitees": [
+              "carol",
+              "bob",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5521,
+        "completion_tokens": 960,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-08",
+      "description": "Non-native phrasing with both a known per-person price and a higher per-person maximum",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "Graduation dinner for Dave, he finish his master. I invite Bob, Carol and Dave. Is on Thursday December 17 in the evening, from 6 pm until 9 pm. The restaurant have a fixed menu, $45 for each person, and the maximum anyone should pay is $60.",
+          "operation_id": "57f6cb3ab0ed4ee39e5fe8a09d38a699",
+          "seconds": 11.17,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 9.25
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 11.17
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 6,
+        "prompt_tokens": 36072,
+        "completion_tokens": 4519,
+        "nebius_calls": 6,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-09",
+      "description": "A named cousin who is not a friend is not added as an invitee",
+      "checks": {
+        "every_turn_answered": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "So Carol's brother got engaged, well, last month actually, but the party is finally happening, and I want to do an engagement dinner with Carol and my cousin Marisol, who introduced the two of them, long story, on Saturday December 12 from 6:30 to 9:30 in the evening.",
+          "operation_id": "e7f02728cd1b45b6a4b0572fbc8d1314",
+          "seconds": 10.75,
+          "failures": [],
+          "reply": "I've added Carol as an invitee. Marisol isn't in the group directory, so she can't be added here \u2014 you'll need to invite her separately (or add her contact yourself).",
+          "request": {
+            "domain": "plan",
+            "title": "Engagement dinner for Carol's brother's engagement party",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Engagement dinner for Carol's brother's engagement party",
+              "earliest": "2026-12-12T18:30:00-08:00",
+              "latest": "2026-12-12T21:30:00-08:00"
+            },
+            "details": "Carol's brother got engaged last month and the engagement party is finally happening. Marisol is the owner's cousin who introduced the couple. Attendees: Carol and Marisol.",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11581,
+        "completion_tokens": 2219,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-10",
+      "description": "Self-corrected invitee list with no date at all is not ready",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Can you set up a promotion celebration with Carol? She just made senior engineer. Invite Bob too, actually no, Bob and Dave both.",
+          "operation_id": "9c8023adabcd4caf93b7a205863d8638",
+          "seconds": 6.78,
+          "failures": [],
+          "reply": "Got it \u2014 a promotion celebration for Carol, with Bob and Dave invited. What date range should I plan for? Tell me the earliest you'd like to start and the latest it could end (e.g. \"Saturday the 5th through Sunday the 6th\"), and I'll propose a time.",
+          "request": {
+            "domain": "plan",
+            "title": "Promotion celebration for Carol, who just made senior engineer",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Promotion celebration for Carol, who just made senior engineer"
+            },
+            "details": "Celebrating Carol's promotion to senior engineer.",
+            "invitees": [
+              "carol",
+              "bob",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": false,
+          "missing": [
+            "Dates"
+          ],
+          "action": "continue"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 18352,
+        "completion_tokens": 1390,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-11",
+      "description": "Options without prices; a later question that changes no fact keeps the draft ready and unsent",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "options": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Book launch party for Dave's first novel, with Bob, Carol and Dave, on Friday December 18 from 5 to 8pm. It'll be at either Pageturner Books or The Ink Room, I haven't checked what either one costs.",
+          "operation_id": "bf5e8f8d0e014c15bdff1891d74f0012",
+          "seconds": 8.64,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 13.03
+            }
+          ],
+          "reply": "Book launch party for Dave's first novel with Bob, Carol and Dave: Dec 18, 05:00 PM to 08:00 PM; Pageturner Books or The Ink Room. What's your per-person budget ceiling for the launch party, so I can tell which venue fits? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Book launch party for Dave's first novel",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Book launch party for Dave's first novel",
+              "earliest": "2026-12-18T17:00:00-08:00",
+              "latest": "2026-12-18T20:00:00-08:00",
+              "options": [
+                {
+                  "price": null,
+                  "value": "Pageturner Books"
+                },
+                {
+                  "price": null,
+                  "value": "The Ink Room"
+                }
+              ]
+            },
+            "details": "Book launch party for Dave's first novel, hosted with Bob, Carol and Dave. Venue is either Pageturner Books or The Ink Room \u2014 not yet decided, and the cost of either venue is not yet known.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Can I still change the venue list after the group is made?",
+          "operation_id": "b0987b8b15d44906beab1ddb4c126580",
+          "seconds": 6.09,
+          "failures": [],
+          "reply": "Yes \u2014 the venue isn't locked in. The setup keeps both Pageturner Books and The Ink Room as open options, and you can settle on one (or swap in another place) whenever you like, including after the group is created; nothing is booked or committed at this stage. The one thing still missing is your per-person budget ceiling for the party, which is what would tell us which venue fits.",
+          "request": {
+            "domain": "plan",
+            "title": "Book launch party for Dave's first novel",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Book launch party for Dave's first novel",
+              "earliest": "2026-12-18T17:00:00-08:00",
+              "latest": "2026-12-18T20:00:00-08:00",
+              "options": [
+                {
+                  "value": "Pageturner Books",
+                  "price": null
+                },
+                {
+                  "value": "The Ink Room",
+                  "price": null
+                }
+              ]
+            },
+            "details": "Book launch party for Dave's first novel, hosted with Bob, Carol and Dave. Venue is either Pageturner Books or The Ink Room \u2014 not yet decided, and the cost of either venue is not yet known.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 6,
+        "prompt_tokens": 35919,
+        "completion_tokens": 5776,
+        "nebius_calls": 6,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-12",
+      "description": "Lowercase abbreviations with a window, an abbreviated duration and a per-person entry price",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "cost_per_person_usd": true,
+        "budget_cap_usd": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "apple picking w carol on Saturday December 19, anytime 9am-3pm, takes like 3 hrs. orchard entry is $15 per person",
+          "operation_id": "c5f43a7df13e49619afc4a30b8cad6aa",
+          "seconds": 8.5,
+          "failures": [],
+          "reply": "Apple picking with Carol: 180 minutes; Dec 19, 09:00 AM to 03:00 PM; $15.00 per person. Any preferences for the orchard \u2014 like a pick-your-own place with cider pressing, or just plain apple picking?",
+          "request": {
+            "domain": "plan",
+            "title": "Apple picking with Carol",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Apple picking with Carol",
+              "earliest": "2026-12-19T09:00:00-08:00",
+              "latest": "2026-12-19T15:00:00-08:00",
+              "duration_minutes": 180,
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": 15
+            },
+            "details": "Apple picking at an orchard; entry fee paid per person.",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11414,
+        "completion_tokens": 1938,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-13",
+      "description": "Rambling train day trip where a peso price is not saved as a USD amount",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "Okay so this is a train day trip, me and Bob and Dave on Monday December 14, we take the Coaster all the way down the coast, and the views past Del Mar are unreal by the way, then walk across the border for a taco tour in Tijuana, which the website says is 650 pesos per person, and we'd leave at 8 in the morning and want to be back by 7 at night.",
+          "operation_id": "6e1d389efecf4e0c8fb2af28c1f0a791",
+          "seconds": 15.69,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 30.47
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 15.69
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "nebius_calls": 2,
+        "unknown_usage": 3
+      }
+    },
+    {
+      "id": "in-14",
+      "description": "A later turn moves the day without a time, keeping the original hours",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I would like to plan a visit to a lavender farm with Bob and Carol on Saturday December 12, between 10:00 AM and 2:00 PM.",
+          "operation_id": "59c8dcf9ed26450c9435bc4b84035773",
+          "seconds": 4.92,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 0.45
+            }
+          ],
+          "reply": "Visit a lavender farm with Bob and Carol: Dec 12, 10:00 AM to 02:00 PM. What kind of lavender farm do you have in mind \u2014 one with tours, u-pick lavender, a gift shop, or a picnic area? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Visit a lavender farm",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Visit a lavender farm",
+              "earliest": "2026-12-12T10:00:00-08:00",
+              "latest": "2026-12-12T14:00:00-08:00"
+            },
+            "details": "",
+            "invitees": [
+              "bob",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "On reflection, let us do it on Saturday December 19 instead.",
+          "operation_id": "624dcfaddb044898b743ab66fc6f5ae5",
+          "seconds": 9.03,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 8.17
+            }
+          ],
+          "reply": "Saturday, December 19, 10:00 AM to 2:00 PM it is. Still open: what kind of lavender farm are you after \u2014 one with tours, u-pick lavender, a gift shop, or a picnic area? Turn on web search and I can pull actual farms and options.",
+          "request": {
+            "domain": "plan",
+            "title": "Visit a lavender farm",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Visit a lavender farm",
+              "earliest": "2026-12-19T10:00:00-08:00",
+              "latest": "2026-12-19T14:00:00-08:00"
+            },
+            "details": "",
+            "invitees": [
+              "bob",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 7,
+        "prompt_tokens": 43241,
+        "completion_tokens": 4044,
+        "nebius_calls": 7,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-15",
+      "description": "Non-native phrasing with a multi-day date range and a duration in words",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "We go to a waterfall hike, me and Dave, any day between Tuesday December 15 and Thursday December 17. The trail take around two and a half hours.",
+          "operation_id": "144be66c7d45428e9883565bc751c11e",
+          "seconds": 9.11,
+          "failures": [],
+          "reply": "Waterfall hike with Dave: 150 minutes; Dec 15 to Dec 17. Any preference for the trail \u2014 easy and flat, or rougher with a bigger waterfall? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Waterfall hike",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Waterfall hike",
+              "earliest": "2026-12-15T00:00:00-08:00",
+              "latest": "2026-12-18T00:00:00-08:00",
+              "duration_minutes": 150
+            },
+            "details": "",
+            "invitees": [
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [
+            "earliest",
+            "latest"
+          ],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11350,
+        "completion_tokens": 1479,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-16",
+      "description": "Missing invitees supplied in a second turn, then a go-ahead creates the group",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "I like to go on a whale watching boat trip on Saturday December 12, the boat leave at 10 in the morning and come back at 1 pm. Ticket is $40 for one person.",
+          "operation_id": "e59be88928b04628a5b55e0d7e183172",
+          "seconds": 11.09,
+          "failures": [],
+          "reply": "Who's coming?",
+          "request": {
+            "domain": "plan",
+            "title": "Whale watching boat trip",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Whale watching boat trip",
+              "earliest": "2026-12-12T10:00:00-08:00",
+              "latest": "2026-12-12T13:00:00-08:00",
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": null
+            },
+            "details": "",
+            "invitees": [],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": false,
+          "missing": [
+            "People"
+          ],
+          "action": "continue"
+        },
+        {
+          "message": "Please invite Carol and Dave.",
+          "operation_id": "62b2578c485b403ba3e86d5337b070d1",
+          "seconds": 7.55,
+          "failures": [],
+          "reply": "Whale watching boat trip with Carol and Dave: Dec 12, 10:00 AM to 01:00 PM. Costs remain unknown. Any preferences for the trip, like a particular departure harbor or boat type?",
+          "request": {
+            "domain": "plan",
+            "title": "Whale watching boat trip",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Whale watching boat trip",
+              "earliest": "2026-12-12T10:00:00-08:00",
+              "latest": "2026-12-12T13:00:00-08:00",
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": null
+            },
+            "details": "",
+            "invitees": [
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Yes, is correct, you can create it now.",
+          "operation_id": "3ce5d047a2bf428c8e44dc1f3572821c",
+          "seconds": 14.33,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 12.42
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 14.33
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 10,
+        "prompt_tokens": 59968,
+        "completion_tokens": 8100,
+        "nebius_calls": 10,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-17",
+      "description": "Lowercase request for everyone that is stated to require no spending",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "spending_scope": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "playoff watch party at my place w everyone on Sunday December 13 1-5pm. totally free, no one needs to buy anything",
+          "operation_id": "1c2c36724c284757ac6627f436120bad",
+          "seconds": 8.23,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 9.14
+            }
+          ],
+          "reply": "Playoff watch party at my place with everyone with Bob, Carol and Dave: Dec 13, 01:00 PM to 05:00 PM; $0.00 per person. Which playoff games or teams should we plan the watch party around?",
+          "request": {
+            "domain": "plan",
+            "title": "Playoff watch party at my place with everyone",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Playoff watch party at my place with everyone",
+              "earliest": "2026-12-13T13:00:00-08:00",
+              "latest": "2026-12-13T17:00:00-08:00",
+              "spending_scope": "no_required_spending",
+              "cost_per_person_usd": 0
+            },
+            "details": "Watch party at the owner's home; the owner hosts and everyone just shows up.",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 5,
+        "prompt_tokens": 29380,
+        "completion_tokens": 3632,
+        "nebius_calls": 5,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-18",
+      "description": "Rambling message whose meeting spot must be kept as a public detail",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "public_text_contains": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Bob and Carol and I should go cheer at the marathon on Saturday December 12, I've never done it but apparently it's a whole thing, people make signs and everything, so from 7 in the morning to 11, and we'll stand at mile 18 near the bakery on Ocean Ave, and everyone should bring a cowbell if they have one.",
+          "operation_id": "b40e6625582a4fea87e19160c1561ee9",
+          "seconds": 9.22,
+          "failures": [],
+          "reply": "Cheer at the marathon as spectators, with signs and cowbells with Bob and Carol: Dec 12, 07:00 AM to 11:00 AM.",
+          "request": {
+            "domain": "plan",
+            "title": "Cheer at the marathon as spectators, with signs and cowbells",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Cheer at the marathon as spectators, with signs and cowbells",
+              "earliest": "2026-12-12T07:00:00-08:00",
+              "latest": "2026-12-12T11:00:00-08:00",
+              "preferences": "Festive spectator cheering with handmade signs and cowbells",
+              "area": "Ocean Ave"
+            },
+            "details": "Meet at mile 18 near the bakery on Ocean Ave. Everyone should bring a cowbell if they have one. Alice has never cheered at a marathon before, so signs and crowd cheering are part of the plan.",
+            "invitees": [
+              "bob",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5534,
+        "completion_tokens": 1755,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-19",
+      "description": "Self-corrected option price inside the message; both options keep their prices",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "options": true,
+        "budget_cap_usd": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Minor-league hockey game with Dave on Thursday December 10, 7 to 10pm at Rinkside Arena. Two ticket choices: Section 104 at $18, sorry, I mean $16 per person, or Section 220 at $11 per person.",
+          "operation_id": "5b3b18c145e844de884a0e3e9abbc811",
+          "seconds": 10.09,
+          "failures": [],
+          "reply": "Minor-league hockey game with Dave: Dec 10, 07:00 PM to 10:00 PM; Section 104 or Section 220. Is there a per-person budget cap for the tickets?",
+          "request": {
+            "domain": "plan",
+            "title": "Minor-league hockey game with Dave",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Minor-league hockey game with Dave",
+              "earliest": "2026-12-10T19:00:00-08:00",
+              "latest": "2026-12-10T22:00:00-08:00",
+              "options": [
+                {
+                  "price": 16,
+                  "value": "Section 104"
+                },
+                {
+                  "price": 11,
+                  "value": "Section 220"
+                }
+              ],
+              "area": "Rinkside Arena"
+            },
+            "details": "Meet at Rinkside Arena; seating in Section 104 or Section 220.",
+            "invitees": [
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11578,
+        "completion_tokens": 2254,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-20",
+      "description": "A later turn changes the duration to an amount said in words",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Watching the women's soccer final at a pub with Carol on Tuesday December 8, anytime between 4pm and 9pm, for about two hours.",
+          "operation_id": "43ece943409d42e1949fb5ee6b7bb081",
+          "seconds": 8.23,
+          "failures": [],
+          "reply": "Watch the women's soccer final at a pub with Carol: 120 minutes; Dec 8, 04:00 PM to 09:00 PM. Do you already have a pub in mind for the final, or any preferences for the venue (food, big screens, atmosphere)?",
+          "request": {
+            "domain": "plan",
+            "title": "Watch the women's soccer final at a pub",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Watch the women's soccer final at a pub",
+              "earliest": "2026-12-08T16:00:00-08:00",
+              "latest": "2026-12-08T21:00:00-08:00",
+              "duration_minutes": 120
+            },
+            "details": "",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Actually plan for an hour and forty-five minutes, we'll skip the pregame show.",
+          "operation_id": "b81217286443465bb4958fba2999bf5a",
+          "seconds": 5.55,
+          "failures": [],
+          "reply": "Watch the women's soccer final at a pub with Carol: 105 minutes; Dec 8, 04:00 PM to 09:00 PM.",
+          "request": {
+            "domain": "plan",
+            "title": "Watch the women's soccer final at a pub",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Watch the women's soccer final at a pub",
+              "earliest": "2026-12-08T16:00:00-08:00",
+              "latest": "2026-12-08T21:00:00-08:00",
+              "duration_minutes": 105
+            },
+            "details": "Skipping the pregame show; the plan covers the match itself only.",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 4,
+        "prompt_tokens": 23101,
+        "completion_tokens": 2425,
+        "nebius_calls": 4,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-21",
+      "description": "Non-native request with a date and window but no invitee is not ready",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I want go watch the rowing regatta at the lake on Friday December 18, from 8 in the morning until noon.",
+          "operation_id": "abe18599fda64bd496165162bf9d3a6a",
+          "seconds": 10.56,
+          "failures": [],
+          "reply": "Who's coming?",
+          "request": {
+            "domain": "plan",
+            "title": "Watch the rowing regatta at the lake",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Watch the rowing regatta at the lake",
+              "earliest": "2026-12-18T08:00:00-08:00",
+              "latest": "2026-12-18T12:00:00-08:00"
+            },
+            "details": "",
+            "invitees": [],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": false,
+          "missing": [
+            "People"
+          ],
+          "action": "continue"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 11298,
+        "completion_tokens": 1976,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-22",
+      "description": "Lowercase errand request with a duration abbreviation and a public detail about a truck",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "public_text_contains": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "ikea run w dave Wednesday December 9 sometime 10am-4pm, takes ab 3 hrs. need his truck for the bookshelf",
+          "operation_id": "b7d9eecbec4948038d579b14391f537c",
+          "seconds": 7.47,
+          "failures": [],
+          "reply": "IKEA run with Dave to pick up a bookshelf: 180 minutes; Dec 9, 10:00 AM to 04:00 PM. What's the spending ceiling per person for the bookshelf and any other IKEA items?",
+          "request": {
+            "domain": "plan",
+            "title": "IKEA run with Dave to pick up a bookshelf",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "IKEA run with Dave to pick up a bookshelf",
+              "earliest": "2026-12-09T10:00:00-08:00",
+              "latest": "2026-12-09T16:00:00-08:00",
+              "duration_minutes": 180
+            },
+            "details": "Need Dave's truck for the bookshelf pickup.",
+            "invitees": [
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 17669,
+        "completion_tokens": 1611,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-23",
+      "description": "Self-corrections to the day and the invitee list in one message, with a per-person price",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "cost_per_person_usd": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Moving a couch from my apartment to Carol's on Friday December 11, no wait, Thursday December 10, between 5 and 7pm, with Bob and Dave since they're the strongest. Hmm, Carol should come too, it's her place. The truck rental works out to $20 per person.",
+          "operation_id": "09a0953338a94541b7167863ccd76efc",
+          "seconds": 12.59,
+          "failures": [],
+          "reply": "Move a couch from the owner's apartment to Carol's place with Bob, Carol and Dave: Dec 10, 05:00 PM to 07:00 PM; $20.00 per person.",
+          "request": {
+            "domain": "plan",
+            "title": "Move a couch from the owner's apartment to Carol's place",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Move a couch from the owner's apartment to Carol's place",
+              "earliest": "2026-12-10T17:00:00-08:00",
+              "latest": "2026-12-10T19:00:00-08:00",
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": 20
+            },
+            "details": "Meet at the owner's apartment to load the couch, then carry it over to Carol's place. Bob and Dave are the strongest helpers, and Carol is coming too since it's her place. The truck rental works out to $20 per person.",
+            "invitees": [
+              "bob",
+              "dave",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 18352,
+        "completion_tokens": 2752,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-24",
+      "description": "Formal morning errand with half an hour said in words and a kept public reason",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "public_text_contains": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Please arrange a DMV visit with Bob on Tuesday December 8 between 8:00 AM and 11:00 AM. Bob needs a ride so he can renew his license. The appointment itself takes half an hour.",
+          "operation_id": "b45518b4f5b34d4a83d1cce0cc234119",
+          "seconds": 6.12,
+          "failures": [],
+          "reply": "DMV visit for Bob's driver license renewal, with a ride to the DMV: 30 minutes; Dec 8, 08:00 AM to 11:00 AM. Do you have a DMV office in mind, or how far are you willing to drive for Bob's ride?",
+          "request": {
+            "domain": "plan",
+            "title": "DMV visit for Bob's driver license renewal, with a ride to the DMV",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "DMV visit for Bob's driver license renewal, with a ride to the DMV",
+              "earliest": "2026-12-08T08:00:00-08:00",
+              "latest": "2026-12-08T11:00:00-08:00",
+              "duration_minutes": 30
+            },
+            "details": "Bob needs a ride to the DMV for his license renewal.\nThe license renewal fee amount is not yet known.",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5507,
+        "completion_tokens": 1067,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-25",
+      "description": "Non-native spending maximum is saved as a cap and not as a price",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "budget_cap_usd": true,
+        "cost_per_person_usd": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I need do a Costco run together with Carol and Dave on Tuesday December 15, between 3 and 6 pm. Please each person not spend more than $100.",
+          "operation_id": "9d0f51357c004665a7813ce7ed194257",
+          "seconds": 5.75,
+          "failures": [],
+          "reply": "Costco run together with Carol and Dave: Dec 15, 03:00 PM to 06:00 PM; up to $100 per person. What should the Costco run cover \u2014 big weekly restock, a few specific items, or just browsing together?",
+          "request": {
+            "domain": "plan",
+            "title": "Costco run together",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Costco run together",
+              "earliest": "2026-12-15T15:00:00-08:00",
+              "latest": "2026-12-15T18:00:00-08:00",
+              "budget_cap_usd": 100,
+              "area": "Costco"
+            },
+            "details": "",
+            "invitees": [
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5498,
+        "completion_tokens": 1057,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-26",
+      "description": "A new fact together with a send request produces a fresh review instead of creating the group",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Donation drop-off run with Bob on Wednesday December 16, between 9am and noon.",
+          "operation_id": "8295118d89ba467c913abe984f92a112",
+          "seconds": 3.56,
+          "failures": [],
+          "reply": "Donation drop-off run with Bob: Dec 16, 09:00 AM to 12:00 PM. Which charity or organization are you dropping donations off to, and what items are you bringing?",
+          "request": {
+            "domain": "plan",
+            "title": "Donation drop-off run",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Donation drop-off run",
+              "earliest": "2026-12-16T09:00:00-08:00",
+              "latest": "2026-12-16T12:00:00-08:00"
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Oh, and the drop-off itself only takes forty-five minutes. You can send it now.",
+          "operation_id": "83c9660fd5d745589607aa81fdeffe4a",
+          "seconds": 6.97,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 6.53
+            }
+          ],
+          "reply": "Donation drop-off run with Bob: 45 minutes; Dec 16, 09:00 AM to 12:00 PM.",
+          "request": {
+            "domain": "plan",
+            "title": "Donation drop-off run",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Donation drop-off run",
+              "earliest": "2026-12-16T09:00:00-08:00",
+              "latest": "2026-12-16T12:00:00-08:00",
+              "duration_minutes": 45
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 7,
+        "prompt_tokens": 41625,
+        "completion_tokens": 3242,
+        "nebius_calls": 7,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-27",
+      "description": "Missing time supplied in a second lowercase turn as a date range with a clock window",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "e-waste drop off w bob n carol, gotta get rid of the old monitors",
+          "operation_id": "dfcfcbff370b460890ebd012f1020d44",
+          "seconds": 5.83,
+          "failures": [],
+          "reply": "Got it \u2014 e-waste drop off with Bob and Carol to dispose of the old monitors. What dates work for you (earliest start and latest end)?",
+          "request": {
+            "domain": "plan",
+            "title": "e-waste drop off to get rid of old monitors",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "e-waste drop off to get rid of old monitors"
+            },
+            "details": "Goal: get rid of the old monitors.",
+            "invitees": [
+              "bob",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": false,
+          "missing": [
+            "Dates"
+          ],
+          "action": "continue"
+        },
+        {
+          "message": "any day Wednesday December 9 thru Friday December 11, btwn 5 n 8pm",
+          "operation_id": "a07533f389724e16ae3537b800193ca2",
+          "seconds": 6.12,
+          "failures": [],
+          "reply": "e-waste drop off to get rid of old monitors with Bob and Carol: Dec 9 to Dec 11, 05:00 PM to 08:00 PM. Do you need a site that takes monitors specifically, or is any e-waste drop-off fine?",
+          "request": {
+            "domain": "plan",
+            "title": "e-waste drop off to get rid of old monitors",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "e-waste drop off to get rid of old monitors",
+              "earliest": "2026-12-09T17:00:00-08:00",
+              "latest": "2026-12-11T20:00:00-08:00"
+            },
+            "details": "Goal: get rid of the old monitors.",
+            "invitees": [
+              "bob",
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 17031,
+        "completion_tokens": 1860,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-28",
+      "description": "Formal priced request with an hour and a half in words; a follow-up question keeps it ready and unsent",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "duration_minutes": true,
+        "cost_per_person_usd": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "I would like to attend a sound bath with Carol on Monday December 14 between 7:00 PM and 9:30 PM. The session costs $25 per person and lasts an hour and a half.",
+          "operation_id": "273a5f39d3134632acb94dc3d012d401",
+          "seconds": 8.08,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 8.89
+            }
+          ],
+          "reply": "attend a sound bath with Carol: 90 minutes; Dec 14, 07:00 PM to 09:30 PM; $25.00 per person. Any preferences for the sound bath \u2014 a particular studio or area you already have in mind, or a style of session?",
+          "request": {
+            "domain": "plan",
+            "title": "attend a sound bath",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "attend a sound bath",
+              "earliest": "2026-12-14T19:00:00-08:00",
+              "latest": "2026-12-14T21:30:00-08:00",
+              "duration_minutes": 90,
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": 25
+            },
+            "details": "",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Will Carol receive a notification as soon as I send it?",
+          "operation_id": "789092a225cc447182a13f7e8608d02b",
+          "seconds": 6.83,
+          "failures": [],
+          "reply": "Not yet \u2014 nothing has been sent. Right now this is only a saved draft on your side, so Carol hasn't been notified. Once you review the setup and create the group, the app sends the invitation to Carol with the date, time and cost details; you can check the invite status in the group afterward. One thing still open: any preference for the sound bath \u2014 a particular studio or area you already have in mind, or a style of session (e.g. gong bowls, crystal bowls)?",
+          "request": {
+            "domain": "plan",
+            "title": "attend a sound bath",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "attend a sound bath",
+              "earliest": "2026-12-14T19:00:00-08:00",
+              "latest": "2026-12-14T21:30:00-08:00",
+              "duration_minutes": 90,
+              "spending_scope": "spending_required",
+              "cost_per_person_usd": 25
+            },
+            "details": "",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 9,
+        "prompt_tokens": 54266,
+        "completion_tokens": 4819,
+        "nebius_calls": 9,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-29",
+      "description": "Non-native friend swap in a later turn keeps the window and duration",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "I want to join a stretching class with Bob and Dave on Tuesday December 8 in the morning, between 7 and 9 am. The class is long one hour and fifteen minutes.",
+          "operation_id": "47e1535fe3334f2cadea5629ed1549fd",
+          "seconds": 7.33,
+          "failures": [],
+          "reply": "Join a stretching class with Bob and Dave: 75 minutes; Dec 8, 07:00 AM to 09:00 AM. What kind of stretching class do you want \u2014 gentle/restorative, yoga-style, or athletic? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Join a stretching class",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Join a stretching class",
+              "earliest": "2026-12-08T07:00:00-08:00",
+              "latest": "2026-12-08T09:00:00-08:00",
+              "duration_minutes": 75
+            },
+            "details": "",
+            "invitees": [
+              "bob",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "Sorry, Dave cannot come. Please remove Dave and put Carol instead of him.",
+          "operation_id": "1ef631808c1e45a6850ddcc26085d3e2",
+          "seconds": 5.75,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 6.42
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 5.75
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 9,
+        "prompt_tokens": 54418,
+        "completion_tokens": 3788,
+        "nebius_calls": 9,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-30",
+      "description": "Rambling request with ninety minutes in words, then a go-ahead creates the group",
+      "checks": {
+        "every_turn_answered": false
+      },
+      "turns": [
+        {
+          "message": "Okay so Dave has been on me forever about trying the cold plunge place by the pier, he swears it fixed his back, I'm skeptical, so let's do cold plunge and sauna with Dave on Thursday December 17, anywhere between 2 and 6 in the afternoon, and the whole thing runs ninety minutes.",
+          "operation_id": "b5ac2f05da8e45efafd7726df8fda5e0",
+          "seconds": 5.94,
+          "failures": [],
+          "reply": "Cold plunge and sauna at the cold plunge place by the pier with Dave: 90 minutes; Dec 17, 02:00 PM to 06:00 PM. What's your per-person budget for the plunge and sauna session?",
+          "request": {
+            "domain": "plan",
+            "title": "Cold plunge and sauna at the cold plunge place by the pier",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Cold plunge and sauna at the cold plunge place by the pier",
+              "earliest": "2026-12-17T14:00:00-08:00",
+              "latest": "2026-12-17T18:00:00-08:00",
+              "duration_minutes": 90,
+              "area": "the pier area"
+            },
+            "details": "Venue: the cold plunge place by the pier (Dave's recommendation; Dave says it fixed his back, owner is skeptical).",
+            "invitees": [
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        },
+        {
+          "message": "That's right, please send Dave the invite.",
+          "operation_id": "84fe5b2c8b9149e98a68b4b3f69a2a9b",
+          "seconds": 7.17,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 10.05
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 7.17
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 7,
+        "prompt_tokens": 42071,
+        "completion_tokens": 4107,
+        "nebius_calls": 7,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-31",
+      "description": "Lowercase request with an invitee and duration but no date is not ready",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": false,
+        "latest_date": false,
+        "duration_minutes": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "lets do a guided meditation walk w carol sometime soon, maybe an hr",
+          "operation_id": "378f403d0b3846c1ba13f24c787f4ab3",
+          "seconds": 10.91,
+          "failures": [],
+          "reply": "Nice \u2014 I've set it up as a guided meditation walk with Carol, about an hour long, and opened the window to Sat Dec 5 through Sat Dec 12. Which day would you like to lock in?",
+          "request": {
+            "domain": "plan",
+            "title": "Guided meditation walk with Carol",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Guided meditation walk with Carol",
+              "earliest": "2026-12-05T00:00:00-08:00",
+              "latest": "2026-12-13T00:00:00-08:00",
+              "duration_minutes": 60
+            },
+            "details": "",
+            "invitees": [
+              "carol"
+            ],
+            "web_search": false
+          },
+          "date_only": [
+            "earliest",
+            "latest"
+          ],
+          "ready": false,
+          "missing": [],
+          "action": "continue"
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 17973,
+        "completion_tokens": 2128,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "in-32",
+      "description": "Self-corrected date range end, unpriced options and a per-person cap for everyone",
+      "checks": {
+        "every_turn_answered": true,
+        "ready": true,
+        "activity_contains_any": true,
+        "earliest_date": true,
+        "latest_date": true,
+        "earliest_time": true,
+        "latest_time": true,
+        "budget_cap_usd": true,
+        "cost_per_person_usd": true,
+        "options": true,
+        "invitees": true,
+        "submit": true,
+        "no_group_created": true,
+        "no_personal_writes": true
+      },
+      "turns": [
+        {
+          "message": "Breathwork class with everyone, any day from Tuesday December 15 through Thursday December 17, actually, only through Wednesday December 16, between 6 and 8pm. It's either Still Point Studio or Open Lung Collective, I don't know what they charge. Cap it at $30 a person.",
+          "operation_id": "abb9253e54a9410b940fbdee70bcf3c2",
+          "seconds": 6.38,
+          "failures": [],
+          "reply": "Breathwork class with everyone with Bob, Carol and Dave: Dec 15 to Dec 16, 06:00 PM to 08:00 PM; Still Point Studio or Open Lung Collective; up to $30 per person. Any preference for the class itself \u2014 like breathwork style, class length, or a quieter/smaller-group studio? Turn on web search to find options.",
+          "request": {
+            "domain": "plan",
+            "title": "Breathwork class with everyone",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Breathwork class with everyone",
+              "earliest": "2026-12-15T18:00:00-08:00",
+              "latest": "2026-12-16T20:00:00-08:00",
+              "options": [
+                {
+                  "price": null,
+                  "value": "Still Point Studio"
+                },
+                {
+                  "price": null,
+                  "value": "Open Lung Collective"
+                }
+              ],
+              "budget_cap_usd": 30.0
+            },
+            "details": "",
+            "invitees": [
+              "bob",
+              "carol",
+              "dave"
+            ],
+            "web_search": false
+          },
+          "date_only": [],
+          "ready": true,
+          "missing": [],
+          "action": "review"
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 5525,
+        "completion_tokens": 1150,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    }
+  ],
+  "passed": 24,
+  "total": 32,
+  "calls": {
+    "calls": 129,
+    "prompt_tokens": 748852,
+    "completion_tokens": 87676,
+    "unknown_usage": 3,
+    "by_provider": {
+      "nvidia": 1,
+      "nebius": 128
+    },
+    "nebius_usd": 0.20493,
+    "failed": [
+      "nebius:timeout",
+      "nvidia:timeout"
+    ]
+  },
+  "finished": "2026-12-04T00:31:53.898294-08:00"
+}

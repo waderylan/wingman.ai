@@ -1,0 +1,2352 @@
+{
+  "state": "Blocked",
+  "blocker": "No plan worked after 5 tries. Change the request to try again.",
+  "request": {
+    "title": "Backyard potluck",
+    "details": "At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+    "values": {
+      "duration_minutes": 180,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-13T12:00:00-08:00",
+      "activity": "Backyard potluck",
+      "latest": "2026-12-13T19:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T15:00:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T12:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Backyard potluck at Alice's on Fenwick Street, noon to 3 PM, dishes from home, no spending needed."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T16:00:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T13:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the potluck later in the afternoon so Bob and Carol can attend, keeping it free at Alice's backyard."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T16:30:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T13:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Shifts the potluck later to avoid Carol's schedule conflict while keeping it free and within the requested window."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T17:00:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T14:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Shifts the potluck later to clear Carol's schedule conflict while keeping it free and within the requested window."
+    },
+    {
+      "version": 5,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T17:30:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T14:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Shifts the potluck later the same day to clear Carol's conflict, keeping it free at Alice's backyard."
+    },
+    {
+      "version": 6,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Backyard potluck",
+        "end": "2026-12-13T18:00:00-08:00",
+        "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+        "start": "2026-12-13T15:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Moves the potluck later to a free slot that clears Carol's conflict, keeping it free and within the day."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T21:00:00+00:00",
+          "start": "2026-12-13T12:00:00-08:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "329067e0-8438-44cc-8de5-ffc9baaa7e33",
+        "terms": {
+          "start": "2026-12-13T12:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T15:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v1",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "329067e0-8438-44cc-8de5-ffc9baaa7e33",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a9e601fe-6272-441c-84b3-e2b2b5aa9aac",
+        "terms": {
+          "start": "2026-12-13T12:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T15:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v1",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "a9e601fe-6272-441c-84b3-e2b2b5aa9aac",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "19655087-386c-42ab-930a-858c3e80edeb",
+        "terms": {
+          "start": "2026-12-13T12:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T15:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v1",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "19655087-386c-42ab-930a-858c3e80edeb",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "9faf3b30-d397-4b6e-a687-e76da15eea51",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v2",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "9faf3b30-d397-4b6e-a687-e76da15eea51",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "280d5e86-4b2d-4738-937e-cc61dafe80da",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v2",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "280d5e86-4b2d-4738-937e-cc61dafe80da",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ed6b96e9-9833-49e8-b6d3-898897898117",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v2",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ed6b96e9-9833-49e8-b6d3-898897898117",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d5ddedf5-e243-4685-a00c-452df7418432",
+        "terms": {
+          "start": "2026-12-13T13:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v3",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "d5ddedf5-e243-4685-a00c-452df7418432",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1036f9b2-8fc0-41f4-9ee1-9715c2b8ac75",
+        "terms": {
+          "start": "2026-12-13T13:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v3",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "1036f9b2-8fc0-41f4-9ee1-9715c2b8ac75",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c7e920d6-1717-43b3-b678-9e688e1fb1e9",
+        "terms": {
+          "start": "2026-12-13T13:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T16:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v3",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "c7e920d6-1717-43b3-b678-9e688e1fb1e9",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "68350071-f23b-4310-a07d-24e18c59340e",
+        "terms": {
+          "start": "2026-12-13T14:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v4",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "68350071-f23b-4310-a07d-24e18c59340e",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "67584779-b3fa-4e08-857c-a687d8789aea",
+        "terms": {
+          "start": "2026-12-13T14:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v4",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "67584779-b3fa-4e08-857c-a687d8789aea",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "17044c75-728a-4e93-9aaa-17da7911eefe",
+        "terms": {
+          "start": "2026-12-13T14:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v4",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "17044c75-728a-4e93-9aaa-17da7911eefe",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b6e75c68-233a-425a-8537-53d8383568df",
+        "terms": {
+          "start": "2026-12-13T14:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v5",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "b6e75c68-233a-425a-8537-53d8383568df",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "41041def-f69d-45bb-83dc-7d299bd4de65",
+        "terms": {
+          "start": "2026-12-13T14:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v5",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "41041def-f69d-45bb-83dc-7d299bd4de65",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "496e5710-b479-4dfe-a100-5f011d3b1642",
+        "terms": {
+          "start": "2026-12-13T14:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T17:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v5",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "496e5710-b479-4dfe-a100-5f011d3b1642",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d80bc597-f928-42b2-836e-aca8387fa865",
+        "terms": {
+          "start": "2026-12-13T15:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v6",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "d80bc597-f928-42b2-836e-aca8387fa865",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "9e0c1afe-644a-4f32-b1dd-a13494417e73",
+        "terms": {
+          "start": "2026-12-13T15:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v6",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "9e0c1afe-644a-4f32-b1dd-a13494417e73",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "05382214-3269-4073-89c6-055bc79ca09e",
+        "terms": {
+          "start": "2026-12-13T15:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Backyard potluck",
+          "plan": "Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.",
+          "end": "2026-12-13T18:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-5db4d794-v6",
+        "group_purpose": "{\"title\": \"Backyard potluck\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Backyard potluck\", \"latest\": \"2026-12-13T19:30:00-08:00\"}, \"details\": \"At Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "05382214-3269-4073-89c6-055bc79ca09e",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "f67e9821-26cf-4514-9718-a0d8495090e8",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "f67e9821-26cf-4514-9718-a0d8495090e8",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "6067abd6-b1fe-4c02-8ebe-cc5594f66d55",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "6067abd6-b1fe-4c02-8ebe-cc5594f66d55",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "fa1fbdac-3b25-4d40-9060-336dc1835ef9",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "fa1fbdac-3b25-4d40-9060-336dc1835ef9",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "a8eace5f-c113-47f9-9554-fd9cedc19905",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "a8eace5f-c113-47f9-9554-fd9cedc19905",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "8f5a6bfd-a18e-44b0-b3b3-d9a6219cf450",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "8f5a6bfd-a18e-44b0-b3b3-d9a6219cf450",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "48331305-446b-46e7-89eb-5b1322ffe042",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T19:30:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "48331305-446b-46e7-89eb-5b1322ffe042",
+        "group_id": "plan-5db4d794"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.218999999924563,
+      "prompt_tokens": 5086,
+      "completion_tokens": 2540,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T15:00:00-08:00\", \"end\": \"2026-12-13T18:00:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the potluck later to a free slot that clears Carol's conflict, keeping it free and within the day.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18799999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.35999999998603,
+      "prompt_tokens": 3635,
+      "completion_tokens": 232,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose the backyard potluck within the requested window, then verify it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.156000000075437,
+      "prompt_tokens": 5282,
+      "completion_tokens": 327,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol both objected to the 12:00-15:00 slot due to schedule conflicts. Bob is busy from 12:00-21:00 Pacific, so the proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18799999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.51500000001397,
+      "prompt_tokens": 4377,
+      "completion_tokens": 2212,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T13:30:00-08:00\", \"end\": \"2026-12-13T16:30:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Shifts the potluck later to avoid Carol's schedule conflict while keeping it free and within the requested window.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.530999999959022,
+      "prompt_tokens": 6336,
+      "completion_tokens": 279,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 5, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 5, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol still objects to the current 14:30-17:30 slot due to a schedule conflict. The proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.48499999998603,
+      "prompt_tokens": 4178,
+      "completion_tokens": 2070,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T13:00:00-08:00\", \"end\": \"2026-12-13T16:00:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the potluck later in the afternoon so Bob and Carol can attend, keeping it free at Alice's backyard.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.187999999965541,
+      "prompt_tokens": 4833,
+      "completion_tokens": 2939,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T14:30:00-08:00\", \"end\": \"2026-12-13T17:30:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Shifts the potluck later the same day to clear Carol's conflict, keeping it free at Alice's backyard.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.6709999999729916,
+      "prompt_tokens": 2965,
+      "completion_tokens": 983,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T12:00:00-08:00\", \"end\": \"2026-12-13T15:00:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Backyard potluck at Alice's on Fenwick Street, noon to 3 PM, dishes from home, no spending needed.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 8.656000000075437,
+      "prompt_tokens": 4580,
+      "completion_tokens": 2804,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Backyard potluck\", \"start\": \"2026-12-13T14:00:00-08:00\", \"end\": \"2026-12-13T17:00:00-08:00\", \"plan\": \"Backyard potluck at Alice's backyard on Fenwick Street. Each person brings one dish made from what they already have at home. Alice provides plates, cups and folding chairs. Nothing needs to be bought.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Shifts the potluck later to clear Carol's schedule conflict while keeping it free and within the requested window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.922000000020489,
+      "prompt_tokens": 5626,
+      "completion_tokens": 318,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-5db4d794.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol still objects to the 13:00-16:00 slot due to a schedule conflict. Bob is busy 12:00-21:00 Pacific, so the proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.0469999999040738,
+      "prompt_tokens": 5679,
+      "completion_tokens": 347,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-5db4d794.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol both objected to the 12:00-15:00 slot due to schedule conflicts. Bob is busy from 12:00-21:00 Pacific, so the proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.172000000020489,
+      "prompt_tokens": 2125,
+      "completion_tokens": 259,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the backyard potluck goal, time bounds, and no-required-spending scope: each person brings a dish from home, Alice provides plates, cups, and chairs, and nothing needs to be bought.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish from what they already have, and Alice provides plates, cups, and folding chairs; no purchases, paid admission, rentals, or other monetary commitments are required.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.7660000000614673,
+      "prompt_tokens": 2125,
+      "completion_tokens": 252,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed backyard potluck matches the goal, time bounds, and no-required-spending scope; each person brings a dish from home and Alice supplies plates, cups, and chairs, so no one must buy or pay anything.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish from home and Alice provides plates, cups, and chairs; nothing needs to be bought, so required spending per person is 0.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1400000000139698,
+      "prompt_tokens": 2125,
+      "completion_tokens": 265,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed backyard potluck matches the goal and context, stays within the time bounds, and declares no required spending with a 0 per-person cost. Everyone brings a dish from home and Alice supplies plates, cups and chairs, so no participant must buy or pay anything.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish from what they already have, and Alice provides plates, cups and folding chairs; nothing needs to be bought, so no participant has a required purchase or payment.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.484000000054948,
+      "prompt_tokens": 2125,
+      "completion_tokens": 306,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed backyard potluck matches the goal and context exactly: each person brings a dish from what they already have, Alice provides plates, cups and folding chairs, and nothing needs to be bought. The time falls within the earliest and latest bounds and matches the requested duration. The spending scope is no_required_spending and the per-person cost is 0, consistent with no purchases or paid services.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish made from items they already have; Alice provides plates, cups and folding chairs. Nothing needs to be bought, paid for, rented or reserved, so there are no required monetary commitments and the complete per-person total is 0.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.5320000000065193,
+      "prompt_tokens": 5838,
+      "completion_tokens": 286,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol still objects to the 13:30-16:30 slot due to a schedule conflict. The proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.8910000000614673,
+      "prompt_tokens": 6061,
+      "completion_tokens": 279,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 4, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 4, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol still objects to the current 14:00-17:00 slot due to a schedule conflict. The proposal shifts to a later time within the requested window using answered busy evidence, while keeping the activity, no-required-spending scope, zero cost, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.265999999945052,
+      "prompt_tokens": 2125,
+      "completion_tokens": 310,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal and context: a backyard potluck at Alice's Fenwick Street address, each person brings a dish from what they already have, Alice supplies plates, cups and chairs, and nothing needs to be bought. The time falls within the canonical earliest and latest bounds and the duration is within the checked 180 minutes. The spending scope is no_required_spending and cost_per_person_usd is 0, consistent with no purchases or paid services.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish from items already at home; Alice provides plates, cups and folding chairs; nothing needs to be bought, so there are no required purchases, paid admissions, rentals or other monetary commitments.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.234000000054948,
+      "prompt_tokens": 2125,
+      "completion_tokens": 260,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed backyard potluck matches the goal and context, stays within the time bounds, and declares no required spending with a $0 per-person cost, consistent with everyone bringing dishes from home and Alice supplying plates, cups, and chairs.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"Each person brings a dish from what they already have, and Alice provides plates, cups, and folding chairs; nothing needs to be bought, so required spending per person is $0.\"}}"
+    }
+  ],
+  "human_actions": []
+}

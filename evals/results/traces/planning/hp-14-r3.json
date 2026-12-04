@@ -1,0 +1,1248 @@
+{
+  "state": "Blocked",
+  "blocker": "Planning ran out of room.",
+  "request": {
+    "title": "Tabletop game terrain sculpting",
+    "details": "Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.",
+    "values": {
+      "duration_minutes": 150,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-13T12:00:00-08:00",
+      "activity": "Tabletop game terrain sculpting",
+      "latest": "2026-12-13T20:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Tabletop game terrain sculpting",
+        "end": "2026-12-13T15:30:00-08:00",
+        "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+        "start": "2026-12-13T13:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Meet in the Birchwood common room using existing foam, tools and paint; no spending required."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Tabletop game terrain sculpting",
+        "end": "2026-12-13T15:30:00-08:00",
+        "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+        "start": "2026-12-13T13:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Meet in the Birchwood common room using existing foam, tools and paint; no spending required."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Tabletop game terrain sculpting",
+        "end": "2026-12-13T18:30:00-08:00",
+        "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+        "start": "2026-12-13T16:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Shifts the free common-room sculpting session later the same day to clear Dave's schedule conflict."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-14T03:00:00+00:00",
+          "start": "2026-12-14T02:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6bb64141-34b2-4f32-a378-ebdf5de2b532",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v1",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "6bb64141-34b2-4f32-a378-ebdf5de2b532",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1a101186-9b1d-4edf-b594-1dd1dcf8b1e1",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v1",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "1a101186-9b1d-4edf-b594-1dd1dcf8b1e1",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "failed",
+      "message": {
+        "correlation_id": "44572abb-c18b-41e5-a2ef-615d91bc688e",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v1",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "44572abb-c18b-41e5-a2ef-615d91bc688e",
+        "group_id": "plan-8065526b"
+      },
+      "error": "agent unavailable"
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7e85e80d-ca0d-4500-8a1c-c31d66e5d532",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v2",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "7e85e80d-ca0d-4500-8a1c-c31d66e5d532",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "2f356792-a05c-41e7-8a01-3310ea1e2bdd",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v2",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "2f356792-a05c-41e7-8a01-3310ea1e2bdd",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1822bc4a-d03e-4be9-8a53-966d10bcdca2",
+        "terms": {
+          "start": "2026-12-13T13:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T15:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v2",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "1822bc4a-d03e-4be9-8a53-966d10bcdca2",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "4f6192e6-7d8a-44a3-aa32-f793ff2d2ece",
+        "terms": {
+          "start": "2026-12-13T16:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T18:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v3",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "4f6192e6-7d8a-44a3-aa32-f793ff2d2ece",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f4ad4dbe-6cc4-47c1-a894-ef98cd2d2b66",
+        "terms": {
+          "start": "2026-12-13T16:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T18:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v3",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "f4ad4dbe-6cc4-47c1-a894-ef98cd2d2b66",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "9442bb5b-58d7-4d84-bec5-708a42aca12f",
+        "terms": {
+          "start": "2026-12-13T16:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Tabletop game terrain sculpting",
+          "plan": "Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.",
+          "end": "2026-12-13T18:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-8065526b-v3",
+        "group_purpose": "{\"title\": \"Tabletop game terrain sculpting\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-13T12:00:00-08:00\", \"activity\": \"Tabletop game terrain sculpting\", \"latest\": \"2026-12-13T20:00:00-08:00\"}, \"details\": \"Meet in the common room of the Birchwood apartments. Foam, tools and paint are already there.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "9442bb5b-58d7-4d84-bec5-708a42aca12f",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "16a90652-ce18-4e11-aedf-52aff727738d",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T20:00:00-08:00",
+        "window_start": "2026-12-13T12:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "16a90652-ce18-4e11-aedf-52aff727738d",
+        "group_id": "plan-8065526b"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2190000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10999999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.2190000000409782,
+      "prompt_tokens": 2147,
+      "completion_tokens": 150,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; propose initial terms within the requested window and no-required-spending scope, then verify.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07800000009592623,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.14000000001397,
+      "prompt_tokens": 4474,
+      "completion_tokens": 291,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"dave\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Dave objects to the current 13:00-15:30 schedule. Keep the no-required-spending activity and plan, but move the start and end within the requested 12:00-20:00 window to resolve the conflict, then verify.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 18.5,
+      "prompt_tokens": 3608,
+      "completion_tokens": 8192,
+      "cause": "finish_length",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2190000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.906000000075437,
+      "prompt_tokens": 2953,
+      "completion_tokens": 888,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Tabletop game terrain sculpting\", \"start\": \"2026-12-13T13:00:00-08:00\", \"end\": \"2026-12-13T15:30:00-08:00\", \"plan\": \"Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Meet in the Birchwood common room using existing foam, tools and paint; no spending required.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06300000008195639,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.077999999979511,
+      "prompt_tokens": 4367,
+      "completion_tokens": 776,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Tabletop game terrain sculpting\", \"start\": \"2026-12-13T15:30:00-08:00\", \"end\": \"2026-12-13T18:00:00-08:00\", \"plan\": \"Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the sculpting session earlier to avoid Alice's schedule conflict while keeping it free and in the common room.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18700000003445894,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.6719999999040738,
+      "prompt_tokens": 1171,
+      "completion_tokens": 157,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses only foam, tools and paint already at the Birchwood common room and declares no purchases or paid services, matching the no_required_spending scope and zero cost per person.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid admission, rentals or other monetary commitments are required; existing supplies are used.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.4849999999860302,
+      "prompt_tokens": 1171,
+      "completion_tokens": 154,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses only foam, tools and paint already at the Birchwood common room and declares no purchases or paid services, matching the no_required_spending scope and a $0 per-person cost.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy or pay for anything; all materials are already available.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.390999999945052,
+      "prompt_tokens": 5468,
+      "completion_tokens": 291,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objects to the current 16:00-18:30 schedule. Keep the no-required-spending activity and plan, but move the start and end within the requested 12:00-20:00 window to resolve the conflict, then verify.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.98499999998603,
+      "prompt_tokens": 3514,
+      "completion_tokens": 1718,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Tabletop game terrain sculpting\", \"start\": \"2026-12-13T16:00:00-08:00\", \"end\": \"2026-12-13T18:30:00-08:00\", \"plan\": \"Meet in the common room of the Birchwood apartments for tabletop game terrain sculpting. Use the foam, tools and paint already there. No purchases or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Shifts the free common-room sculpting session later the same day to clear Dave's schedule conflict.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23499999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23499999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "dave",
+      "kind": "agent_back_online",
+      "at": "2026-12-03T10:53:15.450520-08:00"
+    },
+    {
+      "owner": "alice",
+      "kind": "try_again",
+      "at": "2026-12-03T10:53:15.499704-08:00"
+    }
+  ]
+}

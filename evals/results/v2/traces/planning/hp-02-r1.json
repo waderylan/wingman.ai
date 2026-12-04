@@ -1,0 +1,984 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Hands-only CPR and AED practice session",
+    "details": "Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.",
+    "values": {
+      "duration_minutes": 150,
+      "spending_scope": "spending_required",
+      "latest": "2026-12-08T23:00:00-08:00",
+      "earliest": "2026-12-08T18:00:00-08:00",
+      "budget_cap_usd": 25,
+      "activity": "Hands-only CPR and AED practice session",
+      "cost_per_person_usd": 18
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 18,
+        "spending_scope": "spending_required",
+        "activity": "Hands-only CPR and AED practice session",
+        "end": "2026-12-08T20:30:00-08:00",
+        "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+        "start": "2026-12-08T18:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Fits the requested window, uses the community center multipurpose room, and costs $18 per person under the $25 cap."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 18,
+        "spending_scope": "spending_required",
+        "activity": "Hands-only CPR and AED practice session",
+        "end": "2026-12-08T22:00:00-08:00",
+        "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+        "start": "2026-12-08T19:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "First clear window after Carol's busy period; activity, plan, cost, and spending scope unchanged."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-09T03:30:00+00:00",
+          "start": "2026-12-09T02:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "4ce7164d-61b7-47ae-8d7a-a48f9d010a51",
+        "terms": {
+          "start": "2026-12-08T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T20:30:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f62304d9-v1",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "4ce7164d-61b7-47ae-8d7a-a48f9d010a51",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "63d6ad14-b770-418a-bf03-e68996eb59a0",
+        "terms": {
+          "start": "2026-12-08T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T20:30:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f62304d9-v1",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "63d6ad14-b770-418a-bf03-e68996eb59a0",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "b1701103-7aea-4ff5-a76f-6eaf4d22bd64",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "message_id": "b1701103-7aea-4ff5-a76f-6eaf4d22bd64",
+        "proposal_id": "plan-f62304d9-v2",
+        "type": "PlanAgreed",
+        "title": "Hands-only CPR and AED practice session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "1d69286c-0821-4991-8963-5c35cc9e786b",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "message_id": "1d69286c-0821-4991-8963-5c35cc9e786b",
+        "proposal_id": "plan-f62304d9-v2",
+        "type": "PlanAgreed",
+        "title": "Hands-only CPR and AED practice session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0e202f2a-862f-4cbc-b339-c019bf44358c",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f62304d9-v2",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "0e202f2a-862f-4cbc-b339-c019bf44358c",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "681e95c6-197b-4317-acd3-165e8e18e136",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-f62304d9-v2",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "681e95c6-197b-4317-acd3-165e8e18e136",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "e4e3b215-176f-4e67-8bf6-e56b1e7125db",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-f62304d9-v2",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "e4e3b215-176f-4e67-8bf6-e56b1e7125db",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "f2c1d9ed-bf6c-40c4-b660-1c59fd33a665",
+        "terms": {
+          "start": "2026-12-08T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Hands-only CPR and AED practice session",
+          "plan": "Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.",
+          "end": "2026-12-08T22:00:00-08:00",
+          "cost_per_person_usd": 18
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-f62304d9-v2",
+        "group_purpose": "{\"title\": \"Hands-only CPR and AED practice session\", \"values\": {\"duration_minutes\": 150, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-08T23:00:00-08:00\", \"earliest\": \"2026-12-08T18:00:00-08:00\", \"budget_cap_usd\": 25, \"activity\": \"Hands-only CPR and AED practice session\", \"cost_per_person_usd\": 18}, \"details\": \"Held in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "f2c1d9ed-bf6c-40c4-b660-1c59fd33a665",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "95fe5cd9-289e-45f5-9cd0-e19f260e6a53",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-08T23:00:00-08:00",
+        "window_start": "2026-12-08T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "95fe5cd9-289e-45f5-9cd0-e19f260e6a53",
+        "group_id": "plan-f62304d9"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.5940000000409782,
+      "prompt_tokens": 2175,
+      "completion_tokens": 150,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy proposes within the requested window and then verifies.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.437999999965541,
+      "prompt_tokens": 3232,
+      "completion_tokens": 239,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol objected to the proposed time due to a schedule conflict. The proposal keeps the activity, plan, spending scope, and cost per person unchanged, and moves the start and end to a clear window after Carol's answered busy period ends.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 18.32799999997951,
+      "prompt_tokens": 2490,
+      "completion_tokens": 2174,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Hands-only CPR and AED practice session\", \"start\": \"2026-12-08T18:00:00-08:00\", \"end\": \"2026-12-08T20:30:00-08:00\", \"plan\": \"Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 18}, \"note\": \"Fits the requested window, uses the community center multipurpose room, and costs $18 per person under the $25 cap.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.9540000000270084,
+      "prompt_tokens": 3550,
+      "completion_tokens": 256,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-f62304d9.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol objected to the proposed time due to a schedule conflict. The proposal keeps the activity, plan, spending scope, and cost per person unchanged, and moves the start and end to a clear window after Carol's answered busy period ends.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 21.875,
+      "prompt_tokens": 3240,
+      "completion_tokens": 2849,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Hands-only CPR and AED practice session\", \"start\": \"2026-12-08T19:30:00-08:00\", \"end\": \"2026-12-08T22:00:00-08:00\", \"plan\": \"Hands-only CPR and AED practice session in the multipurpose room at the Fairview community center. The $18 per person covers the manikin fee and a printed wallet card. Wear clothes you can kneel in. Session runs 150 minutes.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 18}, \"note\": \"First clear window after Carol's busy period; activity, plan, cost, and spending scope unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.562999999965541,
+      "prompt_tokens": 1283,
+      "completion_tokens": 117,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed terms match the goal, time bounds, duration, spending scope, and supplied per-person cost.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The $18 per-person manikin fee and wallet card cost is a required payment and matches the supplied total.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.702999999979511,
+      "prompt_tokens": 1283,
+      "completion_tokens": 127,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed terms match the goal, time bounds, duration, spending scope, and supplied $18 per-person total for the manikin fee and wallet card.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The $18 per-person manikin fee and wallet card are required purchases for each participant, matching the supplied total.\"}}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:18:06.703962-08:00",
+      "proposal_id": "plan-f62304d9-v2"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T01:18:06.929573-08:00",
+      "proposal_id": "plan-f62304d9-v2"
+    }
+  ]
+}

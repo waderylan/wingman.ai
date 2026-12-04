@@ -1,0 +1,22 @@
+CASE FORMAT: COMMON RULES (all sections)
+
+Output: one JSON file {"cases": [ ... ]} with exactly the number of cases your assignment states, ids numbered
+from 01 with your section prefix (hp-, in-, ch-, su-, ws-, fx-). Valid JSON, UTF-8, two-space indent.
+
+People: every case is simulated. The owner/organizer is always "alice" (shown in the app as Alice). Friends are
+"bob", "carol" and "dave". Only these four people exist on the platform. Alice is friends with all three.
+
+Time zone: America/Los_Angeles for everything.
+
+Relative dates: "W+n" means n days after an anchor Monday. W+0 is that Monday, W+1 Tuesday, W+2 Wednesday,
+W+3 Thursday, W+4 Friday, W+5 Saturday, W+6 Sunday, W+7 the following Monday, and so on. The harness turns the
+anchor into the coming week's Monday. A time is written "W+n HH:MM" (24-hour clock).
+
+In an owner MESSAGE, write a calendar date as the placeholder {date:W+n}; the harness renders it as a person
+would ("Saturday January 12"). You may instead use relative words ("next Saturday", "this Thursday") only when
+the expected values do not depend on resolving them exactly.
+
+Expectations must follow from the brief and technical specification, not from guesses about implementation.
+If the specification leaves a behavior open, do not write a check for it.
+
+Money is US dollars per person.

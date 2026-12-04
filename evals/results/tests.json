@@ -1,0 +1,46 @@
+{
+  "section": "tests",
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "started": "2026-12-03T11:06:04.144545-08:00",
+  "results": [
+    {
+      "name": "coordinator and representative",
+      "passed_run": true,
+      "seconds": 136.1,
+      "summary": "849 passed, 7 subtests passed in 134.32s (0:02:14)",
+      "passed": 849,
+      "failed": 0
+    },
+    {
+      "name": "ADK plug-in",
+      "passed_run": true,
+      "seconds": 4.5,
+      "summary": "29 passed, 1 warning in 3.69s",
+      "passed": 29,
+      "failed": 0
+    },
+    {
+      "name": "text plug-in",
+      "passed_run": true,
+      "seconds": 2.1,
+      "summary": "10 passed in 0.90s",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "name": "web app",
+      "passed_run": true,
+      "seconds": 0.6,
+      "summary": "# duration_ms 181.582",
+      "passed": 86,
+      "failed": 0
+    },
+    {
+      "name": "web build",
+      "passed_run": true,
+      "seconds": 0.7,
+      "summary": "- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+    }
+  ],
+  "finished": "2026-12-03T11:08:28.067696-08:00"
+}

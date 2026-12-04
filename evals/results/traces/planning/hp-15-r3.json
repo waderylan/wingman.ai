@@ -1,0 +1,524 @@
+{
+  "state": "Blocked",
+  "blocker": "The complete required spending per person is unknown; keep the amount unknown. The concrete plan requires each person to pay $35 for the Goldcomb Farm apiary open day, including loaner veil and gloves; the declared $20 total does not cover that mandatory price.",
+  "request": {
+    "title": "Beekeeping visit",
+    "details": "Meet at the sign-in desk of the chosen site. Each listed price is the complete cost per person, including a loaner veil and gloves.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Apiary open day with honey tasting at Goldcomb Farm",
+          "price": 35
+        },
+        {
+          "value": "Rooftop hive shadowing at the Mercer Street co-op",
+          "price": 20
+        }
+      ],
+      "earliest": "2026-12-12T09:00:00-08:00",
+      "budget_cap_usd": 40,
+      "activity": "Beekeeping visit",
+      "latest": "2026-12-12T16:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 35,
+        "spending_scope": "spending_required",
+        "option": "Apiary open day with honey tasting at Goldcomb Farm",
+        "activity": "Beekeeping visit",
+        "end": "2026-12-12T10:30:00-08:00",
+        "plan": "Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.",
+        "start": "2026-12-12T09:00:00-08:00"
+      },
+      "status": "current",
+      "note": "First listed option fits the budget and requested length; meet at the farm's sign-in desk."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "cost_per_person_usd"
+        },
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7ff00b35-a577-4ad9-9e81-3b447cfdee45",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Apiary open day with honey tasting at Goldcomb Farm",
+          "activity": "Beekeeping visit",
+          "plan": "Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.",
+          "end": "2026-12-12T10:30:00-08:00",
+          "cost_per_person_usd": 35
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-993175a3-v1",
+        "group_purpose": "{\"title\": \"Beekeeping visit\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Apiary open day with honey tasting at Goldcomb Farm\", \"price\": 35}, {\"value\": \"Rooftop hive shadowing at the Mercer Street co-op\", \"price\": 20}], \"earliest\": \"2026-12-12T09:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Beekeeping visit\", \"latest\": \"2026-12-12T16:00:00-08:00\"}, \"details\": \"Meet at the sign-in desk of the chosen site. Each listed price is the complete cost per person, including a loaner veil and gloves.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "7ff00b35-a577-4ad9-9e81-3b447cfdee45",
+        "group_id": "plan-993175a3"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c411720d-b2dd-4421-a581-f9ab44c82f59",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Apiary open day with honey tasting at Goldcomb Farm",
+          "activity": "Beekeeping visit",
+          "plan": "Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.",
+          "end": "2026-12-12T10:30:00-08:00",
+          "cost_per_person_usd": 35
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-993175a3-v1",
+        "group_purpose": "{\"title\": \"Beekeeping visit\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Apiary open day with honey tasting at Goldcomb Farm\", \"price\": 35}, {\"value\": \"Rooftop hive shadowing at the Mercer Street co-op\", \"price\": 20}], \"earliest\": \"2026-12-12T09:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Beekeeping visit\", \"latest\": \"2026-12-12T16:00:00-08:00\"}, \"details\": \"Meet at the sign-in desk of the chosen site. Each listed price is the complete cost per person, including a loaner veil and gloves.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "c411720d-b2dd-4421-a581-f9ab44c82f59",
+        "group_id": "plan-993175a3"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "77252a72-26da-4bd0-a91f-fb245bf11e6a",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Apiary open day with honey tasting at Goldcomb Farm",
+          "activity": "Beekeeping visit",
+          "plan": "Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.",
+          "end": "2026-12-12T10:30:00-08:00",
+          "cost_per_person_usd": 35
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-993175a3-v1",
+        "group_purpose": "{\"title\": \"Beekeeping visit\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Apiary open day with honey tasting at Goldcomb Farm\", \"price\": 35}, {\"value\": \"Rooftop hive shadowing at the Mercer Street co-op\", \"price\": 20}], \"earliest\": \"2026-12-12T09:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Beekeeping visit\", \"latest\": \"2026-12-12T16:00:00-08:00\"}, \"details\": \"Meet at the sign-in desk of the chosen site. Each listed price is the complete cost per person, including a loaner veil and gloves.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "77252a72-26da-4bd0-a91f-fb245bf11e6a",
+        "group_id": "plan-993175a3"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10999999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.640999999945052,
+      "prompt_tokens": 2215,
+      "completion_tokens": 146,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial proposal within the requested window and budget, then verify feasibility.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10999999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.297000000020489,
+      "prompt_tokens": 1249,
+      "completion_tokens": 135,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan selects Goldcomb Farm's apiary open day at $35 per person, within the $40 cap, with loaner veil and gloves included, matching the required spending scope.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must pay $35 for admission including loaner veil and gloves.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.157000000006519,
+      "prompt_tokens": 4562,
+      "completion_tokens": 350,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\"], \"change\": [\"option\", \"cost_per_person_usd\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Rooftop hive shadowing at the Mercer Street co-op\"]}], \"time_source\": {\"kind\": \"retain\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"dave\", \"category\": \"hard_requirement\", \"field\": \"cost_per_person_usd\"}, {\"version\": 1, \"member\": \"dave\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Dave objects to the $35 cost and has a schedule conflict. Switch to the $20 rooftop hive shadowing option, which stays within the $40 budget cap, and keep the same 9:00-10:30 time window to address the schedule conflict. Then verify the revised proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06199999991804361,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.23499999998603,
+      "prompt_tokens": 3555,
+      "completion_tokens": 828,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Beekeeping visit\", \"start\": \"2026-12-12T09:00:00-08:00\", \"end\": \"2026-12-12T10:30:00-08:00\", \"plan\": \"Meet at the sign-in desk of the Mercer Street co-op for rooftop hive shadowing; 90-minute visit includes loaner veil and gloves.\", \"option\": \"Rooftop hive shadowing at the Mercer Street co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Switch to the $20 rooftop hive shadowing option, within the budget, keeping the same time window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 26.390999999945052,
+      "prompt_tokens": 2526,
+      "completion_tokens": 1574,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Beekeeping visit\", \"start\": \"2026-12-12T09:00:00-08:00\", \"end\": \"2026-12-12T10:30:00-08:00\", \"plan\": \"Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.\", \"option\": \"Apiary open day with honey tasting at Goldcomb Farm\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 35}, \"note\": \"First listed option fits the budget and requested length; meet at the farm's sign-in desk.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.17099999997299165,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.21799999999348074,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.047000000020489,
+      "prompt_tokens": 3771,
+      "completion_tokens": 671,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Beekeeping visit\", \"start\": \"2026-12-12T09:00:00-08:00\", \"end\": \"2026-12-12T10:30:00-08:00\", \"plan\": \"Meet at the sign-in desk of Goldcomb Farm for the apiary open day with honey tasting; 90-minute visit includes loaner veil and gloves.\", \"option\": \"Rooftop hive shadowing at the Mercer Street co-op\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Switch to the $20 rooftop hive shadowing option within the budget, keeping the same time window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.14000000001396984,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.640999999945052,
+      "prompt_tokens": 2038,
+      "completion_tokens": 286,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"conflict\", \"field\": \"option\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan commits to Goldcomb Farm's apiary open day at $35 per person, but the option and cost field name the Mercer Street co-op at $20 per person, so the declared total does not match the concrete required commitment.\", \"question\": \"Should the plan and cost reflect Goldcomb Farm at $35 per person, or should the plan switch to the Mercer Street co-op at $20 per person?\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"The concrete plan requires each person to pay $35 for the Goldcomb Farm apiary open day, including loaner veil and gloves; the declared $20 total does not cover that mandatory price.\"}}"
+    }
+  ],
+  "human_actions": []
+}

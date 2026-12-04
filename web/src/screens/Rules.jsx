@@ -135,7 +135,7 @@ function RuleConfirmation({ item, domains, onDone, onError }) {
   const priorityChanged = item.preference && item.before && item.preference.kind !== item.before.kind;
   const title = !item.preference ? "Remove must-have" : priorityChanged
     ? item.preference.kind === "hard" ? "Make must-have" : "Make preference"
-    : item.before ? "Change must-have" : "Add must-have";
+    : `${item.before ? "Change" : "Add"} ${item.preference.kind === "hard" ? "must-have" : "preference"}`;
   const choose = async (choice) => {
     setBusy(true);
     try {

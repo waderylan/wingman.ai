@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from representative.models.client import ModelClient, usage_scope
-from representative.tests.test_model_client import PRIMARY, FALLBACK, reply
+from representative.tests.test_model_client import AllowedQuota, PRIMARY, FALLBACK, reply
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +40,7 @@ def test_usage_includes_intents_failed_retries_fallback_and_unknown_tokens(tmp_p
                                                   "private": "PRIVATE USAGE"}})
 
     async def scenario():
-        client = ModelClient([PRIMARY, FALLBACK], ledger=path, transport=httpx.MockTransport(respond))
+        client = ModelClient([PRIMARY, FALLBACK], ledger=path, transport=httpx.MockTransport(respond), quota=AllowedQuota())
         try:
             with usage_scope(group_id="group", message_id="message", operation="EvaluateProposal",
                              purpose="coordination", run_id="run"):

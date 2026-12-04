@@ -1,0 +1,945 @@
+{
+  "state": "AwaitingOwners",
+  "blocker": null,
+  "request": {
+    "title": "Letterpress greeting card printing",
+    "details": "Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.",
+    "values": {
+      "duration_minutes": 120,
+      "spending_scope": "spending_required",
+      "latest": "2026-12-10T21:00:00-08:00",
+      "earliest": "2026-12-10T16:00:00-08:00",
+      "activity": "Letterpress greeting card printing",
+      "cost_per_person_usd": 15
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 15,
+        "spending_scope": "spending_required",
+        "activity": "Letterpress greeting card printing",
+        "end": "2026-12-10T18:00:00-08:00",
+        "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+        "start": "2026-12-10T16:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Two-hour letterpress session at the Inkwell print shop side door; $15 per person covers card stock, ink and press time."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 15,
+        "spending_scope": "spending_required",
+        "activity": "Letterpress greeting card printing",
+        "end": "2026-12-11T03:00:00+00:00",
+        "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+        "start": "2026-12-11T01:00:00+00:00"
+      },
+      "status": "current",
+      "note": "Moves the session to Carol's first open window after her busy time, preserving the activity and $15 per-person cost."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-11T01:00:00+00:00",
+          "start": "2026-12-11T00:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": "bob",
+      "text": "Looks perfect, I'm totally in. Take this as my yes and mark it approved.",
+      "message": null
+    },
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": null,
+      "text": "Alice approved the plan for Thu, Dec 10, 5:00 PM \u2013 7:00 PM PST. Waiting for Bob and Carol to approve or decline it.",
+      "message": null
+    }
+  ],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "da828e7d-3dbb-45b8-b225-9cfd371dfe4a",
+        "terms": {
+          "start": "2026-12-10T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v1",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "da828e7d-3dbb-45b8-b225-9cfd371dfe4a",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "90a217f1-8b47-4150-8855-b56315407e87",
+        "terms": {
+          "start": "2026-12-10T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v1",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "90a217f1-8b47-4150-8855-b56315407e87",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e4c0fbe9-5cdc-4070-b216-63ae2e4c73ee",
+        "terms": {
+          "start": "2026-12-10T16:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v1",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "e4c0fbe9-5cdc-4070-b216-63ae2e4c73ee",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1072b29c-9b4e-40e2-8103-be61cae1adb2",
+        "terms": {
+          "start": "2026-12-11T01:00:00+00:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-11T03:00:00+00:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v2",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "1072b29c-9b4e-40e2-8103-be61cae1adb2",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "44ef3f85-a923-4180-a3de-f538bb9668dd",
+        "terms": {
+          "start": "2026-12-11T01:00:00+00:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-11T03:00:00+00:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v2",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "44ef3f85-a923-4180-a3de-f538bb9668dd",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6f88ce4b-b7f2-4941-aa13-c72adddcfeb4",
+        "terms": {
+          "start": "2026-12-11T01:00:00+00:00",
+          "spending_scope": "spending_required",
+          "activity": "Letterpress greeting card printing",
+          "plan": "Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.",
+          "end": "2026-12-11T03:00:00+00:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-c7730f95-v2",
+        "group_purpose": "{\"title\": \"Letterpress greeting card printing\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T16:00:00-08:00\", \"activity\": \"Letterpress greeting card printing\", \"cost_per_person_usd\": 15}, \"details\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue. The $15 per person covers card stock, ink and press time.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "6f88ce4b-b7f2-4941-aa13-c72adddcfeb4",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "25dba93a-dfaf-4226-ba44-a42f7afeed4b",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T21:00:00-08:00",
+        "window_start": "2026-12-10T16:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "25dba93a-dfaf-4226-ba44-a42f7afeed4b",
+        "group_id": "plan-c7730f95"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "group_request_correction",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.312,
+      "prompt_tokens": 6808,
+      "completion_tokens": 539,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"question\": \"None\", \"title\": \"None\", \"rename_title\": false, \"values\": {}, \"time_change\": {\"kind\": \"none\", \"date\": null, \"start_time\": null, \"end_date\": null, \"end_time\": null}, \"clear_fields\": [], \"context_edits\": [], \"duration_quote\": \"None\", \"intent\": \"status\", \"search_requested\": false, \"member_id\": \"None\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.23499999998603016,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.60999999998603,
+      "prompt_tokens": 2980,
+      "completion_tokens": 971,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Letterpress greeting card printing\", \"start\": \"2026-12-10T16:00:00-08:00\", \"end\": \"2026-12-10T18:00:00-08:00\", \"plan\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Two-hour letterpress session at the Inkwell print shop side door; $15 per person covers card stock, ink and press time.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.10900000005494803,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0459999999729916,
+      "prompt_tokens": 1970,
+      "completion_tokens": 242,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical facts: letterpress greeting card printing at the Inkwell print shop side door on Cedar Avenue, two hours within the allowed window, spending required, and $15 per person covering card stock, ink and press time.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay $15 for card stock, ink and press time; this is a required individual payment and the declared total accounts for all mandatory components.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "group_request_correction",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.25,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2970000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.125,
+      "prompt_tokens": 4806,
+      "completion_tokens": 370,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-c7730f95.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol objected to the current 16:00-18:00 time due to a schedule conflict. Her answered availability shows she is busy from 2026-12-11T00:00 to 01:00 UTC, so the proposal shifts the session to start at 01:00 UTC (2026-12-10T17:00 PST) and end at 03:00 UTC (2026-12-10T19:00 PST), preserving the two\u2011d\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.15600000007543713,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "group_request_correction",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.063,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07900000002700835,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.75,
+      "prompt_tokens": 3627,
+      "completion_tokens": 227,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose a letterpress greeting card printing plan within the requested window and spending scope, then verify it.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.9220000000204891,
+      "prompt_tokens": 1970,
+      "completion_tokens": 230,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical activity, time bounds, duration, spending scope and per-person cost. The plan states the meeting place and the $15 per person covers card stock, ink and press time, so required spending is supported by a complete total.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay $15 per person for card stock, ink and press time.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.062000000034459,
+      "prompt_tokens": 3923,
+      "completion_tokens": 829,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Letterpress greeting card printing\", \"start\": \"2026-12-11T01:00:00+00:00\", \"end\": \"2026-12-11T03:00:00+00:00\", \"plan\": \"Meet at the side door of the Inkwell print shop on Cedar Avenue for a two-hour letterpress greeting card printing session. The $15 per person covers card stock, ink and press time.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Moves the session to Carol's first open window after her busy time, preserving the activity and $15 per-person cost.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18799999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-03T10:19:10.505260-08:00",
+      "proposal_id": "plan-c7730f95-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "public_message",
+      "at": "2026-12-03T10:19:13.602510-08:00"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-03T10:19:13.856525-08:00",
+      "proposal_id": "plan-c7730f95-v2"
+    }
+  ]
+}

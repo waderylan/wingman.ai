@@ -11,12 +11,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from weakref import WeakValueDictionary
 
-from coordinator.app import membership, planning_transactions, decisions, research_transactions
+from coordinator.app import membership, planning_transactions, decisions, research_transactions, conversation_transactions
 from coordinator.app.lifecycle_rules import (
     TERMINAL_STATES, REQUEST_KEYS, MAX_CONTEXT_REQUESTS_PER_HOUR, PLANNING_LIMITS, Conflict, RateLimited,
     terms_digest, Plan, _names, reevaluate, open_suggestion,
 )
-from google.cloud.firestore import AsyncClient, AsyncTransaction, async_transactional
+from google.cloud.firestore import AsyncClient, AsyncTransaction, SERVER_TIMESTAMP, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
 
@@ -232,7 +232,7 @@ class Lifecycle:
             group["planning_deadline_id"] = None
         group["revision"] = group.get("revision", 0) + 1
         group["updated_at"] = now()
-        tx.set(self.group_ref(group["id"]), group)
+        tx.set(self.group_ref(group["id"]), {**group, "sync_updated_at": SERVER_TIMESTAMP})
 
     def _member(self, group: dict, owner_id: str, required: bool = True) -> dict:
         member = next((m for m in group["members"] if m["owner_id"] == owner_id and (m["required"] or not required)),
@@ -263,9 +263,10 @@ class Lifecycle:
             group.pop("membership_check_pending", None)
         return [op_id]
 
-    async def change_member(self, group_id, owner_id, action, target_id, operation_id):
+    async def change_member(self, group_id, owner_id, action, target_id, operation_id, conversation_generation=None):
         """Apply an authenticated member's invitation or the organizer's removal, once per chat operation."""
-        return await membership.change_member(self, group_id, owner_id, action, target_id, operation_id)
+        return await membership.change_member(self, group_id, owner_id, action, target_id, operation_id,
+                                              conversation_generation)
 
     async def record_membership_check(self, op_id, claim_generation, check):
         """Keep exact terms and approvals when current membership still satisfies the public request."""
@@ -430,24 +431,37 @@ agent was offline, otherwise a new draft (or a new wait for joins)."""
             existing = await self.group_ref(group_id).collection("conversation").document(entry["id"]).get(transaction=tx)
             if existing.exists:
                 return existing.to_dict()
-            at = now()
-            if group.get("conversation_at") and at <= group["conversation_at"]:
-                at = group["conversation_at"] + timedelta(microseconds=1)
-            entry["at"] = at
-            entry["request_revision"] = group["request_revision"]
-            entry["proposal_version"] = group["current_version"]
-            group["conversation_at"] = at
-            draft = entry.get("request_draft")
-            if (draft and draft["request_revision"] == group["request_revision"]
-                    and draft.get("research_revision", 0) == group.get("research_revision", 0)):
-                group["pending_request_draft"] = {"id": entry["id"], "request_revision": group["request_revision"],
-                                                   "research_revision": group.get("research_revision", 0),
-                                                   "proposal_version": group["current_version"],
-                                                   "suggested_by": draft.get("suggested_by")}
-            tx.set(self.group_ref(group_id).collection("conversation").document(entry["id"]), entry)
+            entry_saved = self._append_conversation(tx, group, entry)
             self._save_group(tx, group)
-            return entry
+            return entry_saved
         return await run(self.db.transaction())
+
+    def _append_conversation(self, tx, group, entry):
+        """Write one new row and its current review draft in the caller's transaction."""
+        at = now()
+        if group.get("conversation_at") and at <= group["conversation_at"]:
+            at = group["conversation_at"] + timedelta(microseconds=1)
+        entry = {**entry, "at": at, "request_revision": group["request_revision"],
+                 "proposal_version": group["current_version"]}
+        group["conversation_at"] = at
+        draft = entry.get("request_draft")
+        if (draft and draft["request_revision"] == group["request_revision"]
+                and draft.get("research_revision", 0) == group.get("research_revision", 0)):
+            group["pending_request_draft"] = {"id": entry["id"], "request_revision": group["request_revision"],
+                                               "research_revision": group.get("research_revision", 0),
+                                               "proposal_version": group["current_version"],
+                                               "suggested_by": draft.get("suggested_by")}
+        tx.set(self.group_ref(group["id"]).collection("conversation").document(entry["id"]), entry)
+        return entry
+
+    async def claim_conversation(self, group_id, owner_id, entry, timezone, seconds):
+        return await conversation_transactions.claim(self, group_id, owner_id, entry, timezone, seconds)
+
+    async def complete_conversation(self, group_id, owner_id, message_id, generation, response):
+        return await conversation_transactions.complete(self, group_id, owner_id, message_id, generation, response)
+
+    async def release_conversation(self, group_id, message_id, generation):
+        await conversation_transactions.release(self, group_id, message_id, generation)
 
     async def retry(self, group_id: str, owner_id: str, request: dict,
                     request_revision: int | None = None, research_revision: int | None = None) -> list[str]:

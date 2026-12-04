@@ -78,9 +78,13 @@ The **data part** follows `schemas/messages/evaluate-proposal.schema.json`. Valu
     "option": "Casa Luna",
     "spending_scope": "spending_required",
     "cost_per_person_usd": 25
-  }
+  },
+  "supplied_amounts": ["cost_per_person_usd"]
 }
 ```
+
+`supplied_amounts` is optional. It names the terms whose amount the organizer supplied as the total; treat that
+amount as complete even if older text in `group_purpose` calls it unconfirmed.
 
 The **text part** is one line stating the reply format. An agent that reads its input as text can simply
 follow it.

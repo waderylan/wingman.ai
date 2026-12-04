@@ -70,15 +70,18 @@ async def finish_model_attempt(lifecycle, attempt_id: str, result: dict):
         outgoing = usage.get("completion_tokens", usage.get("output_tokens"))
         measured = all(isinstance(value, (int, float)) and not isinstance(value, bool) and
                        math.isfinite(value) and value >= 0 for value in (incoming, outgoing))
+        # A 429 refusal arrives before inference and uses no tokens; any other unknown usage keeps the reservation.
+        refused = result.get("refused") is True
+        usage_unknown = not (measured or refused)
         if record["request_revision"] != group["request_revision"]:
             tx.set(ref, {**result, "budget_finished": True, "finished_at": lifecycle._now(),
-                         "usage_unknown": not measured, "superseded": True}, merge=True)
+                         "usage_unknown": usage_unknown, "superseded": True}, merge=True)
             return
         budget = group["planning_budget"]
         reserved = record["reservation_tokens"]
         budget["reserved_tokens"] -= reserved
-        budget["charged_tokens"] += int(incoming + outgoing) if measured else reserved
-        tx.set(ref, {**result, "budget_finished": True, "finished_at": lifecycle._now(), "usage_unknown": not measured,
+        budget["charged_tokens"] += int(incoming + outgoing) if measured else 0 if refused else reserved
+        tx.set(ref, {**result, "budget_finished": True, "finished_at": lifecycle._now(), "usage_unknown": usage_unknown,
                      "superseded": not op or not lifecycle._fenced(op, record.get("claim_generation")) or
                      not lifecycle._planning_current(group, op)}, merge=True)
         if budget["charged_tokens"] + budget["reserved_tokens"] > group.get("planning_limits", PLANNING_LIMITS)["tokens"]:

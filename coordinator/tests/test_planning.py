@@ -190,6 +190,62 @@ def test_step_binding_requires_prior_matching_ask_and_dependency():
     assert planning.strategy_errors(g, value, versions, [])
 
 
+def limit_record(**changes):
+    return {"id": "limit-1", "group_id": "g", "request_revision": 1, "member": "alice", "item": "limit",
+            "field": "cost_per_person_usd", "status": "answered", "limits": [{"op": "<=", "value": 0}], **changes}
+
+
+def test_provider_schema_lets_each_source_cite_only_matching_current_evidence_or_a_step_index():
+    g, versions = configured(), history("schedule_conflict", None)
+    g["members"][0]["shares"].append("limit:cost_per_person_usd")
+    context = [busy(), busy(id="stale", stale=True), limit_record()]
+    validate = Draft202012Validator(planning.strategy_schema(g, versions, context))
+    value = strategy(base=1, change=["start", "end"], targets=[target("schedule_conflict", None)], source="answered_busy")
+    proposal = value["steps"][0]["proposal"]
+
+    def accepts(references, limit_sources=()):
+        proposal["time_source"]["references"], proposal["limit_sources"] = list(references), list(limit_sources)
+        return not list(validate.iter_errors(value))
+
+    assert accepts([{"source": "context", "id": "ctx-1"}])
+    assert accepts([{"source": "step", "id": "0"}])
+    for reference in ({"source": "context", "id": "stale"}, {"source": "context", "id": "limit-1"},
+                      {"source": "step", "id": "ctx-1"}, {"source": "step", "id": "2"}):
+        assert not accepts([reference])
+    assert accepts([], [{"field": "cost_per_person_usd", "reference": {"source": "context", "id": "limit-1"}}])
+    assert accepts([], [{"field": "option", "reference": {"source": "step", "id": "1"}}])
+    for source in ({"field": "cost_per_person_usd", "reference": {"source": "context", "id": "ctx-1"}},
+                   {"field": "option", "reference": {"source": "context", "id": "limit-1"}}):
+        assert not accepts([], [source])
+
+
+def test_reference_corrections_name_the_slot_the_reference_sent_and_the_allowed_references():
+    g, versions = configured(), history("schedule_conflict", None)
+    g["members"][0]["shares"].append("limit:cost_per_person_usd")
+    context = [busy(), limit_record()]
+    value = strategy(base=1, change=["start", "end"], targets=[target("schedule_conflict", None)],
+                     source="answered_busy", references=[{"source": "step", "id": "0"}])
+    [error] = planning.strategy_errors(g, value, versions, context)
+    assert error.startswith('time_source reference {"source": "step", "id": "0"} step reference must name a prior step')
+    assert error.endswith("allowed: source context id ctx-1")
+    value["steps"][0]["proposal"].update(time_source={"kind": "request_window", "references": []}, limit_sources=[
+        {"field": "cost_per_person_usd", "reference": {"source": "context", "id": "ctx-1"}}])
+    [error] = planning.strategy_errors(g, value, versions, context)
+    assert 'limit_sources cost_per_person_usd reference {"source": "context", "id": "ctx-1"}' in error
+    assert "it answers availability" in error and error.endswith("allowed: source context id limit-1")
+
+
+def test_unchanged_field_correction_names_the_value_sent_and_the_allowed_values():
+    g, versions = configured(), history()
+    value = strategy(base=1, change=["option"], targets=[target()])
+    assert ('option: strategy requires changing its base value, and the value sent "in_person" '
+            'equals base value "in_person"; allowed: "video_call"') in planning.binding_errors(
+        g, binding(option="in_person"), value, versions, [])
+    value = strategy(base=1, change=["option", "activity"], targets=[target()])
+    errors = planning._restriction_errors(g, terms(option="video_call"), value, versions, [])
+    assert any(e.startswith("activity:") and e.endswith("allowed: any value other than the base value") for e in errors)
+
+
 def test_binding_rechecks_request_repeat_and_preserved_changed_fields():
     g, versions = configured(), history()
     value = strategy(base=1, preserve=["start", "end"], change=["option"], targets=[target()])

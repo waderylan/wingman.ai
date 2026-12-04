@@ -1,0 +1,569 @@
+{
+  "cases": [
+    {
+      "id": "in-01",
+      "description": "Formal single-message complete request with a clock window and a duration in words",
+      "turns": [
+        {"message": "I would like to organize a thesis writing sprint with Carol and Dave on {date:W+3}, between 9:00 AM and 1:00 PM. We plan to write for three hours in total."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["thesis", "writing"],
+        "earliest_date": "W+3",
+        "latest_date": "W+3",
+        "earliest_time": "09:00",
+        "latest_time": "13:00",
+        "duration_minutes": 180,
+        "invitees": ["carol", "dave"],
+        "budget_cap_usd": null,
+        "cost_per_person_usd": null,
+        "options": null,
+        "submit": false
+      }
+    },
+    {
+      "id": "in-02",
+      "description": "Lowercase texting request with a date and window but no invitee is not ready",
+      "turns": [
+        {"message": "can u set up an interview prep sesh on {date:W+2} btwn 6 n 8pm? mock behavioral qs mostly"}
+      ],
+      "expect": {
+        "ready": false,
+        "activity_contains_any": ["interview"],
+        "earliest_date": "W+2",
+        "latest_date": "W+2",
+        "earliest_time": "18:00",
+        "latest_time": "20:00",
+        "invitees": [],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-03",
+      "description": "Rambling message with everyone invited and a stated per-person maximum that is not a price",
+      "turns": [
+        {"message": "So it's that time again, the quarterly planning thing, and I was thinking instead of the conference room, which honestly smells like old coffee, we could do it over lunch, me and everyone, so Bob, Carol and Dave, on {date:W+9} somewhere between 11:30 and 1:30 in the afternoon, and oh right, the team budget only covers up to $28 per person, so whatever we pick has to stay at or under that."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["planning", "lunch"],
+        "earliest_date": "W+9",
+        "latest_date": "W+9",
+        "earliest_time": "11:30",
+        "latest_time": "13:30",
+        "budget_cap_usd": 28,
+        "cost_per_person_usd": null,
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-04",
+      "description": "Non-native phrasing with two named options, one priced and one with an unknown price",
+      "turns": [
+        {"message": "I want make a study group for the statistics final exam together with Dave, on {date:W+4} from 2 pm until 6 pm. Two places is possible: Cafe Lumen, it cost $12 for each person for the study room, or Bean Theory, which price I don't know."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["study", "statistics"],
+        "earliest_date": "W+4",
+        "latest_date": "W+4",
+        "earliest_time": "14:00",
+        "latest_time": "18:00",
+        "invitees": ["dave"],
+        "options": {"Cafe Lumen": 12, "Bean Theory": null},
+        "budget_cap_usd": null,
+        "submit": false
+      }
+    },
+    {
+      "id": "in-05",
+      "description": "Self-corrected day in the first message, then a friend swap in a later turn",
+      "turns": [
+        {"message": "Grant proposal review session with Bob on {date:W+1}, no wait, {date:W+2}, from 4 to 6pm."},
+        {"message": "Swap Bob for Carol, she's written way more grants than he has."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["grant", "proposal"],
+        "earliest_date": "W+2",
+        "latest_date": "W+2",
+        "earliest_time": "16:00",
+        "latest_time": "18:00",
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-06",
+      "description": "Go-ahead after the first ready review, which may carry an optional question, creates the group",
+      "turns": [
+        {"message": "farewell drinks 4 bob w carol n dave on {date:W+4} 7-10pm, hes moving to denver nxt month so its his send off"},
+        {"message": "yep thats everything, make the group"}
+      ],
+      "expect": {
+        "submit": true
+      }
+    },
+    {
+      "id": "in-07",
+      "description": "Formal request whose theme and gift instructions must be kept as public details",
+      "turns": [
+        {"message": "Please plan a baby shower for Carol. Invite Carol, Bob and Dave. It will take place on {date:W+6} between 1:00 PM and 4:00 PM. Please note in the details that the theme is woodland animals and that gifts should come from Carol's registry."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["baby shower", "shower"],
+        "earliest_date": "W+6",
+        "latest_date": "W+6",
+        "earliest_time": "13:00",
+        "latest_time": "16:00",
+        "invitees": ["bob", "carol", "dave"],
+        "public_text_contains": ["woodland", "registry"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-08",
+      "description": "Non-native phrasing with both a known per-person price and a higher per-person maximum",
+      "turns": [
+        {"message": "Graduation dinner for Dave, he finish his master. I invite Bob, Carol and Dave. Is on {date:W+10} in the evening, from 6 pm until 9 pm. The restaurant have a fixed menu, $45 for each person, and the maximum anyone should pay is $60."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["graduation", "dinner"],
+        "earliest_date": "W+10",
+        "latest_date": "W+10",
+        "earliest_time": "18:00",
+        "latest_time": "21:00",
+        "cost_per_person_usd": 45,
+        "budget_cap_usd": 60,
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-09",
+      "description": "A named cousin who is not a friend is not added as an invitee",
+      "turns": [
+        {"message": "So Carol's brother got engaged, well, last month actually, but the party is finally happening, and I want to do an engagement dinner with Carol and my cousin Marisol, who introduced the two of them, long story, on {date:W+5} from 6:30 to 9:30 in the evening."}
+      ],
+      "expect": {
+        "activity_contains_any": ["engagement"],
+        "earliest_date": "W+5",
+        "latest_date": "W+5",
+        "earliest_time": "18:30",
+        "latest_time": "21:30",
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-10",
+      "description": "Self-corrected invitee list with no date at all is not ready",
+      "turns": [
+        {"message": "Can you set up a promotion celebration with Carol? She just made senior engineer. Invite Bob too, actually no, Bob and Dave both."}
+      ],
+      "expect": {
+        "ready": false,
+        "activity_contains_any": ["promotion", "celebrat"],
+        "earliest_date": null,
+        "latest_date": null,
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-11",
+      "description": "Options without prices; a later question that changes no fact keeps the draft ready and unsent",
+      "turns": [
+        {"message": "Book launch party for Dave's first novel, with Bob, Carol and Dave, on {date:W+11} from 5 to 8pm. It'll be at either Pageturner Books or The Ink Room, I haven't checked what either one costs."},
+        {"message": "Can I still change the venue list after the group is made?"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["book launch", "launch"],
+        "earliest_date": "W+11",
+        "latest_date": "W+11",
+        "earliest_time": "17:00",
+        "latest_time": "20:00",
+        "invitees": ["bob", "carol", "dave"],
+        "options": {"Pageturner": null, "Ink Room": null},
+        "submit": false
+      }
+    },
+    {
+      "id": "in-12",
+      "description": "Lowercase abbreviations with a window, an abbreviated duration and a per-person entry price",
+      "turns": [
+        {"message": "apple picking w carol on {date:W+12}, anytime 9am-3pm, takes like 3 hrs. orchard entry is $15 per person"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["apple"],
+        "earliest_date": "W+12",
+        "latest_date": "W+12",
+        "earliest_time": "09:00",
+        "latest_time": "15:00",
+        "duration_minutes": 180,
+        "cost_per_person_usd": 15,
+        "budget_cap_usd": null,
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-13",
+      "description": "Rambling train day trip where a peso price is not saved as a USD amount",
+      "turns": [
+        {"message": "Okay so this is a train day trip, me and Bob and Dave on {date:W+7}, we take the Coaster all the way down the coast, and the views past Del Mar are unreal by the way, then walk across the border for a taco tour in Tijuana, which the website says is 650 pesos per person, and we'd leave at 8 in the morning and want to be back by 7 at night."}
+      ],
+      "expect": {
+        "activity_contains_any": ["train", "taco", "tijuana"],
+        "earliest_date": "W+7",
+        "latest_date": "W+7",
+        "earliest_time": "08:00",
+        "latest_time": "19:00",
+        "cost_per_person_usd": null,
+        "budget_cap_usd": null,
+        "invitees": ["bob", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-14",
+      "description": "A later turn moves the day without a time, keeping the original hours",
+      "turns": [
+        {"message": "I would like to plan a visit to a lavender farm with Bob and Carol on {date:W+5}, between 10:00 AM and 2:00 PM."},
+        {"message": "On reflection, let us do it on {date:W+12} instead."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["lavender"],
+        "earliest_date": "W+12",
+        "latest_date": "W+12",
+        "earliest_time": "10:00",
+        "latest_time": "14:00",
+        "invitees": ["bob", "carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-15",
+      "description": "Non-native phrasing with a multi-day date range and a duration in words",
+      "turns": [
+        {"message": "We go to a waterfall hike, me and Dave, any day between {date:W+8} and {date:W+10}. The trail take around two and a half hours."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["waterfall", "hike"],
+        "earliest_date": "W+8",
+        "latest_date": "W+10",
+        "duration_minutes": 150,
+        "invitees": ["dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-16",
+      "description": "Missing invitees supplied in a second turn, then a go-ahead creates the group",
+      "turns": [
+        {"message": "I like to go on a whale watching boat trip on {date:W+5}, the boat leave at 10 in the morning and come back at 1 pm. Ticket is $40 for one person."},
+        {"message": "Please invite Carol and Dave."},
+        {"message": "Yes, is correct, you can create it now."}
+      ],
+      "expect": {
+        "submit": true
+      }
+    },
+    {
+      "id": "in-17",
+      "description": "Lowercase request for everyone that is stated to require no spending",
+      "turns": [
+        {"message": "playoff watch party at my place w everyone on {date:W+6} 1-5pm. totally free, no one needs to buy anything"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["playoff", "watch"],
+        "earliest_date": "W+6",
+        "latest_date": "W+6",
+        "earliest_time": "13:00",
+        "latest_time": "17:00",
+        "spending_scope": "no_required_spending",
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-18",
+      "description": "Rambling message whose meeting spot must be kept as a public detail",
+      "turns": [
+        {"message": "Bob and Carol and I should go cheer at the marathon on {date:W+5}, I've never done it but apparently it's a whole thing, people make signs and everything, so from 7 in the morning to 11, and we'll stand at mile 18 near the bakery on Ocean Ave, and everyone should bring a cowbell if they have one."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["marathon", "cheer"],
+        "earliest_date": "W+5",
+        "latest_date": "W+5",
+        "earliest_time": "07:00",
+        "latest_time": "11:00",
+        "invitees": ["bob", "carol"],
+        "public_text_contains": ["mile 18"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-19",
+      "description": "Self-corrected option price inside the message; both options keep their prices",
+      "turns": [
+        {"message": "Minor-league hockey game with Dave on {date:W+3}, 7 to 10pm at Rinkside Arena. Two ticket choices: Section 104 at $18, sorry, I mean $16 per person, or Section 220 at $11 per person."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["hockey"],
+        "earliest_date": "W+3",
+        "latest_date": "W+3",
+        "earliest_time": "19:00",
+        "latest_time": "22:00",
+        "invitees": ["dave"],
+        "options": {"Section 104": 16, "Section 220": 11},
+        "budget_cap_usd": null,
+        "submit": false
+      }
+    },
+    {
+      "id": "in-20",
+      "description": "A later turn changes the duration to an amount said in words",
+      "turns": [
+        {"message": "Watching the women's soccer final at a pub with Carol on {date:W+1}, anytime between 4pm and 9pm, for about two hours."},
+        {"message": "Actually plan for an hour and forty-five minutes, we'll skip the pregame show."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["soccer"],
+        "earliest_date": "W+1",
+        "latest_date": "W+1",
+        "earliest_time": "16:00",
+        "latest_time": "21:00",
+        "duration_minutes": 105,
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-21",
+      "description": "Non-native request with a date and window but no invitee is not ready",
+      "turns": [
+        {"message": "I want go watch the rowing regatta at the lake on {date:W+11}, from 8 in the morning until noon."}
+      ],
+      "expect": {
+        "ready": false,
+        "activity_contains_any": ["regatta", "rowing"],
+        "earliest_date": "W+11",
+        "latest_date": "W+11",
+        "earliest_time": "08:00",
+        "latest_time": "12:00",
+        "invitees": [],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-22",
+      "description": "Lowercase errand request with a duration abbreviation and a public detail about a truck",
+      "turns": [
+        {"message": "ikea run w dave {date:W+2} sometime 10am-4pm, takes ab 3 hrs. need his truck for the bookshelf"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["ikea"],
+        "earliest_date": "W+2",
+        "latest_date": "W+2",
+        "earliest_time": "10:00",
+        "latest_time": "16:00",
+        "duration_minutes": 180,
+        "invitees": ["dave"],
+        "public_text_contains": ["truck"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-23",
+      "description": "Self-corrections to the day and the invitee list in one message, with a per-person price",
+      "turns": [
+        {"message": "Moving a couch from my apartment to Carol's on {date:W+4}, no wait, {date:W+3}, between 5 and 7pm, with Bob and Dave since they're the strongest. Hmm, Carol should come too, it's her place. The truck rental works out to $20 per person."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["couch", "moving"],
+        "earliest_date": "W+3",
+        "latest_date": "W+3",
+        "earliest_time": "17:00",
+        "latest_time": "19:00",
+        "cost_per_person_usd": 20,
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-24",
+      "description": "Formal morning errand with half an hour said in words and a kept public reason",
+      "turns": [
+        {"message": "Please arrange a DMV visit with Bob on {date:W+1} between 8:00 AM and 11:00 AM. Bob needs a ride so he can renew his license. The appointment itself takes half an hour."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["dmv"],
+        "earliest_date": "W+1",
+        "latest_date": "W+1",
+        "earliest_time": "08:00",
+        "latest_time": "11:00",
+        "duration_minutes": 30,
+        "invitees": ["bob"],
+        "public_text_contains": ["license"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-25",
+      "description": "Non-native spending maximum is saved as a cap and not as a price",
+      "turns": [
+        {"message": "I need do a Costco run together with Carol and Dave on {date:W+8}, between 3 and 6 pm. Please each person not spend more than $100."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["costco"],
+        "earliest_date": "W+8",
+        "latest_date": "W+8",
+        "earliest_time": "15:00",
+        "latest_time": "18:00",
+        "budget_cap_usd": 100,
+        "cost_per_person_usd": null,
+        "invitees": ["carol", "dave"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-26",
+      "description": "A new fact together with a send request produces a fresh review instead of creating the group",
+      "turns": [
+        {"message": "Donation drop-off run with Bob on {date:W+9}, between 9am and noon."},
+        {"message": "Oh, and the drop-off itself only takes forty-five minutes. You can send it now."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["donation", "drop"],
+        "earliest_date": "W+9",
+        "latest_date": "W+9",
+        "earliest_time": "09:00",
+        "latest_time": "12:00",
+        "duration_minutes": 45,
+        "invitees": ["bob"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-27",
+      "description": "Missing time supplied in a second lowercase turn as a date range with a clock window",
+      "turns": [
+        {"message": "e-waste drop off w bob n carol, gotta get rid of the old monitors"},
+        {"message": "any day {date:W+2} thru {date:W+4}, btwn 5 n 8pm"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["e-waste", "waste", "drop"],
+        "earliest_date": "W+2",
+        "latest_date": "W+4",
+        "earliest_time": "17:00",
+        "latest_time": "20:00",
+        "invitees": ["bob", "carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-28",
+      "description": "Formal priced request with an hour and a half in words; a follow-up question keeps it ready and unsent",
+      "turns": [
+        {"message": "I would like to attend a sound bath with Carol on {date:W+7} between 7:00 PM and 9:30 PM. The session costs $25 per person and lasts an hour and a half."},
+        {"message": "Will Carol receive a notification as soon as I send it?"}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["sound bath"],
+        "earliest_date": "W+7",
+        "latest_date": "W+7",
+        "earliest_time": "19:00",
+        "latest_time": "21:30",
+        "duration_minutes": 90,
+        "cost_per_person_usd": 25,
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-29",
+      "description": "Non-native friend swap in a later turn keeps the window and duration",
+      "turns": [
+        {"message": "I want to join a stretching class with Bob and Dave on {date:W+1} in the morning, between 7 and 9 am. The class is long one hour and fifteen minutes."},
+        {"message": "Sorry, Dave cannot come. Please remove Dave and put Carol instead of him."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["stretch"],
+        "earliest_date": "W+1",
+        "latest_date": "W+1",
+        "earliest_time": "07:00",
+        "latest_time": "09:00",
+        "duration_minutes": 75,
+        "invitees": ["bob", "carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-30",
+      "description": "Rambling request with ninety minutes in words, then a go-ahead creates the group",
+      "turns": [
+        {"message": "Okay so Dave has been on me forever about trying the cold plunge place by the pier, he swears it fixed his back, I'm skeptical, so let's do cold plunge and sauna with Dave on {date:W+10}, anywhere between 2 and 6 in the afternoon, and the whole thing runs ninety minutes."},
+        {"message": "That's right, please send Dave the invite."}
+      ],
+      "expect": {
+        "submit": true
+      }
+    },
+    {
+      "id": "in-31",
+      "description": "Lowercase request with an invitee and duration but no date is not ready",
+      "turns": [
+        {"message": "lets do a guided meditation walk w carol sometime soon, maybe an hr"}
+      ],
+      "expect": {
+        "ready": false,
+        "activity_contains_any": ["meditation"],
+        "earliest_date": null,
+        "latest_date": null,
+        "duration_minutes": 60,
+        "invitees": ["carol"],
+        "submit": false
+      }
+    },
+    {
+      "id": "in-32",
+      "description": "Self-corrected date range end, unpriced options and a per-person cap for everyone",
+      "turns": [
+        {"message": "Breathwork class with everyone, any day from {date:W+8} through {date:W+10}, actually, only through {date:W+9}, between 6 and 8pm. It's either Still Point Studio or Open Lung Collective, I don't know what they charge. Cap it at $30 a person."}
+      ],
+      "expect": {
+        "ready": true,
+        "activity_contains_any": ["breathwork"],
+        "earliest_date": "W+8",
+        "latest_date": "W+9",
+        "earliest_time": "18:00",
+        "latest_time": "20:00",
+        "budget_cap_usd": 30,
+        "cost_per_person_usd": null,
+        "options": {"Still Point": null, "Open Lung": null},
+        "invitees": ["bob", "carol", "dave"],
+        "submit": false
+      }
+    }
+  ]
+}

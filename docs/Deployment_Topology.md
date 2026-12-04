@@ -100,6 +100,7 @@ Inference remains with the configured external providers. Tavily MCP is a client
 | Coordinator | coordinator; 1 vCPU, 1 GiB; concurrency 40; min 0, max 1; HTTP timeout 600 seconds |
 | Website | web; 1 vCPU, 512 MiB; concurrency 40; min 0, max 1; HTTP timeout 150 seconds |
 | Shared store | (default), Firestore Native mode, Standard edition, us-central1 |
+| Store indexes | Composite indexes declared in infra/cloud/firestore.indexes.json; deploy.sh creates missing ones through infra/cloud/indexes.py and stops until each is READY |
 | Tasks queue | coordinator-dispatch; max 5 dispatches/second, 2 concurrent dispatches |
 | Queue retries | Existing five transport attempts, min backoff 2 seconds, max backoff 60 seconds; preserve separate application/outbox limits |
 | Task deadline | Explicit 605 seconds; does not extend a planner step |
@@ -146,6 +147,7 @@ These target fields/flags require implementation where noted in section 7.
 | OWNER_API_URL | Web; current owner-API tunnel HTTPS origin |
 | APP_PROXY_TOKEN | Same stable random credential in web Secret Manager binding and local .env |
 | ENROLLMENT_TOKEN | Same stable credential in coordinator Secret Manager binding and local .env |
+| MODEL_QUOTA_COORDINATOR_URL | Unset; the coordinator is the shared model quota authority, and the representative service and bundled test agents reserve provider requests at its URL with ENROLLMENT_TOKEN |
 | NEXTCLOUD_URL | Cloud-mode laptop configuration; http://127.0.0.1:8081 |
 | Local bind address | Explicit host and port, separate from public app_url |
 | Model routes and endpoints | Existing role-specific configuration; no deployment-time provider/model change |
@@ -284,7 +286,7 @@ Complete this work in the deployment worktree without changing canonical schemas
 | --- | --- | --- |
 | Website runtime | web/ | Add server.py/requirements.txt and section 4 behavior, using existing pinned Python packages |
 | Web image | infra/cloud/ | Add web.Dockerfile: Node 22 React build stage, minimal Python runtime, only server/pins/assets copied |
-| Coordinator deployment | infra/cloud/deploy.sh | Explicit project flags, existing-resource compatibility checks, stable/pinned secrets, immutable image tags, limits/timeouts in section 3 |
+| Coordinator deployment | infra/cloud/deploy.sh | Explicit project flags, existing-resource compatibility checks, stable/pinned secrets, immutable image tags, limits/timeouts in section 3; the same explicit project for the gcloud calls in infra/cloud/indexes.py |
 | Windows entry point | infra/cloud/ | Thin deploy.ps1 wrapper: Coordinator/Web/All targets and website-upstream refresh; one implementation owns provisioning logic |
 | Task timeout | coordinator/app/tasks.py | Explicit dispatch_deadline 605 seconds; preserve admission, accounting, fences and step budgets |
 | Public origin / local bind | representative/__main__.py, service.py, chat/host.py, config/ | Separate public URL from listening port and add cloud proxy-key checks; retain all owner/session/CSRF checks |

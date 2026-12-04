@@ -54,7 +54,8 @@ def apply_context_edits(details: str, edits: list[dict], source: str) -> str:
 NUMBER_WORDS = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), range(20)))
 NUMBER_WORDS.update(dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10))))
 _NUMBER_TEXT = "|".join([*NUMBER_WORDS, "hundred", "thousand", "and", "an", "a", "half", "halves", "quarter", "quarters", "of"])
-_DURATION = re.compile(r"\b(?P<amount>\d+/\d+|\d+(?:\.\d+)?|(?:" + _NUMBER_TEXT + r")(?:[ -]+(?:" + _NUMBER_TEXT + r"))*)[ -]*(?P<unit>minutes?|mins?|hours?|hrs?|days?|nights?)\b", re.I)
+_DURATION = re.compile(r"\b(?P<amount>\d+/\d+|\d+(?:\.\d+)?|(?:" + _NUMBER_TEXT + r")(?:[ -]+(?:" + _NUMBER_TEXT + r"))*)[ -]*(?P<unit>minutes?|mins?|hours?|hrs?|days?|nights?)\b"
+                       r"(?:[ ]+and[ ]+(?P<fraction>(?:a|an|one|three)[ -]+(?:half|quarters?))\b)?", re.I)
 
 
 def _quantity(text: str) -> float:
@@ -107,7 +108,8 @@ def duration_from_quote(quote: str, unit: str) -> float:
     remaining = re.sub(r"\band\b", "", remaining, flags=re.I)
     if not matches or remaining.strip(" ,+\t\r\n") or unit.rstrip("s") not in factors:
         raise ValueError("Quote the stated activity length with its number and time unit, not the availability window")
-    minutes = sum(_quantity(match["amount"]) * factors[match["unit"].lower().rstrip("s")] for match in matches)
+    minutes = sum((_quantity(match["amount"]) + (_quantity(match["fraction"]) if match["fraction"] else 0))
+                  * factors[match["unit"].lower().rstrip("s")] for match in matches)
     value = minutes / factors[unit.rstrip("s")]
     return int(value) if value.is_integer() else value
 
@@ -158,6 +160,55 @@ def fixed_fields(domain: dict, request: dict, base: dict) -> set[str]:
             and same_value(field, base[field["name"]], fixed[field["name"]])}
 
 
+def money_quote(text: str, amount: float, *, complete=False) -> str | None:
+    """Find affirmative USD evidence, retaining qualifiers on the owner's whole statement.
+
+    This checks stated evidence rather than proving arbitrary prose or market prices.
+    A cap need not describe a complete purchase; a supplied price or total must.
+    """
+    literal = re.escape(f"{amount:g}") + (r"0*" if "." in f"{amount:g}" else r"(?:\.0+)?")
+    scaled = rf"|{re.escape(f'{amount / 1000:g}')}\s*(?:k|thousand)" if amount else ""
+    numeric = rf"(?<![\w.])(?:{literal}{scaled})(?!\w|\.\d)"
+    foreign = r"[€£¥₹₩₽]|\b(?:EUR|GBP|CAD|AUD|NZD|JPY|CNY|INR|MXN|CHF|SEK|NOK|DKK|BRL|Canadian|Australian|euros?|pounds?|yen)\b"
+    usd = rf"(?:\bUSD\s*|\bUS\$\s*){numeric}|{numeric}\s*(?:USD\b|U\.?S\.? dollars?\b)"
+    units = r"\s*(?:minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|months?|people|participants?|miles?|kilomet(?:er|re)s?)\b"
+    statements = text.splitlines()
+    for index, statement in enumerate(statements):
+        normalized = statement.replace(",", "")
+        if not re.search(numeric, normalized):
+            if amount == 0 and re.search(r"\b(?:free|no (?:fee|cost|charge)|zero (?:fee|cost))\b", statement, re.I):
+                normalized += " 0"
+            else:
+                continue
+        if re.search(foreign, statement, re.I) and not re.search(usd, normalized, re.I):
+            continue
+        if re.search(numeric + units, normalized, re.I):
+            continue
+        if re.search(r"\b(?:not|isn't|isn’t|wasn't|wasn’t|was|were|never|no longer|nobody|no one|none|anything but|other than|used to|previously|formerly|paid)\b[^.;\n]{0,60}" + numeric, normalized, re.I):
+            continue
+        if re.search(r"\bno (?:person|participant|member|owner)\b[^.;\n]{0,60}" + numeric, normalized, re.I):
+            continue
+        if amount == 0 and re.search(r"\bnot\s+(?:free|zero)\b", normalized, re.I):
+            continue
+        if complete:
+            # Commas and semicolons cannot detach mandatory extras from a quoted amount.
+            qualifiers = re.sub(r"\bno\s+(?:extra|additional)\s+(?:costs?|fees?|charges?)\b", "",
+                                "\n".join([normalized, *statements[index + 1:]]), flags=re.I)
+            incomplete = (r"\b(?:before|excluding|excludes?|without|plus)\s+(?:(?:all|the|mandatory)\s+)?(?:tax|tip|fees?|charges?|rentals?|equipment)\b"
+                          r"|\b(?:not including|exclusive of|does not include|doesn't include|isn't included|aren't included)\b"
+                          r"|(?:\bplus\b|\+)\s*(?:[$€£¥]|(?:USD|EUR|GBP|CAD|AUD|JPY)\b|\d)"
+                          r"|\b(?:tax(?:es)?|tips?|fees?|mandatory\s+\w+)\b[^.;\n]{0,40}\b(?:excluded|extra|separate|unknown|not included)\b"
+                          r"|\b(?:extra|additional|unknown|unconfirmed|not included|not (?:the |a )?(?:full |complete )?total)\b"
+                          r"|\bper (?:night|room|item)|/night|\bnightly\b")
+            if re.search(incomplete, qualifiers, re.I):
+                continue
+            later = "\n".join(statements[index + 1:])
+            if re.search(r"\b(?:price|cost|total|fee|amount)\b[^.;\n]{0,50}\b(?:unknown|unconfirmed|not known)\b", later, re.I):
+                continue
+        return statement.strip()
+    return None
+
+
 def supplied_price_quote(text: str, name: str, price: float | None, alternatives=()) -> str | None:
     """A direct place-price statement in owner text; budgets and unpriced lists do not qualify."""
     names = [name]
@@ -167,21 +218,33 @@ def supplied_price_quote(text: str, name: str, price: float | None, alternatives
         if prefix.casefold() not in ("the", "a", "an") and alternatives and sum(
                 str(value).casefold().startswith(prefix.casefold()) for value in alternatives) == 1:
             names.append(prefix)
-    prefix = r"\b(?:" + "|".join(re.escape(value) for value in names) + r")(?:['’]s)?\s+(?:for|at|is|costs?|priced(?: at)?|price(?: is)?)\s*"
+    named = r"\b(?:" + "|".join(re.escape(value) for value in names) + r")(?!\w)"
+    statements = text.splitlines()
+    relevant = [(index, statement) for index, statement in enumerate(statements)
+                if re.search(named, statement, re.I) and re.search(
+                    r"[$€£¥]|\b(?:USD|costs?|price|priced|total|fees?|charges?|unknown|unsure|tax(?:es)?)\b", statement, re.I)]
+    if not relevant:
+        return None
+    index, statement = relevant[-1]
+    prefix = named + r"(?:['’]s)?\s+(?:(?:for|at|is|costs?|priced(?: at)?|price(?: is)?)\s*|(?=\$|USD\b))"
     if price is None:
-        match = re.search(prefix + r"(?:unknown|unsure|not known)\b", text, re.I)
+        match = re.search(prefix + r"(?:unknown|unsure|not known)\b", statement, re.I)
         return match.group(0) if match else None
     pattern = prefix + r"\$?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand)?(?!\w|\.\d)"
-    for match in re.finditer(pattern, text, re.I):
+    for match in re.finditer(pattern, statement, re.I):
         amount = float(match.group(1).replace(",", "")) * (1000 if match.group(2) else 1)
-        if amount == price:
-            return match.group(0)
+        if (amount == price and money_quote(statement, price, complete=True)
+                and money_quote("\n".join(statements[index:]), price, complete=True)):
+            return statement.strip()
     return None
 
 
 def supplied_total_quote(text: str, amount: float, *, amount_expected=False) -> str | None:
     """Locate an owner price assertion; a ceiling or an unrelated number supplies no total."""
-    evidence = text
+    if not money_quote(text, amount, complete=True):
+        return None
+    evidence = "\n".join(statement for statement in text.splitlines()
+                         if money_quote(statement, amount, complete=True))
     literal = f"{amount:g}"
     number = re.escape(literal) + (r"0*" if "." in literal else r"(?:\.0+)?")
     numeric = rf"(?<![\d.]){number}(?!\d|\.\d)"

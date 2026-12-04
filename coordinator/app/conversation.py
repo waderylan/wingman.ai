@@ -10,7 +10,7 @@ from coordinator.app.lifecycle import now
 from coordinator.app.proposals import domains, request_errors
 from schemas.requests import (
     CONTEXT_EDITS_SCHEMA, apply_context_edits, quoted_duration, request_values_schema, request_duration,
-    resolved_title, supplied_total_quote,
+    resolved_title, money_quote, supplied_price_quote, supplied_total_quote,
 )
 from schemas.research import public_sources, search_off_reply
 from schemas.timezones import explicit_zone
@@ -55,15 +55,11 @@ def correction_errors(group: dict, candidate: dict, text: str, *, latest_text=""
                                   if f.get("sets") == field["prices"] and after.get(f["name"]) is not None), None)
                     if total == price and supplied_total_quote(text, total):
                         continue
-                    clauses = re.split(r"[;,\n]", text)
                     preserving = (price in old.values() and mentioned(price) and bool(re.search(
                         r"\b(?:keep|retain|preserve)\b[^.;\n]{0,32}(?:\$|\bprice\b|\bcost\b)|\b(?:price|cost)\b[^.;\n]{0,24}\b(?:same|unchanged)\b", text, re.I)))
-                    grounded = preserving or any(name.casefold() in clause.casefold() and
-                                   (re.search(r"\b(cost|costs|price|priced|estimate|estimated|at)\b", clause, re.I)
-                                    or re.search(re.escape(name) + r"\s*\$", clause, re.I)) and
-                                   re.search(r"(?<![\d.])" + re.escape(f"{price:g}") + r"(?!\d|\.\d)", clause.replace(",", ""))
-                                   for clause in clauses)
-                    if not grounded:
+                    grounded = preserving or bool(supplied_price_quote(text, name, price,
+                        [choice["value"] for choice in value]))
+                    if not grounded or not money_quote(text, price, complete=True):
                         errors.append(f"supply the price for {name}; a budget cap is not a price")
                 elif price is None and old.get(name) is not None and not re.search(r"\b(unknown|unsure|remove|clear)\b", text, re.I):
                     errors.append(f"keep the supplied price for {name}")

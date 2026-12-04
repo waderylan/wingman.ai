@@ -36,7 +36,7 @@ def test_public_research_has_no_private_history_or_owner_tools_and_keeps_exact_p
             result = json.loads(next(m["content"] for m in messages if m["role"] == "tool"))
             passage = result["sources"][0]["passages"][-1]
             return completion(ToolCall("forbidden", "delete_note", {"id": 1}),
-                              ToolCall("answer", "answer_research", {"reply": "Cafe Verde serves Mexican food.", "citations": [{"passage_id": passage["id"]}]}))
+                              ToolCall("answer", "answer_research", {"reply": "Cafe Verde serves Mexican food.", "citations": [{"passage_id": passage["id"]}], "clarification": False}))
     chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "chat.jsonl")
     chat.coordinator, chat.search = Coordinator(), Search()
     chat._append({"role": "owner", "text": "PRIVATE_HISTORY_MARKER", "at": 1})
@@ -59,7 +59,7 @@ def test_failed_followup_cannot_claim_success_from_older_links(prefs, tmp_path):
                 return completion(ToolCall("route", "route_owner_message", {"group_ids": [], "access": "research"}))
             if self.calls == 2:
                 return completion(ToolCall("search", "tavily_search", {"query": "Thai restaurants Pasadena"}))
-            return completion(ToolCall("answer", "answer_research", {"reply": "These Thai options are ready.", "citations": []}))
+            return completion(ToolCall("answer", "answer_research", {"reply": "These Thai options are ready.", "citations": [], "clarification": False}))
     chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "chat.jsonl")
     chat.coordinator, chat.search = Coordinator(), Search()
     old = {"url": "https://example.org/menu", "title": "Cafe Verde", "quote": "Mexican food", "retrieved_at": datetime.now(timezone.utc).isoformat()}
@@ -86,7 +86,7 @@ def test_useful_answer_is_saved_complete_without_cosmetic_rejection(prefs, tmp_p
                 return completion(ToolCall("search","tavily_search",{"query":"Mexican restaurants Pasadena"}))
             source=json.loads(next(m["content"] for m in messages if m["role"]=="tool"))["sources"][0]
             return completion(ToolCall("answer","answer_research",{"reply":answer,
-                "citations":[{"passage_id":source["passages"][0]["id"]}]*7}))
+                "citations":[{"passage_id":source["passages"][0]["id"]}]*7, "clarification": False}))
     chat=OwnerChat(Profile(),writes(prefs),Model(),tmp_path/"chat.jsonl")
     chat.coordinator,chat.search=Coordinator(),Search()
     result=asyncio.run(chat.reply("Compare public options in Pasadena","complete-answer", web_search=True))
@@ -111,8 +111,27 @@ def test_exhausted_search_tools_leave_supported_answer_available(prefs, tmp_path
             assert [t["function"]["name"] for t in tools] == ["answer_research"]
             source=json.loads(next(m["content"] for m in messages if m["role"]=="tool"))["sources"][0]
             return completion(ToolCall("answer","answer_research",{"reply":"Cafe Verde serves Mexican food.",
-                "citations":[{"passage_id":source["passages"][0]["id"]}]}))
+                "citations":[{"passage_id":source["passages"][0]["id"]}], "clarification": False}))
     chat=OwnerChat(Profile(),writes(prefs),Model(),tmp_path/"chat.jsonl")
     chat.coordinator,chat.search=Coordinator(),Search()
     result=asyncio.run(chat.reply("Find Mexican food in Pasadena","bounded-research", web_search=True))
     assert result["sources"] and "Cafe Verde" in result["text"] and not result["changes"]
+
+
+def test_clarification_is_a_typed_choice_not_trailing_punctuation(prefs, tmp_path):
+    question = "Which city or area are you looking in? I'll search for quiet coffee shops there."
+    class Search:
+        async def search(self, query):
+            raise AssertionError("no search before the area is known")
+    class Model:
+        calls = 0
+        async def complete(self, messages, tools):
+            self.calls += 1
+            if self.calls == 1:
+                return completion(ToolCall("route", "route_owner_message", {"group_ids": [], "access": "research"}))
+            return completion(ToolCall("answer", "answer_research", {"reply": question, "citations": [], "clarification": True}))
+    chat = OwnerChat(Profile(), writes(prefs), Model(), tmp_path / "chat.jsonl")
+    chat.coordinator, chat.search = Coordinator(), Search()
+    result = asyncio.run(chat.reply("Search for a quiet coffee shop where I could study this week.", "ask-area", web_search=True))
+    assert result["text"] == question and result["sources"] == []
+    assert chat.state.get("private")["pending_question"] == question

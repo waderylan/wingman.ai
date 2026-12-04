@@ -19,8 +19,8 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
     for event in occurrences:
         if str(event.get("STATUS", "")).upper() == "CANCELLED":
             continue
-        ev_start = _as_datetime(event.start, zone) + shift
-        ev_end = _as_datetime(event.end, zone) + shift
+        ev_start = as_datetime(event.start, zone) + shift
+        ev_end = as_datetime(event.end, zone) + shift
         if ev_start < end and ev_end > start:
             events.append({
                 "uid": str(event.get("UID", "")),
@@ -83,7 +83,8 @@ def is_tentative(event) -> bool:
     return str(event.get("STATUS", "")).upper() == "TENTATIVE"
 
 
-def _as_datetime(value, zone: ZoneInfo) -> datetime:
+def as_datetime(value, zone: ZoneInfo) -> datetime:
+    """Interpret dates and floating clocks in the owner's zone; retain aware instants."""
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=zone)
     if isinstance(value, date):

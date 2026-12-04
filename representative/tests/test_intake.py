@@ -134,6 +134,22 @@ def test_unchanged_ready_setup_requires_an_actual_answer_to_the_current_question
     assert "conversational progress" in json.dumps(model.calls[-1][0])
 
 
+def test_a_question_on_a_ready_setup_keeps_it_ready_and_a_changed_fact_is_rechecked(tmp_path):
+    answer = "You picked Wednesday, December 2. Is this a trail you already know?"
+    model = Model({"invitees": ["bob"], "values": {"activity": "Mushroom walk", "earliest": "2026-12-02", "latest": "2026-12-02"},
+                   "date_only": ["earliest", "latest"]},
+                  {"values": {}, "question_answer": answer},
+                  {"values": {"activity": "Mushroom or bird walk"}, "action": "answer", "needs_clarification": True,
+                   "question_answer": "Which one do you want?"})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "A mushroom walk with Bob on December 2.")
+    asked = turn(agent, "Remind me, which day of the week did I pick?", first["draft_id"])
+    assert first["ready"] and asked["ready"] and asked["action"] == "review"
+    assert asked["reply"].startswith(answer) and asked["request"] == first["request"]
+    changed = turn(agent, "Make it a mushroom or bird walk.", first["draft_id"])
+    assert not changed["ready"] and changed["action"] == "continue"
+
+
 def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tmp_path):
     facts = {"invitees": ["bob"], "action": "submit", "values": {
         "activity": "Shared activity", "earliest": "2026-12-01T13:00", "latest": "2026-12-01T16:00",
@@ -155,6 +171,18 @@ def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tm
     assert len(model.calls) == 4
     schema = model.calls[-1][1][0]["function"]["parameters"]["properties"]["values"]
     assert not schema.get("required")
+
+
+def test_go_ahead_submits_a_ready_review_despite_an_unanswered_optional_question(tmp_path):
+    model = Model({"invitees": ["carol"], "values": {"activity": "Sourdough baking", "earliest": "2026-12-13T10:00",
+                   "latest": "2026-12-13T13:00"},
+                   "follow_up": {"field": "preferences", "question": "Build a starter from scratch or use an active one?"}},
+                  {"values": {}, "action": "submit"})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Sourdough baking with Carol on December 13 between 10am and 1pm.")
+    assert first["ready"] and first["action"] == "review" and first["follow_up"] == "preferences"
+    sent = turn(agent, "Looks good, create the group.", first["draft_id"])
+    assert sent["action"] == "submit" and sent["request"] == first["request"] and len(model.calls) == 2
 
 
 def test_missing_facts_cannot_submit_and_question_punctuation_does_not_block_ready_review(tmp_path):

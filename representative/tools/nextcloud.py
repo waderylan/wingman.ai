@@ -7,6 +7,7 @@ from Nextcloud; a write whose outcome is unknown is reconciled before it is trie
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+from time import sleep
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -14,7 +15,7 @@ import httpx
 import icalendar
 import recurring_ical_events
 
-from representative.tools.calendar import WEEKDAYS, group_metadata, is_tentative, repeat_of
+from representative.tools.calendar import WEEKDAYS, as_datetime, group_metadata, is_tentative, repeat_of
 
 DAV = "{DAV:}"
 CALDAV = "{urn:ietf:params:xml:ns:caldav}"
@@ -26,6 +27,8 @@ CALENDAR_QUERY = """<?xml version="1.0"?>
 CTAG_QUERY = """<?xml version="1.0"?>
 <d:propfind xmlns:d="DAV:" xmlns:cs="http://calendarserver.org/ns/"><d:prop><cs:getctag/></d:prop></d:propfind>"""
 NOTES = "/index.php/apps/notes/api/v1/notes"
+BUSY = (423, 500, 503)  # a locked record or database; the write may or may not have been saved
+RETRY_DELAYS = (1.0, 3.0)
 
 
 class WriteError(Exception):
@@ -36,8 +39,35 @@ class Stale(WriteError):
     """The record changed since the owner read it; nothing was written."""
 
 
+class WriteRejected(WriteError):
+    """The source explicitly rejects a creation without saving a record; owner retry is safe."""
+
+
 class MissingRecord(WriteError):
     """The owner's account has no such record."""
+
+
+def send_write(send, landed) -> httpx.Response | None:
+    """Sends one write, at most three times. A timeout (or `send` returning None) or a busy answer leaves the outcome
+    unknown, so `landed()` reads Nextcloud before each new attempt and the write is sent again only if it is not held.
+
+    Returns Nextcloud's last answer, or None once Nextcloud holds the write; the caller still verifies the record.
+    Any other answer, including 412, is returned at once. Raises WriteError if the last attempt timed out unsaved.
+    """
+    for attempt in range(1 + len(RETRY_DELAYS)):
+        if attempt:
+            sleep(RETRY_DELAYS[attempt - 1])
+        try:
+            response = send()
+        except httpx.TimeoutException:
+            response = None
+        if response is not None and response.status_code not in BUSY:
+            return response
+        if landed():
+            return None
+    if response is None:
+        raise WriteError("Nextcloud did not answer and does not hold the change; nothing was saved")
+    return response
 
 
 @dataclass(frozen=True)
@@ -174,15 +204,18 @@ class CalendarWriter(CalendarReader):
         return None
 
     def events(self, start: datetime, end: datetime, zone) -> list[dict]:
-        """Occurrences overlapping [start, end) for the owner's calendar view, each with its object's ETag;
+        """Occurrences overlapping [start, end) for the owner's calendar view, in `zone`, each with its object's ETag;
         a repeating event's occurrences are marked, and carry its `repeat` rule when the app can edit the series."""
         found = []
         for obj in self.objects():
             repeats = len(obj["ical"].events) > 1 or any(k in e for e in obj["ical"].events for k in ("RRULE", "RDATE"))
-            for event in recurring_ical_events.of(obj["ical"]).between(start, end):
+            margin = timedelta(days=1)
+            for event in recurring_ical_events.of(obj["ical"]).between(start - margin, end + margin):
                 if str(event.get("STATUS", "")).upper() == "CANCELLED":
                     continue
-                ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
+                ev_start, ev_end = (as_datetime(t, zone).astimezone(zone) for t in (event.start, event.end))
+                if ev_start >= end or ev_end <= start:
+                    continue
                 found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
                               "start": ev_start.isoformat(), "end": ev_end.isoformat(),
                               "tentative": is_tentative(event), "repeats": repeats, "repeat": edit_rule(obj["ical"].events),
@@ -197,25 +230,23 @@ class CalendarWriter(CalendarReader):
         return icalendar.Calendar.from_ical(response.content).events[0]
 
     def _put(self, href: str, cal: icalendar.Calendar, precondition: dict) -> httpx.Response | None:
-        try:
-            return self.http.put(href, content=cal.to_ical(),
-                                 headers={"Content-Type": "text/calendar; charset=utf-8", **precondition})
-        except httpx.TimeoutException:
-            return None
+        return self.http.put(href, content=cal.to_ical(),
+                             headers={"Content-Type": "text/calendar; charset=utf-8", **precondition})
+
+    def _holds(self, href: str, expected: icalendar.Event) -> bool:
+        stored = self._get(href)
+        return stored is not None and describe(stored) == describe(expected)
 
     def _verified(self, href: str, expected: icalendar.Event) -> dict:
-        stored = self._get(href)
-        if stored is None or describe(stored) != describe(expected):
+        if not self._holds(href, expected):
             raise WriteError("Nextcloud does not hold the event as written")
-        return describe(stored)
+        return describe(expected)
 
     def create(self, cal: icalendar.Calendar) -> dict:
         """Creates the event in `cal` at a href derived from its UID; a repeated create of the same UID is a no-op."""
         event = cal.events[0]
         href = f"{self.path}{quote(str(event['UID']))}.ics"
-        response = self._put(href, cal, {"If-None-Match": "*"})
-        if response is None and self._get(href) is None:  # outcome unknown: reconcile, then retry once
-            response = self._put(href, cal, {"If-None-Match": "*"})
+        response = send_write(lambda: self._put(href, cal, {"If-None-Match": "*"}), lambda: self._get(href) is not None)
         if response is not None and response.status_code not in (201, 204, 412):
             raise WriteError(f"Nextcloud refused the event (HTTP {response.status_code})")
         return self._verified(href, event)
@@ -245,7 +276,8 @@ class CalendarWriter(CalendarReader):
         prior = previous if isinstance(previous, list) else [previous]
         if not any(matches(record) for record in prior):
             raise Stale("The linked calendar event changed. Review it before syncing the agreed plan")
-        response = self._put(obj["href"], cal, {"If-Match": obj["etag"]})
+        response = send_write(lambda: self._put(obj["href"], cal, {"If-Match": obj["etag"]}),
+                              lambda: self._holds(obj["href"], event))
         if response is not None and response.status_code == 412:
             raise Stale("The calendar changed while saving the agreed plan; it will be checked again")
         if response is not None and response.status_code not in (201, 204):
@@ -294,14 +326,13 @@ class CalendarWriter(CalendarReader):
         event.add("DTSTAMP", datetime.now(timezone.utc))
         sequence = int(event.pop("SEQUENCE", 0)) + 1
         event.add("SEQUENCE", sequence)
-        response = self._put(obj["href"], obj["ical"], {"If-Match": obj["etag"]})
-        if response is None:
+        def landed():
             stored = self._get(obj["href"])
-            if stored is None or int(stored.get("SEQUENCE", 0)) != sequence:
-                raise WriteError("the update timed out and Nextcloud does not hold it; nothing was changed")
-        elif response.status_code == 412:
+            return stored is not None and int(stored.get("SEQUENCE", 0)) == sequence
+        response = send_write(lambda: self._put(obj["href"], obj["ical"], {"If-Match": obj["etag"]}), landed)
+        if response is not None and response.status_code == 412:
             raise Stale("the event changed since it was read; read the calendar again")
-        elif response.status_code not in (201, 204):
+        if response is not None and response.status_code not in (201, 204):
             raise WriteError(f"Nextcloud refused the update (HTTP {response.status_code})")
         return self._verified(obj["href"], event)
 
@@ -309,10 +340,8 @@ class CalendarWriter(CalendarReader):
         """Deletes one event, or a whole series with any changed occurrences, if unchanged since read; verified by reading it back."""
         obj = self._object(uid, etag)
         gone = describe(obj["ical"].events[0])
-        try:
-            response = self.http.delete(obj["href"], headers={"If-Match": obj["etag"]})
-        except httpx.TimeoutException:
-            response = None
+        response = send_write(lambda: self.http.delete(obj["href"], headers={"If-Match": obj["etag"]}),
+                              lambda: self._get(obj["href"]) is None)
         if response is not None and response.status_code == 412:
             raise Stale("the event changed since it was read; read the calendar again")
         if response is not None and response.status_code not in (200, 204, 404):
@@ -383,14 +412,21 @@ class Notes(NotesReader):
         return {k: stored[k] for k in ("id", "title", "content", "etag")}
 
     def create(self, title: str, content: str, category: str = "") -> dict:
-        try:
-            response = self.http.post(NOTES, json={"title": title, "content": content, "category": category})
-        except httpx.TimeoutException:
-            same = [n for n in self.list() if n["title"] == title and self.get(n["id"])["content"] == content]
-            if not same:
-                raise WriteError("creating the note timed out and Nextcloud does not hold it; nothing was saved")
-            return self._verified(same[0]["id"], content)
+        """Creates one note. Notes that existed before are excluded when an unknown outcome is reconciled."""
+        before = {n["id"] for n in self.list()}
+        created = []
+
+        def landed():
+            created[:] = [n["id"] for n in self.list()
+                          if n["id"] not in before and (self.find(n["id"]) or {}).get("content") == content]
+            return bool(created)
+        body = {"title": title, "content": content, "category": category}
+        response = send_write(lambda: self.http.post(NOTES, json=body), landed)
+        if response is None:
+            return self._verified(created[0], content)
         if response.status_code != 200:
+            if response.status_code in (400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 507):
+                raise WriteRejected(f"Nextcloud refused the note (HTTP {response.status_code})")
             raise WriteError(f"Nextcloud refused the note (HTTP {response.status_code})")
         return self._verified(response.json()["id"], content)
 
@@ -398,10 +434,10 @@ class Notes(NotesReader):
         """Saves `content` if the note still has the ETag the owner read; Nextcloud makes that check in the write itself."""
         if not etag:
             etag = self.get(note_id)["etag"]
-        try:
-            response = self.http.put(f"{NOTES}/{note_id}", json={"content": content},
-                                     headers={"If-Match": f'"{etag}"'})
-        except httpx.TimeoutException:
+        response = send_write(lambda: self.http.put(f"{NOTES}/{note_id}", json={"content": content},
+                                                    headers={"If-Match": f'"{etag}"'}),
+                              lambda: (self.find(note_id) or {}).get("content") == content)
+        if response is None:
             return self._verified(note_id, content)
         if response.status_code == 404:
             raise MissingRecord(f"no note with id {note_id}")
@@ -416,10 +452,8 @@ class Notes(NotesReader):
         current = self.get(note_id)
         if etag and etag != current["etag"]:
             raise Stale("the note changed since it was read")
-        try:
-            response = self.dav.delete(href, headers={"If-Match": file_etag})
-        except httpx.TimeoutException:
-            response = None
+        response = send_write(lambda: self.dav.delete(href, headers={"If-Match": file_etag}),
+                              lambda: self.http.get(f"{NOTES}/{note_id}").status_code == 404)
         if response is not None and response.status_code == 412:
             raise Stale("the note changed since it was read; read it again")
         if response is not None and response.status_code not in (200, 204, 404):

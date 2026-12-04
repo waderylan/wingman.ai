@@ -1,0 +1,1243 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Kite repair and test flight",
+    "details": "Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.",
+    "values": {
+      "duration_minutes": 150,
+      "earliest": "2026-12-12T00:00:00-08:00",
+      "activity": "Kite repair and test flight",
+      "latest": "2026-12-14T00:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Kite repair and test flight",
+        "end": "2026-12-12T12:30:00-08:00",
+        "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+        "start": "2026-12-12T10:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Meet at Harbor Meadow picnic shelter for kite repairs and test flights using Alice's existing repair kit;"
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Kite repair and test flight",
+        "end": "2026-12-12T19:30:00-08:00",
+        "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+        "start": "2026-12-12T17:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the kite repair and test flight to a clear window after Alice's busy period, keeping the free plan unchanged."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Kite repair and test flight",
+        "end": "2026-12-13T22:30:00+00:00",
+        "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+        "start": "2026-12-13T20:00:00+00:00"
+      },
+      "status": "agreed",
+      "note": "Moves to the next clear window after Bob's schedule conflict, keeping the same no-cost repair-and-fly plan at the\u2026"
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T01:00:00+00:00",
+          "start": "2026-12-12T17:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T07:00:00+00:00",
+          "start": "2026-12-13T01:00:00+00:00"
+        },
+        {
+          "end": "2026-12-13T20:00:00+00:00",
+          "start": "2026-12-13T15:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3b6866f0-21ce-48a9-966f-d2fffc353e9a",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v1",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "3b6866f0-21ce-48a9-966f-d2fffc353e9a",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a1ca8c93-5e56-4300-89eb-78f3b4453e27",
+        "terms": {
+          "start": "2026-12-12T10:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-12T12:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v1",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "a1ca8c93-5e56-4300-89eb-78f3b4453e27",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "97da5bab-5497-416a-9fda-473e334defee",
+        "terms": {
+          "start": "2026-12-12T17:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-12T19:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v2",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "97da5bab-5497-416a-9fda-473e334defee",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "63fd780c-8abc-4ae1-b8be-6b5ec9955560",
+        "terms": {
+          "start": "2026-12-12T17:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-12T19:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v2",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "63fd780c-8abc-4ae1-b8be-6b5ec9955560",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "1c3ff456-bdce-4c6f-bafa-47a6ae69c201",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "1c3ff456-bdce-4c6f-bafa-47a6ae69c201",
+        "proposal_id": "plan-7971975f-v3",
+        "type": "PlanAgreed",
+        "title": "Kite repair and test flight",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "3267fd54-0be8-4f4f-8f15-964478a9a9ca",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "3267fd54-0be8-4f4f-8f15-964478a9a9ca",
+        "proposal_id": "plan-7971975f-v3",
+        "type": "PlanAgreed",
+        "title": "Kite repair and test flight",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d53cfe86-60ce-4d00-8aaf-7b888dbfc62a",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v3",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "d53cfe86-60ce-4d00-8aaf-7b888dbfc62a",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1dcf1a58-b18e-470d-aa57-14c3699f7037",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7971975f-v3",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "1dcf1a58-b18e-470d-aa57-14c3699f7037",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "1c09e782-f507-45db-9ebf-b7404fee3b59",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-7971975f-v3",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "1c09e782-f507-45db-9ebf-b7404fee3b59",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "99256871-2613-496b-bc4a-d82343a1618f",
+        "terms": {
+          "start": "2026-12-13T20:00:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Kite repair and test flight",
+          "plan": "Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.",
+          "end": "2026-12-13T22:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-7971975f-v3",
+        "group_purpose": "{\"title\": \"Kite repair and test flight\", \"values\": {\"duration_minutes\": 150, \"earliest\": \"2026-12-12T00:00:00-08:00\", \"activity\": \"Kite repair and test flight\", \"latest\": \"2026-12-14T00:00:00-08:00\"}, \"details\": \"Meet by the picnic shelter at Harbor Meadow. Patch tape and spare spars come from the repair kit Alice already owns; there is nothing to buy, rent or pay for.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "99256871-2613-496b-bc4a-d82343a1618f",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "71a21efb-98b0-4616-896b-1ef7d2c0f195",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-14T00:00:00-08:00",
+        "window_start": "2026-12-12T00:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "71a21efb-98b0-4616-896b-1ef7d2c0f195",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "a31ea52d-f118-4d70-9434-a20737f0571b",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-14T00:00:00-08:00",
+        "window_start": "2026-12-12T00:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "a31ea52d-f118-4d70-9434-a20737f0571b",
+        "group_id": "plan-7971975f"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.984000000054948,
+      "prompt_tokens": 5545,
+      "completion_tokens": 306,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objected to the Dec 12 10:00-12:30 time due to a schedule conflict. Her answered busy window starts 2026-12-12T17:00:00+00:00, so moving the proposal to the Dec 13 clear window avoids the known conflict while keeping the activity, plan, no-required-spending scope, and zero cost unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0939999999245629,
+      "prompt_tokens": 1909,
+      "completion_tokens": 225,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses Alice's existing repair kit and picnic shelter meeting place with no purchases, rentals, or paid services, so no required spending exists and the per-person total is 0.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, rentals, paid services, or other monetary commitments are required; Alice's existing kit and the shelter are used, not bought.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 8.422000000020489,
+      "prompt_tokens": 5885,
+      "completion_tokens": 300,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob objected to the Dec 12 17:00-19:30 time due to a schedule conflict. His answered busy window starts 2026-12-12T17:00:00+00:00, so moving the proposal to the Dec 13 clear window avoids the known conflict while keeping the activity, plan, no-required-spending scope, and zero cost unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.172000000020489,
+      "prompt_tokens": 1909,
+      "completion_tokens": 248,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal and context: kite repair and test flight at the picnic shelter at Harbor Meadow, using Alice's existing repair kit with no purchases, rentals, or paid services. The declared spending scope is no_required_spending and the per-person cost is 0, which is consistent because nobody must pay for anything.\", \"question\": \"\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan uses only Alice's existing repair kit and requires no purchases, rentals, paid services, or other monetary commitments by any participant.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.375,
+      "prompt_tokens": 1909,
+      "completion_tokens": 232,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan uses only Alice's existing repair kit and requires no purchases, rentals, paid services, or other monetary commitments, so the declared no_required_spending scope and 0 per-person cost match the concrete terms.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy, rent, or pay for anything; the repair kit and materials are already owned, and there are no paid services or admissions.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.297000000020489,
+      "prompt_tokens": 4759,
+      "completion_tokens": 1742,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Kite repair and test flight\", \"start\": \"2026-12-13T20:00:00+00:00\", \"end\": \"2026-12-13T22:30:00+00:00\", \"plan\": \"Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves to the next clear window after Bob's schedule conflict, keeping the same no-cost repair-and-fly plan at the picnic shelter.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.797000000020489,
+      "prompt_tokens": 2933,
+      "completion_tokens": 1188,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Kite repair and test flight\", \"start\": \"2026-12-12T10:00:00-08:00\", \"end\": \"2026-12-12T12:30:00-08:00\", \"plan\": \"Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Meet at Harbor Meadow picnic shelter for kite repairs and test flights using Alice's existing repair kit; free for everyone.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.219000000040978,
+      "prompt_tokens": 3582,
+      "completion_tokens": 236,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose within the requested window and then verify it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.98499999998603,
+      "prompt_tokens": 5231,
+      "completion_tokens": 314,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objected to the Dec 12 10:00-12:30 time due to a schedule conflict. Her answered busy window starts 2026-12-12T17:00:00+00:00, so moving the proposal to the Dec 13 clear window avoids the known conflict while keeping the activity, plan, no-required-spending scope, and zero cost unchanged.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 12.469000000040978,
+      "prompt_tokens": 4282,
+      "completion_tokens": 4147,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Kite repair and test flight\", \"start\": \"2026-12-12T17:00:00-08:00\", \"end\": \"2026-12-12T19:30:00-08:00\", \"plan\": \"Meet at the picnic shelter at Harbor Meadow. Use Alice's existing repair kit (patch tape and spare spars) to repair kites, then test-fly them. No purchases, rentals, or paid services are needed.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the kite repair and test flight to a clear window after Alice's busy period, keeping the free plan unchanged.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-03T15:15:27.074050-08:00",
+      "proposal_id": "plan-7971975f-v3"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-03T15:15:27.372969-08:00",
+      "proposal_id": "plan-7971975f-v3"
+    }
+  ]
+}

@@ -29,6 +29,11 @@ class CoordinatorOwnerAPI:
     async def home(self) -> dict:
         return await self._json("GET", "/api/owner/home")
 
+    async def sync(self, since: str | None = None) -> dict:
+        """Compact changes for background membership and agreement synchronization."""
+        suffix = f"?since={quote(since, safe='')}" if since else ""
+        return await self._json("GET", f"/api/owner/sync{suffix}")
+
     async def users(self) -> dict:
         return await self._json("GET", "/api/users")
 

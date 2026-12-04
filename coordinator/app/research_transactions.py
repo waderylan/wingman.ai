@@ -80,4 +80,5 @@ async def record_research(lifecycle, op_id, generation, key, result):
                     sources=public_sources(result["sources"]))
         lifecycle._save_group(tx, group)
         return group
-    return await run(lifecycle.db.transaction())
+    saved = await run(lifecycle.db.transaction())
+    return (await lifecycle.group_ref(saved["id"]).get()).to_dict()

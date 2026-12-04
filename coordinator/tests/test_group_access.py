@@ -157,10 +157,14 @@ def test_message_deadline_preserves_one_owner_entry_and_allows_same_operation_re
             await asyncio.sleep(10)
         return "The request is saved; no approvals are recorded.", None, [], None
 
+    async def friends(*args):
+        return {"friends": []}
+
     monkeypatch.setattr(main_module, "GROUP_MESSAGE_SECONDS", 0.01)
     monkeypatch.setattr(conversation, "answer", answer)
     client.app.state.conversation_model = object()
     created = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    monkeypatch.setattr(main_module.friends, "listing", friends)
     route = f"/api/groups/{created}"
     payload = {"message": "What still needs to happen?", "operation_id": "bounded-message-01"}
     first = client.post(route + "/messages", headers=as_("a"), json=payload)

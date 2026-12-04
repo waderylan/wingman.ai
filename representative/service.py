@@ -87,6 +87,7 @@ class Service:
         self.runtimes[runtime.owner_id] = runtime
 
     async def start_runtime(self, owner_id: str):
+        await asyncio.to_thread(self.provisioner.recover_replacement, owner_id)
         self._serve(await self._open(owner_id))
 
     async def start_all(self):
@@ -128,6 +129,7 @@ class Service:
         async with self._sign_up_lock, self._refresh_lock(owner_id):
             if self.accounts.representative(owner_id) != "connected":
                 raise NotConnected(owner_id)
+            await asyncio.to_thread(self.provisioner.begin_replacement, owner_id, "connected")
             refresh = PlanningRefresh(self.state_dir / owner_id, self.runtimes[owner_id].coordinator)
             generation, previous = refresh.begin()
             undo = None
@@ -139,6 +141,11 @@ class Service:
                     await asyncio.to_thread(undo)
                 refresh.restore(generation, previous)
                 raise
+            try:
+                await asyncio.to_thread(self.provisioner.commit_replacement, owner_id)
+            except BaseException:
+                await runtime.close()
+                raise
             await self._replace(runtime)
 
     async def switch_to_hosted(self, owner_id: str):
@@ -149,6 +156,7 @@ class Service:
             if self.accounts.representative(owner_id) != "connected":
                 raise NotConnected(owner_id)
             async with self.runtimes[owner_id].membership.lock:
+                await asyncio.to_thread(self.provisioner.begin_replacement, owner_id, "hosted")
                 refresh = PlanningRefresh(self.state_dir / owner_id, self.runtimes[owner_id].coordinator)
                 generation, previous = refresh.begin()
                 undo = None
@@ -156,13 +164,17 @@ class Service:
                 try:
                     undo = await asyncio.to_thread(self.provisioner.add_hosted, owner_id)
                     runtime = await self._open_hosted(owner_id)
-                    self.accounts.set_representative(owner_id, "hosted")
                 except BaseException:
                     if runtime:
                         await runtime.close()
                     if undo:
                         await asyncio.to_thread(undo)
                     refresh.restore(generation, previous)
+                    raise
+                try:
+                    await asyncio.to_thread(self.provisioner.commit_replacement, owner_id)
+                except BaseException:
+                    await runtime.close()
                     raise
                 await self._replace(runtime)
 

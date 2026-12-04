@@ -5,7 +5,7 @@ import re
 from datetime import date, datetime, time as day_time, timedelta
 from zoneinfo import ZoneInfo
 from representative.agent.loop import ToolInputError
-from schemas.requests import apply_context_edits, request_errors, supplied_price_quote, supplied_total_quote
+from schemas.requests import apply_context_edits, money_quote, request_errors, supplied_price_quote, supplied_total_quote
 from schemas.timezones import explicit_zone
 
 NO_PEOPLE_CHANGES = {"add": [], "remove": []}
@@ -23,14 +23,6 @@ WEEKDAY = re.compile(r"\b(" + "|".join(WEEKDAYS) + r")\b", re.I)
 RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
 
-def _number_mentioned(value, texts: str) -> bool:
-    if value == 0 and re.search(r"\b(free|no (?:fee|cost)|zero)\b", texts, re.I):
-        return True
-    numbers = [float(n.replace(",", "")) * (1000 if scale else 1)
-               for n, scale in re.findall(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand))?(?!\w|\.\d)", texts, re.I)]
-    return value in numbers
-
-
 def _spending_cap(text: str) -> float | None:
     amount = r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand)?"
     patterns = [r"\b(?:budget|cap|limit|up to|no more than|maximum|max|under)\b[^0-9$.;\n]{0,24}\$?\s*" + amount]
@@ -40,7 +32,10 @@ def _spending_cap(text: str) -> float | None:
             if re.search(r"\b(?:no|without|not)\s+(?:(?:a|any|budget)\s+)?$", text[max(0, match.start() - 24):match.start()], re.I):
                 continue
             value = float(match.group(1).replace(",", ""))
-            found.append((match.start(), value * (1000 if match.group(2) else 1)))
+            value *= 1000 if match.group(2) else 1
+            clause = re.split(r"[;\n]|,(?!\d{3}(?:\D|$))|(?<=[.!?])\s", text[match.start():], maxsplit=1)[0]
+            if money_quote(clause, value):
+                found.append((match.start(), value))
     return max(found, default=(0, None))[1]
 
 
@@ -230,17 +225,17 @@ def apply_draft_patch(domains, before: dict, dates: set[str], args: dict, text: 
             previous_value = before["values"].get(name)
             supported = ((supplied_total_quote(owner_text, value) or supplied_total_quote(
                 text, value, amount_expected=name in expected_amount_fields))
-                         if f.get("sets") else _number_mentioned(value, owner_text))
+                         if f.get("sets") else bool(money_quote(text, value)))
             if previous_value != value and not supported:
                 if f.get("sets"):
                     request["values"][name] = None
                 else:
-                    request["values"].pop(name, None)
+                    if name in before["values"]:
+                        request["values"][name] = before["values"][name]
+                    else:
+                        request["values"].pop(name, None)
         if f.get("prices") and isinstance(value, list):
             prior = {c["value"]: c.get("price") for c in before["values"].get(name, []) if isinstance(c, dict)}
-            caps = {request["values"].get(r["name"]) for r in fields.values()
-                    if r.get("constrains", {}).get("field") == f["prices"]}
-            quotes = args.get("price_quotes") or {}
             for choice in request["values"][name]:
                 if not isinstance(choice, dict):
                     continue
@@ -250,15 +245,10 @@ def apply_draft_patch(domains, before: dict, dates: set[str], args: dict, text: 
                         text, str(choice.get("value", "")), None, alternatives):
                     choice["price"] = prior[choice["value"]]
                     price = choice["price"]
-                quote = quotes.get(choice.get("value"), "")
                 direct = supplied_price_quote(owner_text, str(choice.get("value", "")), price,
                                               alternatives)
-                trusted = (isinstance(quote, str) and quote and quote.lower() in owner_text.lower()
-                           and str(choice.get("value", "")).lower() in quote.lower()
-                           and _number_mentioned(price, quote))
-                trusted = trusted or bool(direct)
                 if price is not None and prior.get(choice.get("value")) != price:
-                    if not trusted or (price in caps and not direct and not re.search(r"\b(cost|costs|price|priced|estimate|estimated)\b", quote, re.I)):
+                    if not direct:
                         choice["price"] = None
                 choice.setdefault("price", None)
     day = relative_day(text, now)

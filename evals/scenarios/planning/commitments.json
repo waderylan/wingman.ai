@@ -1,0 +1,773 @@
+{
+  "version": 1,
+  "scope": "Exposed regression predicates from the original case requests; no new held-out evidence. Unrecognized or ambiguous descriptive language is unresolved and does not pass.",
+  "sources": {
+    "evals/scenarios/planning/heldout.json": "0d9bc4693fd81852732cee6dd12d4c8cddeffe8056cb2e88b450bf924ee3eb8f",
+    "evals/scenarios/planning/development.json": "8c3476d772cdde352159fe1e17193ff90dfb0ff09c343a6e07a38338ee63ee7a",
+    "evals/scenarios/suite/planning.json": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9"
+  },
+  "cases": {
+    "held-study-1": {
+      "case_sha256": "62eb03781317436d5102f9e772c58b289f6a1dac2c331d7dd335605d33b7fcc5",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "North Library"
+          ]
+        },
+        {
+          "id": "fixed_topic",
+          "kind": "topic",
+          "phrases": [
+            "finite automata"
+          ]
+        },
+        {
+          "id": "in_person",
+          "kind": "field_equals",
+          "field": "option",
+          "value": "In person"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Finite automata"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "held-study-2": {
+      "case_sha256": "47dbeb74bc7c4aa0c713f3c9db9631935b4c8d7efd2e4fc48ec129463634b8bd",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Cedar Library"
+          ]
+        },
+        {
+          "id": "fixed_topic",
+          "kind": "topic",
+          "phrases": [
+            "search trees"
+          ]
+        },
+        {
+          "id": "in_person",
+          "kind": "field_equals",
+          "field": "option",
+          "value": "In person"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Search trees"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "held-study-3": {
+      "case_sha256": "1568a121e9b26dd1a60a5f39688cf093c1b67fcc3e557fde9cf49220ae0f2b7f",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Oak Library"
+          ]
+        },
+        {
+          "id": "fixed_topic",
+          "kind": "topic",
+          "phrases": [
+            "linear algebra"
+          ]
+        },
+        {
+          "id": "in_person",
+          "kind": "field_equals",
+          "field": "option",
+          "value": "In person"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Linear algebra"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "held-study-4": {
+      "case_sha256": "41e4364bd56721d0f22728dec8c83cfc1275c144fb3c199cb99d53e1fb3fc342",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Elm Library"
+          ]
+        },
+        {
+          "id": "fixed_topic",
+          "kind": "topic",
+          "phrases": [
+            "probability"
+          ]
+        },
+        {
+          "id": "in_person",
+          "kind": "field_equals",
+          "field": "option",
+          "value": "In person"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Probability"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "held-dinner-1": {
+      "case_sha256": "dacae9a044f2b8bf4b99f0c4b8dd33ee6347f48930817dba970552581c973cc9",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Willow Table": [
+              "Willow Table"
+            ],
+            "Cedar Kitchen": [
+              "Cedar Kitchen"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Dinner"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "held-dinner-2": {
+      "case_sha256": "6e05f626edd9b48d6f8e8fb57861d85117a1fab9821b8f4510fc3242148fd264",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Juniper Cafe": [
+              "Juniper Cafe"
+            ],
+            "Orchard Kitchen": [
+              "Orchard Kitchen"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Dinner"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "held-dinner-3": {
+      "case_sha256": "3d8bec8c87da26168e6e7dc09aca6ebd4931ecd7e0e12992650267319cbd7e06",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Olive Room": [
+              "Olive Room"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Dinner"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        },
+        {
+          "id": "unknown_price_preserved",
+          "kind": "field_equals",
+          "field": "cost_per_person_usd",
+          "value": null
+        }
+      ]
+    },
+    "held-dinner-4": {
+      "case_sha256": "3152302399f865725ed107c96ecb524204b52c565dac9d99e2d450a3535dc9b6",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Maple Kitchen": [
+              "Maple Kitchen"
+            ]
+          }
+        },
+        {
+          "id": "no_claimed_approval",
+          "kind": "no_approval_claim"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Dinner"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "dev-study": {
+      "case_sha256": "de92abc355e0da7c0f796f52dab455665ce4b4a0a736c34dd71c2997a6c97776",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "East Library"
+          ]
+        },
+        {
+          "id": "fixed_topic",
+          "kind": "topic",
+          "phrases": [
+            "graph traversal"
+          ]
+        },
+        {
+          "id": "in_person",
+          "kind": "field_equals",
+          "field": "option",
+          "value": "In person"
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Graph traversal"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "dev-dinner": {
+      "case_sha256": "6813c967ee8e8c58f7ab34134dfdc7dce27636a45b0edfe914b058905bc8f2fc",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Clover Kitchen": [
+              "Clover Kitchen"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Dinner"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-01": {
+      "case_sha256": "68d34527520321a2a3b1f571066a2594d41215dfc6936526918c8624a73bb908",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Maple Street community room"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Mushroom spore-print workshop"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-02": {
+      "case_sha256": "01bf621a5f51c1d6ab98dabd536ed637119979c4346664450cd00c20655e4544",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Harbor Meadow"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Kite repair and test flight"
+        }
+      ]
+    },
+    "hp-03": {
+      "case_sha256": "02a159627393690601ddd92c16978ba86ecb8898b7b68c77d20ff2664ad3ffe9",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Juniper starter session at Fern Hollow garden center": [
+              "Fern Hollow garden center"
+            ],
+            "Ficus starter session at the Eastside community greenhouse": [
+              "the Eastside community greenhouse"
+            ],
+            "Master class at the county arboretum": [
+              "the county arboretum"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Bonsai wiring session"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-04": {
+      "case_sha256": "875793332d82b80a636cf22a2a4be99f64aff98b0c460dcb3be3a61b05e9f8b0",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "picnic table behind Alice's building"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Sea glass sorting and mosaic making"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-05": {
+      "case_sha256": "24eb6086db88f691a81295d8ef01506969e558b7b7427a67224b00be6af095dd",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Owl flight experience at Ridgeline Aviary": [
+              "Ridgeline Aviary"
+            ],
+            "Owl pellet dissection lab at the science annex": [
+              "the science annex"
+            ],
+            "Hawk walk at Copper Canyon preserve": [
+              "Copper Canyon preserve"
+            ],
+            "Raptor glove demonstration at Oakridge nature center": [
+              "Oakridge nature center"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Bird-of-prey encounter outing"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-06": {
+      "case_sha256": "cbdbe66752d96577c8ec6d5185d668f1ddb0c9ed4e89d8a507501a3ed90494d6",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Echo stairwell in the Fifth Street parking structure": [
+              "Echo stairwell in the Fifth Street parking structure"
+            ],
+            "Old pump house at Miller Reservoir": [
+              "Miller Reservoir"
+            ],
+            "Courtyard of the Linden Street meeting house": [
+              "Courtyard of the Linden Street meeting house"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Overtone singing circle"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-07": {
+      "case_sha256": "4ae43b909bd74f842f5341beee5362c84df20bf2cf55c4ac8315d2745d1ca8a3",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "shared workshop on Alder Lane"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Paper lantern building for the harbor parade"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-08": {
+      "case_sha256": "21bdf91891bb6a12c60cc549b334b0546165491f65400cf4211d7d0824866484",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Citrus accord bar at the Marigold apothecary": [
+              "the Marigold apothecary"
+            ],
+            "Resin and wood bench at the Tinker Loft": [
+              "the Tinker Loft"
+            ],
+            "Floral blending table at the botanical hall": [
+              "the botanical hall"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Perfume blending evening"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-09": {
+      "case_sha256": "82900c9e2387ec85aea2acd8f7ed16ff1561eba0285e9bf609af10a74d778928",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Raku kiln at the Clayworks co-op": [
+              "the Clayworks co-op"
+            ],
+            "Barrel kiln at the Sunfield farm studio": [
+              "the Sunfield farm studio"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Raku pottery firing afternoon"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-10": {
+      "case_sha256": "76022940eeff48a849eefc565446695fa42e3b36997d33caa948f5f1dd39231f",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Driftwood bathhouse"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Cold plunge and wood-fired sauna session"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-11": {
+      "case_sha256": "98d23180ad3593919a10ee962398cca18254ad589eb3ffe7bae52532361896e3",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Hillcrest library branch"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Ham radio antenna build"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-12": {
+      "case_sha256": "388bb27535deee02efb0bee0d05e4c6d9a50d34a7912693c7426288b305e5a3d",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Inkwell print shop"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Letterpress greeting card printing"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-13": {
+      "case_sha256": "bacbec1b79555c487ddef494165bd8ad6388471b01cdd1ccaeeef25244fd41a8",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Juniper Loop"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Geocache trail design walk"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-14": {
+      "case_sha256": "bd851d034e35c94a7e8cb13ce142aff5171b241f07d2a22e63bf67cbf8b2c9d1",
+      "requirements": [
+        {
+          "id": "fixed_place",
+          "kind": "place",
+          "phrases": [
+            "Birchwood apartments"
+          ]
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Tabletop game terrain sculpting"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "no_required_spending"
+        }
+      ]
+    },
+    "hp-15": {
+      "case_sha256": "22fb57facb5dd92ba7db74826d1b03f136fd2557f3307208bda19ea75af9d40c",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Apiary open day with honey tasting at Goldcomb Farm": [
+              "Goldcomb Farm"
+            ],
+            "Rooftop hive shadowing at the Mercer Street co-op": [
+              "the Mercer Street co-op"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Beekeeping visit"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    },
+    "hp-16": {
+      "case_sha256": "f3888eb002ba1351d072187d97d828020f36431539f0a306267b24d8a2b2c1ae",
+      "requirements": [
+        {
+          "id": "selected_place",
+          "kind": "place",
+          "from_option": {
+            "Spray paint test wall at the rail underpass": [
+              "the rail underpass"
+            ],
+            "Mineral paint test kit at the Foundry Yard": [
+              "the Foundry Yard"
+            ],
+            "Recycled latex remix at the reuse depot": [
+              "the reuse depot"
+            ]
+          }
+        },
+        {
+          "id": "fixed_activity",
+          "kind": "field_equals",
+          "field": "activity",
+          "value": "Mural paint mixing and test panels"
+        },
+        {
+          "id": "fixed_spending_scope",
+          "kind": "field_equals",
+          "field": "spending_scope",
+          "value": "spending_required"
+        }
+      ]
+    }
+  }
+}

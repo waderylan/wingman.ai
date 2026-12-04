@@ -119,9 +119,13 @@ async def open_connected_runtime(data_dir: Path, coordinator_url: str, sessions:
     membership = ConnectedMembership(coordinator, data_dir / "memberships.json", data_dir / "sharing.json")
     agent = await current_agent(data_dir, credentials)
     relay = ChatRelay(data_dir, agent, credentials["chat_token"]) if credentials.get("chat_token") else None
+    sync_cursor = None
 
     async def join_invitations():
-        await membership.sync(await coordinator.home())
+        nonlocal sync_cursor
+        changes = await coordinator.sync(sync_cursor)
+        await membership.sync(changes)
+        sync_cursor = changes["cursor"]
 
     async with AsyncExitStack() as stack:
         stack.push_async_callback(coordinator.close)

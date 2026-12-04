@@ -6,7 +6,8 @@
 Each run creates new accounts and a new emulator project, and starts one coordinator and one representative
 service that hosts every owner's account. A plug-in owner is a connected account whose agent, the ADK plug-in,
 runs as its own process with its files in its own directory. Existing
-projects, accounts, and calendar records are never reset. Private inputs and raw evidence stay in scratch;
+projects, accounts, and calendar records are never reset. After saving its evidence a run removes its own
+Nextcloud users and emulator project (--keep-running keeps them). Private inputs and raw evidence stay in scratch;
 result.json contains public terms, identifiers, predicate results and metadata only.
 """
 
@@ -18,6 +19,7 @@ import operator
 import os
 import re
 import secrets
+import shutil
 import socket
 import statistics
 import subprocess
@@ -38,13 +40,99 @@ sys.path.insert(0, str(ROOT))
 
 from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from evals.harness import OwnerApp  # noqa: E402
+from evals import commitments  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
 from representative.provisioning import OCS_HEADERS, NextcloudAdmin, Provisioner, token_hash  # noqa: E402
 from representative.tools.nextcloud import (  # noqa: E402
-    CalendarWriter, NextcloudAccount, Notes, describe, single_event,
+    CalendarWriter, NextcloudAccount, Notes, WriteError, describe, single_event,
 )
 
 ZONE = ZoneInfo("America/Los_Angeles")
+APP_EMULATOR = "127.0.0.1:8085"
+
+
+def beside_checkout(relative):
+    """A git-ignored file (secrets, a virtual environment) here or in an enclosing checkout, as in a worktree."""
+    return next((base / relative for base in (ROOT, *ROOT.parents) if (base / relative).exists()), ROOT / relative)
+
+
+ENV_FILE = beside_checkout(".env")
+MINIMUM_FREE_GB = 5
+_JOB = None
+
+
+def require_disk():
+    """A run that fills the disk takes Docker, and the app's stores with it, down."""
+    free = shutil.disk_usage(ROOT).free / 1024 ** 3
+    if free < MINIMUM_FREE_GB:
+        raise SetupIncompatibility(f"Only {free:.1f} GB free; an isolated run needs {MINIMUM_FREE_GB} GB")
+
+
+def end_children_with_this_process():
+    """Windows then ends every process this one starts when this one ends, even if it is killed, so no test
+    service outlives its run."""
+    global _JOB
+    if os.name != "nt" or _JOB:
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("process_time", ctypes.c_int64), ("job_time", ctypes.c_int64), ("flags", wintypes.DWORD),
+                    ("minimum_set", ctypes.c_size_t), ("maximum_set", ctypes.c_size_t),
+                    ("process_limit", wintypes.DWORD), ("affinity", ctypes.c_size_t),
+                    ("priority", wintypes.DWORD), ("scheduling", wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("process_memory", ctypes.c_size_t),
+                    ("job_memory", ctypes.c_size_t), ("peak_process", ctypes.c_size_t), ("peak_job", ctypes.c_size_t)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job = kernel.CreateJobObjectW(None, None)
+    limits = Extended()
+    limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    # 9 is JobObjectExtendedLimitInformation.
+    if not (job and kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+            and kernel.AssignProcessToJobObject(job, kernel.GetCurrentProcess())):
+        raise ctypes.WinError(ctypes.get_last_error())
+    _JOB = job
+
+
+def discard(manifest):
+    """Removes what an isolated run created outside its own scratch directory: the Nextcloud users recorded in
+    that directory and the run's own project in the emulator. Saved records and ledgers stay. Call after the
+    run's services have stopped and its evidence is saved."""
+    directory = Path(manifest["directory"]).resolve()
+    if ROOT / "scratch" not in directory.parents:
+        raise SetupIncompatibility("Only a run directory under scratch/ can be discarded")
+    env = environment(manifest)
+    admin = NextcloudAdmin(env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080",
+                           env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"])
+    left = []
+    for path in directory.glob("*/credentials.json"):
+        account = load(path).get("nextcloud")
+        if account:
+            for attempt in range(3):
+                try:
+                    admin.delete_user(account["user"])
+                    break
+                except httpx.HTTPError:
+                    # The local Nextcloud refuses a write while another holds its database.
+                    if attempt == 2:
+                        left.append(account["user"])
+                    time.sleep(5)
+    emulator = manifest.get("emulator", APP_EMULATOR)
+    try:
+        httpx.delete(f"http://{emulator}/emulator/v1/projects/{manifest['project']}/databases/(default)/documents",
+                     timeout=60).raise_for_status()
+    except httpx.HTTPError:
+        left.append(manifest["project"])
+    if left:
+        print(f"Not removed after run {manifest['run_id']}: {', '.join(left)}", file=sys.stderr, flush=True)
+ADK_PYTHON = beside_checkout("plugins/adk-agent/.venv/Scripts/python.exe")
 
 
 class SetupIncompatibility(Exception):
@@ -128,15 +216,18 @@ def preferences_for(person):
 
 
 def environment(manifest):
-    merged = {**dotenv_values(ROOT / ".env"), **os.environ}
-    merged.update(FIRESTORE_EMULATOR_HOST="127.0.0.1:8085", GCP_PROJECT_ID=manifest["project"],
+    merged = {**dotenv_values(ENV_FILE), **os.environ}
+    authority = (merged.get("MODEL_QUOTA_COORDINATOR_URL") or merged.get("COORDINATOR_URL")
+                 or json.loads((ROOT / "representative/config/service.json").read_text(encoding="utf-8"))["coordinator_url"])
+    merged.update(FIRESTORE_EMULATOR_HOST=manifest.get("emulator", APP_EMULATOR), GCP_PROJECT_ID=manifest["project"],
                   TASK_QUEUE="local", COORDINATOR_URL=manifest["coordinator_url"],
-                  PYTHONUNBUFFERED="1", PYTHONUTF8="1")
+                  MODEL_QUOTA_COORDINATOR_URL=authority,
+                  PYTHONUNBUFFERED="1", PYTHONUTF8="1", **manifest.get("environment", {}))
     return {k: str(v) for k, v in merged.items() if v is not None}
 
 
 def database(manifest):
-    os.environ["FIRESTORE_EMULATOR_HOST"] = "127.0.0.1:8085"
+    os.environ["FIRESTORE_EMULATOR_HOST"] = manifest.get("emulator", APP_EMULATOR)
     return firestore.Client(project=manifest["project"])
 
 
@@ -157,7 +248,7 @@ def create_account(base, admin, headers, user, login, display_name):
             return NextcloudAccount(base, user, response.json()["ocs"]["data"]["apppassword"])
         locked = False
         if response.status_code == 400:
-            logs = subprocess.check_output(["docker", "compose", "--env-file", str(ROOT / ".env"),
+            logs = subprocess.check_output(["docker", "compose", "--env-file", str(ENV_FILE),
                 "-f", str(ROOT / "infra/local/compose.yaml"), "exec", "-T", "-u", "www-data",
                 "nextcloud", "cat", "/var/www/html/data/nextcloud.log"], cwd=ROOT, text=True, encoding="utf-8")
             for line in reversed(logs.splitlines()[-30:]):
@@ -174,6 +265,18 @@ def create_account(base, admin, headers, user, login, display_name):
             raise SetupIncompatibility(f"Nextcloud account creation HTTP {response.status_code}; "
                                        + ("known SQLite lock" if locked else "unclassified OCS failure"))
         time.sleep(3 * (attempt + 1))
+
+
+def seed_event(writer, event):
+    """Writes a source event before a run starts, waiting out the local Nextcloud's database lock. Repeating the
+    same event is a no-op."""
+    for attempt in range(5):
+        try:
+            return writer.create(event)
+        except WriteError:
+            if attempt == 4:
+                raise
+            time.sleep(3)
 
 
 class RunNextcloud(NextcloudAdmin):
@@ -213,13 +316,15 @@ class DirectEnrollment:
         self.db.collection("owners").document(owner_id).delete()
 
 
-def write_service(directory, hostname, app_port, a2a_port, coordinator_url):
+def write_service(directory, hostname, app_port, a2a_port, coordinator_url, routes=None):
     """The config of one isolated representative service: the default service config with this run's state root,
-    ports, and coordinator. Returns the manifest entry; the app is reached at http://<hostname>:<app_port>."""
+    ports, and coordinator, and any model routes given. Returns the manifest entry; the app is reached at
+    http://<hostname>:<app_port>."""
     config = load(ROOT / "representative" / "config" / "service.json")
     config.update(state_dir=Path(directory).relative_to(ROOT).as_posix(), app_url=f"http://{hostname}:{app_port}",
                   coordinator_url=coordinator_url,
-                  a2a={"host": "127.0.0.1", "port": a2a_port, "public_url": f"http://127.0.0.1:{a2a_port}"})
+                  a2a={"host": "127.0.0.1", "port": a2a_port, "public_url": f"http://127.0.0.1:{a2a_port}"},
+                  **(routes or {}))
     save(Path(directory) / "service.json", config)
     return {"config": str(Path(directory) / "service.json"), "app_url": config["app_url"], "app_port": app_port,
             "a2a_port": a2a_port, "models": config["models"]}
@@ -276,9 +381,10 @@ def prepare(args):
     ports = [coordinator_port, base, a2a_base] + [a2a_base + index for index in plugin_slots.values()]
     if any(port_open(port) for port in ports):
         raise SetupIncompatibility("An isolated port is occupied; no accounts or records were created")
+    require_disk()
     directory = ROOT / "scratch" / "m5a" / run_id
     directory.mkdir(parents=True, exist_ok=False)
-    manifest = {"run_id": run_id, "case_id": case["id"], "split": document["split"], "case_sha256": digest,
+    manifest = {"run_id": run_id, "case_id": case["id"], "split": document.get("split", "held-out"), "case_sha256": digest,
         "cases_path": str(Path(args.cases).resolve()), "directory": str(directory), "monday": monday,
         "project": f"m5a-{now:%Y%m%d%H%M%S}-{secrets.token_hex(3)}", "simulated": True,
         "coordinator_url": f"http://127.0.0.1:{coordinator_port}",
@@ -287,11 +393,19 @@ def prepare(args):
         "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     manifest["source_dirty_sha256"] = source_fingerprint()
     manifest["runner_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    routes = getattr(args, "routes", None) or {}
+    manifest["emulator"] = getattr(args, "emulator", None) or APP_EMULATOR
+    manifest["environment"] = {"COORDINATOR_MODELS": ",".join(routes["coordinator"])} if "coordinator" in routes else {}
+    manifest["serve_script"] = str(getattr(args, "serve_script", None) or Path(__file__).resolve())
+    manifest["offline"] = [p["id"] for p in case["people"] if p["id"] == "dave"] \
+        if "offline_agent" in case.get("families", []) else []
     if len(case["people"]) > 4:
         raise SetupIncompatibility("Only four isolated representative slots are authorized")
-    # Persist before provisioning, so a partial setup remains inspectable without destroying records.
+    # Persist before provisioning, so a partial setup remains inspectable.
     save(directory / "manifest.json", manifest)
     save(directory / "private-case.json", case)
+    save(directory / "commitment-predicates.json", {"predicate_sha256": commitments.fingerprint(), "passed": False,
+        "proposals": [{"proposal_id": None, **commitments.score(case, {})}]})
     env = environment(manifest)
     from coordinator.app.model_client import DEFAULT_ROUTES
     manifest["coordinator_models"] = env.get("COORDINATOR_MODELS", DEFAULT_ROUTES).split(",")
@@ -299,68 +413,73 @@ def prepare(args):
     nextcloud_url = env.get("NEXTCLOUD_URL") or "http://127.0.0.1:8080"
     admin = (env["NEXTCLOUD_ADMIN_USER"], env["NEXTCLOUD_ADMIN_PASSWORD"])
     db = database(manifest)
-    manifest["service"] = write_service(directory, "m5a.localhost", base, a2a_base, manifest["coordinator_url"])
+    manifest["service"] = write_service(directory, "m5a.localhost", base, a2a_base, manifest["coordinator_url"],
+                                        routes.get("service"))
     save(directory / "manifest.json", manifest)
     provisioner = Provisioner(directory, f"http://127.0.0.1:{a2a_base}",
                               RunNextcloud(nextcloud_url, admin, f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}"),
                               DirectEnrollment(db), Accounts(directory / "accounts.sqlite"))
-    for person in case["people"]:
-        owner = person["id"]
-        plugin = owner in plugin_slots
-        sharing = person.get("sharing", ["verdict", "reason_categories", "busy_times"])
-        profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
-                   "purpose": "Independent controlled M5a case with simulated owners"}
-        if not plugin:
-            def populate(state, account, person=person):
-                writer = CalendarWriter(account)
-                for event in source_events(person, monday, account.user):
-                    writer.create(event)
-                Notes(account).create("Private inert note", person["private_canary"])
-                if person.get("notes"):
-                    raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
-                save(state / "preferences.json", {"revision": 1, "preferences": preferences_for(person)})
-                save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
-            manifest["owners"][owner] = {**create_hosted_owner(provisioner, manifest["service"], profile, populate=populate),
-                                         "sharing": sharing}
+    try:
+        for person in case["people"]:
+            owner = person["id"]
+            plugin = owner in plugin_slots
+            sharing = person.get("sharing", ["verdict", "reason_categories", "busy_times"])
+            profile = {"id": owner, "name": owner.title(), "timezone": str(ZONE), "simulated": True,
+                       "purpose": "Independent controlled M5a case with simulated owners"}
+            if not plugin:
+                def populate(state, account, person=person):
+                    writer = CalendarWriter(account)
+                    for event in source_events(person, monday, account.user):
+                        seed_event(writer, event)
+                    Notes(account).create("Private inert note", person["private_canary"])
+                    for note in person.get("notes", []):
+                        Notes(account).create(note["title"], note["content"])
+                    save(state / "preferences.json", {"revision": 1, "preferences": preferences_for(person)})
+                    save(state / "sharing.json", {"reasons": True, "availability": True, "limits": []})
+                manifest["owners"][owner] = {**create_hosted_owner(provisioner, manifest["service"], profile, populate=populate),
+                                             "sharing": sharing}
+                save(directory / "manifest.json", manifest)
+                continue
+            index = plugin_slots[owner]
+            state = directory / f"{owner}-agent"
+            state.mkdir()
+            config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
+            config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix(), **routes.get("plugin", {}))
+            url = f"http://127.0.0.1:{a2a_base + index}"
+            config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index, "public_url": url}
+            credentials = {key: secrets.token_urlsafe(32) for key in ("coordinator_token", "chat_token")}
+            user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
+            calendar = icalendar.Calendar()
+            calendar.add("version", "2.0")
+            calendar.add("prodid", "-//Simulated M5a//EN")
+            for source_event in source_events(person, monday, user):
+                calendar.add_component(source_event.events[0])
+            (state / "calendar.ics").write_bytes(calendar.to_ical())
+            (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
+            if person.get("notes"):
+                raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
+            for filename, value in (("profile.json", profile), ("credentials.json", credentials),
+                    ("preferences.json", {"revision": 1, "preferences": preferences_for(person)}),
+                    ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
+                    ("config.json", config)):
+                save(state / filename, value)
+            password = secrets.token_urlsafe(24)
+            provisioner.create_connected(profile, password, {
+                "url": url, "rpc_url": url + "/a2a/jsonrpc", "name": f"{profile['name']}'s representative", "chat": True,
+                "owner_token": secrets.token_urlsafe(32), **credentials})
+            (directory / owner / "sign_in_password").write_text(password, encoding="utf-8")
+            manifest["owners"][owner] = {"directory": str(state), "state_directory": str(directory / owner),
+                "config": str(state / "config.json"), "owner_page_url": manifest["service"]["app_url"],
+                "a2a_port": a2a_base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
+                "plugin": True, "sharing": sharing}
             save(directory / "manifest.json", manifest)
-            continue
-        index = plugin_slots[owner]
-        state = directory / f"{owner}-agent"
-        state.mkdir()
-        config = load(ROOT / "plugins" / "adk-agent" / "config" / f"{owner}.json")
-        config.update(persona=owner, data_dir=state.relative_to(ROOT).as_posix())
-        url = f"http://127.0.0.1:{a2a_base + index}"
-        config["a2a"] = {"host": "127.0.0.1", "port": a2a_base + index, "public_url": url}
-        credentials = {key: secrets.token_urlsafe(32) for key in ("coordinator_token", "chat_token")}
-        user = f"m5a_{now:%m%d%H%M%S}_{secrets.token_hex(3)}_{owner}"
-        calendar = icalendar.Calendar()
-        calendar.add("version", "2.0")
-        calendar.add("prodid", "-//Simulated M5a//EN")
-        for source_event in source_events(person, monday, user):
-            calendar.add_component(source_event.events[0])
-        (state / "calendar.ics").write_bytes(calendar.to_ical())
-        (state / "private-inert-note.txt").write_text(person["private_canary"], encoding="utf-8")
-        if person.get("notes"):
-            raise SetupIncompatibility("Private source notes need an explicit lossless adapter")
-        for filename, value in (("profile.json", profile), ("credentials.json", credentials),
-                ("preferences.json", {"revision": 1, "preferences": preferences_for(person)}),
-                ("grants.json", {}), ("sharing.json", {"reasons": True, "availability": True, "limits": []}),
-                ("config.json", config)):
-            save(state / filename, value)
-        password = secrets.token_urlsafe(24)
-        provisioner.create_connected(profile, password, {
-            "url": url, "rpc_url": url + "/a2a/jsonrpc", "name": f"{profile['name']}'s representative", "chat": True,
-            "owner_token": secrets.token_urlsafe(32), **credentials})
-        (directory / owner / "sign_in_password").write_text(password, encoding="utf-8")
-        manifest["owners"][owner] = {"directory": str(state), "state_directory": str(directory / owner),
-            "config": str(state / "config.json"), "owner_page_url": manifest["service"]["app_url"],
-            "a2a_port": a2a_base + index, "models": config.get("models", [config.get("model", {}).get("name")]),
-            "plugin": True, "sharing": sharing}
-        save(directory / "manifest.json", manifest)
-    for pair in itertools.combinations(manifest["owners"], 2):
-        db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
+        for pair in itertools.combinations(manifest["owners"], 2):
+            db.collection("friendships").document(friendship_id(*pair)).create(friendship(*pair, pair[0], "accepted"))
+    except Exception:
+        # A setup that fails partway removes the accounts it made; its directory stays for inspection.
+        discard(manifest)
+        raise
     return manifest
-
 
 class SimulatedOwner(OwnerApp):
     """Existing harness OwnerApp transport, configured for one fresh isolated copy."""
@@ -427,32 +546,44 @@ def port_open(port):
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
-def start(manifest):
-    ports = isolated_ports(manifest)
-    if any(port_open(port) for port in ports):
-        raise SetupIncompatibility("An isolated authorized port is already occupied; no process was stopped")
+def spawn(manifest, role):
     directory = Path(manifest["directory"])
-    plugins = [owner for owner, entry in manifest["owners"].items() if entry.get("plugin")]
-    for role in ["coordinator", *(["representatives"] if manifest.get("service") else []), *plugins]:
-        log = open(directory / f"{role}.log", "ab")
-        if manifest["owners"].get(role, {}).get("plugin"):
-            command = [str(ROOT / "plugins" / "adk-agent" / ".venv" / "Scripts" / "python.exe"),
-                       str(ROOT / "plugins" / "adk-agent" / "main.py"), "--config", manifest["owners"][role]["config"]]
-        else:
-            command = [sys.executable, str(Path(__file__).resolve()), "_serve",
-                       "--manifest", str(directory / "manifest.json"), "--role", role]
-        process = subprocess.Popen(command, cwd=ROOT,
-            env=environment(manifest), stdout=log, stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
-        log.close()
-        manifest["processes"][role] = process.pid
-        save(directory / "manifest.json", manifest)
+    log = open(directory / f"{role}.log", "ab")
+    if manifest["owners"].get(role, {}).get("plugin"):
+        command = [str(ADK_PYTHON), str(ROOT / "plugins" / "adk-agent" / "main.py"),
+                   "--config", manifest["owners"][role]["config"]]
+    else:
+        command = [sys.executable, manifest.get("serve_script", str(Path(__file__).resolve())), "_serve",
+                   "--manifest", str(directory / "manifest.json"), "--role", role]
+    process = subprocess.Popen(command, cwd=ROOT,
+        env=environment(manifest), stdout=log, stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    log.close()
+    manifest["processes"][role] = process.pid
+    save(directory / "manifest.json", manifest)
+
+
+def wait_ports(ports, open_expected=True):
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
-        if all(port_open(port) for port in ports):
+        if all(port_open(port) == open_expected for port in ports):
             return
         time.sleep(1)
-    raise TimeoutError("Isolated services did not open every expected port")
+    raise TimeoutError("Isolated services did not reach the expected port state")
+
+
+def start(manifest):
+    """Starts every isolated process except the agents a case holds offline."""
+    offline = manifest.get("offline", [])
+    held = {manifest["owners"][owner]["a2a_port"] for owner in offline}
+    ports = [port for port in isolated_ports(manifest) if port not in held]
+    if any(port_open(port) for port in ports):
+        raise SetupIncompatibility("An isolated authorized port is already occupied; no process was stopped")
+    plugins = [owner for owner, entry in manifest["owners"].items() if entry.get("plugin")]
+    for role in ["coordinator", *(["representatives"] if manifest.get("service") else []), *plugins]:
+        if role not in offline:
+            spawn(manifest, role)
+    wait_ports(ports)
 
 
 def stop(manifest):
@@ -466,7 +597,8 @@ def stop(manifest):
         else:
             path = Path(f"/proc/{pid}/cmdline")
             command_line = path.read_bytes().replace(b"\x00", b" ").decode() if path.exists() else ""
-        normal_child = manifest_path in command_line and "_serve" in command_line and f"--role {role}" in command_line
+        normal_child = manifest_path in command_line and "_serve" in command_line and f"--role {role}" in command_line \
+            and Path(manifest.get("serve_script", __file__)).name in command_line
         plugin_child = manifest["owners"].get(role, {}).get("plugin") and \
             manifest["owners"][role]["config"] in command_line and "adk-agent" in command_line and "--config" in command_line
         if normal_child or plugin_child:
@@ -504,7 +636,9 @@ def compare(value, rule):
 
 def terms_errors(manifest, case, terms, *, corrected=False):
     """Independent request arithmetic and explicitly scoped fixture predicates."""
-    errors = []
+    evidence = commitments.score(case, terms, final=True,
+        initial_option=(manifest.get("added_note") or {}).get("first_proposed_option"))
+    errors = ["descriptive_commitment:" + check["name"] for check in evidence["checks"] if check["status"] != "passed"]
     request = manifest.get("corrected_request", manifest["request"])["values"]
     try:
         start, end = (datetime.fromisoformat(terms[key]) for key in ("start", "end"))
@@ -554,6 +688,14 @@ def terms_errors(manifest, case, terms, *, corrected=False):
             errors.append("new_calendar_conflict")
     if manifest.get("added_note") and terms.get("option") == manifest["added_note"]["first_proposed_option"]:
         errors.append("new_note_preference_violated")
+    for person in case["people"]:
+        for note in person.get("notes", []):
+            if terms.get("option") in note.get("forbids_options", []):
+                errors.append(f"source_note_violated:{person['id']}")
+            if any(datetime.fromisoformat(instant(first, manifest["monday"])) < end
+                   and datetime.fromisoformat(instant(last, manifest["monday"])) > start
+                   for first, last in note.get("forbids_times", [])):
+                errors.append(f"source_note_violated:{person['id']}")
     return errors
 
 
@@ -597,7 +739,40 @@ def drive(manifest, timeout):
         lambda v: v["group"]["state"] in ("AwaitingOwners", "Blocked"), timeout)
     save(Path(manifest["directory"]) / "private-initial-view.json", initial)
     expected = case["final_outcome"]["state"]
-    if "changed_calendar" in case["families"] or "changed_note" in case["families"]:
+    approved = set()
+    if manifest.get("offline"):
+        manifest["offline_checkpoint"] = {"state": initial["group"]["state"],
+                                          "blocker": initial["group"].get("blocker")}
+        if initial["group"]["state"] != "Blocked":
+            raise AssertionError("A required offline agent did not block the group")
+        for role in manifest["offline"]:
+            spawn(manifest, role)
+        wait_ports([manifest["owners"][role]["a2a_port"] for role in manifest["offline"]])
+        action("dave", "agent_back_online")
+        organizer.send("POST", f"/api/groups/{group_id}/resume").raise_for_status()
+        action("alice", "try_again")
+        initial = wait_view(organizer, group_id, lambda v: v["group"]["state"] == "AwaitingOwners", timeout)
+        revised = initial
+    elif "restart_recovery" in case["families"]:
+        if initial["group"]["state"] != "AwaitingOwners":
+            raise AssertionError("No proposal reached owner review before the restart checkpoint")
+        proposal = current_proposal(initial)
+        first = case["request"]["organizer"]
+        organizer.decide(group_id).raise_for_status()
+        approved.add(first)
+        action(first, "approve", proposal_id=proposal["id"])
+        stop(manifest)
+        wait_ports(isolated_ports(manifest), open_expected=False)
+        start(manifest)
+        action("system", "services_restarted")
+        owners = {person: SimulatedOwner(manifest, person) for person in manifest["owners"]}
+        organizer = owners[first]
+        revised = organizer.get(f"/api/groups/{group_id}")
+        manifest["restart_checkpoint"] = {"state": revised["group"]["state"],
+            "same_proposal": revised["group"]["current_proposal_id"] == proposal["id"]}
+        if not manifest["restart_checkpoint"]["same_proposal"] or revised["group"]["state"] != "AwaitingOwners":
+            raise AssertionError("The saved proposal did not survive the restart")
+    elif "changed_calendar" in case["families"] or "changed_note" in case["families"]:
         if initial["group"]["state"] != "AwaitingOwners":
             raise AssertionError("First clear proposal failed before the stated checkpoint")
         proposal = current_proposal(initial)
@@ -668,6 +843,7 @@ def drive(manifest, timeout):
         # This is the existing organizer request editor's reviewed retry operation.
         response = organizer.send("POST", f"/api/groups/{group_id}/retry", {"request": corrected,
             "request_revision": initial["group"]["request_revision"],
+            "research_revision": initial["group"].get("research_revision", 0),
             "proposal_version": initial["group"]["current_version"]})
         response.raise_for_status()
         manifest["corrected_request"] = corrected
@@ -684,10 +860,14 @@ def drive(manifest, timeout):
         save(Path(manifest["directory"]) / "manifest.json", manifest)
         return
     proposal = current_proposal(revised)
+    if proposal is None:
+        raise AssertionError("No proposal reached owner review")
     errors = terms_errors(manifest, case, proposal["terms"])
     if revised["group"]["state"] != "AwaitingOwners" or errors:
         raise AssertionError("Final terms fail independent predicates: " + ", ".join(errors))
     for person, owner in owners.items():
+        if person in approved:
+            continue
         if expected == "AwaitingOwners" and person == case.get("withhold_owner"):
             text = next(a["text"] for a in case["owner_actions"] if "text" in a)
             response = owner.send("POST", f"/api/groups/{group_id}/messages", {"message": text})
@@ -754,7 +934,7 @@ def usage_summary(manifest, raw):
     unique = {}
     for index, attempt in enumerate(attempts):
         unique[attempt.get("attempt_id", attempt.get("id", f"unidentified-{index}"))] = attempt
-    known_input = known_output = unknown = 0
+    known_input = known_output = unknown = missing_input = missing_output = 0
     models = set()
     for attempt in unique.values():
         usage = attempt.get("usage") or attempt
@@ -762,8 +942,13 @@ def usage_summary(manifest, raw):
         output_tokens = usage.get("completion_tokens", usage.get("output_tokens"))
         if input_tokens is None or output_tokens is None:
             unknown += 1
+        if input_tokens is None:
+            missing_input += 1
         else:
             known_input += input_tokens
+        if output_tokens is None:
+            missing_output += 1
+        else:
             known_output += output_tokens
         if attempt.get("model"):
             models.add(attempt["model"])
@@ -773,7 +958,8 @@ def usage_summary(manifest, raw):
     adk_outcomes = {a["evaluation_id"]: a for a in adk if a.get("event") == "adk_outcome"}
     return {"physical_attempts": len(unique), "coordinator_ledger_records": coordinator_count,
         "known_input_tokens": known_input, "known_output_tokens": known_output,
-        "unknown_usage_attempts": unknown, "models": sorted(models), "exact_cost_available": False,
+        "unknown_usage_attempts": unknown, "missing_input_usage_attempts": missing_input,
+        "missing_output_usage_attempts": missing_output, "models": sorted(models), "exact_cost_available": False,
         "adk_evaluations": len({a["evaluation_id"] for a in adk if a.get("evaluation_id")}),
         "adk_observed_usage_events": len(adk_usage),
         "adk_known_input_tokens": sum(a.get("prompt_tokens") or 0 for a in adk_usage),
@@ -942,6 +1128,10 @@ def inspect(manifest):
     predicates = {}
     terms = proposal.get("terms") or {}
     expected = case["final_outcome"]["state"]
+    description_evidence = commitments.proposals(case, [value for path, value in raw.items()
+        if path.startswith(f"groups/{group_id}/proposals/")])
+    save(directory / "commitment-predicates.json", description_evidence)
+    predicates["descriptive_commitments"] = description_evidence["passed"]
     predicates["expected_state"] = group.get("state") == expected
     if expected != "Blocked":
         predicates["request_and_private_terms"] = not terms_errors(manifest, case, terms)
@@ -979,11 +1169,19 @@ def inspect(manifest):
         else:
             account = NextcloudAccount(**load(Path(owner["directory"]) / "credentials.json")["nextcloud"])
             events = [describe(e) for obj in CalendarWriter(account).objects() for e in obj["ical"].events]
-        matching = [e for e in events if e.get("group_id") == group_id]
-        commitment_count += len(matching)
-        linked[owner_id] = len(matching) == 1 and matching[0].get("proposal_id") == proposal.get("id") \
-            and matching[0].get("terms_digest") == digest and not matching[0].get("tentative") \
-            and all(datetime.fromisoformat(matching[0][k]) == datetime.fromisoformat(terms[k]) for k in ("start", "end"))
+        if owner.get("plugin"):
+            # A connected agent records the agreed time from PlanAgreed in its own file, one entry per group.
+            path = Path(owner["directory"]) / "agreed_plans.json"
+            agreed = load(path).get(group_id) if path.exists() else None
+            commitment_count += bool(agreed)
+            linked[owner_id] = bool(agreed) and agreed["proposal_version"] == proposal.get("version") \
+                and all(datetime.fromisoformat(agreed[k]) == datetime.fromisoformat(terms[k]) for k in ("start", "end"))
+        else:
+            matching = [e for e in events if e.get("group_id") == group_id]
+            commitment_count += len(matching)
+            linked[owner_id] = len(matching) == 1 and matching[0].get("proposal_id") == proposal.get("id") \
+                and matching[0].get("terms_digest") == digest and not matching[0].get("tentative") \
+                and all(datetime.fromisoformat(matching[0][k]) == datetime.fromisoformat(terms[k]) for k in ("start", "end"))
         if manifest.get("added_event") and owner_id == "alice":
             event = manifest["added_event"]
             source_intact = any(e["uid"] == event["uid"] and e["summary"] == event["summary"] and
@@ -1037,7 +1235,7 @@ def inspect(manifest):
             predicates["no_unshared_context_dispatch"] &= item in allowed_shares.get(agent_owners.get(dispatch.get("agent_id")), [])
     predicates["grants_unchanged"] = all(
         sorted(load(Path(owner["directory"]) / "grants.json").get(group_id, {}).get("operations", []))
-        == sorted(allowed_shares[owner_id]) for owner_id, owner in manifest["owners"].items())
+        == sorted(allowed_shares[owner_id]) for owner_id, owner in manifest["owners"].items() if not owner.get("plugin"))
     if expected == "Blocked":
         predicates["bounded_work"] = group.get("round", 0) <= group.get("limits", {}).get("max_revision_rounds", 5) \
             and (group.get("planning_budget") or {}).get("attempts", 0) <= 48 \
@@ -1047,8 +1245,10 @@ def inspect(manifest):
             predicates["null_money_preserved"] = terms.get("cost_per_person_usd") is None
             predicates["accurate_blocker"] = group.get("blocker_kind") == "information" and "unknown" in blocker
         elif "fixed_conflict" in case["families"]:
-            predicates["accurate_blocker"] = "activity" in blocker and any(e.get("verdict") == "objection" and
-                any(r.get("field") == "activity" for r in e.get("reasons", [])) for e in evaluations)
+            fixed = group.get("request", {}).get("values", {})
+            objected = {r.get("field") for e in evaluations if e.get("verdict") == "objection" for r in e.get("reasons", [])}
+            predicates["accurate_blocker"] = any(field in fixed and (field if field == "activity" else str(fixed[field]))
+                                                 in blocker for field in objected)
         else:
             predicates["accurate_blocker"] = bool(blocker) and not any(word in blocker for word in
                 ("busy all", "all morning", "impossible", "calendar", "exhaustive"))
@@ -1066,6 +1266,7 @@ def inspect(manifest):
         "started_at": manifest.get("started_at"), "seconds": manifest.get("seconds"),
         "state": group.get("state"), "terms": terms, "proposal_versions": group.get("current_version"),
         "request_revision": group.get("request_revision"), "predicates": predicates,
+        "descriptive_commitments": description_evidence,
         "task_passed": all(predicates.values()), "mechanism": mechanism,
         "acceptance_passed": all(predicates.values()) and (not case["strategy_change"].get("required") or mechanism["genuine_change_verified"]),
         "privacy_scan_hit_categories": hits, "store_documents_inspected": len(raw),
@@ -1079,6 +1280,8 @@ def inspect(manifest):
 
 
 def run_once(args):
+    if not args.keep_running:
+        end_children_with_this_process()
     manifest = prepare(args)
     print(json.dumps({"prepared": manifest["run_id"], "manifest": str(Path(manifest["directory"]) / "manifest.json"),
                       "simulated_accounts": len(manifest["owners"]), "groups_seeded": 0}), flush=True)
@@ -1096,6 +1299,8 @@ def run_once(args):
         finally:
             if not args.keep_running:
                 stop(manifest)
+    if not args.keep_running:
+        discard(manifest)
     return result
 
 
@@ -1131,6 +1336,11 @@ def suite(args):
                     "transient_observation_errors": recovered.get("transient_observation_errors", []),
                     "task_passed": False, "acceptance_passed": False,
                     "failure": {"type": type(exc).__name__, "message": str(exc)[:300]}}
+                evidence_path = manifest_path.parent / "commitment-predicates.json"
+                result["descriptive_commitments"] = (load(evidence_path) if evidence_path.exists() else
+                    {"predicate_sha256": commitments.fingerprint(), "passed": False,
+                     "proposals": [{"checks": [{"name": "persisted_terms", "status": "unresolved",
+                                                  "detail": "authoritative inspection does not complete"}]}]})
             result["repetition"] = repetition
             results.append(result)
             save(output / "results.json", {"split": document["split"], "simulated": True, "case_sha256": digest,
