@@ -292,7 +292,8 @@ class Intake:
                 raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
                     "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
                     "Preserve the supplied facts and keep suggestions separate from selected commitments and verified prices.")
-            ready = ready and not research_turn["clarification"]
+            # A clarification holds back readiness only when facts changed; a question about a ready setup keeps it.
+            ready = ready and not (research_turn["clarification"] and not (previous.get("ready") and candidate == request))
             progressed = any(candidate.get(key) != request.get(key)
                              for key in ("values", "invitees", "title", "details"))
             if previous and not progressed and args.get("action") == "continue" and not explanation and not asked_search and not switched_on:
