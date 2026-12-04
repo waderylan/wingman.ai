@@ -83,16 +83,6 @@
 
   **Fix:** distinguish a definitive rejection from an uncertain send. Persist a known failure and allow an explicit retry after rejection; preserve authoritative reconciliation for sends whose outcome is unknown so retries do not duplicate notes.
 
-- **10. All-day events break the Calendar screen.**
-
-  [Calendar occurrence rendering](../../representative/tools/nextcloud.py#L185) accesses `.tzinfo` on event start and end values. All-day VEVENT records contain `datetime.date` values, which have no `.tzinfo` attribute.
-
-  A simulated all-day event in memory raises `AttributeError` through `CalendarWriter.events()`. The coordination calendar reader correctly interprets the same record as local-midnight busy time.
-
-  **Cost and impact:** a displayed range containing an ordinary all-day holiday can fail to load through `/api/calendar`, while planning continues to treat the event as busy. This creates a mismatch between visible records and coordination behavior.
-
-  **Fix:** reuse the existing date-to-local-midnight conversion in [calendar logic](../../representative/tools/calendar.py), preserving exclusive end dates and the owner's timezone.
-
 - **12. An interrupted representative switch can prevent sign-in after restart.**
 
   [Hosted provisioning](../../representative/provisioning.py#L245) changes coordinator enrollment and replaces `credentials.json` before [the service changes the account's representative kind](../../representative/service.py#L159). A process exit between these writes leaves a connected account with hosted credentials. Rollback closures exist only in memory.
