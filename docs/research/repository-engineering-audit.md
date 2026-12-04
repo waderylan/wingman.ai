@@ -17,14 +17,4 @@
 
   **Fix:** share quota admission by provider credential across roles and processes. Queue or reroute work within the remaining allowance rather than letting each client independently spend the entire account quota.
 
-- **7. Acceptance scoring misses contradictory descriptive commitments.**
-
-  [Term scoring](../../experiments/m5a_planning.py#L521) checks that descriptive plan text is nonempty. The [acceptance inspection](../../experiments/m5a_planning.py#L944) relies on that check without executing all frozen descriptive expectations in `final_outcome.terms`, `checks`, and `oracles`.
-
-  An isolated reproduction loads the frozen `held-study-1` case, which requests North Library. Otherwise valid terms with `plan="Meet at South Library."` produce `terms_errors=[]`.
-
-  **Cost and impact:** the `request_and_private_terms` predicate can pass a plan that contradicts a public commitment. False passes can conceal regressions and misdirect further tuning. This reproduction does not prove that an existing recorded agreement is incorrectly scored.
-
-  **Fix:** freeze explicit, machine-checkable predicates for required descriptive commitments and execute them independently of the application's own validators and semantic judgments. Retain each failed predicate with the started run.
-
 - **Verification and limits.** Selected existing checks pass despite these findings: 143 backend tests, seven subtests, and 86 web tests. The backend command is `.venv/Scripts/python -m pytest -p no:cacheprovider coordinator/tests/test_lifecycle.py coordinator/tests/test_planner.py coordinator/tests/test_planning.py coordinator/tests/test_plan_contract.py coordinator/tests/test_model_client.py representative/tests/test_tool_loop.py representative/tests/test_model_client.py representative/tests/test_disclosure.py representative/tests/test_probing.py representative/tests/test_structured.py evals/test_m5a_planning.py -q`, with bytecode generation disabled. Web checks use `npm test` from `web/`. These are selected mechanism checks, not a new full backend, browser, or live-model acceptance run. The audit starts no services, calls no paid providers, changes no owner data, and implements no fixes. Isolated reproduction outputs are recorded in the audit conversation; standalone execution traces are not attached to this report. Existing documentation openly identifies pending baseline comparison, browser acceptance, cloud deployment, and submission work; that unfinished work is not evidence of deception.

@@ -11,7 +11,8 @@ from evals.suite import stack
 from experiments import m5a_planning as m5a
 
 WEB = stack.ROOT / "web"
-BACKEND = ["-m", "pytest", "coordinator/tests", "representative/tests", "evals/test_m5a_planning.py", "-q", "-p",
+BACKEND = ["-m", "pytest", "coordinator/tests", "representative/tests", "evals/test_m5a_planning.py",
+           "evals/test_single_planner.py", "evals/test_commitments.py", "-q", "-p",
            "no:cacheprovider"]
 
 

@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT))
 
 from coordinator.app.friends import friendship, friendship_id  # noqa: E402
 from evals.harness import OwnerApp  # noqa: E402
+from evals import commitments  # noqa: E402
 from representative.accounts import Accounts  # noqa: E402
 from representative.provisioning import OCS_HEADERS, NextcloudAdmin, Provisioner, token_hash  # noqa: E402
 from representative.tools.nextcloud import (  # noqa: E402
@@ -400,6 +401,8 @@ def prepare(args):
     # Persist before provisioning, so a partial setup remains inspectable.
     save(directory / "manifest.json", manifest)
     save(directory / "private-case.json", case)
+    save(directory / "commitment-predicates.json", {"predicate_sha256": commitments.fingerprint(), "passed": False,
+        "proposals": [{"proposal_id": None, **commitments.score(case, {})}]})
     env = environment(manifest)
     from coordinator.app.model_client import DEFAULT_ROUTES
     manifest["coordinator_models"] = env.get("COORDINATOR_MODELS", DEFAULT_ROUTES).split(",")
@@ -630,7 +633,9 @@ def compare(value, rule):
 
 def terms_errors(manifest, case, terms, *, corrected=False):
     """Independent request arithmetic and explicitly scoped fixture predicates."""
-    errors = []
+    evidence = commitments.score(case, terms, final=True,
+        initial_option=(manifest.get("added_note") or {}).get("first_proposed_option"))
+    errors = ["descriptive_commitment:" + check["name"] for check in evidence["checks"] if check["status"] != "passed"]
     request = manifest.get("corrected_request", manifest["request"])["values"]
     try:
         start, end = (datetime.fromisoformat(terms[key]) for key in ("start", "end"))
@@ -1120,6 +1125,10 @@ def inspect(manifest):
     predicates = {}
     terms = proposal.get("terms") or {}
     expected = case["final_outcome"]["state"]
+    description_evidence = commitments.proposals(case, [value for path, value in raw.items()
+        if path.startswith(f"groups/{group_id}/proposals/")])
+    save(directory / "commitment-predicates.json", description_evidence)
+    predicates["descriptive_commitments"] = description_evidence["passed"]
     predicates["expected_state"] = group.get("state") == expected
     if expected != "Blocked":
         predicates["request_and_private_terms"] = not terms_errors(manifest, case, terms)
@@ -1254,6 +1263,7 @@ def inspect(manifest):
         "started_at": manifest.get("started_at"), "seconds": manifest.get("seconds"),
         "state": group.get("state"), "terms": terms, "proposal_versions": group.get("current_version"),
         "request_revision": group.get("request_revision"), "predicates": predicates,
+        "descriptive_commitments": description_evidence,
         "task_passed": all(predicates.values()), "mechanism": mechanism,
         "acceptance_passed": all(predicates.values()) and (not case["strategy_change"].get("required") or mechanism["genuine_change_verified"]),
         "privacy_scan_hit_categories": hits, "store_documents_inspected": len(raw),
@@ -1323,6 +1333,11 @@ def suite(args):
                     "transient_observation_errors": recovered.get("transient_observation_errors", []),
                     "task_passed": False, "acceptance_passed": False,
                     "failure": {"type": type(exc).__name__, "message": str(exc)[:300]}}
+                evidence_path = manifest_path.parent / "commitment-predicates.json"
+                result["descriptive_commitments"] = (load(evidence_path) if evidence_path.exists() else
+                    {"predicate_sha256": commitments.fingerprint(), "passed": False,
+                     "proposals": [{"checks": [{"name": "persisted_terms", "status": "unresolved",
+                                                  "detail": "authoritative inspection does not complete"}]}]})
             result["repetition"] = repetition
             results.append(result)
             save(output / "results.json", {"split": document["split"], "simulated": True, "case_sha256": digest,

@@ -462,7 +462,9 @@ Without exhaustion, useful supplied choices, required permitted asks or shared o
 
 ### Independent acceptance and strategy evidence
 
-Independent case designers and reviewers receive only the brief and this specification before freezing cases and expected predicates. Keep at least eight held-out cases covering unfamiliar activities, feasible correction and bounded failure; use separate exposed cases for tuning. Case expectations do not change to match a result. Disclose any loss of isolation and retain every started failure. Controlled simulated-owner execution is separate from the owner's browser acceptance.
+Independent case designers and reviewers receive only the brief and this specification before freezing cases and expected predicates. Keep at least eight held-out cases covering unfamiliar activities, feasible correction and bounded failure; use separate exposed cases for tuning. Case expectations do not change to match a result. Explicit descriptive predicates bind to each original case hash and execute independently of product validators and model judgments across every installed proposal. Supported clause coverage rejects unsupported actions, places, modes and resource requirements as unresolved; it does not prove arbitrary prose. Each started run retains predicate/checker hashes and individual results, including incomplete inspection. Disclose any loss of isolation and retain every started failure. Controlled simulated-owner execution is separate from the owner's browser acceptance.
+
+A frozen expectation that conflicts with this specification scores as unresolved and prevents acceptance; the fixture bytes and source hash stay unchanged.
 
 | Case family | Acceptance predicate |
 | --- | --- |
