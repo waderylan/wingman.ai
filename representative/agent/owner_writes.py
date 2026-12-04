@@ -73,7 +73,8 @@ class OwnerWrites:
             def same(key):
                 if key in ("start", "end"):
                     saved, wanted = datetime.fromisoformat(current[key]), datetime.fromisoformat(expected[key])
-                    return saved == wanted or bool(current.get("repeat")) and saved.time() == wanted.time()
+                    return (saved == wanted or bool(current.get("repeat"))
+                            and saved.astimezone(wanted.tzinfo).time() == wanted.time())
                 return current.get(key) == expected[key]
             if (action == "deleted" and current is None) or (action == "updated" and current and
                     all(same(k) for k in expected if k != "etag")):

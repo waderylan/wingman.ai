@@ -174,7 +174,7 @@ class CalendarWriter(CalendarReader):
         return None
 
     def events(self, start: datetime, end: datetime, zone) -> list[dict]:
-        """Occurrences overlapping [start, end) for the owner's calendar view, each with its object's ETag;
+        """Occurrences overlapping [start, end) for the owner's calendar view, in `zone`, each with its object's ETag;
         a repeating event's occurrences are marked, and carry its `repeat` rule when the app can edit the series."""
         found = []
         for obj in self.objects():
@@ -182,7 +182,7 @@ class CalendarWriter(CalendarReader):
             for event in recurring_ical_events.of(obj["ical"]).between(start, end):
                 if str(event.get("STATUS", "")).upper() == "CANCELLED":
                     continue
-                ev_start, ev_end = (t if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
+                ev_start, ev_end = (t.astimezone(zone) if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
                 found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
                               "start": ev_start.isoformat(), "end": ev_end.isoformat(),
                               "tentative": is_tentative(event), "repeats": repeats, "repeat": edit_rule(obj["ical"].events),
