@@ -300,7 +300,10 @@ class Intake:
                 raise ToolInputError("This turn makes no conversational progress. Answer the owner's actual question or give a necessary clarification in question_answer. For an acknowledgment, give a brief reply; for a request to see the setup, use action review. Do not substitute a saved-draft summary for an informational answer.")
             misplaced = candidate.get("details") != request.get("details") and any(
                 f["name"] in pending and f["type"] == "string" and not candidate["values"].get(f["name"]) for f in fields)
-            if previous and pending and not asked_search and not switched_on and (not progressed or misplaced) and not explanation:
+            # A go-ahead on the unchanged ready review leaves an optional follow-up unanswered.
+            confirming = previous.get("ready") and args.get("action") == "submit" and candidate == request
+            if (previous and pending and not asked_search and not switched_on and (not progressed or misplaced)
+                    and not explanation and not confirming):
                 raise ToolInputError("No requested fact was incorporated. Interpret the owner's answer to "
                     + json.dumps({"question": previous.get("text"), "pending_fields": pending})
                     + ". Put supplied subjects and dates in values. If no fact is supplied, answer the owner's question or ask a specific clarification in question_answer.")

@@ -173,6 +173,18 @@ def test_submission_requires_ready_unchanged_review_and_replays_one_operation(tm
     assert not schema.get("required")
 
 
+def test_go_ahead_submits_a_ready_review_despite_an_unanswered_optional_question(tmp_path):
+    model = Model({"invitees": ["carol"], "values": {"activity": "Sourdough baking", "earliest": "2026-12-13T10:00",
+                   "latest": "2026-12-13T13:00"},
+                   "follow_up": {"field": "preferences", "question": "Build a starter from scratch or use an active one?"}},
+                  {"values": {}, "action": "submit"})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Sourdough baking with Carol on December 13 between 10am and 1pm.")
+    assert first["ready"] and first["action"] == "review" and first["follow_up"] == "preferences"
+    sent = turn(agent, "Looks good, create the group.", first["draft_id"])
+    assert sent["action"] == "submit" and sent["request"] == first["request"] and len(model.calls) == 2
+
+
 def test_missing_facts_cannot_submit_and_question_punctuation_does_not_block_ready_review(tmp_path):
     model = Model({"action": "submit", "values": {"activity": "Shared activity"}},
                   {"action": "review", "needs_clarification": False,
