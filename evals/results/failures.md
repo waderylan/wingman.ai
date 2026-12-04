@@ -4,8 +4,8 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 
 | # | Priority | Failure | Seen in |
 | --- | --- | --- | --- |
-| 1 | High | Chat reschedule changes the time of an event stored in UTC | 1 chat case, reproduced without a model |
-| 2 | High | Rate-limited planner calls are charged to the group's planning budget | 20 of 30 failed planning runs |
+| 1 | High | Chat reschedule changes the time of an event stored in UTC (fixed, not yet re-measured) | 1 chat case, reproduced without a model |
+| 2 | High | Rate-limited planner calls are charged to the group's planning budget (fixed, not yet re-measured) | 20 of 30 failed planning runs |
 | 3 | High | The planner repeats a strategy the validator already rejected | "step reference must name a prior step": 48 times in 19 runs |
 | 4 | Medium | A supplied total does not override older Details text calling the amount unconfirmed | unknown-price case, 2 of 3 runs |
 | 5 | Medium | Plan checks block plans on a preference or on a total their own reason calls known | 2 planning runs |
@@ -23,6 +23,7 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **Cause:** `NextcloudAccount.events` (`representative/tools/nextcloud.py`, line 185) returns a UTC-stored event as `17:00+00:00` without converting it to the owner's zone. `owner_time` (`representative/agent/owner_inputs.py`, lines 16-24) then discards the offset and reads 17:00 as local time. The app stores its own agreed events with fixed offsets (`representative/agent/commitments.py`), so they are exposed too.
 - **Evidence:** case ch-06 in `traces/reruns/chat.json`.
 - **Fix:** convert every returned occurrence to the requested zone in `events` and the single-event read. Add a test that reschedules a UTC-stored event.
+- **Status:** fixed. `events` returns every occurrence in the owner's zone, and recovery of an interrupted series re-time compares in the requested zone (`representative/tests/test_event_times.py`). The single-event read keeps stored offsets; its callers compare instants. Not yet checked against a running Nextcloud.
 
 ## 2. Refused calls spend the planning budget
 
@@ -31,6 +32,7 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **Comparison:** with Nebius first, 5 first-repetition runs have no refused calls and 4 pass; the same 5 runs with NIM first pass 2 (`planning-nebius-first.json`; the run is partial).
 - **Cause:** `coordinator/app/planning_transactions.py`, line 80 charges the reservation whenever usage is unknown. The technical specification requires a conservative charge for unknown usage.
 - **Fix:** treat a refusal received before inference (429) as zero tokens while still counting the attempt; keep the conservative charge for timeouts and lost responses. Pace requests per route and honour `Retry-After`. This changes a specified limit and needs an owner decision.
+- **Status:** fixed, by owner decision. A 429 counts as an attempt and charges no tokens; timeouts and other unknown usage keep the full reservation. A `Retry-After` of at most 10 seconds is waited once; otherwise the provider is skipped for that wait or 60 seconds. The technical specification's budget row is updated. Not yet measured against a live rate limit.
 
 ## 3. Rejected strategies repeat
 
