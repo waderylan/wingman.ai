@@ -13,7 +13,7 @@ from datetime import datetime
 
 from coordinator.app import planner
 from coordinator.app.model_client import CoordinatorModel
-from evals.baselines.single_planner import one_step
+from evals.baselines.single_planner import Metered, one_step
 from evals.suite import stack
 from experiments import m5a_planning as m5a
 from schemas.proposals import domains
@@ -21,21 +21,6 @@ from schemas.proposals import domains
 CASES = stack.CASES / "planning.json"
 METHODS = ("static_form", "scoped_updates")
 MAX_PLANS, MAX_ACTIONS = 5, 14
-
-
-class Metered:
-    """The planner's model client, keeping provider and usage of every call."""
-
-    def __init__(self, model):
-        self.model, self.calls = model, []
-
-    async def complete_json(self, *args, **kwargs):
-        answer = await self.model.complete_json(*args, **kwargs)
-        usage = answer.usage or {}
-        self.calls.append({"provider": answer.provider, "model": answer.model, "seconds": round(answer.seconds, 3),
-                           "prompt_tokens": usage.get("prompt_tokens"),
-                           "completion_tokens": usage.get("completion_tokens")})
-        return answer
 
 
 def group_for(case, monday):
@@ -177,7 +162,7 @@ async def measure(cases, monday, repetitions, report):
             finally:
                 await model.model.close()
             result.update(repetition=repetition, seconds=round(asyncio.get_running_loop().time() - started, 2),
-                          calls=model.calls)
+                          calls=model.calls, attempt_ledger=str(model.ledger))
             stack.record_spend(f"baseline-{case['id']}-{method}-r{repetition}", model.calls)
             report["results"].append(result)
             stack.save(stack.RESULTS / "baselines.json", report)

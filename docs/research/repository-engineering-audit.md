@@ -35,16 +35,6 @@
 
   **Fix:** share quota admission by provider credential across roles and processes. Queue or reroute work within the remaining allowance rather than letting each client independently spend the entire account quota.
 
-- **4. The single-planner baseline omits failed and fallback attempts.**
-
-  [Baseline accounting](../../evals/baselines/single_planner.py#L50) counts only the final `Answer` returned by `CoordinatorModel.complete_json`. The standalone command constructs that model without a persistent attempt ledger. Internal failed attempts and fallback therefore disappear from the baseline's reported calls, tokens, and model durations.
-
-  A mock-transport reproduction returns an output-limit failure followed by a successful fallback. Two physical requests consume 8,232 known tokens: 10 input plus 8,192 output on the first request, then 20 input plus 10 output on the second. The baseline reports one call, 30 tokens, and zero unknown-usage calls.
-
-  **Cost and impact:** failed work is invisible in the comparison. The reproduction shows a large accounting error under a specific failure condition; it does not establish the error magnitude in existing project results. Reported model durations also omit time spent on the failed route.
-
-  **Fix:** derive baseline metrics from every physical attempt, including retries, fallback, failures, cancellation, and unknown usage. Preserve whole-operation wall time separately from provider attempt durations.
-
 - **5. Evaluation totals discard known partial usage.**
 
   [Usage aggregation](../../experiments/m5a_planning.py#L763) adds input and output tokens only when both counts are present. If either count is missing, it increments the unknown-attempt count but discards the other known count.
