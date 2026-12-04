@@ -2,7 +2,8 @@
 
 Follows docs/research/providers.md: routes tried in order with one retry each on a transient error (a reply cut off at the output cap
 moves straight to the next route),
-NIM paced by rerouting, `finish_reason` checked, and every call recorded. Models with the provider's
+NIM paced by rerouting, a 429 retried once after a bounded `Retry-After` and otherwise skipped for a cooldown,
+`finish_reason` checked, and every call recorded. Models with the provider's
 structured-outputs feature get a JSON Schema response format; others return the same object through
 one tool. Usage and the exact messages sent are written to the Firestore `model_calls`
 collection, because Cloud Run keeps no durable files.
@@ -32,14 +33,22 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = httpx.Timeout(65.0, connect=10.0)
 DEFAULT_ROUTES = "nvidia/Nemotron-3.5-Super-VL,nvidia/nemotron-3.5-super-vl-120b-a12b"
+MAX_RETRY_AFTER_SECONDS = 10.0  # a longer requested wait moves to the next route instead
+RATE_LIMIT_COOLDOWN_SECONDS = 60.0
 
 
 class ModelError(Exception):
-    def __init__(self, cause: str, retryable: bool, usage: dict | None = None):
+    def __init__(self, cause: str, retryable: bool, usage: dict | None = None, retry_after: float = 0.0):
         super().__init__(cause)
         self.cause = cause
         self.retryable = retryable
         self.usage = usage or {}
+        self.retry_after = retry_after
+
+    @property
+    def refused(self) -> bool:
+        """The provider answered HTTP 429: the request was refused before any inference."""
+        return self.cause == "http_429"
 
 
 @dataclass
@@ -168,9 +177,17 @@ class CoordinatorModel:
                                        attempt_id=attempt_id, status=status)
                     if accounted:
                         await self._finish_attempt(attempt_id, {"status": status, "usage": exc.usage,
-                                                               "seconds": seconds, "error": exc.cause})
+                                                               "seconds": seconds, "error": exc.cause,
+                                                               "refused": exc.refused})
                     if exc.cause in ("timeout", "transport"):
                         self._unavailable_until[provider] = time.monotonic() + 60
+                        break
+                    if exc.refused:
+                        if attempt == 0 and exc.retry_after <= MAX_RETRY_AFTER_SECONDS:
+                            await asyncio.sleep(exc.retry_after)
+                            continue
+                        self._unavailable_until[provider] = time.monotonic() + max(
+                            exc.retry_after, RATE_LIMIT_COOLDOWN_SECONDS)
                         break
                     if not exc.retryable or exc.cause == "finish_length":
                         break
@@ -253,7 +270,11 @@ class CoordinatorModel:
         seconds = time.monotonic() - started
         if response.status_code in (401, 403):
             raise ModelError(f"http_{response.status_code}", retryable=False)
-        if response.status_code == 429 or response.status_code >= 500:
+        if response.status_code == 429:
+            retry_after = response.headers.get("retry-after", "")
+            raise ModelError("http_429", retryable=True,
+                             retry_after=float(retry_after) if retry_after.isdigit() else 1.0)
+        if response.status_code >= 500:
             raise ModelError(f"http_{response.status_code}", retryable=True)
         if response.status_code != 200:
             raise ModelError(f"http_{response.status_code}", retryable=False)

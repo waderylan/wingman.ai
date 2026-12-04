@@ -275,3 +275,79 @@ def test_oversized_input_is_rejected_before_budget_or_network(monkeypatch):
             await model.close()
 
     asyncio.run(run())
+
+
+def test_rate_limit_waits_a_short_retry_after_and_cools_down_a_provider_asking_for_longer(monkeypatch):
+    for provider in ("NEBIUS", "NVIDIA"):
+        monkeypatch.setenv(provider + "_BASE_URL", "https://model.invalid/v1")
+        monkeypatch.setenv(provider + "_API_KEY", "test")
+    fallback = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    sent, waits, finished = [], [], []
+    real_sleep = asyncio.sleep
+
+    async def sleep(seconds):
+        waits.append(seconds)
+        await real_sleep(0)
+
+    monkeypatch.setattr("coordinator.app.model_client.asyncio.sleep", sleep)
+
+    def response(request):
+        model = json.loads(request.content)["model"]
+        sent.append(model)
+        if model == MODEL and len(sent) <= 2:
+            return httpx.Response(429, headers={"Retry-After": "3" if len(sent) == 1 else "120"})
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": '{"ok":true}'}}],
+                                        "usage": {"prompt_tokens": 20, "completion_tokens": 4}})
+
+    async def run():
+        client = CoordinatorModel([MODEL, fallback], transport=httpx.MockTransport(response))
+
+        async def admit(*args):
+            return str(len(sent))
+
+        async def finish(_, result):
+            finished.append(result)
+
+        client.set_attempt_accounting(admit, finish)
+        try:
+            await client.complete_json([{"role": "user", "content": "Check"}], SCHEMA, PURPOSE)
+            await client.complete_json([{"role": "user", "content": "Check again"}], SCHEMA, PURPOSE)
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+    assert waits == [3.0]
+    assert sent == [MODEL, MODEL, fallback, fallback]
+    refusals = [r for r in finished if r["status"] == "failed"]
+    assert len(refusals) == 2 and all(r["refused"] and r["error"] == "http_429" and r["usage"] == {} for r in refusals)
+
+
+def test_timeout_and_server_error_are_not_refusals(monkeypatch):
+    monkeypatch.setenv("NEBIUS_BASE_URL", "https://model.invalid/v1")
+    monkeypatch.setenv("NEBIUS_API_KEY", "test")
+    finished = []
+
+    def response(request):
+        if not finished:
+            return httpx.Response(503)
+        raise httpx.ReadTimeout("provider did not respond", request=request)
+
+    async def run():
+        client = CoordinatorModel([MODEL], transport=httpx.MockTransport(response))
+
+        async def admit(*args):
+            return "attempt"
+
+        async def finish(_, result):
+            finished.append(result)
+
+        client.set_attempt_accounting(admit, finish)
+        try:
+            with pytest.raises(ModelError):
+                await client.complete_json([], SCHEMA, PURPOSE)
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+    assert [(r["error"], r["status"], r["refused"]) for r in finished] == [
+        ("http_503", "failed", False), ("timeout", "unknown", False)]
