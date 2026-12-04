@@ -6,8 +6,8 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 | --- | --- | --- | --- |
 | 1 | High | Chat reschedule changes the time of an event stored in UTC (fixed, not yet re-measured) | 1 chat case, reproduced without a model |
 | 2 | High | Rate-limited planner calls are charged to the group's planning budget (fixed, not yet re-measured) | 20 of 30 failed planning runs |
-| 3 | High | The planner repeats a strategy the validator already rejected | "step reference must name a prior step": 48 times in 19 runs |
-| 4 | Medium | A supplied total does not override older Details text calling the amount unconfirmed | unknown-price case, 2 of 3 runs |
+| 3 | High | The planner repeats a strategy the validator already rejected (fixed, not yet re-measured) | "step reference must name a prior step": 48 times in 19 runs |
+| 4 | Medium | A supplied total does not override older Details text calling the amount unconfirmed (fixed, not yet re-measured) | unknown-price case, 2 of 3 runs |
 | 5 | Medium | Plan checks block plans on a preference or on a total their own reason calls known | 2 planning runs |
 | 6 | Medium | Chat offers a must-have the owner did not state | 2 chat cases |
 | 7 | Medium | Ordinary setup messages end in an error | 2 setup-chat cases |
@@ -40,12 +40,14 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **Evidence:** `traces/planning-blocks.json`, `rejected_strategies`: "step reference must name a prior step" 48 times in 19 runs; "strategy requires changing its base value" 19 times in 6 runs; "dependency does not answer the required item and field" 6 times in 2 runs.
 - **Cause:** the correction message (`_reference_errors`, `coordinator/app/planning.py`) names the rule but not the offending step, the value sent, or the values allowed.
 - **Fix:** include those three in the correction, or narrow the generated schema so only existing prior steps and current evidence IDs can be written.
+- **Status:** fixed. The generated schema lets a time source cite only current availability evidence and a limit source only current limit evidence for its field, or a step index; each correction names the slot, the value sent and the allowed values. A first attempt can still cite a step that is not an earlier ask, and code still rejects it.
 
 ## 4. Stale Details text overrides a supplied total
 
 - **What is wrong:** after the organizer supplies $18 per person, the plan stays Blocked because Details still says the amount is unconfirmed.
 - **Evidence:** case hp-09, repetitions 2 and 3. The run changes only the total, through the request editor's retry operation.
 - **Fix:** state to the spending assessment that a supplied total takes precedence over older Details text, or show the organizer the conflicting sentence and ask them to edit it.
+- **Status:** fixed in the coordinator's public check. Code settles an incomplete-total or uncertain judgment on an amount equal to the organizer's supplied total; the cap, definite conflicts and unsupplied unknown totals still block. The hosted representative's own spending assessment does not receive supplied totals, so its plan check can still call the amount missing.
 
 ## 5. Plan checks over-block
 
