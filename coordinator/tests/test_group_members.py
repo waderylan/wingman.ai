@@ -112,6 +112,66 @@ def test_only_organizer_removes_and_stale_recheck_cannot_apply_after_removal():
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("departure", ["withdraw", "remove"])
+def test_departure_freezes_complete_group_and_home_across_mutable_history_changes(departure):
+    from coordinator.app.views import group_view, member_view, owner_home
+    from coordinator.tests.groups import iso
+
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            ref = lifecycle.group_ref(g)
+            await ref.update({"reopen_requests": {"b": f"{g}-v1"}})
+            at = lifecycle._now()
+            await ref.collection("planner_context").document("shared-times").set({
+                "id": "shared-times", "member": "a", "agent_id": "rep-a", "request_revision": 1, "at": at,
+                "status": "answered", "item": "availability", "window_start": iso(0), "window_end": iso(48),
+                "busy": [{"start": iso(3), "end": iso(4)}]})
+            await ref.collection("context_requests").document("owner-ask").set({
+                "id": "owner-ask", "agent_id": "rep-a", "asker_id": "b", "at": at,
+                "status": "pending", "item": "availability"})
+            await ref.collection("strategies").document("frozen-strategy").set({
+                "id": "frozen-strategy", "steps": [{"action": "propose", "proposal": {"base_version": 1,
+                    "preserve": ["start", "end"], "change": ["plan"]}}]})
+            await ref.collection("planning_steps").document("frozen-step").set({
+                "id": "frozen-step", "strategy_id": "frozen-strategy", "action": "propose",
+                "status": "pending", "created_at": at})
+            await ref.collection("events").document("history-event").set({
+                "seq": 999, "at": at, "kind": "planning", "outcome": "generated", "strategy_id": "frozen-strategy"})
+            if departure == "withdraw":
+                await lifecycle.withdraw(g, "b")
+            else:
+                await lifecycle.change_member(g, "a", "remove", "b", "remove-b")
+            frozen = await member_view(db, g, "b")
+            assert frozen["departure_records"]
+            before_group = await group_view(db, g, {"id": "b"}, frozen, inspect=False)
+            before_home = await owner_home(db, {"id": "b"})
+            assert before_home["reopen"] == []
+            await add_friend(lifecycle, actor="a")
+            await lifecycle.change_member(g, "a", "add", "c", "post-departure-invite")
+            await lifecycle.close(g, "a")
+            for snap in await ref.collection("evaluations").get():
+                await snap.reference.update({"late": True})
+            for snap in await ref.collection("decisions").get():
+                await snap.reference.update({"decision": "reject", "reason": "other"})
+            await ref.collection("planner_context").document("shared-times").update({"busy": [], "stale": True})
+            await ref.collection("context_requests").document("owner-ask").update({
+                "status": "answered", "answered_at": lifecycle._now(), "answer": {"busy": []}})
+            await ref.collection("planning_steps").document("frozen-step").update({
+                "status": "done", "proposal_id": "a-plan-after-departure"})
+            await ref.collection("strategies").document("frozen-strategy").update({"steps": []})
+            assert await member_view(db, g, "b") == frozen
+            after_group = await group_view(db, g, {"id": "b"}, frozen, inspect=False)
+            after_home = await owner_home(db, {"id": "b"})
+            assert after_group == before_group
+            assert after_home == before_home
+            assert {m["owner_id"] for m in after_group["group"]["members"]} == {"a", "b"}
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
 def test_changed_membership_public_conflict_uses_normal_revision_and_closed_groups_refuse_changes():
     async def scenario():
         lifecycle, db = await new_store()

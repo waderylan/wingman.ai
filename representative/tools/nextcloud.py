@@ -15,7 +15,7 @@ import httpx
 import icalendar
 import recurring_ical_events
 
-from representative.tools.calendar import WEEKDAYS, group_metadata, is_tentative, repeat_of
+from representative.tools.calendar import WEEKDAYS, as_datetime, group_metadata, is_tentative, repeat_of
 
 DAV = "{DAV:}"
 CALDAV = "{urn:ietf:params:xml:ns:caldav}"
@@ -37,6 +37,10 @@ class WriteError(Exception):
 
 class Stale(WriteError):
     """The record changed since the owner read it; nothing was written."""
+
+
+class WriteRejected(WriteError):
+    """The source explicitly rejects a creation without saving a record; owner retry is safe."""
 
 
 class MissingRecord(WriteError):
@@ -205,10 +209,13 @@ class CalendarWriter(CalendarReader):
         found = []
         for obj in self.objects():
             repeats = len(obj["ical"].events) > 1 or any(k in e for e in obj["ical"].events for k in ("RRULE", "RDATE"))
-            for event in recurring_ical_events.of(obj["ical"]).between(start, end):
+            margin = timedelta(days=1)
+            for event in recurring_ical_events.of(obj["ical"]).between(start - margin, end + margin):
                 if str(event.get("STATUS", "")).upper() == "CANCELLED":
                     continue
-                ev_start, ev_end = (t.astimezone(zone) if t.tzinfo else t.replace(tzinfo=zone) for t in (event.start, event.end))
+                ev_start, ev_end = (as_datetime(t, zone).astimezone(zone) for t in (event.start, event.end))
+                if ev_start >= end or ev_end <= start:
+                    continue
                 found.append({"uid": str(event["UID"]), "summary": str(event.get("SUMMARY", "")),
                               "start": ev_start.isoformat(), "end": ev_end.isoformat(),
                               "tentative": is_tentative(event), "repeats": repeats, "repeat": edit_rule(obj["ical"].events),
@@ -418,6 +425,8 @@ class Notes(NotesReader):
         if response is None:
             return self._verified(created[0], content)
         if response.status_code != 200:
+            if response.status_code in (400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 507):
+                raise WriteRejected(f"Nextcloud refused the note (HTTP {response.status_code})")
             raise WriteError(f"Nextcloud refused the note (HTTP {response.status_code})")
         return self._verified(response.json()["id"], content)
 

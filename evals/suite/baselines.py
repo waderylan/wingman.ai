@@ -13,7 +13,8 @@ from datetime import datetime
 
 from coordinator.app import planner
 from coordinator.app.model_client import CoordinatorModel
-from evals.baselines.single_planner import one_step
+from evals.baselines.single_planner import Metered, one_step
+from evals import commitments
 from evals.suite import stack
 from experiments import m5a_planning as m5a
 from schemas.proposals import domains
@@ -21,21 +22,6 @@ from schemas.proposals import domains
 CASES = stack.CASES / "planning.json"
 METHODS = ("static_form", "scoped_updates")
 MAX_PLANS, MAX_ACTIONS = 5, 14
-
-
-class Metered:
-    """The planner's model client, keeping provider and usage of every call."""
-
-    def __init__(self, model):
-        self.model, self.calls = model, []
-
-    async def complete_json(self, *args, **kwargs):
-        answer = await self.model.complete_json(*args, **kwargs)
-        usage = answer.usage or {}
-        self.calls.append({"provider": answer.provider, "model": answer.model, "seconds": round(answer.seconds, 3),
-                           "prompt_tokens": usage.get("prompt_tokens"),
-                           "completion_tokens": usage.get("completion_tokens")})
-        return answer
 
 
 def group_for(case, monday):
@@ -106,7 +92,7 @@ async def attempt(case, method, monday, model):
     group = group_for(case, monday)
     manifest = {"monday": monday, "request": group["request"]}
     perturbation = next((f for f in ("changed_calendar", "changed_note") if f in case["families"]), None)
-    versions, context, log = [], [], []
+    versions, context, log, proposed = [], [], [], []
     perturbed = corrected = False
     outcome, terms = "exhausted", None
     for _ in range(1 if method == "static_form" else MAX_ACTIONS):
@@ -124,6 +110,8 @@ async def attempt(case, method, monday, model):
             context += [answer_ask(case, group, manifest, ask) for ask in output["asks"]]
             continue
         terms = output["terms"]
+        proposed.append({"id": f"baseline-{len(proposed) + 1}", "version": len(proposed) + 1, "terms": terms})
+        stack.save(model.ledger.parent / "commitment-predicates.json", commitments.proposals(case, proposed))
         checks = [member_check(case, p, manifest, terms) for p in case["people"]]
         versions.append({"version": len(versions) + 1, "terms": terms, "outcome": "objected", "evaluations": checks,
                          "declined_by": [], "declines": []})
@@ -150,14 +138,17 @@ async def attempt(case, method, monday, model):
             break
     expected = case["final_outcome"]["state"]
     errors = m5a.terms_errors(manifest, case, terms) if terms else ["no_terms"]
+    description_evidence = commitments.proposals(case, proposed)
     if expected == "Blocked":
         succeeded = outcome == "stopped" or (method == "scoped_updates" and outcome == "exhausted")
     else:
         succeeded = outcome in ("accepted", "proposed") and not errors
         if method == "scoped_updates" and perturbation and not perturbed:
             succeeded = False
+    succeeded = succeeded and description_evidence["passed"]
     return {"case_id": case["id"], "method": method, "expected": expected, "outcome": outcome, "terms": terms,
             "term_errors": [] if expected == "Blocked" else errors, "succeeded": succeeded,
+            "descriptive_commitments": description_evidence,
             "plans_proposed": sum(bool(s["action"] and s["action"]["action"] == "propose") for s in log), "log": log}
 
 
@@ -174,10 +165,14 @@ async def measure(cases, monday, repetitions, report):
             except Exception as exc:
                 result = {"case_id": case["id"], "method": method, "succeeded": False,
                           "outcome": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+                predicates_path = model.ledger.parent / "commitment-predicates.json"
+                result["descriptive_commitments"] = (stack.load(predicates_path) if predicates_path.exists() else
+                    {"predicate_sha256": commitments.fingerprint(), "passed": False,
+                     "proposals": [{"proposal_id": None, **commitments.score(case, {})}]})
             finally:
                 await model.model.close()
             result.update(repetition=repetition, seconds=round(asyncio.get_running_loop().time() - started, 2),
-                          calls=model.calls)
+                          calls=model.calls, attempt_ledger=str(model.ledger))
             stack.record_spend(f"baseline-{case['id']}-{method}-r{repetition}", model.calls)
             report["results"].append(result)
             stack.save(stack.RESULTS / "baselines.json", report)

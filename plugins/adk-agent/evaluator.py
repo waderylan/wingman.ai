@@ -24,7 +24,10 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.adk.tools import ToolContext
 from google.genai import types
-from pydantic import BaseModel
+import httpx
+from openai import AsyncOpenAI
+from pydantic import BaseModel, PrivateAttr
+from shared.models.quota import QuotaTransport, RemoteQuota, model_provider
 from schemas.proposals import SPENDING_RULE, free_fields, only_free_costs, unresolved_fields
 from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key,
                            note_check_model, note_check_state, note_evidence, note_passages, note_reasons)
@@ -226,10 +229,23 @@ def single_terminal_result(callback_context, llm_response):
     return llm_response.model_copy(update={"content": llm_response.content.model_copy(update={"parts": kept})})
 
 
+class AdmittedLiteLlm(LiteLlm):
+    """Preserve SDK retries while reserving shared capacity before every physical HTTP send."""
+    _provider_client: AsyncOpenAI = PrivateAttr()
+
+    async def close(self):
+        await self._provider_client.close()
+
+
 def build_model(model_config: dict) -> LiteLlm:
-    return LiteLlm(model=model_config["name"], api_base=os.environ[model_config["base_url_env"]],
-                   api_key=os.environ[model_config["key_env"]], temperature=0.2, max_tokens=2048,
-                   extra_body=model_config.get("extra_body", {}))
+    endpoint, key = os.environ[model_config["base_url_env"]], os.environ[model_config["key_env"]]
+    provider = model_provider(model_config)
+    transport = QuotaTransport(provider, RemoteQuota())
+    client = AsyncOpenAI(api_key=key, base_url=endpoint, http_client=httpx.AsyncClient(transport=transport))
+    model = AdmittedLiteLlm(model=model_config["name"], api_base=endpoint, api_key=key, client=client,
+                           temperature=0.2, max_tokens=2048, extra_body=model_config.get("extra_body", {}))
+    model._provider_client = client
+    return model
 
 
 class Evaluator:

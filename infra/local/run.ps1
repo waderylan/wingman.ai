@@ -12,6 +12,7 @@ $components = @(@{ Name = 'coordinator'; Python = $python; Ports = @(8010); Heal
 $runtimeConfigs = & (Join-Path $PSScriptRoot 'tunnels.ps1') -Action Config | ConvertFrom-Json
 $serviceConfigPath = $runtimeConfigs.hosted
 $serviceConfig = Get-Content -LiteralPath $serviceConfigPath -Raw | ConvertFrom-Json
+$env:COORDINATOR_URL = $serviceConfig.coordinator_url
 $appUrl = [uri]$serviceConfig.app_url
 $components += @{ Name = 'representatives'; Python = $python; Ports = @($appUrl.Port, $serviceConfig.a2a.port); Health = '/api/hello';
     Hostname = $appUrl.Authority; EntryPoint = '-m representative'; Configs = @('representative/config/service.json', 'scratch/tunnels/hosted.json');

@@ -307,6 +307,27 @@ The v2 run, every section and both planning orders, spent $5.66 of Nebius credit
 4. Measure again on new frozen cases; v2's cases are no longer held out once these fixes are made against them.
 5. Complete the owner's browser acceptance and the cloud deployment, then replace the cost estimate with an invoice.
 
+## Repository engineering verification
+
+Runtime code is `19f047f`; the verification records retain source fingerprints. All owners and records are simulated. The engineering finding list is empty for the reviewed set; [engineering verification](research/repository-engineering-audit.md) links each boundary to executable checks.
+
+| Check | Result and scope |
+| --- | --- |
+| Backend and independent evaluation checks | 1,004 tests and 7 subtests pass against the separate Firestore emulator on `127.0.0.1:8086`. The README test command includes baseline accounting and descriptive commitment checks. |
+| Connected plug-ins | 31 ADK checks and 13 text-agent checks pass in their compatible environments. Alias denial sends no provider request; SDK retries reserve separate requests. |
+| Frontend | 86 tests and the production build pass. The build reports its existing large-chunk warning. |
+| Live exposed checks | 28 of 28 checks pass from December 3 at 11:59 PM through December 4 at 12:03 AM, Los Angeles time. Real configured models, authenticated A2A, Firestore, Nextcloud and process restarts execute. |
+| Replacement interruption | Thirteen abrupt subprocess exits, independent restarts and host sign-ins pass with simulated remote stores; separate live checks exercise normal hosted switching, real enrollment/source writes and sign-in after restart. |
+| Coordinator packaging | The container builds, starts against the test emulator, returns ready health and refuses unauthenticated owner access. Quota and sync APIs are packaged. The test container is stopped. |
+
+The live checks retain a three-person plan, a declined-time correction, exact approvals, one linked calendar record per owner, a pending approval across restart, explicit Reopen, private-record canary checks and withdrawal. Concurrent same-ID shared messages return one completed response and one busy response; replay reuses the saved reply without another model call. A real DATE-valued calendar record retains local-midnight/exclusive-end bounds. A simulated connected account switches to hosted through the actual provisioning path, signs in after restart and creates one note across a same-ID retry. The connected account's external agent is unavailable and is not part of its switch check.
+
+Local, git-ignored evidence is in `scratch/repository-engineering/`: `backend-complete.log`, `live/result.json`, `live-check.log`, `container-build.log` and `container-check.json`. The live ledger contains 39 physical attempts and an estimated $0.062532 of measured Nebius usage; this is not a provider invoice. The run's isolated accounts, store project and records are retained. Its services and quota authority are stopped.
+
+Descriptive acceptance executes hash-bound predicates across every installed proposal and both baselines. Every clause must fit supported original commitments; unparsed actions, venues, modes or resource requirements remain unresolved. A frozen free-cost expectation of null conflicts with the specification's zero and prevents acceptance. Original fixture bytes and hashes remain intact. The v2 planning cases have no descriptive predicates, so a new v2 planning run scores that check unresolved and does not pass it. These bounded regressions do not establish general prose correctness.
+
+The v1 and v2 benchmark scores retain their recorded source identity. They do not measure the current monetary evidence, descriptive predicates or provider admission. A fresh complete benchmark, cloud deployment and owner browser acceptance require separate evidence.
+
 ## Targeted acceptance evidence
 
 Checks of specific behaviour at the source identities named in each section. Captured identities and first-attempt failures stay attached to the sanitized result artifacts and local evidence; different snapshots and exposed reruns are not pooled into a reliability rate. Private sources, credentials and helper traces stay outside public artifacts.

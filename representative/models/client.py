@@ -12,7 +12,6 @@ import logging
 import os
 import time
 import uuid
-from collections import deque
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -22,6 +21,7 @@ import httpx
 
 from shared.models.catalog import MODELS, PROVIDERS
 from shared.models.tool_calls import ToolCall, normalize_tool_calls
+from shared.models.quota import QuotaUnavailable, RemoteQuota
 
 log = logging.getLogger(__name__)
 
@@ -88,28 +88,6 @@ class Completion:
         return message
 
 
-class Pacer:
-    """Sliding one-minute request window per provider."""
-
-    def __init__(self):
-        self._sent: dict[str, deque] = {}
-
-    def allow(self, provider: str) -> bool:
-        limit = PROVIDERS[provider]["requests_per_minute"]
-        if limit is None:
-            return True
-        window = self._sent.setdefault(provider, deque())
-        now = time.monotonic()
-        while window and now - window[0] > 60:
-            window.popleft()
-        if len(window) >= limit:
-            return False
-        window.append(now)
-        return True
-
-
-
-
 class ModelClient:
     """Tries routes (model IDs) in order; each route gets one retry on a transient error, except a reply cut off
     at the output cap, which moves straight to the next route. A provider that timed out is skipped for
@@ -117,7 +95,7 @@ class ModelClient:
 
     def __init__(self, routes: list[str], ledger: Path | None = None,
                  transport: httpx.AsyncBaseTransport | None = None, *, purpose: str = "owner",
-                 timeout_seconds: float = 65.0):
+                 timeout_seconds: float = 65.0, quota=None):
         for model in routes:
             if model not in MODELS:
                 raise ValueError(f"model {model!r} is not in shared/models/catalog.py")
@@ -125,7 +103,7 @@ class ModelClient:
         self.purpose = purpose
         self.ledger = ledger
         self.owner_id: str | None = None
-        self.pacer = Pacer()
+        self.quota = quota if quota is not None else RemoteQuota()
         self._unavailable_until: dict[str, float] = {}
         self._failed_owner_turns: dict[str, str] = {}  # operation ID -> the owner turn whose call failed
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=min(10.0, timeout_seconds)),
@@ -166,12 +144,22 @@ class ModelClient:
         passed = self.routes[0] if all(map(cooling, self.routes)) and self._owner_retry() else None
         for model in self.routes:
             provider = MODELS[model]["provider"]
+            config = PROVIDERS[provider]
+            if not os.environ.get(config["base_url_env"]) or not os.environ.get(config["key_env"]):
+                causes.append(f"{provider}:not_configured")
+                continue
             if model != passed and cooling(model):
                 causes.append(f"{provider}:temporarily_unavailable")
                 recoverable.append(provider)
                 continue
             for attempt in range(1 if model == passed else 2):
-                if not self.pacer.allow(provider):
+                try:
+                    allowed = await self.quota.allow(provider)
+                except QuotaUnavailable:
+                    causes.append(f"{provider}:quota_unavailable")
+                    recoverable.append(provider)
+                    break
+                if not allowed:
                     causes.append(f"{provider}:paced")
                     recoverable.append(provider)
                     break

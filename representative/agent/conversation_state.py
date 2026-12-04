@@ -68,6 +68,11 @@ class ConversationState:
         with self.connect() as db:
             db.execute("UPDATE operations SET result = ? WHERE id = ?", (json.dumps(result), key))
 
+    def retry_operation(self, key: str, value: dict):
+        """Journal a fresh send after a definitive rejection, before calling the source."""
+        with self.connect() as db:
+            db.execute("UPDATE operations SET value = ?, result = NULL WHERE id = ?", (json.dumps(value), key))
+
     def pending_operations(self) -> list[tuple[str, dict]]:
         with self.connect() as db:
             return [(key, json.loads(value)) for key, value in

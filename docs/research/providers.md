@@ -155,3 +155,7 @@ NVIDIA documents `reasoning_effort` low/medium as shorter reasoning modes and wa
 - [NVIDIA NIM free tier summary](https://mvalentsev.github.io/awesome-free-ai-coding/providers/nvidia-nim/)
 - [NVIDIA NIM free tier: limits and changes](https://agentdeals.dev/vendor/nvidia-nim)
 - [NVIDIA NIM free tier: credits and keys](https://klymentiev.com/blog/nvidia-nim-free-credits)
+
+## Shared quota admission
+
+Trusted bundled clients reserve limited-provider requests through one enrollment-authenticated coordinator authority. `coordinator/app/provider_quota.py` uses exact Firestore document commit timestamps and a provider/credential digest for a sliding request window. Historical rounded timestamps receive a one-time conservative millisecond upper bound; equality at expiry remains reserved. `shared/models/quota.py` supplies remote admission and physical SDK transport checks; aliased variables use the actual outgoing bearer credential. Model and endpoint metadata resolve provider identity; unknown or conflicting configuration prevents dispatch. ADK retries reserve distinct slots through its supplied OpenAI HTTP client. Isolated stacks retain `MODEL_QUOTA_COORDINATOR_URL`; standalone clients require that URL or `COORDINATOR_URL`. Quota requests contain no prompts, private records or raw provider credentials. Transport cooldowns remain client-local. Independent external agents and older unconfigured callers remain outside this allowance. Sources: implementation paths above and quota regression tests.

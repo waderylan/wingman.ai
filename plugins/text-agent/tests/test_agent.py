@@ -58,6 +58,68 @@ def make_app(state, model=None):
                            "model": {}}, ask=model or FakeModel())
 
 
+@pytest.mark.parametrize("key_env", ["NVIDIA_API_KEY", "ALT_NVIDIA_KEY"])
+def test_text_model_reserves_shared_capacity_before_each_provider_send(monkeypatch, key_env):
+    from shared.models.quota import QuotaTransport
+    monkeypatch.setenv("ALT_MODEL_BASE", "https://integrate.api.nvidia.com/v1")
+    monkeypatch.setenv("NVIDIA_API_KEY", "different-canonical-key")
+    monkeypatch.setenv(key_env, "simulated-provider-key")
+
+    class Quota:
+        calls = 0
+
+        async def allow(self, provider, *, credential=None):
+            assert provider == "nvidia"
+            assert credential == "simulated-provider-key"
+            self.calls += 1
+            return self.calls == 1
+
+    quota, sent = Quota(), []
+
+    def provider(request):
+        sent.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Ready."}}]})
+
+    monkeypatch.setattr(main, "RemoteQuota", lambda: quota)
+    monkeypatch.setattr(main, "QuotaTransport", lambda name, admission:
+        QuotaTransport(name, admission, httpx.MockTransport(provider)))
+
+    async def scenario():
+        ask = main.model_ask({"name": "openai/nvidia/model", "base_url_env": "ALT_MODEL_BASE", "key_env": key_env})
+        assert await ask([{"role": "user", "content": "Check"}]) == "Ready."
+        with pytest.raises(httpx.HTTPStatusError):
+            await ask([{"role": "user", "content": "Check again"}])
+    asyncio.run(scenario())
+    assert quota.calls == 2 and len(sent) == 1
+
+
+def test_alias_credential_cannot_dispatch_when_shared_quota_denies_every_call(monkeypatch):
+    from shared.models.quota import QuotaTransport, quota_identity
+    monkeypatch.setenv("ALT_MODEL_BASE", "https://integrate.api.nvidia.com/v1")
+    monkeypatch.setenv("ALT_NVIDIA_KEY", "aliased-provider-key")
+    identities, sent = [], []
+
+    class Denied:
+        async def allow(self, provider, *, credential=None):
+            identities.append((provider, quota_identity(provider, credential)))
+            return False
+
+    def provider(request):
+        sent.append(request)
+        raise AssertionError("A denied request cannot reach the provider")
+
+    monkeypatch.setattr(main, "RemoteQuota", Denied)
+    monkeypatch.setattr(main, "QuotaTransport", lambda name, admission:
+        QuotaTransport(name, admission, httpx.MockTransport(provider)))
+
+    async def scenario():
+        ask = main.model_ask({"name": "openai/unregistered-model", "base_url_env": "ALT_MODEL_BASE", "key_env": "ALT_NVIDIA_KEY"})
+        with pytest.raises(httpx.HTTPStatusError):
+            await ask([{"role": "user", "content": "Check"}])
+    asyncio.run(scenario())
+    assert identities == [("nvidia", quota_identity("nvidia", "aliased-provider-key"))] and sent == []
+
+
 def http_client(app, key=None):
     headers = {"A2A-Version": "1.0", **({"Authorization": f"Bearer {key}"} if key else {})}
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://agent.test", headers=headers)

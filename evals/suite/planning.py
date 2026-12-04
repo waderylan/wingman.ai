@@ -10,6 +10,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 from evals.suite import evidence, stack
+from evals import commitments
 from experiments import m5a_planning as m5a
 
 CASES = stack.CASES / "planning.json"
@@ -49,6 +50,11 @@ def run_case(case_id, repetition, slot, monday, freeze, stamp):
         result = {"case_id": case_id, "run_id": run_id, "task_passed": False, "inspection_failed": True,
                   "failure": {"type": type(exc).__name__, "message": str(exc)[:300],
                               "traceback": traceback.format_exc()[-1500:]}}
+        predicates_path = directory / "commitment-predicates.json"
+        result["descriptive_commitments"] = (stack.load(predicates_path) if predicates_path.exists() else
+            {"predicate_sha256": commitments.fingerprint(), "passed": False,
+             "proposals": [{"checks": [{"name": "persisted_terms", "status": "unresolved",
+                                          "detail": "authoritative inspection does not complete"}]}]})
     finally:
         try:
             calls = stack.model_calls(manifest)
@@ -68,7 +74,9 @@ def calls_summary(calls):
     return {"calls": len(calls),
             "prompt_tokens": sum(c.get("prompt_tokens") or 0 for c in calls),
             "completion_tokens": sum(c.get("completion_tokens") or 0 for c in calls),
-            "unknown_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "unknown_usage": sum(c.get("prompt_tokens") is None or c.get("completion_tokens") is None for c in calls),
+            "missing_input_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "missing_output_usage": sum(c.get("completion_tokens") is None for c in calls),
             "by_provider": {p: sum(c.get("provider") == p for c in calls) for p in ("nvidia", "nebius")},
             "nebius_usd": round(sum(map(stack.call_cost, calls)), 5),
             "failed": sorted({f"{c.get('provider')}:{c.get('cause')}" for c in calls

@@ -658,10 +658,10 @@ def test_a_snapshot_reads_each_record_set_once_and_gives_the_fingerprint_of_a_pl
         shared = [worker_.inputs_fingerprint(request_) for _ in range(4)]
         shared_revision = [context.context_revision() for _ in range(4)]
     assert shared == [plain] * 4 and shared_revision == [plain_revision] * 4
-    assert nextcloud.reads == {"list": 1, "get": 0, "calendar": 1, "ctag": 1}  # the context's own note cache covers get
+    assert nextcloud.reads == {"list": 1, "get": 0, "calendar": 0, "ctag": 1}
     nextcloud.content = "I don't like tacos at all."
     after = worker_.inputs_fingerprint(request_)  # the snapshot ended: a later read sees the change
-    assert after != plain and nextcloud.reads["calendar"] == 2 and nextcloud.reads["get"] == 1
+    assert after != plain and nextcloud.reads["calendar"] == 0 and nextcloud.reads["get"] == 1
 
 
 def test_a_snapshot_is_seen_only_by_the_task_that_opened_it(tmp_path):

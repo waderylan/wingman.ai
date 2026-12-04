@@ -1,6 +1,6 @@
 # Evaluation rerun
 
-Failures 1 to 11 in [failures.md](../evals/results/failures.md) have code changes on branch `eval-fixes`. None is measured against live models. This file lists what has to change in the evaluation suite, what to rerun, and what to update afterwards. The existing cases are no longer held out: the fixes were made against them.
+[Failures and fixes](../evals/results/failures.md) records scenario-specific results at their recorded source. Current engineering checks and live mechanism evidence are in [Evaluation](EVALUATION.md#repository-engineering-verification). A complete suite measurement on fresh frozen cases is not present. The existing cases are exposed regression inputs. The requirements below govern that separate measurement; they do not describe open repository-engineering findings.
 
 ## 1. Decide first
 

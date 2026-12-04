@@ -14,6 +14,11 @@ PURPOSE = {"group_id": "g", "op_id": "op", "request_revision": 1,
 SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
 
 
+class AllowedQuota:
+    async def allow(self, provider):
+        return True
+
+
 def test_native_schema_keeps_canonical_validation_and_scopes_reasoning(monkeypatch):
     monkeypatch.setenv("NVIDIA_BASE_URL", "https://model.invalid/v1")
     monkeypatch.setenv("NVIDIA_API_KEY", "test")
@@ -31,7 +36,7 @@ def test_native_schema_keeps_canonical_validation_and_scopes_reasoning(monkeypat
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {
             "content": json.dumps(output)}}]})
     async def run():
-        client = CoordinatorModel([route], transport=httpx.MockTransport(response))
+        client = CoordinatorModel([route], transport=httpx.MockTransport(response), quota=AllowedQuota())
         try:
             answer = await client.complete_json([], schema, {"purpose": "synthesis"})
             assert json.loads(answer.text) == {"steps": [0, 1]}
@@ -83,7 +88,7 @@ def test_timeout_routes_the_next_step_away_from_a_temporarily_unavailable_provid
             raise httpx.ReadTimeout("provider did not respond", request=request)
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": '{"ok":true}'}}]})
     async def exercise():
-        client = CoordinatorModel([MODEL, fallback], transport=httpx.MockTransport(response))
+        client = CoordinatorModel([MODEL, fallback], transport=httpx.MockTransport(response), quota=AllowedQuota())
         try:
             for _ in range(2):
                 await client.complete_json([{"role": "user", "content": "Check"}], SCHEMA, {})
@@ -300,7 +305,7 @@ def test_rate_limit_waits_a_short_retry_after_and_cools_down_a_provider_asking_f
                                         "usage": {"prompt_tokens": 20, "completion_tokens": 4}})
 
     async def run():
-        client = CoordinatorModel([MODEL, fallback], transport=httpx.MockTransport(response))
+        client = CoordinatorModel([MODEL, fallback], transport=httpx.MockTransport(response), quota=AllowedQuota())
 
         async def admit(*args):
             return str(len(sent))

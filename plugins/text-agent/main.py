@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from schemas.json_text import last_json_object  # noqa: E402
+from shared.models.quota import QuotaTransport, RemoteQuota, model_provider  # noqa: E402
 
 RPC_PATH = "/a2a/jsonrpc"
 VERDICTS = ("acceptable", "objection", "unknown", "owner_input_required")
@@ -155,7 +156,9 @@ def model_ask(model: dict):
     name = model["name"].removeprefix("openai/")
 
     async def ask(messages: list[dict]) -> str:
-        async with httpx.AsyncClient(timeout=90) as http:
+        provider = model_provider(model)
+        transport = QuotaTransport(provider, RemoteQuota())
+        async with httpx.AsyncClient(timeout=90, transport=transport) as http:
             response = await http.post(
                 os.environ[model["base_url_env"]].rstrip("/") + "/chat/completions",
                 headers={"Authorization": f"Bearer {os.environ[model['key_env']]}"},
