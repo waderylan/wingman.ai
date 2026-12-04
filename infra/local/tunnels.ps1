@@ -1,9 +1,14 @@
 param(
     [ValidateSet('Start', 'Stop', 'Status', 'Check', 'Config')][string]$Action = 'Status',
-    [string]$CloudflaredPath = (Join-Path $env:LOCALAPPDATA 'Programs/cloudflared/cloudflared.exe')
+    [string]$CloudflaredPath = (Join-Path $env:LOCALAPPDATA 'Programs/cloudflared/cloudflared.exe'),
+    [ValidateSet('Local', 'Cloud')][string]$Mode = 'Local'
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+if ($Mode -eq 'Cloud') {
+    & (Join-Path $PSScriptRoot 'cloud/tunnels.ps1') -Action $Action -CloudflaredPath $CloudflaredPath
+    exit $LASTEXITCODE
+}
 $directory = Join-Path $projectRoot 'scratch/tunnels'
 $manifestPath = Join-Path $directory 'cloudflared.json'
 $targets = @(

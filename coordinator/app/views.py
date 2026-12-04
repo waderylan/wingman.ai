@@ -15,14 +15,17 @@ from coordinator.app.planning_view import public_planning, public_planning_event
 from schemas.research import public_sources
 
 GROUPS_AT_ONCE = 8
+SYNC_LOOKBACK_NANOSECONDS = 10 * 1_000_000_000
 
 
 async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> dict:
     """Changed membership and agreement identifiers, without reading proposal history.
 
-    The checkpoint precedes the query, whose lower bound includes the full server-timestamp
-    boundary millisecond. Departed owners receive only departure commits newer than their
-    checkpoint; later group activity produces no marker. The first read includes legacy groups.
+    The checkpoint precedes the query. sync_updated_at is the commit request's millisecond
+    REQUEST_TIME, which can precede the commit timestamp, so the query looks back ten seconds
+    and each group is then selected by its full-precision commit timestamp. Departed owners
+    receive only departure commits newer than their checkpoint; later group activity produces
+    no marker. The first read includes legacy groups.
     """
     checkpoint = await db.collection("owners").document(owner["id"]).get()
     query = db.collection("groups").where(filter=FieldFilter("member_owner_ids", "array_contains", owner["id"]))
@@ -39,11 +42,12 @@ async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> 
             cursor = DatetimeWithNanoseconds.from_timestamp_pb(stamp)
         except ValueError:
             raise HTTPException(422, "since: use a timezone-aware timestamp") from None
-        # SERVER_TIMESTAMP has millisecond precision; include its whole boundary millisecond.
-        stamp.FromNanoseconds(stamp.ToNanoseconds() // 1_000_000 * 1_000_000)
+        stamp.FromNanoseconds(stamp.ToNanoseconds() - SYNC_LOOKBACK_NANOSECONDS)
         query = query.where(filter=FieldFilter("sync_updated_at", ">=", DatetimeWithNanoseconds.from_timestamp_pb(stamp)))
     groups, invitations = [], []
     for snap in await query.get():
+        if since and snap.update_time.timestamp_pb().ToNanoseconds() < cursor.timestamp_pb().ToNanoseconds():
+            continue
         group = snap.to_dict()
         member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
         if member.get("withdrawn") or member.get("removed"):

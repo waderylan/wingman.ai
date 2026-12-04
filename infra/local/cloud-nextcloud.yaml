@@ -1,0 +1,25 @@
+# Nextcloud for the cloud deployment's simulated accounts only: its own Compose project, port and volume, so the
+# local development stack (compose.yaml) is untouched. No Firestore container: cloud mode uses production Firestore.
+# Create it once, from the repository root:
+#   docker compose -p capstone-cloud-demo --env-file .env -f infra/local/cloud-nextcloud.yaml up -d
+# Recovery and redeployment never recreate it; restart it with `docker restart capstone-cloud-demo-nextcloud-1`.
+services:
+  nextcloud:
+    image: nextcloud:35.0.3-apache
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:?set NEXTCLOUD_ADMIN_USER in .env}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:?set NEXTCLOUD_ADMIN_PASSWORD in .env}
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - nextcloud:/var/www/html
+      # Account creation through Nextcloud's web API fails with PHP's JIT enabled.
+      - ./nextcloud-nojit.ini:/usr/local/etc/php/conf.d/zz-nojit.ini:ro
+
+volumes:
+  nextcloud:

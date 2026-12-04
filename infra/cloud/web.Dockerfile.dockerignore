@@ -1,0 +1,9 @@
+**
+!web/package.json
+!web/package-lock.json
+!web/index.html
+!web/vite.config.js
+!web/src/**
+!web/server.py
+!web/requirements.txt
+web/src/**/*.test.js

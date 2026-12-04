@@ -673,6 +673,27 @@ def test_a_cookie_with_non_ascii_text_is_refused_and_a_copied_cookie_dies_at_sig
     assert TestClient(host, base_url=URL).get("/api/me", headers=copied).status_code == 401
 
 
+def test_cloud_mode_requires_the_proxy_key_before_sign_in_and_with_a_valid_cookie(tmp_path):
+    public = "https://web.example.run.app"
+    accounts = Accounts(tmp_path / "accounts.sqlite")
+    accounts.add("alice", "Alice", "America/Los_Angeles", "alice")
+    sessions = Sessions(b"test-session-secret", accounts.session_generation, secure=True)
+    app, _ = owner_app_for("alice", tmp_path, sessions=sessions)
+    host = build_host(accounts, sessions, {"alice": SimpleNamespace(owner_app=app)}, None, None, None, public,
+                      web_dist=tmp_path / "no-dist", proxy_token="k" * 40)
+    direct = TestClient(host, base_url=public)
+    login = {"username": "alice", "password": "alice"}
+    assert direct.post("/api/session", json=login).status_code == 403
+    assert direct.get("/api/hello").status_code == 403
+    proxied = TestClient(host, base_url=public, headers={"X-App-Proxy-Token": "k" * 40})
+    response = proxied.post("/api/session", json=login)
+    assert response.status_code == 200 and "secure" in response.headers["set-cookie"].lower()
+    cookie = {"Cookie": f"owner_session={proxied.cookies.get('owner_session')}"}
+    assert proxied.get("/api/me").status_code == 200
+    assert direct.get("/api/me", headers=cookie).status_code == 403
+    assert direct.get("/api/me", headers={**cookie, "X-App-Proxy-Token": "k" * 39}).status_code == 403
+
+
 def test_turn_progress_is_read_only_by_its_signed_in_owner(tmp_path):
     from types import SimpleNamespace
     alice_intake, bob_intake = SimpleNamespace(), SimpleNamespace()

@@ -1,5 +1,9 @@
-param([switch]$IfNeeded)
+param([switch]$IfNeeded, [ValidateSet('Local', 'Cloud')][string]$Mode = 'Local')
 $ErrorActionPreference = 'Stop'
+if ($Mode -eq 'Cloud') {
+    & (Join-Path $PSScriptRoot 'cloud/up.ps1') -IfNeeded:$IfNeeded
+    exit $LASTEXITCODE
+}
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Set-Location -LiteralPath $projectRoot
 $tunnels = Join-Path $PSScriptRoot 'tunnels.ps1'

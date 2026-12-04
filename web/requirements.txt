@@ -1,0 +1,4 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.28.1
+opentelemetry-api==1.45.2  # FastAPI 0.165 requires it; 1.46 breaks FastAPI request telemetry

@@ -1,5 +1,9 @@
-param([ValidateSet('Start', 'Restart', 'Stop', 'Status')][string]$Action = 'Status')
+param([ValidateSet('Start', 'Restart', 'Stop', 'Status')][string]$Action = 'Status', [ValidateSet('Local', 'Cloud')][string]$Mode = 'Local')
 $ErrorActionPreference = 'Stop'
+if ($Mode -eq 'Cloud') {
+    & (Join-Path $PSScriptRoot 'cloud/run.ps1') -Action $Action
+    exit $LASTEXITCODE
+}
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Set-Location -LiteralPath $projectRoot
 $python = Join-Path $projectRoot '.venv/Scripts/python.exe'

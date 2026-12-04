@@ -18,8 +18,19 @@ coordinator records written here directly, because that is migration of existing
 pair of personas becomes accepted friends; a pair that already are friends is left as it is. Calendars are
 shifted by whole weeks so the anchor week (Monday 2030-01-07) is the coming week. Every account signs in at the
 app URL; the local demo password of each persona is the persona id.
+
+    python infra/local/seed.py --mode cloud
+
+Cloud mode bootstraps the cloud deployment's accounts (docs/Deployment_Topology.md, section 6): the generated
+configs in scratch/cloud-deployment/, state in infra/local/cloud-state/ and cloud-agents/, the dedicated Nextcloud
+(Compose project capstone-cloud-demo, NEXTCLOUD_URL from .env.cloud) and the production coordinator. It never opens
+Firestore: accounts enroll, existing accounts refresh their agent address with their stable keys, and friendships
+are requested and accepted, all through the coordinator's authenticated HTTP API. Each persona's password is
+DEMO_PASSWORD_<ID> from .env.cloud. A rerun preserves sources, keys, grants and friendships; local credentials the
+coordinator does not recognize stop the seed instead of taking over the name.
 """
 
+import argparse
 import json
 import os
 import secrets
@@ -30,6 +41,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import httpx
 import icalendar
 from dotenv import load_dotenv
 from google.cloud import firestore
@@ -68,17 +80,45 @@ def anchor_shift_weeks(today: date) -> int:
     return (coming_monday - ANCHOR_MONDAY).days // 7
 
 
-def occ(*args: str) -> str:
-    return subprocess.run([*COMPOSE, "exec", "-T", "-u", "www-data", "nextcloud", "php", "occ", *args],
+def occ(compose: list[str], *args: str) -> str:
+    return subprocess.run([*compose, "exec", "-T", "-u", "www-data", "nextcloud", "php", "occ", *args],
                           check=True, capture_output=True, text=True).stdout
 
 
-def prepare_nextcloud():
-    apps = json.loads(occ("app:list", "--output=json"))
+def prepare_nextcloud(compose: list[str]):
+    apps = json.loads(occ(compose, "app:list", "--output=json"))
     for app in ("calendar", "notes"):
         if app not in apps["enabled"]:
-            occ("app:enable" if app in apps["disabled"] else "app:install", app)
-    occ("config:app:set", "dav", "create_example_event", "--value=no")
+            occ(compose, "app:enable" if app in apps["disabled"] else "app:install", app)
+    occ(compose, "config:app:set", "dav", "create_example_event", "--value=no")
+
+
+class CloudCoordinator:
+    """The production coordinator through its owner-authenticated HTTP API; the cloud seed never opens Firestore."""
+
+    def __init__(self, url: str):
+        self.url = url.rstrip("/")
+
+    def call(self, method: str, path: str, owner_token: str, **kwargs) -> httpx.Response:
+        return httpx.request(method, self.url + path, headers={"Authorization": f"Bearer {owner_token}"}, timeout=60, **kwargs)
+
+    def check_credentials(self, persona_id: str, credentials: dict):
+        if self.call("GET", "/api/friends", credentials["owner_token"]).status_code == 401:
+            raise SystemExit(f"{persona_id}: the coordinator does not recognize the local credentials; restore matching state")
+
+    def befriend(self, owner_tokens: dict[str, str]):
+        """Every pair becomes accepted friends through friend requests; existing friendships are kept."""
+        ids = sorted(owner_tokens)
+        for index, one in enumerate(ids):
+            for other in ids[index + 1:]:
+                listing = self.call("GET", "/api/friends", owner_tokens[one]).raise_for_status().json()
+                if any(person["id"] == other for person in listing["friends"]):
+                    continue
+                if any(person["id"] == other for person in listing["incoming"]):
+                    self.call("POST", f"/api/friends/{other}/accept", owner_tokens[one]).raise_for_status()
+                    continue
+                self.call("POST", "/api/friends/requests", owner_tokens[one], json={"username": other}).raise_for_status()
+                self.call("POST", f"/api/friends/{one}/accept", owner_tokens[other]).raise_for_status()
 
 
 def shifted_calendar(ics_path: Path, weeks: int) -> icalendar.Calendar:
@@ -147,7 +187,9 @@ def write_plugin_files(agent_dir: Path, connect: dict, profile: dict, persona_di
 
 
 def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: list, config: dict, plugin: str,
-                provisioner: Provisioner, db, weeks: int):
+                provisioner: Provisioner, db, weeks: int, check, password: str):
+    """`db` is the emulator client, or None in cloud mode; `check(persona_id, credentials)` refuses credentials
+    the coordinator does not hold."""
     agent_dir = ROOT / config["data_dir"]
     state_dir = provisioner.state_root / persona_id
     account = provisioner.accounts.get(persona_id)
@@ -155,13 +197,15 @@ def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: 
         if provisioner.accounts.representative(persona_id) == "connected":
             path = state_dir / "credentials.json"
             credentials = load(path)
-            check_coordinator_credentials(db, persona_id, credentials)
+            check(persona_id, credentials)
             connect = plugin_connect(profile, config, credentials["owner_token"], credentials["coordinator_token"],
                                      credentials.get("chat_token"))
             provisioner.coordinator.replace_agent(persona_id, connect["url"], connect["coordinator_token"])
             write_json(path, {**credentials, **agent_credentials(connect)})
         return
     if (state_dir / "credentials.json").exists():
+        if db is None:
+            raise SystemExit(f"{persona_id}: credentials exist without an account; restore matching state")
         migrate_plugin(persona_id, profile, persona_dir, preferences, config, plugin, provisioner, db, weeks)
         return
     if (agent_dir / "credentials.json").exists():  # a seed stopped after writing the plug-in's files
@@ -170,7 +214,7 @@ def seed_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: 
         keys = {"coordinator_token": secrets.token_urlsafe(32), "chat_token": secrets.token_urlsafe(32)}
     connect = plugin_connect(profile, config, secrets.token_urlsafe(32), keys["coordinator_token"], keys["chat_token"])
     write_plugin_files(agent_dir, connect, profile, persona_dir, preferences, weeks)
-    provisioner.create_connected(profile, persona_id, connect)
+    provisioner.create_connected(profile, password, connect)
 
 
 def migrate_plugin(persona_id: str, profile: dict, persona_dir: Path, preferences: list, config: dict, plugin: str,
@@ -203,11 +247,17 @@ def migrate_plugin(persona_id: str, profile: dict, persona_dir: Path, preference
     provisioner.accounts.add(persona_id, profile["name"], profile["timezone"], persona_id, representative="connected")
 
 
-def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: list, provisioner: Provisioner, db, weeks: int):
+def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: list, provisioner: Provisioner, db,
+                weeks: int, check, password: str):
     state_dir = provisioner.state_root / persona_id
     if (state_dir / "credentials.json").exists():
         credentials = load(state_dir / "credentials.json")
-        check_coordinator_credentials(db, persona_id, credentials)
+        check(persona_id, credentials)
+        if db is None:  # cloud: refresh the enrolled address through the enrollment API, with the same keys
+            if not provisioner.accounts.get(persona_id):
+                raise SystemExit(f"{persona_id}: credentials exist without an account; restore matching state")
+            provisioner.coordinator.replace_agent(persona_id, provisioner.agent_url(persona_id), credentials["coordinator_token"])
+            return
         register_directly(db, persona_id, profile["name"], credentials, f"rep-{persona_id}", provisioner.agent_url(persona_id))
         if any(key in credentials for key in LEGACY_CREDENTIALS):
             for key in LEGACY_CREDENTIALS:
@@ -226,27 +276,46 @@ def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: 
         (state_dir / "preferences.json").write_text(json.dumps({"revision": 1, "preferences": preferences}, indent=2),
                                                     encoding="utf-8")
 
-    provisioner.create(profile, persona_id, populate=load_records)
+    provisioner.create(profile, password, populate=load_records)
 
 
-def seed():
-    if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
+def seed(mode: str = "local"):
+    cloud = mode == "cloud"
+    if cloud:
+        if os.environ.get("FIRESTORE_EMULATOR_HOST"):
+            raise SystemExit("Cloud mode uses the production coordinator only; unset FIRESTORE_EMULATOR_HOST")
+        load_dotenv(ROOT / ".env.cloud", override=True)
+    elif not os.environ.get("FIRESTORE_EMULATOR_HOST"):
         raise SystemExit("FIRESTORE_EMULATOR_HOST is not set; seed only runs against the emulator")
     load_dotenv(ROOT / ".env")
     configs = {}
-    if (ROOT / "scratch/tunnels/cloudflared.json").exists():
-        result = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "infra/local/tunnels.ps1"),
-                                 "-Action", "Config"], check=True, capture_output=True, text=True)
-        configs = json.loads(result.stdout)
+    if cloud:
+        configs = {name: f"scratch/cloud-deployment/{name}.json" for name in ("hosted", "dave", "erin")}
+        compose = ["docker", "compose", "-p", "capstone-cloud-demo", "--env-file", str(ROOT / ".env"),
+                   "-f", str(ROOT / "infra" / "local" / "cloud-nextcloud.yaml")]
+    else:
+        compose = COMPOSE
+        if (ROOT / "scratch/tunnels/cloudflared.json").exists():
+            result = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "infra/local/tunnels.ps1"),
+                                     "-Action", "Config"], check=True, capture_output=True, text=True)
+            configs = json.loads(result.stdout)
     config = load(ROOT / configs.get("hosted", "representative/config/service.json"))
     state_root = ROOT / config["state_dir"]
     personas = sorted(p.name for p in (ROOT / "data" / "personas").iterdir() if (p / "profile.json").exists())
     weeks = anchor_shift_weeks(datetime.now(LOS_ANGELES).date())
-    prepare_nextcloud()
+    prepare_nextcloud(compose)
     state_root.mkdir(parents=True, exist_ok=True)
-    provisioner = Provisioner.from_environment(state_root, config["a2a"]["public_url"], config["coordinator_url"],
-                                               Accounts(state_root / "accounts.sqlite"))
-    db = firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone")
+    accounts = Accounts(state_root / "accounts.sqlite")
+    unexpected = sorted(set(accounts.usernames()) - set(personas))
+    if cloud and unexpected:
+        raise SystemExit(f"{state_root} holds accounts that are not simulated personas ({', '.join(unexpected)}); nothing changed")
+    provisioner = Provisioner.from_environment(state_root, config["a2a"]["public_url"], config["coordinator_url"], accounts)
+    if cloud:
+        db, coordinator = None, CloudCoordinator(config["coordinator_url"])
+        check = coordinator.check_credentials
+    else:
+        db = firestore.Client(project=os.environ.get("GCP_PROJECT_ID") or "demo-capstone")
+        check = lambda persona_id, credentials: check_coordinator_credentials(db, persona_id, credentials)  # noqa: E731
     logins = []
     for persona_id in personas:
         persona_dir = ROOT / "data" / "personas" / persona_id
@@ -254,18 +323,30 @@ def seed():
         require_valid("persona-profile.schema.json", profile, f"{persona_id} profile")
         preferences = load(persona_dir / "preferences.json")
         require_valid("persona-preferences.schema.json", preferences, f"{persona_id} preferences")
+        password = persona_id
+        if cloud:
+            password = os.environ.get(f"DEMO_PASSWORD_{persona_id.upper()}", "")
+            if len(password) < 12:
+                raise SystemExit(f"Set DEMO_PASSWORD_{persona_id.upper()} (12 or more characters) in .env.cloud")
         plugin = plugin_config(persona_id, configs)
         if plugin:
-            seed_plugin(persona_id, profile, persona_dir, preferences, *plugin, provisioner, db, weeks)
+            seed_plugin(persona_id, profile, persona_dir, preferences, *plugin, provisioner, db, weeks, check, password)
         else:
-            seed_hosted(persona_id, profile, persona_dir, preferences, provisioner, db, weeks)
-        logins.append(f"{persona_id}: {config['app_url']}  username: {persona_id}  password: {persona_id}"
+            seed_hosted(persona_id, profile, persona_dir, preferences, provisioner, db, weeks, check, password)
+        logins.append(f"{persona_id}: {config['app_url']}  username: {persona_id}  "
+                      + ("password: DEMO_PASSWORD_" + persona_id.upper() + " in .env.cloud" if cloud else f"password: {persona_id}")
                       + ("  (connected)" if plugin else ""))
-    seed_friendships(db, personas)
+    if cloud:
+        coordinator.befriend({persona_id: load(state_root / persona_id / "credentials.json")["owner_token"]
+                              for persona_id in personas})
+    else:
+        seed_friendships(db, personas)
 
     print(f"Seeded {len(personas)} simulated accounts, their friendships, and no groups; anchor week shifted by {weeks} weeks.")
     print("\n".join(logins))
 
 
 if __name__ == "__main__":
-    seed()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("local", "cloud"), default="local")
+    seed(parser.parse_args().mode)

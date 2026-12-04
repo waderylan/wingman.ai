@@ -10,3 +10,5 @@ AI_LOG.md
 infra/local/state/
 archive/
 infra/local/agents/
+infra/local/cloud-state/
+infra/local/cloud-agents/

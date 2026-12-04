@@ -1,7 +1,9 @@
 """Runs the representative service: `python -m representative --config representative/config/service.json`.
 
 Starts two servers. The owner-app server (bound to localhost, one origin for every account) signs people in
-and passes each request to the signed-in owner's app. The A2A server is reachable by the coordinator and
+and passes each request to the signed-in owner's app. `app_url` is the origin people use; `listen` (optional,
+default the app_url port on 127.0.0.1) is where it binds, so in cloud mode the public website's address can
+differ from the loopback port behind the owner-API tunnel. The A2A server is reachable by the coordinator and
 serves each hosted account's A2A app under /a2a/<owner id>; it serves nothing else. Both run in one process with
 every account's runtime (representative/runtime.py).
 """
@@ -29,6 +31,17 @@ ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger(__name__)
 
 
+def proxy_token(config: dict) -> str:
+    """Cloud mode (`require_proxy_token`) needs APP_PROXY_TOKEN, the credential the public website adds;
+    local mode serves the browser directly and has none."""
+    if not config.get("require_proxy_token"):
+        return ""
+    token = os.environ.get("APP_PROXY_TOKEN", "")
+    if len(token) < 32:
+        raise SystemExit("require_proxy_token is set: put a random APP_PROXY_TOKEN of at least 32 characters in the environment")
+    return token
+
+
 async def run(config: dict):
     state_dir = ROOT / config["state_dir"]
     accounts = Accounts(state_dir / "accounts.sqlite")
@@ -45,13 +58,15 @@ async def run(config: dict):
         resources.push_async_callback(service.close)
         await service.start_all()
         host = build_host(accounts, service.sessions, service.runtimes, service.sign_up, service.reconnect,
-                          service.switch_to_hosted, config["app_url"])
+                          service.switch_to_hosted, config["app_url"], proxy_token=proxy_token(config))
+        listen = config.get("listen") or {"host": "127.0.0.1", "port": urlsplit(config["app_url"]).port}
         servers = [
             uvicorn.Server(uvicorn.Config(service.a2a_host, host=config["a2a"]["host"], port=config["a2a"]["port"],
                                           log_level="info")),
-            uvicorn.Server(uvicorn.Config(host, host="127.0.0.1", port=urlsplit(config["app_url"]).port, log_level="warning")),
+            uvicorn.Server(uvicorn.Config(host, host=listen["host"], port=listen["port"], log_level="warning")),
         ]
-        log.info("%d accounts; A2A on %s, app on %s", len(service.runtimes), config["a2a"]["public_url"], config["app_url"])
+        log.info("%d accounts; A2A on %s, app on %s (listening on %s:%s)", len(service.runtimes),
+                 config["a2a"]["public_url"], config["app_url"], listen["host"], listen["port"])
         await asyncio.gather(service.run_background(), *(server.serve() for server in servers))
 
 

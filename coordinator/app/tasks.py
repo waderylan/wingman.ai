@@ -17,6 +17,8 @@ from coordinator.app.settings import Settings
 log = logging.getLogger(__name__)
 
 Handler = Callable[[str], Awaitable[None]]
+# Just over the coordinator's 600-second request timeout; it does not extend any planner step's own budget.
+DISPATCH_DEADLINE = timedelta(seconds=605)
 
 
 class LocalTaskQueue:
@@ -65,7 +67,7 @@ class CloudTasksQueue:
                 http_method=self.tasks_v2.HttpMethod.POST, url=self.url,
                 headers={"Content-Type": "application/json"}, body=json.dumps({"op_id": op_id}).encode(),
                 oidc_token=self.tasks_v2.OidcToken(service_account_email=self.service_account, audience=self.audience)),
-            schedule_time=now() + timedelta(seconds=delay))
+            schedule_time=now() + timedelta(seconds=delay), dispatch_deadline=DISPATCH_DEADLINE)
         await self.client.create_task(parent=self.queue, task=task)
 
     async def close(self):

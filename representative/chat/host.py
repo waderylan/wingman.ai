@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from representative.accounts import USERNAME, Taken, valid_timezone
-from representative.chat.sessions import COOKIE, Sessions
+from representative.chat.sessions import COOKIE, Sessions, same
 from representative.connected.connect import CHECKS_PER_CONNECT, ConnectError, Connects, check, read_card
 from schemas.runtime import source_identity
 
@@ -100,10 +100,14 @@ class OwnerApps:
 
 
 def build_host(accounts, sessions: Sessions, runtimes, sign_up, reconnect, switch, app_url: str,
-               web_dist: Path = WEB_DIST) -> FastAPI:
+               web_dist: Path = WEB_DIST, proxy_token: str = "") -> FastAPI:
     """`runtimes` maps owner ids to running owners; `sign_up(username, name, password, timezone, connect)`
     provisions and starts a new one, connected when `connect` is a checked connect. `reconnect(owner_id, connect)`
-    and `switch(owner_id)` replace a connected account's representative (representative/service.py)."""
+    and `switch(owner_id)` replace a connected account's representative (representative/service.py).
+
+    With `proxy_token` set (cloud mode), every request must carry it in X-App-Proxy-Token, compared in constant
+    time before any other handling: the public website adds it, so a request reaching the owner-API tunnel
+    directly is refused even with a valid session cookie. Session and CSRF checks still apply."""
     app = FastAPI(title="Representative service", docs_url=None, redoc_url=None, openapi_url=None)
     runtime = source_identity()
     app_host = urlsplit(app_url).netloc
@@ -114,6 +118,8 @@ def build_host(accounts, sessions: Sessions, runtimes, sign_up, reconnect, switc
 
     @app.middleware("http")
     async def one_hostname(request: Request, call_next):
+        if proxy_token and not same(request.headers.get("x-app-proxy-token", ""), proxy_token):
+            return JSONResponse({"detail": "forbidden"}, status_code=403)
         if request.headers.get("host") != app_host:
             query = f"?{request.url.query}" if request.url.query else ""
             return RedirectResponse(f"{app_url.rstrip('/')}{request.url.path}{query}", status_code=307)

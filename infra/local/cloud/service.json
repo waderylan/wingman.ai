@@ -1,0 +1,11 @@
+{
+  "state_dir": "infra/local/cloud-state",
+  "app_url": "",
+  "listen": { "host": "127.0.0.1", "port": 9220 },
+  "a2a": { "host": "127.0.0.1", "port": 9120, "public_url": "" },
+  "coordinator_url": "",
+  "models": ["nvidia/Nemotron-3.5-Super-VL", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+  "intake_models": ["MiniMaxAI/MiniMax-M3.1-Flash", "minimaxai/minimax-m3.1-flash"],
+  "inspect": false,
+  "require_proxy_token": true
+}

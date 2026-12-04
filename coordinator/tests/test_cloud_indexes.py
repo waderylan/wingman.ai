@@ -20,16 +20,16 @@ def test_index_deployment_resolves_cli_and_preserves_existing_indexes(monkeypatc
 
     def run(command, **kwargs):
         calls.append(command)
-        assert command[0] == executable
+        assert command[0] == executable and "--project=test-project" in command
         return SimpleNamespace(stdout=json.dumps([definition] if state else []))
 
     monkeypatch.setattr(indexes.shutil, "which", lambda name: executable)
     monkeypatch.setattr(indexes.subprocess, "run", run)
     if state == "CREATING":
         with pytest.raises(RuntimeError, match="wait for READY"):
-            indexes.ensure()
+            indexes.ensure("test-project")
     else:
-        indexes.ensure()
+        indexes.ensure("test-project")
     assert len(calls) == (2 if state is None else 1)
     if state is None:
         assert "--collection-group=groups" in calls[1]
