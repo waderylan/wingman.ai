@@ -108,14 +108,18 @@ def test_public_check_receives_authoritative_membership_and_binds_its_proof():
     assert key != check_key(PLAN, request(), terms(), members=[{**members[0], "withdrawn": True}])
 
 
-@pytest.mark.parametrize("proposed,assessment,field", [
+PAID_SERVICE = terms(plan="Use a paid service; mandatory supplies remain unpriced.", spending_scope="spending_required",
+                     cost_per_person_usd=15, option="Paid service")
+
+
+# An incomplete total under a consistent verdict is asked once more; repeated, code records the conflict.
+@pytest.mark.parametrize("proposed,assessment,field,attempts", [
     (terms(plan="Each person orders and pays for their own meal; no shared purchase or paid reservation."),
-     {"scope": "spending_required", "complete_total": False, "reason": "Individual meal purchases are required."}, "spending_scope"),
-    (terms(plan="Use a paid service; mandatory supplies remain unpriced.", spending_scope="spending_required",
-           cost_per_person_usd=15, option="Paid service"),
-     {"scope": "spending_required", "complete_total": False, "reason": "Mandatory supplies have no complete price."}, "cost_per_person_usd"),
+     {"scope": "spending_required", "complete_total": False, "reason": "Individual meal purchases are required."}, "spending_scope", [0]),
+    (PAID_SERVICE,
+     {"scope": "spending_required", "complete_total": False, "reason": "Mandatory supplies have no complete price."}, "cost_per_person_usd", [0, 1]),
 ])
-def test_independent_spending_assessment_overrides_a_consistent_model_verdict(proposed, assessment, field):
+def test_independent_spending_assessment_overrides_a_consistent_model_verdict(proposed, assessment, field, attempts):
     from coordinator.app.consistency import allows_proposal, check_public_plan
     # An option estimate is not an organizer total, so it cannot settle completeness.
     draft = request(options=[{"value": "Paid service", "price": 15}]) if proposed["cost_per_person_usd"] is not None else request()
@@ -124,16 +128,53 @@ def test_independent_spending_assessment_overrides_a_consistent_model_verdict(pr
         calls.append(attempt)
         assert "spending_assessment" in schema["required"]
         return {"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [],
-                "reason": "Everything fits.", "question": "", "spending_assessment": assessment}
+                "reason": "Everything fits.", "question": "", "preference_only": False, "spending_assessment": assessment}
     check = asyncio.run(check_public_plan(PLAN, draft, proposed, judge))
-    assert calls == [0] and check["status"] == "conflict" and check["field"] == field
+    assert calls == attempts and check["status"] == "conflict" and check["field"] == field
     assert not allows_proposal(check, PLAN["proposal_fields"], proposed)
+
+
+def test_consistent_verdict_with_an_incomplete_total_is_asked_again():
+    from coordinator.app.consistency import allows_proposal, check_public_plan
+    draft = request(options=[{"value": "Paid service", "price": 15}])
+    answers = [False, True]
+    seen = []
+    async def judge(messages, schema, attempt):
+        seen.append(messages[-1]["content"])
+        return {"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [],
+                "reason": "The listed price is the complete cost.", "question": "", "preference_only": False,
+                "spending_assessment": {"scope": "spending_required", "complete_total": answers[attempt],
+                                        "reason": "The complete per-person total is known."}}
+    check = asyncio.run(check_public_plan(PLAN, draft, PAID_SERVICE, judge))
+    assert "complete_total is false" in seen[1]
+    assert check["status"] == "consistent" and allows_proposal(check, PLAN["proposal_fields"], PAID_SERVICE)
+
+
+OPTIONS = [{"value": "Flight show", "price": 75}, {"value": "Guided walk", "price": 12}]
+
+
+def _option_judge(preference_only):
+    async def judge(messages, schema, attempt):
+        return {"status": "conflict", "field": "option", "requirement_ids": ["context"], "term_fields": ["option"],
+                "reason": "The plan uses the walk, not the flight show.", "question": "", "preference_only": preference_only,
+                "spending_assessment": {"scope": "spending_required", "complete_total": True, "reason": "The listed price is complete."}}
+    return judge
+
+
+def test_a_stated_preference_does_not_block_while_a_requirement_conflict_does():
+    from coordinator.app.consistency import allows_proposal, check_public_plan
+    draft = {**request(spending_scope="spending_required", options=OPTIONS), "details": "Bob likes the flight show best; any option works."}
+    proposed = terms(spending_scope="spending_required", cost_per_person_usd=12, option="Guided walk")
+    preferred = asyncio.run(check_public_plan(PLAN, draft, proposed, _option_judge(True)))
+    assert preferred["status"] == "consistent" and allows_proposal(preferred, PLAN["proposal_fields"], proposed)
+    required = asyncio.run(check_public_plan(PLAN, {**draft, "details": "It must include a flight show."}, proposed, _option_judge(False)))
+    assert required["status"] == "conflict" and not allows_proposal(required, PLAN["proposal_fields"], proposed)
 
 
 async def _unconfirmed_fee_judge(messages, schema, attempt):
     return {"status": "uncertain", "field": "cost_per_person_usd", "requirement_ids": ["context"],
             "term_fields": ["cost_per_person_usd"], "reason": "The door fee is unconfirmed.",
-            "question": "What is the door fee?", "spending_assessment": {
+            "question": "What is the door fee?", "preference_only": False, "spending_assessment": {
                 "scope": "spending_required", "complete_total": False, "reason": "A door fee is unconfirmed."}}
 
 

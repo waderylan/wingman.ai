@@ -142,7 +142,7 @@ def test_dispatcher_membership_stage_uses_real_admission_and_public_check(monkey
     def respond(request):
         sent.append(json.loads(request.content))
         output = {"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [],
-                  "reason": "", "question": "", "spending_assessment": {
+                  "reason": "", "question": "", "preference_only": False, "spending_assessment": {
                       "scope": "spending_required", "complete_total": True, "reason": "The simulated plan supplies its complete total."}}
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(output)}}],
                                         "usage": {"prompt_tokens": 20, "completion_tokens": 4}})

@@ -43,6 +43,7 @@ def test_uncertain_public_price_check_saves_short_answer_context_without_approvi
                         result = {"status": "consistent", "field": None, "requirement_ids": [],
                                   "term_fields": [], "reason": "", "question": ""}
                     from coordinator.tests.groups import spending_assessment
+                    result["preference_only"] = False
                     result["spending_assessment"] = spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])
                 else:
                     result = self.outputs.pop(0)

@@ -29,7 +29,7 @@ class ScriptedModel:
     async def complete_json(self, messages, schema, purpose):
         self.purposes.append(purpose)
         if purpose["purpose"] == "public_consistency":
-            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": "",
+            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": "", "preference_only": False,
                 "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
         return SimpleNamespace(text=json.dumps(self.outputs.pop(0)))
 
