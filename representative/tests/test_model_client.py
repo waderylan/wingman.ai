@@ -4,7 +4,7 @@ import json
 import httpx
 import pytest
 
-from representative.models.client import ModelClient, ModelError, normalize_tool_calls
+from representative.models.client import ModelClient, ModelError, normalize_tool_calls, owner_turn
 
 PRIMARY, FALLBACK = "nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"
 
@@ -149,6 +149,39 @@ def test_timeout_falls_back_and_temporarily_skips_the_unavailable_provider(monke
             await client.close()
     asyncio.run(exercise())
     assert sent == [PRIMARY, FALLBACK, FALLBACK, PRIMARY]
+
+
+def test_only_an_owner_retry_passes_a_cooling_route_and_only_once(monkeypatch):
+    monkeypatch.setattr("representative.models.client.time.monotonic", lambda: 100.0)
+    sent = []
+    def response(request):
+        sent.append(json.loads(request.content)["model"])
+        if len(sent) <= 2:
+            raise httpx.ReadTimeout("provider did not respond", request=request)
+        return reply()
+    async def call(client):
+        return await client.complete([{"role": "user", "content": "Plan"}], [])
+    async def exercise():
+        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response))
+        try:
+            with owner_turn("message-1"):
+                with pytest.raises(ModelError):
+                    await call(client)  # both providers time out and start cooling
+                with pytest.raises(ModelError):
+                    await call(client)  # a second call in the same turn is not a retry
+            with pytest.raises(ModelError):
+                await call(client)  # automatic traffic keeps the cooldown
+            with owner_turn("message-2"):
+                with pytest.raises(ModelError):
+                    await call(client)  # a different message's first turn is not a retry
+            with owner_turn("message-1"):
+                assert (await call(client)).model == PRIMARY
+            with owner_turn("message-1"):
+                await call(client)  # the cooldown cleared on success
+        finally:
+            await client.close()
+    asyncio.run(exercise())
+    assert sent == [PRIMARY, FALLBACK, PRIMARY, PRIMARY]
 
 
 @pytest.mark.parametrize("route,forced", [(PRIMARY, False), (FALLBACK, True)])

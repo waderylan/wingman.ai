@@ -29,7 +29,7 @@ class ScriptedModel:
     async def complete_json(self, messages, schema, purpose):
         self.purposes.append(purpose)
         if purpose["purpose"] == "public_consistency":
-            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": "",
+            return SimpleNamespace(text=json.dumps({"status": "consistent", "field": None, "requirement_ids": [], "term_fields": [], "reason": "", "question": "", "preference_only": False,
                 "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
         return SimpleNamespace(text=json.dumps(self.outputs.pop(0)))
 
@@ -144,6 +144,27 @@ def test_attempt_reservations_survive_stale_work_and_do_not_charge_edited_reques
         await lifecycle.finish_model_attempt(attempt, {"usage": {"input_tokens": 100, "output_tokens": 10}})
         assert (await group(lifecycle, gid))["planning_budget"]["charged_tokens"] == 0
         assert (await db.collection("model_calls").document(attempt).get()).get("superseded")
+    asyncio.run(run())
+
+
+def test_rate_limit_refusal_counts_an_attempt_but_charges_no_tokens_while_unknown_usage_keeps_its_reservation():
+    async def run():
+        lifecycle, db, gid, draft, dispatcher, _, _ = await setup()
+        op, _ = await dispatcher._claim(draft)
+        purpose = dispatcher._model_purpose(draft, op, await group(lifecycle, gid), "synthesis")
+        refused = await lifecycle.admit_model_attempt(purpose, {"reservation_tokens": 1000})
+        lost = await lifecycle.admit_model_attempt(purpose, {"reservation_tokens": 1000})
+        await lifecycle.finish_model_attempt(refused, {"status": "failed", "usage": {}, "error": "http_429",
+                                                       "refused": True})
+        budget = (await group(lifecycle, gid))["planning_budget"]
+        assert (budget["attempts"], budget["reserved_tokens"], budget["charged_tokens"]) == (2, 1000, 0)
+        record = (await db.collection("model_calls").document(refused).get()).to_dict()
+        assert record["refused"] and record["budget_finished"] and not record["usage_unknown"]
+        await lifecycle.finish_model_attempt(lost, {"status": "unknown", "usage": {}, "error": "timeout",
+                                                    "refused": False})
+        budget = (await group(lifecycle, gid))["planning_budget"]
+        assert (budget["attempts"], budget["reserved_tokens"], budget["charged_tokens"]) == (2, 0, 1000)
+        assert (await db.collection("model_calls").document(lost).get()).get("usage_unknown")
     asyncio.run(run())
 
 

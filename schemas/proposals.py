@@ -24,14 +24,25 @@ SPENDING_ASSESSMENT_SCHEMA = {
 }
 
 
-def spending_assessment_errors(terms: dict, assessment: dict | None) -> list[str]:
+def supplied_amounts(definition: dict, values: dict, terms: dict) -> list[str]:
+    """Monetary terms equal to a total the organizer supplied in the reviewed request.
+
+    That total is authoritative for its amount, over older request prose calling the amount unknown."""
+    return sorted(rf["sets"] for rf in definition["request_fields"]
+                  if rf.get("unit") == "usd" and rf.get("sets") and values.get(rf["name"]) is not None
+                  and terms.get(rf["sets"]) == values[rf["name"]])
+
+
+def spending_assessment_errors(terms: dict, assessment: dict | None, supplied=()) -> list[str]:
+    """Compare an independent assessment with the declared scope and amount; `supplied` names organizer totals."""
     if "spending_scope" not in terms:
         return []
     if not isinstance(assessment, dict) or assessment.get("scope") not in SPENDING_ASSESSMENT_SCHEMA["properties"]["scope"]["enum"] or type(assessment.get("complete_total")) is not bool:
         return ["spending_scope: An independent spending assessment is required."]
     if assessment["scope"] != terms["spending_scope"]:
         return ["spending_scope: The declared scope must include all required participant purchases and paid services, regardless of who pays."]
-    if assessment["scope"] != "no_required_spending" and terms.get("cost_per_person_usd") is not None and not assessment["complete_total"]:
+    if assessment["scope"] != "no_required_spending" and terms.get("cost_per_person_usd") is not None \
+            and not assessment["complete_total"] and "cost_per_person_usd" not in supplied:
         return ["cost_per_person_usd: The complete required spending per person is unknown; keep the amount unknown."]
     return []
 

@@ -90,7 +90,7 @@ def test_a_numeric_rule_needs_no_technical_type_and_retains_arbitrary_scope(pref
     fee = {"id": "activity-fee", "kind": "soft", "text": "When playing pool, prefer under $10 per person",
            "scope": "Playing pool", "field": "cost_per_person_usd", "op": "<=", "value": 10, "revision": 1}
     run, changes = tools(prefs, fee["text"])
-    assert run["set_rule"](fee)["saved"]
+    assert run["set_rule"]({**fee, "subject": "owner"})["saved"]
     saved = preferences.current(preferences.load(prefs), "activity-fee")
     assert (saved["domain"], saved["scope"], saved["value"]) == ("plan", "Playing pool", 10)
     assert len(changes) == 1
@@ -99,7 +99,7 @@ def test_a_numeric_rule_needs_no_technical_type_and_retains_arbitrary_scope(pref
 def test_an_unsupported_condition_remains_the_complete_owner_text(prefs):
     said = "When helping at the shelter I prefer to walk small dogs after lunch."
     run, _ = tools(prefs, said)
-    assert run["set_rule"]({"id": "dog-walks", "kind": "soft", "text": said, "scope": "Helping at the shelter",
+    assert run["set_rule"]({"id": "dog-walks", "subject": "owner", "kind": "soft", "text": said, "scope": "Helping at the shelter",
                             "revision": 1})["saved"]
     saved = preferences.current(preferences.load(prefs), "dog-walks")
     assert saved["text"] == said and "field" not in saved and saved["scope"] == "Helping at the shelter"
@@ -210,9 +210,29 @@ def test_an_earlier_message_does_not_authorize_tentative(prefs, tmp_path):
 def test_creating_or_modifying_a_must_have_waits_for_the_owner(prefs, change):
     before = prefs.read_bytes()
     run, changes = tools(prefs, "Change my weekend trip budget")
-    result = run["set_rule"](change)
+    result = run["set_rule"]({**change, "subject": "owner"})
     assert not result["saved"] and result["waiting_for_owner_confirmation"]
     assert prefs.read_bytes() == before and changes[0]["pending"] and changes[0]["confirm"]["preference"]
+
+
+@pytest.mark.parametrize("said,kind", [
+    ("Save a preference, not a must-have: I like morning plans better when possible.", "soft"),
+    ("I never take red-eye flights.", "hard")])
+def test_firm_words_ask_for_confirmation_but_the_typed_kind_decides_must_have(prefs, said, kind):
+    before = prefs.read_bytes()
+    run, changes = tools(prefs, said)
+    result = run["set_rule"]({"id": "owner-rule", "subject": "owner", "kind": kind, "text": said, "revision": 1})
+    assert result["waiting_for_owner_confirmation"] and prefs.read_bytes() == before
+    assert changes[0]["confirm"]["preference"]["kind"] == kind
+
+
+def test_a_rule_about_someone_else_is_not_offered_to_the_owner(prefs):
+    before = prefs.read_bytes()
+    said = "Carol told me she never stays out past 9pm."
+    run, changes = tools(prefs, said)
+    with pytest.raises(ToolInputError):
+        run["set_rule"]({"id": "carol-curfew", "subject": "someone_else", "kind": "hard", "text": said, "revision": 1})
+    assert changes == [] and prefs.read_bytes() == before
 
 
 def test_confirmation_survives_a_restart_and_saves_only_when_confirmed(prefs, tmp_path):

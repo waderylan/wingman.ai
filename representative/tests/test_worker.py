@@ -105,6 +105,19 @@ def test_participant_spending_cannot_be_waived_by_acceptable_verdict_or_individu
     assert {"category": "missing_information", "field": field} in result["reasons"]
 
 
+def test_an_organizer_supplied_total_is_not_missing_despite_an_incomplete_assessment(tmp_path):
+    source = note_source(tmp_path)
+    source.notes = lambda: []
+    req = dinner_request()
+    req["terms"].update(spending_scope="spending_required", cost_per_person_usd=18)
+    req["supplied_amounts"] = ["cost_per_person_usd"]
+    model = ScriptedModel([[("submit_evaluation", {"verdict": "acceptable", "reasons": [], "spending_assessment": {
+        "scope": "spending_required", "complete_total": False, "reason": "Details call the fee unconfirmed."}})]])
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(req))
+    assert {"category": "missing_information", "field": "cost_per_person_usd"} not in result["reasons"]
+    assert result["verdict"] == "acceptable"
+
+
 def test_owner_write_tool_calls_are_refused_and_change_nothing():
     prefs = ROOT / "data" / "personas" / "bob" / "preferences.json"
     before = prefs.read_bytes()

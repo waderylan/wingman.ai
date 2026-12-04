@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from pydantic_ai import ModelRetry
 
 from representative.agent.owner_writes import OwnerWrites
-from representative.agent.rule_compiler import compile_rule
+from representative.agent.rule_compiler import compile_rule, firm_wording
 from representative.models.structured import structured_result
 from representative.tools import preferences
 from representative.tools.calendar import WEEKDAYS, repeat_rule
@@ -281,7 +281,8 @@ class Setup:
                                            start, end, False, repeat_rule(item["days"], item["until"]))
         if item["kind"] == "note":
             return await asyncio.to_thread(self.writes.create_note, item["title"], item["content"], item["id"])
-        result = self.writes.set_rule(item["rule"], preferences.load(self.writes.preferences_path)["revision"])
+        result = self.writes.set_rule(item["rule"], preferences.load(self.writes.preferences_path)["revision"],
+                                      firm_wording(item["rule"]["text"]))
         if result.get("pending"):
             result = {**{k: v for k, v in result.items() if k != "confirm"},
                       "thread_id": waiting.get(item["id"]) or await self.writes.ask(result)}

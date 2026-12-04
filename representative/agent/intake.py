@@ -21,7 +21,7 @@ from representative.agent.intake_research import IntakeResearch
 from representative.agent.loop import Tool, ToolInputError
 from representative.agent.owner_inputs import next_days
 from representative.agent.progress import Progress
-from representative.models.client import usage_scope
+from representative.models.client import owner_turn, usage_scope
 from representative.models.structured import structured_result
 from schemas.requests import (
     CONTEXT_EDITS_SCHEMA, quoted_duration, request_errors, request_values_schema, resolved_title,
@@ -142,7 +142,7 @@ class Intake:
         async with self._lock:
             self.progress.step(operation_id, "Reading your message")
             try:
-                with usage_scope(operation=operation_id):
+                with usage_scope(operation=operation_id), owner_turn(operation_id):
                     return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
                                                               operation_id, web_search),
                                                   TURN_SECONDS + (SEARCH_SECONDS if web_search else 0))
@@ -292,14 +292,18 @@ class Intake:
                 raise ToolInputError("The owner chose Find ideas. Saving their facts alone does not answer them. "
                     "Provide concrete suggestions that fit those facts in question_answer, or ask one necessary clarification. "
                     "Preserve the supplied facts and keep suggestions separate from selected commitments and verified prices.")
-            ready = ready and not research_turn["clarification"]
+            # A clarification holds back readiness only when facts changed; a question about a ready setup keeps it.
+            ready = ready and not (research_turn["clarification"] and not (previous.get("ready") and candidate == request))
             progressed = any(candidate.get(key) != request.get(key)
                              for key in ("values", "invitees", "title", "details"))
             if previous and not progressed and args.get("action") == "continue" and not explanation and not asked_search and not switched_on:
                 raise ToolInputError("This turn makes no conversational progress. Answer the owner's actual question or give a necessary clarification in question_answer. For an acknowledgment, give a brief reply; for a request to see the setup, use action review. Do not substitute a saved-draft summary for an informational answer.")
             misplaced = candidate.get("details") != request.get("details") and any(
                 f["name"] in pending and f["type"] == "string" and not candidate["values"].get(f["name"]) for f in fields)
-            if previous and pending and not asked_search and not switched_on and (not progressed or misplaced) and not explanation:
+            # A go-ahead on the unchanged ready review leaves an optional follow-up unanswered.
+            confirming = previous.get("ready") and args.get("action") == "submit" and candidate == request
+            if (previous and pending and not asked_search and not switched_on and (not progressed or misplaced)
+                    and not explanation and not confirming):
                 raise ToolInputError("No requested fact was incorporated. Interpret the owner's answer to "
                     + json.dumps({"question": previous.get("text"), "pending_fields": pending})
                     + ". Put supplied subjects and dates in values. If no fact is supplied, answer the owner's question or ask a specific clarification in question_answer.")

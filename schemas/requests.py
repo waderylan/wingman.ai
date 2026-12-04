@@ -54,7 +54,8 @@ def apply_context_edits(details: str, edits: list[dict], source: str) -> str:
 NUMBER_WORDS = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), range(20)))
 NUMBER_WORDS.update(dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10))))
 _NUMBER_TEXT = "|".join([*NUMBER_WORDS, "hundred", "thousand", "and", "an", "a", "half", "halves", "quarter", "quarters", "of"])
-_DURATION = re.compile(r"\b(?P<amount>\d+/\d+|\d+(?:\.\d+)?|(?:" + _NUMBER_TEXT + r")(?:[ -]+(?:" + _NUMBER_TEXT + r"))*)[ -]*(?P<unit>minutes?|mins?|hours?|hrs?|days?|nights?)\b", re.I)
+_DURATION = re.compile(r"\b(?P<amount>\d+/\d+|\d+(?:\.\d+)?|(?:" + _NUMBER_TEXT + r")(?:[ -]+(?:" + _NUMBER_TEXT + r"))*)[ -]*(?P<unit>minutes?|mins?|hours?|hrs?|days?|nights?)\b"
+                       r"(?:[ ]+and[ ]+(?P<fraction>(?:a|an|one|three)[ -]+(?:half|quarters?))\b)?", re.I)
 
 
 def _quantity(text: str) -> float:
@@ -107,7 +108,8 @@ def duration_from_quote(quote: str, unit: str) -> float:
     remaining = re.sub(r"\band\b", "", remaining, flags=re.I)
     if not matches or remaining.strip(" ,+\t\r\n") or unit.rstrip("s") not in factors:
         raise ValueError("Quote the stated activity length with its number and time unit, not the availability window")
-    minutes = sum(_quantity(match["amount"]) * factors[match["unit"].lower().rstrip("s")] for match in matches)
+    minutes = sum((_quantity(match["amount"]) + (_quantity(match["fraction"]) if match["fraction"] else 0))
+                  * factors[match["unit"].lower().rstrip("s")] for match in matches)
     value = minutes / factors[unit.rstrip("s")]
     return int(value) if value.is_integer() else value
 

@@ -95,7 +95,9 @@ def test_status_question_retains_untyped_arrangement_changes_and_validates_the_p
 
 
 @pytest.mark.parametrize("quote,expected", [("one hour", 60), ("two hours", 120), ("an hour", 60),
-    ("ninety minutes", 90), ("one and a half hours", 90), ("1 hour and 30 minutes", 90), ("a day", 1440)])
+    ("ninety minutes", 90), ("one and a half hours", 90), ("1 hour and 30 minutes", 90), ("a day", 1440),
+    ("an hour and a half", 90), ("an hour and a quarter", 75), ("two hours and a half", 150), ("half an hour", 30),
+    ("two and a half hours", 150), ("1.5 hours", 90), ("90 minutes", 90)])
 def test_duration_conversion_uses_stated_quantities_and_units(quote, expected):
     assert duration_from_quote(quote, "minutes") == expected
 

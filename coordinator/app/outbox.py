@@ -28,7 +28,7 @@ from coordinator.app.lifecycle_rules import LIMITS, PLANNING_LIMITS, TERMINAL_ST
 from coordinator.app.model_client import CoordinatorModel
 from schemas.validation import schema, validation_errors
 from schemas.json_text import last_json_object
-from schemas.proposals import aware_time
+from schemas.proposals import aware_time, supplied_amounts
 
 log = logging.getLogger(__name__)
 
@@ -261,7 +261,8 @@ class Dispatcher:
                 "proposal_version": proposal["version"], "purpose": op["purpose"], "domain": group["domain"],
                 "group_purpose": json.dumps(purpose, ensure_ascii=False),
                 "fields": group["proposal_fields"],
-                "terms": proposal["terms"]}
+                "terms": proposal["terms"],
+                "supplied_amounts": supplied_amounts(group, group["request"]["values"], proposal["terms"])}
 
     async def _notify(self, op_id: str, op: dict, group: dict):
         """Sends one PlanAgreed to a member's agent. Best effort: its outcome changes only this outbox record,
