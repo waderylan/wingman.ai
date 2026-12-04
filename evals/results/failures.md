@@ -47,7 +47,7 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **What is wrong:** after the organizer supplies $18 per person, the plan stays Blocked because Details still says the amount is unconfirmed.
 - **Evidence:** case hp-09, repetitions 2 and 3. The run changes only the total, through the request editor's retry operation.
 - **Fix:** state to the spending assessment that a supplied total takes precedence over older Details text, or show the organizer the conflicting sentence and ask them to edit it.
-- **Status:** fixed in the coordinator's public check. Code settles an incomplete-total or uncertain judgment on an amount equal to the organizer's supplied total; the cap, definite conflicts and unsupplied unknown totals still block. The hosted representative's own spending assessment does not receive supplied totals, so its plan check can still call the amount missing.
+- **Status:** fixed. Code settles an incomplete-total or uncertain judgment on an amount equal to the organizer's supplied total, in the coordinator's public check and in the hosted representative's plan check, which receives the supplied amounts in EvaluateProposal; the cap, definite conflicts and unsupplied unknown totals still block.
 
 ## 5. Plan checks over-block
 
