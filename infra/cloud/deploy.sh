@@ -229,8 +229,8 @@ deploy_web() {
   record web_image "$image"
 }
 
-current_upstream() {
-  gc run services describe "$WEB" --region="$REGION" --format=json 2>/dev/null | python -c "
+current_upstream() {  # empty before the first web deploy
+  { gc run services describe "$WEB" --region="$REGION" --format=json 2>/dev/null || echo '{}'; } | python -c "
 import json, sys
 try: env = json.load(sys.stdin)['spec']['template']['spec']['containers'][0].get('env', [])
 except Exception: env = []
