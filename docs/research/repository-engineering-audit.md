@@ -63,16 +63,6 @@
 
   **Fix:** reuse calendar contents while their authoritative revision remains unchanged, coalesce concurrent source reads, and avoid rebuilding unchanged evidence for every UI poll. Preserve freshness checks when source revisions change.
 
-- **9. A rejected note creation remains permanently pending.**
-
-  [Note creation](../../representative/agent/owner_writes.py#L105) persists an operation, attempts the write, and falls into `_recover_note` when the write is not saved. That path discards definitive creation errors. Subsequent requests using the same operation ID only reconcile against existing notes; they never attempt creation again.
-
-  An isolated simulated rejection equivalent to HTTP 507, followed by a recovered server, produces one creation attempt across two calls. Both results say the change is still pending. Notes Retry and setup Save retain the operation ID.
-
-  **Cost and impact:** the operation cannot recover through ordinary retry, while the UI says it is still being saved. Users can repeat requests without making progress and may need manual intervention.
-
-  **Fix:** distinguish a definitive rejection from an uncertain send. Persist a known failure and allow an explicit retry after rejection; preserve authoritative reconciliation for sends whose outcome is unknown so retries do not duplicate notes.
-
 - **12. An interrupted representative switch can prevent sign-in after restart.**
 
   [Hosted provisioning](../../representative/provisioning.py#L245) changes coordinator enrollment and replaces `credentials.json` before [the service changes the account's representative kind](../../representative/service.py#L159). A process exit between these writes leaves a connected account with hosted credentials. Rollback closures exist only in memory.

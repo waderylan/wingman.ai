@@ -8,6 +8,7 @@ or rule change, `after()` tells the groups whose evaluation inputs changed.
 """
 
 import uuid
+from threading import Lock
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from langgraph.types import Command
 from representative.agent.confirmation import CHOICES, build_confirmation_graph, needs_confirmation
 from representative.agent.conversation_state import ConversationState
 from representative.tools import preferences
-from representative.tools.nextcloud import CalendarWriter, Notes, Stale, WriteError, single_event
+from representative.tools.nextcloud import CalendarWriter, Notes, Stale, WriteError, WriteRejected, single_event
 
 
 def change(saved: bool, kind: str, action: str, title: str, **extra) -> dict:
@@ -42,12 +43,15 @@ class OwnerWrites:
         self.checkpointer = checkpointer
         self.confirmations = build_confirmation_graph(self._apply_confirmed, checkpointer)
         self.operations = ConversationState(preferences_path.with_name("owner_operations.sqlite"))
+        self._note_lock = Lock()
 
     def _write(self, kind: str, action: str, title: str, run) -> dict:
         try:
             record = run()
         except Stale as exc:
             return change(False, kind, action, title, error=str(exc), stale=True)
+        except WriteRejected as exc:
+            return change(False, kind, action, title, error=str(exc), retryable=True)
         except (WriteError, preferences.PreferenceError) as exc:
             return change(False, kind, action, title, error=str(exc))
         return change(True, kind, action, record.get("summary") or record.get("title") or title, record=record)
@@ -105,6 +109,11 @@ class OwnerWrites:
                               lambda: self.calendar.get(uid), lambda: self.calendar.delete(uid, etag))
 
     def create_note(self, title: str, content: str, operation_id: str | None = None) -> dict:
+        """Serialize note sends; retry rejected creates and reconcile uncertain sends after restart."""
+        with self._note_lock:
+            return self._create_note(title, content, operation_id)
+
+    def _create_note(self, title: str, content: str, operation_id: str | None) -> dict:
         if operation_id is None:
             operation_id = uuid.uuid4().hex
         previous = self.operations.operation(operation_id)
@@ -112,13 +121,20 @@ class OwnerWrites:
             value = previous["value"]
             if (value["title"], value["content"]) != (title, content):
                 return change(False, "note", "created", title, error="That change was already made with different details")
-            if previous["result"]:
+            if previous["result"] and not previous["result"].get("retryable"):
                 return previous["result"]
-            return self._recover_note(operation_id, value)
-        value = {"kind": "note", "title": title, "content": content,
-                 "before_ids": [n["id"] for n in self.notes.list()]}
-        self.operations.operation(operation_id, value)
+            if not previous["result"]:
+                return self._recover_note(operation_id, value)
+            value = {**value, "before_ids": [n["id"] for n in self.notes.list()]}
+            self.operations.retry_operation(operation_id, value)
+        else:
+            value = {"kind": "note", "title": title, "content": content,
+                     "before_ids": [n["id"] for n in self.notes.list()]}
+            self.operations.operation(operation_id, value)
         result = self._write("note", "created", title, lambda: self.notes.create(title, content))
+        if result.get("retryable"):
+            self.operations.complete_operation(operation_id, result)
+            return result
         if result["saved"] and result["record"]["id"] not in value["before_ids"]:
             self.operations.complete_operation(operation_id, result)
             return result

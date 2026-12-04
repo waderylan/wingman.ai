@@ -39,6 +39,10 @@ class Stale(WriteError):
     """The record changed since the owner read it; nothing was written."""
 
 
+class WriteRejected(WriteError):
+    """The source explicitly rejects a creation without saving a record; owner retry is safe."""
+
+
 class MissingRecord(WriteError):
     """The owner's account has no such record."""
 
@@ -421,6 +425,8 @@ class Notes(NotesReader):
         if response is None:
             return self._verified(created[0], content)
         if response.status_code != 200:
+            if response.status_code in (400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 507):
+                raise WriteRejected(f"Nextcloud refused the note (HTTP {response.status_code})")
             raise WriteError(f"Nextcloud refused the note (HTTP {response.status_code})")
         return self._verified(response.json()["id"], content)
 
