@@ -1,6 +1,6 @@
 # GCP Services for the Coordinator: Cloud Run, Firestore, Cloud Tasks
 
-Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and IAM for Cloud Run, Firestore (Native, Standard edition), Cloud Tasks, Cloud Logging, and Artifact Registry. Facts gathered 2026-11-19 from official Google Cloud pages; prices are USD list prices for us-central1 (Iowa) unless noted.
+Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, IAM, web hosting, education credits and cost measurement for Cloud Run, Firestore (Native, Standard edition), Cloud Tasks, Cloud Logging and Artifact Registry. Sources below support each topic; version- and account-specific observations carry their own dates. Prices are USD list prices for us-central1 (Iowa) unless noted.
 
 ## Pricing and free tiers
 
@@ -56,6 +56,19 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 - Startup: the instance must listen within 4 minutes. A request waiting for an instance pends up to max(10 s, 3.5x average startup time).
 - Request timeout for services: default 300 s, configurable to 3,600 s. Cloud Tasks HTTP targets default to 10 minutes with a 30-minute maximum.
 - Concurrency: default 80 per vCPU (CLI/Terraform, new services) or 80 (console); maximum 1,000.
+
+## Web hosting
+
+- Cloud Run's Static runtime serves a built React app and falls back to `index.html` for SPA routes. It does not support custom server code, custom Nginx configuration or reverse proxying. Its deployment source must contain `index.html` directly; it does not search a nested `dist/` directory. Source: [Static runtime](https://docs.cloud.google.com/docs/buildpacks/static).
+- A custom Cloud Run ingress container listens on `0.0.0.0` at the injected `PORT`. Cloud Run terminates the public TLS connection; the container handles HTTP. Source: [container contract](https://docs.cloud.google.com/run/docs/container-contract).
+
+## Education credits and cost measurement
+
+- Education credits fund Google Cloud services through their Cloud Billing account. Redeemed course credits remain associated with that account; an existing project can use them by linking to it. Sources: [education grants](https://docs.cloud.google.com/billing/docs/how-to/edu-grants), [education coupon administration](https://support.google.com/google-cloud-higher-ed/answer/10322773).
+- The Billing Credits page lists each promotion's status, remaining value, original value, scope and end date. An open billing account alone does not establish an unexpired positive credit balance. Source: [promotional credits](https://docs.cloud.google.com/billing/docs/how-to/resolve-issues#view_promotional_credits_applied_to_your_account).
+- Billing Reports filter usage by date and project and group costs by service or SKU. Cost details usually arrive within a day but can take more than 24 hours; the delay also affects alerts and BigQuery exports. Recent reported charges can omit recent usage. Source: [Billing Reports](https://docs.cloud.google.com/billing/docs/how-to/reports).
+- An alerts-only budget supports a non-recurring custom date range and project scope. Its Savings filters include promotions by default; clearing Promotions measures costs before the voucher pays them. Free-tier savings are a separate filter. An alerts-only budget does not cap spending; spend cap budgets are a separate option for supported services. Source: [budgets and savings filters](https://docs.cloud.google.com/billing/docs/how-to/budgets).
+- At the request-based rates in the pricing table, active compute cost before free-tier discounts is `active instance-seconds * (allocated vCPU * CPU rate + allocated GiB * memory rate)`. Requests, networking, other services and startup/shutdown usage have their own accounting. Overlapping requests on one instance share its allocation, so summed request durations are not a measurement of billed instance time. Source: [Cloud Run pricing](https://cloud.google.com/run/pricing).
 
 ## Firestore (Native mode) and the Python client
 
