@@ -17,6 +17,8 @@
     "domain": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$", "description": "canonical planning contract identifier" },
     "group_purpose": { "type": "string", "maxLength": 12000 },
     "fields": { "type": "array", "maxItems": 30, "items": { "$ref": "proposal-field.schema.json" } },
-    "terms": { "type": "object", "maxProperties": 30 }
+    "terms": { "type": "object", "maxProperties": 30 },
+    "supplied_amounts": { "type": "array", "maxItems": 30, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "description": "proposal fields whose amount equals a total the organizer supplied in the reviewed request; that total counts as complete" }
   }
 }
