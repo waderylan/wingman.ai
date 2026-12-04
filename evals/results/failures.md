@@ -10,8 +10,8 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 | 4 | Medium | A supplied total does not override older Details text calling the amount unconfirmed (fixed, not yet re-measured) | unknown-price case, 2 of 3 runs |
 | 5 | Medium | Plan checks block plans on a preference or on a total their own reason calls known (fixed, not yet re-measured) | 2 planning runs |
 | 6 | Medium | Chat offers a must-have the owner did not state (fixed, not yet re-measured) | 2 chat cases |
-| 7 | Medium | Ordinary setup messages end in an error | 2 setup-chat cases |
-| 8 | Medium | A question after a ready review makes the draft not ready | 1 setup-chat case |
+| 7 | Medium | Ordinary setup messages end in an error (fixed, not yet re-measured) | 2 setup-chat cases |
+| 8 | Medium | A question after a ready review makes the draft not ready (fixed, not yet re-measured) | 1 setup-chat case |
 | 9 | Medium | A locked local Nextcloud database fails calendar saves with no retry | 3 chat cases, 1 account-setup case, 11 planning setups |
 | 10 | Medium | Web search turns end in an error instead of a question or partial result | 2 search cases, plus 2 in the first search run |
 | 11 | Medium | Mild private preferences are read as no objection | 17 of 60 judgments |
@@ -65,14 +65,16 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 ## 7. Ordinary setup messages end in an error
 
 - **What is wrong:** "Looks good, create the group." after a review that asks an optional question returns "Couldn't update the draft" (in-24). "We only need an hour and a half" returns the same error (in-08).
-- **Cause:** `representative/agent/intake.py`, around line 299 rejects a turn that changes nothing; `duration_from_quote` (`schemas/requests.py`, line 103) cannot read "an hour and a half".
+- **Cause:** `representative/agent/intake.py`, around line 302 rejects a submit that incorporates no answer to the review's optional question; `duration_from_quote` (`schemas/requests.py`, line 103) cannot read "an hour and a half".
 - **Fix:** accept a go-ahead on a ready review as submit; read "and a half" and "and a quarter" quantities.
+- **Status:** fixed. A submit of the unchanged ready review passes that check; the reviewed-submission rule is unchanged. Durations read a trailing "and a half", "and a quarter" or "and three quarters".
 
 ## 8. A question undoes readiness
 
 - **What is wrong:** asking "which day did I pick?" after a ready review leaves the draft not ready (in-23).
 - **Cause:** `representative/agent/intake.py`, line 295.
 - **Fix:** keep readiness when a turn answers a question and changes no fact.
+- **Status:** fixed. A clarification no longer clears readiness when the previous review was ready and the turn leaves the request unchanged.
 
 ## 9. Locked Nextcloud database
 
