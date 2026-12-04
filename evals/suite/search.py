@@ -64,6 +64,8 @@ def message_case(running, case, monday):
     body = {"message": spoken(case["message"], monday), "operation_id": uuid.uuid4().hex,
             "web_search": case["web_search"]}
     path = "/api/intake" if case["mode"] == "setup" else "/api/chat"
+    if case["mode"] == "setup":
+        body["draft_id"] = uuid.uuid4().hex
     before = running.snapshot(owner)
     answered, seconds, failures = post(client, path, body)
     attempts = owner_attempts(running, owner)

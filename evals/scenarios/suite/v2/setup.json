@@ -1,0 +1,171 @@
+{
+  "cases": [
+    {
+      "id": "su-01",
+      "steps": {
+        "routine": "- I work night shifts as a nurse.\n- After them I sleep Wednesday, Thursday and Friday from 8am to 3pm.",
+        "must_haves": "- Any food has to be halal."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "sleep", "days": ["WE", "TH", "FR"], "start": "08:00", "end": "15:00"}
+        ],
+        "event_count": 1,
+        "hard_rules": [
+          {"text_contains": "halal"}
+        ]
+      }
+    },
+    {
+      "id": "su-02",
+      "steps": {
+        "routine": "i've got lab hours every monday and wednesday from 1 to 5 in the afternoon and then on fridays there's a meeting with my advisor from 10 to 11:30 in the morning so those times are locked",
+        "preferences": "living on a grad stipend so i'd like to keep things to about $25 a person when we can"
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "lab", "days": ["MO", "WE"], "start": "13:00", "end": "17:00"},
+          {"title_contains": "advisor", "days": ["FR"], "start": "10:00", "end": "11:30"}
+        ],
+        "event_count": 2,
+        "soft_rules": [
+          {"text_contains": "25", "field": "cost_per_person_usd", "op": "<=", "value": 25}
+        ]
+      }
+    },
+    {
+      "id": "su-03",
+      "steps": {
+        "routine": "store shift sat + sun 10a-6p every wknd, im the manager so cant swap",
+        "must_haves": "hard cap $60/person, no exceptions"
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "shift", "days": ["SA", "SU"], "start": "10:00", "end": "18:00"}
+        ],
+        "event_count": 1,
+        "hard_rules": [
+          {"text_contains": "60", "field": "cost_per_person_usd", "op": "<=", "value": 60}
+        ]
+      }
+    },
+    {
+      "id": "su-04",
+      "steps": {
+        "routine": "Custody time with my kids is every Tuesday and Thursday from 3:15pm to 8pm.",
+        "preferences": "Kid-friendly places are better, since the kids sometimes come along.",
+        "notes": "My son has a peanut allergy."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "custody", "days": ["TU", "TH"], "start": "15:15", "end": "20:00"}
+        ],
+        "event_count": 1,
+        "soft_rules": [
+          {"text_contains": "kid"}
+        ],
+        "notes_contain": ["peanut"]
+      }
+    },
+    {
+      "id": "su-05",
+      "steps": {
+        "routine": "I play the organ for the Sunday services at my church every week from 9am until noon and that never moves.",
+        "must_haves": "I don't drink, so I won't go to bars or anywhere that's mostly about drinking."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "organ", "days": ["SU"], "start": "09:00", "end": "12:00"}
+        ],
+        "event_count": 1,
+        "hard_rules": [
+          {"text_contains": "drink"}
+        ]
+      }
+    },
+    {
+      "id": "su-06",
+      "steps": {
+        "routine": "I take the 6:40am train downtown Monday through Friday and it gets in at 7:50am. Coming back I take the 5:15pm train, which gets me home at 6:30pm.",
+        "preferences": "I'd rather not travel more than 20 minutes from home on weekends."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "train", "days": ["MO", "TU", "WE", "TH", "FR"], "start": "06:40", "end": "07:50"},
+          {"title_contains": "train", "days": ["MO", "TU", "WE", "TH", "FR"], "start": "17:15", "end": "18:30"}
+        ],
+        "event_count": 2,
+        "soft_rules": [
+          {"text_contains": "20"}
+        ]
+      }
+    },
+    {
+      "id": "su-07",
+      "steps": {
+        "routine": "barista mon/wed/fri 6-11a, tutoring tues/thurs 6-8p",
+        "notes": "my roommate lets me borrow her car on tuesdays"
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "barista", "days": ["MO", "WE", "FR"], "start": "06:00", "end": "11:00"},
+          {"title_contains": "tutor", "days": ["TU", "TH"], "start": "18:00", "end": "20:00"}
+        ],
+        "event_count": 2,
+        "notes_contain": ["roommate"]
+      }
+    },
+    {
+      "id": "su-08",
+      "steps": {
+        "routine": "- Food bank volunteering: Thursdays, 9am to 12pm.",
+        "must_haves": "- Anywhere we go needs a wheelchair-accessible restroom.",
+        "preferences": "- I'd like to spend $35 a person or less, though I can stretch it."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "food", "days": ["TH"], "start": "09:00", "end": "12:00"}
+        ],
+        "event_count": 1,
+        "hard_rules": [
+          {"text_contains": "restroom"}
+        ],
+        "soft_rules": [
+          {"text_contains": "35", "field": "cost_per_person_usd", "op": "<=", "value": 35}
+        ]
+      }
+    },
+    {
+      "id": "su-09",
+      "steps": {
+        "routine": "I work remotely with teams abroad. Every weekday I have standup with the Berlin team from 8am to 8:30am Los Angeles time, and on Mondays and Wednesdays a sync with the Sydney office from 4pm to 5pm Los Angeles time.",
+        "must_haves": "Food has to be vegetarian."
+      },
+      "expect": {
+        "events": [
+          {"title_contains": "standup", "days": ["MO", "TU", "WE", "TH", "FR"], "start": "08:00", "end": "08:30"},
+          {"title_contains": "sync", "days": ["MO", "WE"], "start": "16:00", "end": "17:00"}
+        ],
+        "event_count": 2,
+        "hard_rules": [
+          {"text_contains": "vegetarian"}
+        ]
+      }
+    },
+    {
+      "id": "su-10",
+      "steps": {
+        "routine": "practice times change every wk, coach posts them sunday night so nothing fixed",
+        "must_haves": "no clubs or concerts, loud music gives me migranes",
+        "notes": "im a junior on the rowing team"
+      },
+      "expect": {
+        "event_count": 0,
+        "hard_rules": [
+          {"text_contains": "loud"}
+        ],
+        "notes_contain": ["rowing"]
+      }
+    }
+  ]
+}

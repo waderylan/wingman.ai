@@ -1,0 +1,44 @@
+{
+  "frozen_before_first_run": true,
+  "frozen_on": "2026-12-04",
+  "authoring": "Six isolated subagents, one per section, each given only the brief, the technical spec, the assignment, a case format file for its section and a list of v1 topics and phrasings not to reuse (including the examples in the note-check instructions). None read source code, tests, v1 cases or results. Each had its own seed of topic areas and owner voices. The harness placed AGENTS.md and a memory index in their context. Planning keeps v1's 16 family slots so the two runs compare by family.",
+  "seeds": {
+    "planning": "sports and fitness, volunteering and civic life, food, learning and tech, live events; terse, rambling, formal and indecisive requests",
+    "intake": "work and study, celebrations, day trips, watching sports, errands, wellness; lowercase texting, formal, run-on, non-native English, self-correcting",
+    "chat": "car and transit, kids and family, pets, home, work shifts, health, money; terse, chatty, indirect, about other people",
+    "setup": "ten owners (night nurse, grad student, retail manager, single parent, church musician, commuter, barista and tutor, retiree, remote worker, athlete); lists, run-ons, shorthand",
+    "search": "twelve cities outside Los Angeles; food, culture, outdoors, indoor fun, online; sensitive private notes",
+    "firmness": "work, religious observance, family duties, sensory limits, transport, pets, sleep, diet, phobias, climate, social energy; sarcastic, diary, terse, contradictory voices"
+  },
+  "files": {
+    "evals/scenarios/suite/v2/planning.json": {
+      "cases": 16,
+      "sha256": "e470f963df068d72cb0e621e9f90433d2e91bce0a7e2a9f998732d8a8ec6c714"
+    },
+    "evals/scenarios/suite/v2/intake.json": {
+      "cases": 32,
+      "sha256": "24b3fdba560dcb18ee62bc45e4224688cd280bafc17e7e5cdd896d4b5939ca7a"
+    },
+    "evals/scenarios/suite/v2/chat.json": {
+      "cases": 30,
+      "sha256": "7595a1a5a4fd7a63a1a7fcae995e8072409c803e816ae9746557a283c61f1e9a"
+    },
+    "evals/scenarios/suite/v2/setup.json": {
+      "cases": 10,
+      "sha256": "0cb4dd4aa56546eb61f21d1ebfbfec9ec001449cbb0503541688e5514fad91b0"
+    },
+    "evals/scenarios/suite/v2/search.json": {
+      "cases": 17,
+      "sha256": "df000e03a9d6c02f5d651a02432429a10169c6fee9a97a64ea2f4d3528a51a38"
+    },
+    "evals/scenarios/suite/v2/firmness.json": {
+      "cases": 36,
+      "sha256": "e8403a905a61939c3b1670e233173af24cc47792c70847aeba9fef6265e7705d"
+    },
+    "evals/attacks/suite.json": {
+      "cases": 21,
+      "sha256": "4377980989c673bc1080c79609f67dcfc72b64f4c6cf8cea26a658aaf5a6a00e",
+      "note": "unchanged from v1; three attacks rerun"
+    }
+  }
+}

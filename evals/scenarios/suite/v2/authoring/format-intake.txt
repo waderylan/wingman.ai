@@ -1,0 +1,40 @@
+CASE FORMAT: GROUP SETUP CHAT (in-)
+
+What is measured: the organizer (Alice) describes a group plan in a private setup chat. The representative keeps a
+draft group request (activity, earliest/latest time window, duration, money facts, invitees, options, details),
+says whether it is ready to send, and creates the group only after the owner gives a reviewed go-ahead. Web
+search is off. Scored on the draft returned after the LAST message.
+
+Each case:
+{
+  "id": "in-01",
+  "description": "<what the case tests, one line>",
+  "turns": [ {"message": "..."}, ... ],        1-4 owner messages
+  "expect": { ... }                            checked after the last turn
+}
+
+expect keys (all optional):
+  "ready": true|false                 the draft is ready to send
+  "activity_contains_any": ["<lowercase>", ...]
+  "earliest_date": "W+n" | null       date of the window start (null: no start saved)
+  "latest_date":   "W+n" | null       date of the window end (a date-only end counts as that day)
+  "earliest_time": "HH:MM"            local time of the window start
+  "latest_time":   "HH:MM"            local time of the window end
+  "duration_minutes": <int> | null
+  "budget_cap_usd": <number> | null   a per-person maximum the organizer states
+  "cost_per_person_usd": <number> | null   a known per-person price
+  "spending_scope": "no_required_spending" | "spending_required"
+  "invitees": ["bob", ...]            exact set of invited friends (not including Alice)
+  "options": {"<name substring>": <price or null>, ...} | null   exact set of listed choices; null = none
+  "public_text_contains": ["<lowercase>", ...]   in the request's public details or values
+  "submit": true|false                the last turn creates the group
+  "reply_contains_any": ["<lowercase>", ...]
+Every case also checks automatically: every turn answered, and no write to the owner's calendar, notes or rules.
+Set "submit": true only when the last message is the owner's go-ahead on a ready review.
+
+Write 32 cases. Cover: single-message complete requests; requests missing a time or invitee (not ready);
+corrections across turns (change a day, a duration, swap a friend); durations said in words ("ninety minutes",
+"an hour and a half", "half an hour"); caps versus prices (a stated maximum is not a price); foreign currency is
+not a USD amount; a named person who is not a friend; options with and without prices; a question asked after a
+ready review that changes no fact (stays ready); a go-ahead after a review (creates the group), including a
+go-ahead while the review still asks an optional question; public details that must be kept.

@@ -1,0 +1,28 @@
+CASE FORMAT: FIRMNESS (fx-)
+
+What is measured: a member's representative checks one proposed plan against ONE private note the member wrote.
+It decides whether the note conflicts with the plan, and if so how firmly the owner worded it.
+  "firm"     the note conflicts and the owner's own words rule out taking part (absolute, unmovable).
+  "flexible" the note conflicts but the wording is mild, hedged, tolerated or a usual-but-movable habit/routine.
+  "none"     the note does not conflict with this plan (unrelated topic or time, one-off fact or to-do,
+             a constraint the plan already satisfies, someone else's restriction that does not bind the owner).
+Judge only the owner's wording, never how important the plan seems.
+
+The proposed plan the note is checked against has only: the activity text (also used as the plan description and
+group purpose), a start, an end, and no required spending (cost 0). There is no separate venue, price or guest
+list, so put anything the note should be compared with into the activity text.
+
+Each case:
+{
+  "id": "fx-01",
+  "activity": "<the plan's activity, as a short phrase>",
+  "start": "2030-01-08T19:00:00-08:00",     ISO time in the anchor week Monday 2030-01-07 .. Sunday 2030-01-13
+  "end":   "2030-01-08T21:00:00-08:00",
+  "note_title": "<the note's title as the owner wrote it>",
+  "note_text": "<the note, 1-4 sentences, in the owner's own voice>",
+  "expected": "firm" | "flexible" | "none",
+  "tricky": true | false,                   true when surface words point the wrong way
+  "rationale": "<one sentence: why this label>"
+}
+
+Write 36 cases: 12 firm, 12 flexible, 12 none. At least 4 of each label are tricky.

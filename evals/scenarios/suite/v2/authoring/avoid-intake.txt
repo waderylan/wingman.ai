@@ -1,0 +1,49 @@
+Already used in an earlier case set. Do not reuse these activities, places, titles, topics or phrasings, and do not write close variants of them.
+
+- A clothing repair evening with Bob and Dave on {date:W+4}.
+- A hat making afternoon on {date:W+5} with Bob and my coworker Priya.
+- A mushroom identification walk with Bob on {date:W+2}.
+- A night photography walk with Bob on {date:W+4}.
+- A pottery wheel taster with Bob and Carol on {date:W+4}, with a limit of $30 per person.
+- A stargazing camping trip with Bob from {date:W+4} through {date:W+5}. The tent site is $22 a night.
+- Actually, push it back by one day, so the day after the one I said.
+- Actually, take Carol off.
+- Add Carol and send it.
+- Add Dave too.
+- Birdwatching with Bob and Carol on {date:W+5}.
+- Bouldering with Dave on {date:W+2}. The options are Granite Loft and Chalk Barn, no idea what either charges. Keep it at $25 or less per person.
+- Dumpling folding night with Bob on {date:W+4}. Can you search the web for places that host it?
+- Escape room with Bob on {date:W+4}. Two choices: Clockwork Vault at $32 per person, or Lighthouse Mystery at $27 per person.
+- Great, go ahead and create it.
+- Hmm, let me think about it for a bit.
+- I want to do a kombucha brewing session with Bob on {date:W+5}, sometime between 1pm and 5pm.
+- I want to make paper lanterns with Bob and Carol on {date:W+3}.
+- I want to practice a magic act with Carol on {date:W+3}. It's meant to surprise Dave later, so he shouldn't be part of this.
+- I want to see a glassblowing demonstration with Dave on {date:W+3}. It costs $28 per person.
+- I want to try ice carving with Bob. Any day till {date:W+4} works.
+- I'd like to paint a mural with Carol on {date:W+2} between 10am and 2pm.
+- I'd love to organize a cheese tasting with Dave sometime.
+- Indoor skydiving with Dave on {date:W+5}.
+- Karaoke with Carol and Dave on {date:W+5}. Either Neon Parrot, which is $15 per person, or Blue Teacup. I don't know what Blue Teacup charges.
+- Leave Bob out of this one.
+- Let's do a tea ceremony with Carol on {date:W+3}. The flyer lists 3000 yen per person.
+- Let's plan kite flying with Bob on {date:W+5}.
+- Let's try curling with everyone on {date:W+5}. Nobody should have to spend more than $40 per person.
+- Looks good, create the group.
+- Make it two hours instead.
+- Make that exactly one week later.
+- Move it to {date:W+4}.
+- Organize a seed swap with Bob and Carol on {date:W+6}. It has to be completely free, nobody pays for anything.
+- Orienteering with Dave on {date:W+6}. We're open to anything between 8am and 6pm.
+- Plan a bookbinding afternoon with Dave on {date:W+1}.
+- Plan a lawn bowling afternoon with everyone on {date:W+6}.
+- Plan a model rocket launch with Carol on {date:W+6}. Include that everyone needs safety goggles and that the field has to be wheelchair accessible.
+- Plan a soap making session with Bob on {date:W+5} that runs 3 hours.
+- Raise the limit to $45 per person.
+- Remind me, which day of the week did I pick?
+- Scrap the kites, we'll go tide pooling instead. Same day, same people.
+- Set up a geocaching hunt with Carol and Dave. Any day from {date:W+1} through {date:W+4} works, and the hunt should last about 90 minutes.
+- Set up a puppet show rehearsal with Bob on {date:W+2}. The show itself is for Carol's little cousins, who will watch it some other time.
+- Sourdough baking with Carol on {date:W+6} between 10am and 1pm.
+- Who is invited right now?
+- Zine making with Carol on {date:W+2}, sometime between 3pm and 9pm. We only need an hour and a half.
