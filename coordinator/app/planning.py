@@ -68,8 +68,7 @@ def strategy_schema(group, versions=None, context=None):
     """Narrow the canonical contract to the executable initial strategy when no base exists."""
     result = _strategy_schema(group)
     if context is not None:
-        result["$defs"]["reference"]["properties"]["id"]["enum"] = sorted(
-            {str(c["id"]) for c in context if c.get("id") and _current_context(group, c)} | {"0", "1"})
+        _narrow_references(result, [c for c in context if c.get("id") and _current_context(group, c)])
     if versions is not None:
         targets = _objections(versions)
         if targets:
@@ -112,6 +111,32 @@ def strategy_schema(group, versions=None, context=None):
             else:
                 change["maxItems"] = 0
     return result
+
+
+def _narrow_references(schema, current):
+    """Time sources may cite only current availability evidence and limit sources only current limit evidence
+    for the same field, or a step index; code still checks that a cited step is an earlier matching ask."""
+    defs = schema["$defs"]
+    step = {**deepcopy(defs.pop("reference")), "properties": {"source": {"enum": ["step"]}, "id": {"type": "string", "enum": ["0", "1"]}}}
+
+    def cited(ids):
+        return {**step, "properties": {"source": {"enum": ["context"]}, "id": {"type": "string", "enum": sorted(ids)}}}
+
+    def either(alternatives):
+        return alternatives[0] if len(alternatives) == 1 else {"anyOf": alternatives}
+
+    busy = {str(c["id"]) for c in current if c.get("item") == "availability"}
+    limits = {}
+    for c in current:
+        if c.get("item") == "limit" and c.get("field"):
+            limits.setdefault(c["field"], set()).add(str(c["id"]))
+    proposal = defs["proposal"]["properties"]
+    proposal["time_source"]["properties"]["references"]["items"] = either(([cited(busy)] if busy else []) + [step])
+    source = proposal["limit_sources"]["items"]
+    proposal["limit_sources"]["items"] = either(
+        [{**source, "properties": {"field": {"type": "string", "enum": [field]}, "reference": cited(ids)}}
+         for field, ids in sorted(limits.items())]
+        + [{**source, "properties": {"field": {"$ref": "#/$defs/field"}, "reference": step}}])
 
 
 def _projection(group, versions, context, now):
@@ -204,29 +229,45 @@ def _resolve(group, strategy, reference, context):
 
 
 def _reference_errors(group, strategy, reference, context, index, item, field=None, binding=False):
+    """Each correction names the citing slot, the reference sent and the references that slot accepts."""
+    problem = _reference_problem(group, strategy, reference, context, index, item, field, binding)
+    if not problem:
+        return []
+    slot = "time_source reference" if item == "availability" else f"limit_sources {field} reference"
+    steps = [str(i) for i, s in enumerate(strategy["steps"][:index])
+             if s["action"] == "ask" and s["ask"]["item"] == item and s["ask"].get("field") == field]
+    ids = sorted(str(c["id"]) for c in context if c.get("id") and c.get("item") == item
+                 and c.get("field") == field and _current_context(group, c))
+    allowed = [f"source step id {i}" for i in steps] + [f"source context id {i}" for i in ids]
+    return [f"{slot} {json.dumps(reference)} {problem}; allowed: "
+            + (", ".join(allowed) if allowed else "none, so use another time_source kind or no limit source")]
+
+
+def _reference_problem(group, strategy, reference, context, index, item, field, binding):
     if reference["source"] == "step" and not binding:
         try:
             source = int(reference["id"])
         except ValueError:
-            return ["step reference must be a prior zero-based index"]
+            return "step reference must be a prior zero-based index"
         if source < 0 or source >= index or reference["id"] != str(source):
-            return ["step reference must name a prior step"]
+            return f"step reference must name a prior step, and step {reference['id']} is not before step {index}"
         earlier = strategy["steps"][source]
         if earlier["action"] != "ask" or earlier["ask"]["item"] != item or earlier["ask"].get("field") != field:
-            return ["step reference must name a matching ask"]
+            return f"step reference must name a matching ask, and step {source} is not an ask for this item"
         if source not in strategy["steps"][index]["depends_on"]:
-            return ["referenced ask must be a dependency"]
-        return []
+            return f"referenced ask must be a dependency of step {index}"
+        return None
     record = _resolve(group, strategy, reference, context)
     if record is None:
-        return ["dependency has no current answered evidence"]
+        return "dependency has no current answered evidence"
     if record.get("item") != item or record.get("field") != field:
-        return ["dependency does not answer the required item and field"]
+        answered = str(record.get("item")) + (f" on {record['field']}" if record.get("field") else "")
+        return f"dependency does not answer the required item and field; it answers {answered}"
     if item == "availability" and not isinstance(record.get("busy"), list):
-        return ["availability dependency has no validated busy intervals"]
+        return "availability dependency has no validated busy intervals"
     if item == "limit" and not isinstance(record.get("limits"), list):
-        return ["limit dependency has no validated limits"]
-    return []
+        return "limit dependency has no validated limits"
+    return None
 
 
 def _choices(group):
@@ -453,7 +494,14 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
             errors.append(f"{field}: strategy preserves its base value")
     for field in proposal["change"]:
         if base is not None and field not in free and same(field):
-            errors.append(f"{field}: strategy requires changing its base value")
+            configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
+            options = _choices(group).get(field) or configured.get("values")
+            allowed = "any value other than the base value"
+            if options:
+                allowed = ", ".join(json.dumps(v) for v in options
+                                    if not same_value(configured, v, base.get(field))) or "none"
+            errors.append(f"{field}: strategy requires changing its base value, and the value sent "
+                          f"{json.dumps(terms.get(field))} equals base value {json.dumps(base.get(field))}; allowed: {allowed}")
     time_fields = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
     time = proposal["time_source"]
     if time["kind"] == "retain" and base is not None and any(not same(time_fields.get(role))
