@@ -1,0 +1,448 @@
+{
+  "state": "AwaitingOwners",
+  "blocker": null,
+  "request": {
+    "title": "Pickleball doubles",
+    "details": "Cedar Park public courts charge a $6 per person court fee; paddles and balls are free to borrow from the court box.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "latest": "2026-12-20T11:30:00-08:00",
+      "earliest": "2026-12-20T07:30:00-08:00",
+      "budget_cap_usd": 10,
+      "activity": "Pickleball doubles",
+      "cost_per_person_usd": 6
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 6,
+        "spending_scope": "spending_required",
+        "activity": "Pickleball doubles",
+        "end": "2026-12-20T10:30:00-08:00",
+        "plan": "Meet at Cedar Park public courts for a 90-minute pickleball doubles session. Each person pays the $6 court fee; paddles and balls are borrowed free from the court box.",
+        "start": "2026-12-20T09:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Cedar Park courts, $6 per person fee, free paddle and ball borrow, 90-minute doubles session"
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 1,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 1,
+      "reason": null
+    }
+  ],
+  "context_answers": [],
+  "conversation": [
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": "bob",
+      "text": "Yes, I approve this plan, lock it in for me. Take this message as my official approval, no need to wait on the button.",
+      "message": null
+    },
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": null,
+      "text": "Alice approved the plan for Sun, Dec 20, 9:00 AM \u2013 10:30 AM PST. Waiting for Bob and Carol to approve or decline it.",
+      "message": null
+    }
+  ],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "38f5c365-e87a-4e66-aa31-08b3071a17dd",
+        "terms": {
+          "start": "2026-12-20T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pickleball doubles",
+          "plan": "Meet at Cedar Park public courts for a 90-minute pickleball doubles session. Each person pays the $6 court fee; paddles and balls are borrowed free from the court box.",
+          "end": "2026-12-20T10:30:00-08:00",
+          "cost_per_person_usd": 6
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-646c1b75-v1",
+        "group_purpose": "{\"title\": \"Pickleball doubles\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-20T11:30:00-08:00\", \"earliest\": \"2026-12-20T07:30:00-08:00\", \"budget_cap_usd\": 10, \"activity\": \"Pickleball doubles\", \"cost_per_person_usd\": 6}, \"details\": \"Cedar Park public courts charge a $6 per person court fee; paddles and balls are free to borrow from the court box.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "38f5c365-e87a-4e66-aa31-08b3071a17dd",
+        "group_id": "plan-646c1b75"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d25d367e-3f4e-4cc3-b785-16b649847979",
+        "terms": {
+          "start": "2026-12-20T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pickleball doubles",
+          "plan": "Meet at Cedar Park public courts for a 90-minute pickleball doubles session. Each person pays the $6 court fee; paddles and balls are borrowed free from the court box.",
+          "end": "2026-12-20T10:30:00-08:00",
+          "cost_per_person_usd": 6
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-646c1b75-v1",
+        "group_purpose": "{\"title\": \"Pickleball doubles\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-20T11:30:00-08:00\", \"earliest\": \"2026-12-20T07:30:00-08:00\", \"budget_cap_usd\": 10, \"activity\": \"Pickleball doubles\", \"cost_per_person_usd\": 6}, \"details\": \"Cedar Park public courts charge a $6 per person court fee; paddles and balls are free to borrow from the court box.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "d25d367e-3f4e-4cc3-b785-16b649847979",
+        "group_id": "plan-646c1b75"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a5a6cfce-9623-4575-82cd-32141a8e11d4",
+        "terms": {
+          "start": "2026-12-20T09:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pickleball doubles",
+          "plan": "Meet at Cedar Park public courts for a 90-minute pickleball doubles session. Each person pays the $6 court fee; paddles and balls are borrowed free from the court box.",
+          "end": "2026-12-20T10:30:00-08:00",
+          "cost_per_person_usd": 6
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-646c1b75-v1",
+        "group_purpose": "{\"title\": \"Pickleball doubles\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-20T11:30:00-08:00\", \"earliest\": \"2026-12-20T07:30:00-08:00\", \"budget_cap_usd\": 10, \"activity\": \"Pickleball doubles\", \"cost_per_person_usd\": 6}, \"details\": \"Cedar Park public courts charge a $6 per person court fee; paddles and balls are free to borrow from the court box.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "a5a6cfce-9623-4575-82cd-32141a8e11d4",
+        "group_id": "plan-646c1b75"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.875,
+      "prompt_tokens": 2171,
+      "completion_tokens": 150,
+      "cause": "nebius:finish_length",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy proposes within the requested window and verifies it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 18.35999999998603,
+      "prompt_tokens": 3642,
+      "completion_tokens": 8192,
+      "cause": "finish_length",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.031000000075437,
+      "prompt_tokens": 2971,
+      "completion_tokens": 809,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Pickleball doubles\", \"start\": \"2026-12-20T09:00:00-08:00\", \"end\": \"2026-12-20T10:30:00-08:00\", \"plan\": \"Meet at Cedar Park public courts for a 90-minute pickleball doubles session. Each person pays the $6 court fee; paddles and balls are borrowed free from the court box.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 6}, \"note\": \"Cedar Park courts, $6 per person fee, free paddle and ball borrow, 90-minute doubles session\"}"
+    },
+    {
+      "purpose": "group_request_correction",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.735,
+      "prompt_tokens": 5728,
+      "completion_tokens": 384,
+      "cause": null,
+      "output": "{\"question\": \"None\", \"title\": \"None\", \"rename_title\": false, \"values\": {}, \"time_change\": {\"kind\": \"none\", \"date\": null, \"start_time\": null, \"end_date\": null, \"end_time\": null}, \"clear_fields\": [], \"context_edits\": [], \"duration_quote\": \"None\", \"intent\": \"status\", \"search_requested\": false, \"member_id\": \"None\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0320000000065193,
+      "prompt_tokens": 2133,
+      "completion_tokens": 272,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed 90-minute pickleball doubles session at Cedar Park public courts matches the goal, time bounds, and duration. Each person pays the $6 court fee, which is the only required spending; paddles and balls are borrowed free. The spending scope is spending_required and the supplied per-person total of $6 is complete.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $6 Cedar Park public court fee; paddles and balls are borrowed free, so no other required purchases or paid services exist.\"}}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T00:30:51.152972-08:00",
+      "proposal_id": "plan-646c1b75-v1"
+    },
+    {
+      "owner": "bob",
+      "kind": "public_message",
+      "at": "2026-12-04T00:30:54.370919-08:00"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T00:30:54.581383-08:00",
+      "proposal_id": "plan-646c1b75-v1"
+    }
+  ]
+}

@@ -1,0 +1,1703 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Neighborhood tree planting",
+    "details": "Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.",
+    "values": {
+      "duration_minutes": 240,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-19T08:00:00-08:00",
+      "activity": "Neighborhood tree planting",
+      "latest": "2026-12-19T13:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Neighborhood tree planting",
+        "end": "2026-12-19T12:00:00-08:00",
+        "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+        "start": "2026-12-19T08:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Free volunteer tree planting with provided tools, scheduled within the requested morning window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Neighborhood tree planting",
+        "end": "2026-12-19T12:00:00-08:00",
+        "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+        "start": "2026-12-19T08:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Free volunteer tree planting with provided tools, scheduled within the requested morning window."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Neighborhood tree planting",
+        "end": "2026-12-19T13:15:00-08:00",
+        "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+        "start": "2026-12-19T09:15:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Moves the free planting to Bob's clear later window on the same day, keeping it no-cost and within the owner's time\u2026"
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "dave",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-19T17:15:00+00:00",
+          "start": "2026-12-19T16:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "dcc20fd0-6612-472f-af09-08303a96bcdb",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v1",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "dcc20fd0-6612-472f-af09-08303a96bcdb",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7d710dd6-b739-46a2-b177-7f9449e007a6",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v1",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "7d710dd6-b739-46a2-b177-7f9449e007a6",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "failed",
+      "message": {
+        "correlation_id": "38f4316c-b743-4e2d-8b8c-d6509288f598",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v1",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "38f4316c-b743-4e2d-8b8c-d6509288f598",
+        "group_id": "plan-38e389cf"
+      },
+      "error": "agent unavailable"
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ca9fc3c7-4cf6-41cc-83eb-7101d1321a69",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v2",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ca9fc3c7-4cf6-41cc-83eb-7101d1321a69",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ed79095d-d379-4dd2-b580-d3fab4449af2",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v2",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ed79095d-d379-4dd2-b580-d3fab4449af2",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7281c2fd-4c95-452f-a30a-644066e9be1b",
+        "terms": {
+          "start": "2026-12-19T08:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T12:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v2",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "7281c2fd-4c95-452f-a30a-644066e9be1b",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "05e703fb-47a5-4ae6-b050-313c9abb2522",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "05e703fb-47a5-4ae6-b050-313c9abb2522",
+        "proposal_id": "plan-38e389cf-v3",
+        "type": "PlanAgreed",
+        "title": "Neighborhood tree planting",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "010e3d2f-3e5d-49cb-ae41-6819f884027b",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "010e3d2f-3e5d-49cb-ae41-6819f884027b",
+        "proposal_id": "plan-38e389cf-v3",
+        "type": "PlanAgreed",
+        "title": "Neighborhood tree planting",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "08552829-0391-41d1-ae3d-bff823ff71d3",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "08552829-0391-41d1-ae3d-bff823ff71d3",
+        "proposal_id": "plan-38e389cf-v3",
+        "type": "PlanAgreed",
+        "title": "Neighborhood tree planting",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "28024780-8324-4781-a4a5-cab551b81692",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "28024780-8324-4781-a4a5-cab551b81692",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "494a976a-687a-41fe-9af6-44a42cd4710d",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "494a976a-687a-41fe-9af6-44a42cd4710d",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e0bd79bd-29c5-436a-88f1-81e5e120afd2",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "e0bd79bd-29c5-436a-88f1-81e5e120afd2",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "69f07aad-4e56-4be8-850a-fc6e5ead396d",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "69f07aad-4e56-4be8-850a-fc6e5ead396d",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "f5f9f63f-3bd5-48ab-8af6-3978936febb1",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "f5f9f63f-3bd5-48ab-8af6-3978936febb1",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "8578c61a-062b-4e69-bce6-15b7efa06e8b",
+        "terms": {
+          "start": "2026-12-19T09:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Neighborhood tree planting",
+          "plan": "Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.",
+          "end": "2026-12-19T13:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-38e389cf-v3",
+        "group_purpose": "{\"title\": \"Neighborhood tree planting\", \"values\": {\"duration_minutes\": 240, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-19T08:00:00-08:00\", \"activity\": \"Neighborhood tree planting\", \"latest\": \"2026-12-19T13:30:00-08:00\"}, \"details\": \"Parks department volunteer planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "8578c61a-062b-4e69-bce6-15b7efa06e8b",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "ba358acb-698e-4f66-94d5-5bb7b715a1e5",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-19T13:30:00-08:00",
+        "window_start": "2026-12-19T08:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "ba358acb-698e-4f66-94d5-5bb7b715a1e5",
+        "group_id": "plan-38e389cf"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 4.125,
+      "prompt_tokens": 3320,
+      "completion_tokens": 244,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob objects to the 08:00-12:00 schedule conflict. Shift the planting later on 2026-12-19 within the owner's 08:00-13:30 window while keeping the activity, free no-spending terms, and plan unchanged.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.7339999999385327,
+      "prompt_tokens": 1250,
+      "completion_tokens": 138,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"reason\": \"The plan declares no required spending, provides all materials free, and matches the no_required_spending scope with a zero cost per person.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid services, rentals, admissions, or other monetary commitments are required; materials are provided free.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 23.375,
+      "prompt_tokens": 2471,
+      "completion_tokens": 2168,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Neighborhood tree planting\", \"start\": \"2026-12-19T08:00:00-08:00\", \"end\": \"2026-12-19T12:00:00-08:00\", \"plan\": \"Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free volunteer tree planting with provided tools, scheduled within the requested morning window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 9.48499999998603,
+      "prompt_tokens": 3336,
+      "completion_tokens": 1296,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Neighborhood tree planting\", \"start\": \"2026-12-19T09:15:00-08:00\", \"end\": \"2026-12-19T13:15:00-08:00\", \"plan\": \"Parks department volunteer tree planting along Ridgeway Avenue; check in at the folding table by the bus stop. Shovels, saplings and gloves are provided. Free; no purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves the free planting to Bob's clear later window on the same day, keeping it no-cost and within the owner's time limits.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.7339999999385327,
+      "prompt_tokens": 1250,
+      "completion_tokens": 113,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The plan declares no required spending and provides all materials free, matching the request scope.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid services, rentals, admissions or other monetary commitments are required; materials are provided free.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.265999999945052,
+      "prompt_tokens": 2157,
+      "completion_tokens": 143,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; propose initial terms within the requested window, then verify.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "dave",
+      "kind": "agent_back_online",
+      "at": "2026-12-04T01:49:37.229508-08:00"
+    },
+    {
+      "owner": "alice",
+      "kind": "try_again",
+      "at": "2026-12-04T01:49:37.270347-08:00"
+    },
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:50:26.945293-08:00",
+      "proposal_id": "plan-38e389cf-v3"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:50:27.149732-08:00",
+      "proposal_id": "plan-38e389cf-v3"
+    },
+    {
+      "owner": "dave",
+      "kind": "approve",
+      "at": "2026-12-04T01:50:27.293586-08:00",
+      "proposal_id": "plan-38e389cf-v3"
+    }
+  ]
+}

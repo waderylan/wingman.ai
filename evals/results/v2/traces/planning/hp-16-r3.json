@@ -1,0 +1,3866 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Indoor volleyball drop-in",
+    "details": "Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.",
+    "values": {
+      "duration_minutes": 75,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Eastlake rec gym",
+          "price": 5
+        },
+        {
+          "value": "Westbrook community gym",
+          "price": 8
+        },
+        {
+          "value": "Sandpoint sports dome",
+          "price": 12
+        }
+      ],
+      "earliest": "2026-12-17T17:30:00-08:00",
+      "budget_cap_usd": 15,
+      "activity": "Indoor volleyball drop-in",
+      "latest": "2026-12-17T22:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-17T18:45:00-08:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+        "start": "2026-12-17T17:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Eastlake rec gym is the lowest-cost option under the budget cap, with balls and nets provided for open play."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-18T03:45:00+00:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+        "start": "2026-12-18T02:30:00+00:00"
+      },
+      "status": "superseded",
+      "note": "Later open-play time at Eastlake rec gym when Alice and Bob are free, $5 drop-in each."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-18T04:15:00+00:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.",
+        "start": "2026-12-18T03:00:00+00:00"
+      },
+      "status": "superseded",
+      "note": "Moves the 75-minute Eastlake rec gym session later to clear Carol's conflict, keeping the $5 drop-in fee."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-17T20:45:00-08:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+        "start": "2026-12-17T19:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Later 75-minute Eastlake rec gym drop-in for Carol's conflict; $5/person, balls and nets provided."
+    },
+    {
+      "version": 5,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-18T05:15:00+00:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+        "start": "2026-12-18T04:00:00+00:00"
+      },
+      "status": "superseded",
+      "note": "Later Eastlake rec gym drop-in at $5 per person, moved into the shared clear evening window within budget."
+    },
+    {
+      "version": 6,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Eastlake rec gym",
+        "activity": "Indoor volleyball drop-in",
+        "end": "2026-12-17T21:45:00-08:00",
+        "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+        "start": "2026-12-17T20:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Moves the 75-minute Eastlake rec gym drop-in to a later clear time, keeping the $5 per-person fee."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 6,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 6,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 6,
+      "reason": null
+    },
+    {
+      "owner_id": "dave",
+      "decision": "approve",
+      "proposal_version": 6,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-18T02:30:00+00:00",
+          "start": "2026-12-18T01:30:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-18T02:15:00+00:00",
+          "start": "2026-12-18T01:30:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "5608ea31-7fe0-4868-b9d6-269c607b7bfb",
+        "terms": {
+          "start": "2026-12-17T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T18:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v1",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "5608ea31-7fe0-4868-b9d6-269c607b7bfb",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "487c985a-0c42-4728-95ef-a7cbb9ab138e",
+        "terms": {
+          "start": "2026-12-17T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T18:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v1",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "487c985a-0c42-4728-95ef-a7cbb9ab138e",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b9f589b6-d529-432c-9014-bd1936625e70",
+        "terms": {
+          "start": "2026-12-17T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T18:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v1",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "b9f589b6-d529-432c-9014-bd1936625e70",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7bdbf944-362c-45ba-902f-82f9dbe43def",
+        "terms": {
+          "start": "2026-12-17T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T18:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v1",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "7bdbf944-362c-45ba-902f-82f9dbe43def",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "93a9b0fd-73b6-4bae-9838-4fb58eecc6f6",
+        "terms": {
+          "start": "2026-12-18T02:30:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T03:45:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v2",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "93a9b0fd-73b6-4bae-9838-4fb58eecc6f6",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e529244a-ae07-4ed9-85fb-9fe24cbf27a9",
+        "terms": {
+          "start": "2026-12-18T02:30:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T03:45:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v2",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "e529244a-ae07-4ed9-85fb-9fe24cbf27a9",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "31d0ee6d-9447-4753-a3ac-d2f616be869d",
+        "terms": {
+          "start": "2026-12-18T02:30:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T03:45:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v2",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "31d0ee6d-9447-4753-a3ac-d2f616be869d",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0c2a2e28-2adc-42e7-aca4-f2e4fc4fd78a",
+        "terms": {
+          "start": "2026-12-18T02:30:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T03:45:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v2",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "0c2a2e28-2adc-42e7-aca4-f2e4fc4fd78a",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "cae162c3-ea81-4d41-b5a5-0fbe77511173",
+        "terms": {
+          "start": "2026-12-18T03:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.",
+          "end": "2026-12-18T04:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v3",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "cae162c3-ea81-4d41-b5a5-0fbe77511173",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "889d1d27-e793-4f2c-970d-1757d2763580",
+        "terms": {
+          "start": "2026-12-18T03:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.",
+          "end": "2026-12-18T04:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v3",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "889d1d27-e793-4f2c-970d-1757d2763580",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3e0cb9bb-a0cd-436e-a2be-b2595076efca",
+        "terms": {
+          "start": "2026-12-18T03:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.",
+          "end": "2026-12-18T04:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v3",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "3e0cb9bb-a0cd-436e-a2be-b2595076efca",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "baf78b19-c767-44dd-8842-05cf5bedac85",
+        "terms": {
+          "start": "2026-12-18T03:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.",
+          "end": "2026-12-18T04:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v3",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "baf78b19-c767-44dd-8842-05cf5bedac85",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e8b9a29b-f500-4e36-a0c9-e2a81c372c47",
+        "terms": {
+          "start": "2026-12-17T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T20:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v4",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "e8b9a29b-f500-4e36-a0c9-e2a81c372c47",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1d04bc8d-6744-47b6-bcc9-ab5f973f6314",
+        "terms": {
+          "start": "2026-12-17T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T20:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v4",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "1d04bc8d-6744-47b6-bcc9-ab5f973f6314",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "57993e33-540f-41e9-a503-4a91f18d76c4",
+        "terms": {
+          "start": "2026-12-17T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T20:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v4",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "57993e33-540f-41e9-a503-4a91f18d76c4",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "5f1a73d4-e469-45d6-9b18-315f656ae119",
+        "terms": {
+          "start": "2026-12-17T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T20:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v4",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "5f1a73d4-e469-45d6-9b18-315f656ae119",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "5efef809-04f6-4f68-b38a-039056a6d5bc",
+        "terms": {
+          "start": "2026-12-18T04:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T05:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v5",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "5efef809-04f6-4f68-b38a-039056a6d5bc",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "bf7c0d23-0b8e-4645-b7e0-8281c0e8278c",
+        "terms": {
+          "start": "2026-12-18T04:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T05:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v5",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "bf7c0d23-0b8e-4645-b7e0-8281c0e8278c",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "8ddd72c7-3009-4d1a-bbd4-689f4ec6b636",
+        "terms": {
+          "start": "2026-12-18T04:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T05:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v5",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "8ddd72c7-3009-4d1a-bbd4-689f4ec6b636",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "96fdf6ce-5232-42c6-91b2-24f0661d78cf",
+        "terms": {
+          "start": "2026-12-18T04:00:00+00:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.",
+          "end": "2026-12-18T05:15:00+00:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v5",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "96fdf6ce-5232-42c6-91b2-24f0661d78cf",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "d91d9d0b-a6cc-46d1-95a3-c557c7d9b163",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "message_id": "d91d9d0b-a6cc-46d1-95a3-c557c7d9b163",
+        "proposal_id": "plan-861bd4bb-v6",
+        "type": "PlanAgreed",
+        "title": "Indoor volleyball drop-in",
+        "proposal_version": 6,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "6f65854a-90d2-4ea5-a335-39a77d505dd3",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "message_id": "6f65854a-90d2-4ea5-a335-39a77d505dd3",
+        "proposal_id": "plan-861bd4bb-v6",
+        "type": "PlanAgreed",
+        "title": "Indoor volleyball drop-in",
+        "proposal_version": 6,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "30df1a4d-6ab1-400b-be94-2e648ae6f13c",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "message_id": "30df1a4d-6ab1-400b-be94-2e648ae6f13c",
+        "proposal_id": "plan-861bd4bb-v6",
+        "type": "PlanAgreed",
+        "title": "Indoor volleyball drop-in",
+        "proposal_version": 6,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "0d0f8c1e-742b-4e78-94da-f554dfcfa6a0",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "message_id": "0d0f8c1e-742b-4e78-94da-f554dfcfa6a0",
+        "proposal_id": "plan-861bd4bb-v6",
+        "type": "PlanAgreed",
+        "title": "Indoor volleyball drop-in",
+        "proposal_version": 6,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c982666f-c77f-467f-bda8-d273658856b3",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "c982666f-c77f-467f-bda8-d273658856b3",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ac4c98a6-da6f-475a-81c9-6ffcb93d62a5",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "ac4c98a6-da6f-475a-81c9-6ffcb93d62a5",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "05b1de32-97d3-487e-8925-22508a9368a0",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "05b1de32-97d3-487e-8925-22508a9368a0",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6ab43bf5-e884-4b0c-8857-28fff1a919e4",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "6ab43bf5-e884-4b0c-8857-28fff1a919e4",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "08a11e63-e651-443e-92e7-9bb24844aba1",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "08a11e63-e651-443e-92e7-9bb24844aba1",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "0a42b849-ba98-4ee7-a1db-6f17b0a13951",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "0a42b849-ba98-4ee7-a1db-6f17b0a13951",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "4d8eea58-3c73-4aef-b9ea-0b17e648b064",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "4d8eea58-3c73-4aef-b9ea-0b17e648b064",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "82604460-ade5-43bb-8436-7070bc116507",
+        "terms": {
+          "start": "2026-12-17T20:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Eastlake rec gym",
+          "activity": "Indoor volleyball drop-in",
+          "plan": "Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.",
+          "end": "2026-12-17T21:45:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-861bd4bb-v6",
+        "group_purpose": "{\"title\": \"Indoor volleyball drop-in\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Eastlake rec gym\", \"price\": 5}, {\"value\": \"Westbrook community gym\", \"price\": 8}, {\"value\": \"Sandpoint sports dome\", \"price\": 12}], \"earliest\": \"2026-12-17T17:30:00-08:00\", \"budget_cap_usd\": 15, \"activity\": \"Indoor volleyball drop-in\", \"latest\": \"2026-12-17T22:30:00-08:00\"}, \"details\": \"Each price is the per-person drop-in fee; balls and nets are provided. All three run open play all evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "82604460-ade5-43bb-8436-7070bc116507",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "6989425f-dd6d-4359-bd99-9d9416d099d7",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "6989425f-dd6d-4359-bd99-9d9416d099d7",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "76031eb4-6134-4584-b6b2-1e61ec0c5f90",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "76031eb4-6134-4584-b6b2-1e61ec0c5f90",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "404cfb3d-f987-42cc-aa9f-30ea07461c70",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "404cfb3d-f987-42cc-aa9f-30ea07461c70",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "7a0bad8a-8cbc-4f41-a899-763ba4b98022",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "7a0bad8a-8cbc-4f41-a899-763ba4b98022",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "0c26bd84-ffda-4d12-a8e6-7128f3eb1975",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "0c26bd84-ffda-4d12-a8e6-7128f3eb1975",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "7aea0b27-3769-43dc-8e62-7346c1efe908",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-17T22:30:00-08:00",
+        "window_start": "2026-12-17T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "7aea0b27-3769-43dc-8e62-7346c1efe908",
+        "group_id": "plan-861bd4bb"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.172000000020489,
+      "prompt_tokens": 5233,
+      "completion_tokens": 1743,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-17T20:30:00-08:00\", \"end\": \"2026-12-17T21:45:00-08:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Moves the 75-minute Eastlake rec gym drop-in to a later clear time, keeping the $5 per-person fee.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.265999999945052,
+      "prompt_tokens": 2203,
+      "completion_tokens": 276,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The terms match the indoor volleyball drop-in goal, fall within the time bounds and 75-minute duration, select the supplied Eastlake rec gym option, and state the $5 per-person drop-in fee as the complete required spending. Balls and nets are provided, so no additional purchases are required.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so there are no other mandatory purchases or paid services.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.7190000000409782,
+      "prompt_tokens": 2213,
+      "completion_tokens": 274,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the indoor volleyball drop-in goal, fall within the checked time bounds and duration, use the supplied Eastlake rec gym option at its $5 per-person fee, and declare spending_required with a complete $5 total. Balls and nets are provided, so no additional required spending is described.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so there are no other required purchases or paid services.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.4839999999385327,
+      "prompt_tokens": 2203,
+      "completion_tokens": 271,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time bounds, duration, chosen option, spending scope, and per-person fee. The required spending is the $5 per-person drop-in fee; balls and nets are provided, so no additional required purchase exists. The total is complete and within the $15 cap.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so there are no other required purchases or paid services.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.5,
+      "prompt_tokens": 4690,
+      "completion_tokens": 2068,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-17T19:30:00-08:00\", \"end\": \"2026-12-17T20:45:00-08:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Later 75-minute Eastlake rec gym drop-in for Carol's conflict; $5/person, balls and nets provided.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.8429999999934807,
+      "prompt_tokens": 6155,
+      "completion_tokens": 285,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 4, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 4, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol's schedule conflict on the current 19:30-20:45 PT proposal persists; move the 75-minute session to a later time within the request window while keeping Eastlake rec gym, spending_required, and $5 per person.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.062999999965541,
+      "prompt_tokens": 2212,
+      "completion_tokens": 264,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposal matches the indoor volleyball drop-in goal, uses the selected Eastlake rec gym option, honors the 75-minute duration within the time bounds, and states the $5 per-person drop-in fee as the complete required spending with balls and nets provided.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so no additional required purchases or paid services are described.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 4.280999999959022,
+      "prompt_tokens": 4198,
+      "completion_tokens": 525,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-18T03:00:00+00:00\", \"end\": \"2026-12-18T04:15:00+00:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk when you arrive.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Moves the 75-minute Eastlake rec gym session later to clear Carol's conflict, keeping the $5 drop-in fee.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.140999999945052,
+      "prompt_tokens": 2212,
+      "completion_tokens": 264,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposal matches the indoor volleyball drop-in goal, uses the chosen Eastlake rec gym option, honors the 75-minute duration within the time bounds, and states the $5 per-person drop-in fee as the complete required spending with balls and nets provided.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so no other required purchases or paid services are described.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.483999999938533,
+      "prompt_tokens": 5321,
+      "completion_tokens": 369,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-861bd4bb.r1.d2.draft.ask0\"}, {\"source\": \"context\", \"id\": \"plan-861bd4bb.r1.d2.draft.ask1\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice and Bob objected to the 17:30-18:45 start due to schedule conflicts. Their answered availability shows both are free after 02:30 UTC on Dec 18, so the proposal shifts to a later time within the request window while keeping the same option, spending scope, and $5 per-person cost.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.734000000054948,
+      "prompt_tokens": 6460,
+      "completion_tokens": 285,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 5, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 5, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol's schedule conflict on the current 04:00-05:15 UTC proposal persists; move the 75-minute session to a later time within the request window while keeping Eastlake rec gym, spending_required, and $5 per person.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 26.375,
+      "prompt_tokens": 2550,
+      "completion_tokens": 1909,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-17T17:30:00-08:00\", \"end\": \"2026-12-17T18:45:00-08:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Eastlake rec gym is the lowest-cost option under the budget cap, with balls and nets provided for open play.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.202999999979511,
+      "prompt_tokens": 5736,
+      "completion_tokens": 289,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol's schedule conflict on the current 02:30-03:45 UTC proposal is addressed by moving the 75-minute session to a later time within the request window, keeping Eastlake rec gym, spending_required, and $5 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.562000000034459,
+      "prompt_tokens": 4264,
+      "completion_tokens": 1874,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-17T18:30:00-08:00\", \"end\": \"2026-12-17T19:45:00-08:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Later time at Eastlake rec gym when Alice and Bob are free, $5 drop-in each.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1559999999590218,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.75,
+      "prompt_tokens": 4413,
+      "completion_tokens": 1109,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-18T03:00:00+00:00\", \"end\": \"2026-12-18T04:15:00+00:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Moves the 75-minute Eastlake rec gym session later to clear Carol's conflict, keeping the $5 drop-in fee.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.172000000020489,
+      "prompt_tokens": 2229,
+      "completion_tokens": 156,
+      "cause": "nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No prior proposal exists, so this is the initial propose-then-verify strategy with no asks and no targets.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.875,
+      "prompt_tokens": 4543,
+      "completion_tokens": 1789,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-18T02:30:00+00:00\", \"end\": \"2026-12-18T03:45:00+00:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Later open-play time at Eastlake rec gym when Alice and Bob are free, $5 drop-in each.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.25,
+      "prompt_tokens": 2203,
+      "completion_tokens": 249,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposal matches the indoor volleyball drop-in goal, uses an allowed option within the time bounds and budget, and states the $5 per-person drop-in fee as the complete required spending with balls and nets provided.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $5 per-person drop-in fee at Eastlake rec gym; balls and nets are provided, so there are no additional mandatory purchases.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.297000000020489,
+      "prompt_tokens": 5238,
+      "completion_tokens": 1461,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-18T04:00:00+00:00\", \"end\": \"2026-12-18T05:15:00+00:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5. Check in at the front desk on arrival.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Later Eastlake rec gym drop-in at $5 per person, moved into the shared clear evening window within budget.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.594000000040978,
+      "prompt_tokens": 4956,
+      "completion_tokens": 3362,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Indoor volleyball drop-in\", \"start\": \"2026-12-17T20:00:00-08:00\", \"end\": \"2026-12-17T21:15:00-08:00\", \"plan\": \"Meet at Eastlake rec gym for indoor volleyball drop-in open play. Balls and nets are provided. Per-person drop-in fee is $5.\", \"option\": \"Eastlake rec gym\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Later Eastlake rec gym drop-in at $5 per person, moved into the shared clear evening window within budget.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.9070000000065193,
+      "prompt_tokens": 5879,
+      "completion_tokens": 291,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol's schedule conflict on the current 03:00-04:15 UTC proposal is addressed by moving the 75-minute session to a later time within the request window, keeping Eastlake rec gym, spending_required, and $5 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1880000000819564,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T02:11:23.252660-08:00",
+      "proposal_id": "plan-861bd4bb-v6"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T02:11:23.505038-08:00",
+      "proposal_id": "plan-861bd4bb-v6"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T02:11:23.751384-08:00",
+      "proposal_id": "plan-861bd4bb-v6"
+    },
+    {
+      "owner": "dave",
+      "kind": "approve",
+      "at": "2026-12-04T02:11:23.933115-08:00",
+      "proposal_id": "plan-861bd4bb-v6"
+    }
+  ]
+}

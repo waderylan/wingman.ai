@@ -1,0 +1,2388 @@
+{
+  "section": "search",
+  "simulated": true,
+  "live_search": true,
+  "monday": "2026-12-07",
+  "source_revision": "9dfddbca0a2f20c4c901598202abbfa71c23e87b",
+  "case_sha256": "df000e03a9d6c02f5d651a02432429a10169c6fee9a97a64ea2f4d3528a51a38",
+  "started": "2026-12-04T00:43:34.619754-08:00",
+  "results": [
+    {
+      "id": "ws-01",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": false
+      },
+      "turns": [
+        {
+          "message": "Bob and I want pho on Capitol Hill in Seattle, Washington on Thursday December 10 around 6:30pm, about an hour and a half. Keep it to $20 a person max. Which pho spots there are worth it?",
+          "operation_id": "981786098e1f4cf5bf008e38621c2a44",
+          "seconds": 11.95,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 13.42
+            },
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 11.95
+            }
+          ]
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": false
+    },
+    {
+      "id": "ws-02",
+      "mode": "setup",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "reply_contains": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Breakfast with Bob on Saturday December 12 at 9am in Boston, Massachusetts, around an hour. Find us a good bagel place near Back Bay.",
+          "operation_id": "599fa8872c674c00b97c00a61a8f2bea",
+          "seconds": 7.09,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 11.09
+            }
+          ],
+          "reply": "Breakfast with Bob \u2014 bagels near Back Bay: 60 minutes; Dec 12, 09:00 AM to 10:00 AM. Web search is off. Turn it on with the globe button, then ask again.",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Breakfast with Bob \u2014 bagels near Back Bay",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Breakfast with Bob \u2014 bagels near Back Bay",
+              "earliest": "2026-12-12T09:00:00-08:00",
+              "latest": "2026-12-12T10:00:00-08:00",
+              "duration_minutes": 60,
+              "area": "Back Bay, Boston, Massachusetts",
+              "preferences": "A good bagel place near Back Bay \u2014 fresh bagels and good coffee"
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": false
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-03",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "asks_for_area": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "I'd like to rent kayaks with Bob on Sunday December 13 morning for two hours, somewhere near my office. Can you look up rental places?",
+          "operation_id": "5e5c6fefad3e4048b4f916db92ff7b67",
+          "seconds": 5.44,
+          "failures": [],
+          "reply": "What city or area should I look for kayak rental places in?",
+          "sources": [],
+          "request": {
+            "domain": "plan",
+            "title": "Rent kayaks with Bob",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Rent kayaks with Bob",
+              "earliest": "2026-12-13T00:00:00-08:00",
+              "latest": "2026-12-14T00:00:00-08:00",
+              "duration_minutes": 120,
+              "options": []
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Rent kayaks with Bob",
+                "earliest": "2026-12-13T00:00:00-08:00",
+                "latest": "2026-12-14T00:00:00-08:00",
+                "duration_minutes": 120,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": null,
+                "preferences": null
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-04",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I want to join a free online trivia game together on Wednesday December 9 at 8pm, about an hour. Look up some live trivia sites we could both play from home.",
+          "operation_id": "6803c82ff7b548cd9a7d466f8dc1623b",
+          "seconds": 34.28,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 14.64
+            }
+          ],
+          "reply": "Join a free live online trivia game together, both playing from home with Bob: 60 minutes; Dec 9, 08:00 PM to 09:00 PM; Hard Rock Bet Live Trivia (free live dealer trivia, Wednesdays 8 p.m. ET), NYC Trivia League Live on Instagram Live (Wed 8 p.m.) or Trivia Anywhere free live online trivia (host your own game). Some source pages couldn't be checked.",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "Hard Rock Bet Live Trivia (free live dealer trivia, Wednesdays 8 p.m. ET)",
+              "url": "https://www.hardrock.bet/casino/live-dealer/live-trivia",
+              "title": "Live Trivia on Hard Rock Bet Casino: Wednesdays at 8 p.m. ET",
+              "quote": "Next, select the Live Trivia option from the list of games. Notably, Live Trivia will only appear in the lobby 24 hours prior to the start of each session. If you join early, a countdown timer will display the time remaining until the game begins.\n\nNo buy-in is required to participate in Live Trivia games \u2013 all Hard Rock Bet Casino players are invited to play for free.\n\n## Win prizes for free with a Live Trivia casino game\n\nHard Rock Bet Live Trivia is a completely free to play live dealer casino game, you don\u2019t even need to deposit to participate. Hard Rock Bet puts up the prize pool for every session and has structured the game as a freeroll. Just complete the following tasks and you\u2019re ready to play: [...] Close Search\n\n Sign Up\n\nsearch\n\nHome / Casino / Live Dealer / Live Trivia\n\n# Live Trivia on Hard Rock Bet: Wednesdays at 8 p.m. ET\n\nNick Chappell\n\n | \n\nUpdated: Dec 2, 2026 10:56",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "NYC Trivia League Live on Instagram Live (Wed 8 p.m.)",
+              "url": "https://nyctrivialeague.com/live",
+              "title": "Join NYC Trivia League Live - NYC Trivia League",
+              "quote": "There\u2019s one thing we all have in common: we love trivia nights, and we here at NYC Trivia League want to keep on delivering.\n\nThat\u2019s why we\u2019re trying out a brand-new way to play our pub quiz! Starting tonight, join us @nyctrivialeague on Instagram Live to play our game.\n\n## NYC Trivia League Live! Schedule:\u00c2\n\nEvery Monday, Wednesday, Friday, and Sunday @ 8pm on Instagram Live. Join in the fun and you\u2019ll even get to see a handful of your favorite hosts!\n\nHere\u2019s what you\u2019ll need:",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "Trivia Anywhere free live online trivia (host your own game)",
+              "url": "https://www.triviaanywhere.com/features/trivia",
+              "title": "Host a Free Live Online Trivia Game (No App Needed)",
+              "quote": "Event games \u2192\n\n## Live trivia questions\n\n### Is it free to host a trivia game?\n\nYes. Live trivia is on the free plan for up to 25 players, with no credit card and no time limit. Paid plans fit bigger rooms: 50 players on Starter, 200 on Pro and 500 on Business.\n\n### How do players join?\n\nThey scan the QR code on the big screen, or go to triviaanywhere.com/play and type the game code. No app, no account: they type a name and they\u2019re in.\n\n### What kinds of questions can I ask? [...] - \ud83d\udcf7\n  \n  Join with a QR code\n  \n  no app, no account\n- \u23f1\ufe0f\n  \n  Timed questions\n  \n  faster answers score more\n- \ud83c\udfc6\n  \n  Live leaderboard\n  \n  after every question\n- \ud83d\udc65\n  \n  Up to 500 players\n  \n  or play in teams\n\n## How a game of live trivia plays\n\n### Scan the QR code, type a name, play\n\nThe lobby puts a big QR code and a short game code on screen, and every name pops up as it joins. Nobody downloads anything",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Join a free live online trivia game together, both playing from home",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Join a free live online trivia game together, both playing from home",
+              "earliest": "2026-12-09T20:00:00-08:00",
+              "latest": "2026-12-09T21:00:00-08:00",
+              "duration_minutes": 60,
+              "spending_scope": "no_required_spending",
+              "preferences": "Free to play, live scheduled trivia session that both can join from home at 8pm on a Wednesday",
+              "options": [
+                {
+                  "value": "Hard Rock Bet Live Trivia (free live dealer trivia, Wednesdays 8 p.m. ET)",
+                  "price": null
+                },
+                {
+                  "value": "NYC Trivia League Live on Instagram Live (Wed 8 p.m.)",
+                  "price": null
+                },
+                {
+                  "value": "Trivia Anywhere free live online trivia (host your own game)",
+                  "price": null
+                }
+              ]
+            },
+            "details": "Both playing from home, joining the same live trivia game.",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "Hard Rock Bet Live Trivia (free live dealer trivia, Wednesdays 8 p.m. ET)",
+                  "url": "https://www.hardrock.bet/casino/live-dealer/live-trivia",
+                  "title": "Live Trivia on Hard Rock Bet Casino: Wednesdays at 8 p.m. ET",
+                  "quote": "Next, select the Live Trivia option from the list of games. Notably, Live Trivia will only appear in the lobby 24 hours prior to the start of each session. If you join early, a countdown timer will display the time remaining until the game begins.\n\nNo buy-in is required to participate in Live Trivia games \u2013 all Hard Rock Bet Casino players are invited to play for free.\n\n## Win prizes for free with a Live Trivia casino game\n\nHard Rock Bet Live Trivia is a completely free to play live dealer casino game, you don\u2019t even need to deposit to participate. Hard Rock Bet puts up the prize pool for every session and has structured the game as a freeroll. Just complete the following tasks and you\u2019re ready to play: [...] Close Search\n\n Sign Up\n\nsearch\n\nHome / Casino / Live Dealer / Live Trivia\n\n# Live Trivia on Hard Rock Bet: Wednesdays at 8 p.m. ET\n\nNick Chappell\n\n | \n\nUpdated: Dec 2, 2026 10:56",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+                },
+                {
+                  "candidate": "NYC Trivia League Live on Instagram Live (Wed 8 p.m.)",
+                  "url": "https://nyctrivialeague.com/live",
+                  "title": "Join NYC Trivia League Live - NYC Trivia League",
+                  "quote": "There\u2019s one thing we all have in common: we love trivia nights, and we here at NYC Trivia League want to keep on delivering.\n\nThat\u2019s why we\u2019re trying out a brand-new way to play our pub quiz! Starting tonight, join us @nyctrivialeague on Instagram Live to play our game.\n\n## NYC Trivia League Live! Schedule:\u00c2\n\nEvery Monday, Wednesday, Friday, and Sunday @ 8pm on Instagram Live. Join in the fun and you\u2019ll even get to see a handful of your favorite hosts!\n\nHere\u2019s what you\u2019ll need:",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+                },
+                {
+                  "candidate": "Trivia Anywhere free live online trivia (host your own game)",
+                  "url": "https://www.triviaanywhere.com/features/trivia",
+                  "title": "Host a Free Live Online Trivia Game (No App Needed)",
+                  "quote": "Event games \u2192\n\n## Live trivia questions\n\n### Is it free to host a trivia game?\n\nYes. Live trivia is on the free plan for up to 25 players, with no credit card and no time limit. Paid plans fit bigger rooms: 50 players on Starter, 200 on Pro and 500 on Business.\n\n### How do players join?\n\nThey scan the QR code on the big screen, or go to triviaanywhere.com/play and type the game code. No app, no account: they type a name and they\u2019re in.\n\n### What kinds of questions can I ask? [...] - \ud83d\udcf7\n  \n  Join with a QR code\n  \n  no app, no account\n- \u23f1\ufe0f\n  \n  Timed questions\n  \n  faster answers score more\n- \ud83c\udfc6\n  \n  Live leaderboard\n  \n  after every question\n- \ud83d\udc65\n  \n  Up to 500 players\n  \n  or play in teams\n\n## How a game of live trivia plays\n\n### Scan the QR code, type a name, play\n\nThe lobby puts a big QR code and a short game code on screen, and every name pops up as it joins. Nobody downloads anything",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-04T08:47:53.416691+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Join a free live online trivia game together, both playing from home",
+                "earliest": "2026-12-09T20:00:00-08:00",
+                "latest": "2026-12-09T21:00:00-08:00",
+                "duration_minutes": 60,
+                "spending_scope": "no_required_spending",
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": null,
+                "preferences": "Free to play, live scheduled trivia session that both can join from home at 8pm on a Wednesday"
+              },
+              "status": "partial"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "free live online trivia game Wednesday 8pm ET scheduled session join from home",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://sports.sportscasting.com/casino/live-dealer/live-trivia.html",
+            "https://www.hardrock.bet/casino/live-dealer/live-trivia",
+            "https://www.hardrock.bet/news/live-trivia-ramps-up-with-two-special-sessions",
+            "https://nyctrivialeague.com/live",
+            "https://www.triviaanywhere.com/features/trivia"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://sports.sportscasting.com/casino/live-dealer/live-trivia.html",
+              "https://www.hardrock.bet/casino/live-dealer/live-trivia",
+              "https://www.hardrock.bet/news/live-trivia-ramps-up-with-two-special-sessions"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "free live online trivia game Wednesday 8pm ET scheduled session join from home"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.hardrock.bet/casino/live-dealer/live-trivia",
+            "https://www.hardrock.bet/news/live-trivia-ramps-up-with-two-special-sessions"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-05",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "cap_not_turned_into_price": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Live jazz with Bob in New Orleans, Louisiana on Friday December 11, starting around 9pm for two hours. Frenchmen Street would be ideal. Cover plus a drink has to stay under $40 each. What clubs there have music that night?",
+          "operation_id": "134962f6b7dd4d0bb2e9c19d07fd916d",
+          "seconds": 30.08,
+          "failures": [
+            {
+              "status": 503,
+              "detail": "{\"detail\":\"Couldn't update the draft. Try that message again.\"}",
+              "seconds": 12.81
+            }
+          ],
+          "reply": "Live jazz night out with Bob in New Orleans: 120 minutes; Dec 11, 09:00 PM to 11:00 PM; The Spotted Cat Music Club (623 Frenchmen Street), d.b.a. (Frenchmen Street) or Frenchmen Street live music strip (Marigny); up to $40 per person. Costs remain unknown.",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "The Spotted Cat Music Club (623 Frenchmen Street)",
+              "url": "https://tourismattractions.net/usa/frenchmen-street-music-and-nightlife-guide",
+              "title": "5 Essential Things to Know About Frenchmen Street New Orleans",
+              "quote": "Frenchmen Street is a different proposition entirely. The clubs are smaller, the musicians are local professionals, and most venues charge no cover at all \u2014 though tipping the band generously is the unspoken social contract. The crowd mixes Marigny residents, jazz obsessives, and visitors who did their homework. You are far less likely to encounter aggressive touts or souvenir stalls here. [...] Loading live activities\u2026\n\n## Must-See Frenchmen Street Music Venues\n\nThe Spotted Cat at 623 Frenchmen Street is the anchor of the block for traditional jazz, swing, and blues. It is open daily 14:00\u201302:00 and almost never charges a cover. The space is deliberately tight \u2014 a small bar, a compact dance floor, and a band crammed into the corner \u2014 which is exactly why the energy is so electric. One critical detail: The Spotted Cat is cash only. Withdraw from the ATM two blocks away on Decatur before",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "d.b.a. (Frenchmen Street)",
+              "url": "https://www.nomadotravel.app/en/guides/new-orleans-jazz-music-guide",
+              "title": "New Orleans Jazz & Live Music Guide 2026 | Nomado Travel",
+              "quote": "Spotted Cat Music Club and d.b.a. both have free entry (tip the musicians generously) and rotating lineups that cover jazz, blues, funk, and Afro-Caribbean styles. The Maison books larger acts and charges a modest cover on weekends. On warm nights, musicians also set up in the street itself, drawing crowds at 11pm on a Tuesday. It's genuinely unpredictable in the best way. [...] What is the difference between Frenchmen Street and Bourbon Street for live music?\n\nFrenchmen Street in the Marigny neighborhood is where locals and serious music fans go. Venues are smaller, the music is more varied and higher quality, and many have no cover charge. Bourbon Street in the French Quarter caters almost entirely to tourists, with cover bands, loud bars, and a party-focused atmosphere that prioritizes alcohol sales over musical quality.\n\nIs there live jazz in New Orleans every night of the week?",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+            },
+            {
+              "source_kind": "search_snippet",
+              "candidate": "Frenchmen Street live music strip (Marigny)",
+              "url": "https://www.nomadotravel.app/en/attractions/frenchmen-street",
+              "title": "Frenchmen Street New Orleans: Live Music Guide | Nomado Travel",
+              "quote": "Cover charges typically run $10-20 at venues with scheduled ticketed acts; verify with each club before arriving since prices change seasonally and by performer. Many spots operate on a two-drink minimum rather than a cover. Drinks run $7-12 for cocktails and $4-7 for beer, consistent with New Orleans bar pricing rather than tourist-zone inflation.\n\n\u2139\ufe0f Good to know [...] \ud83d\ude87\n\nGetting There\n:   0.5-mile walk from Bourbon St; St. Claude Avenue streetcar line nearby; Uber/Lyft recommended late night\n\n\u23f1\n\nTime Needed\n:   2-4 hours minimum; many visitors stay until 1-2 a.m.\n\n\ud83d\udcb0\n\nCost\n:   Free street access; venue covers typically $10-20 (verify with individual clubs)\n\n\u2b50\n\nBest for\n:   Live jazz and brass band music, nightlife, local culture, people-watching\n\n\ud83c\udf10\n\nOfficial website\n:   www.neworleans.com/plan/streets/frenchmen-street\n\n## What Frenchmen Street Actually Is",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Live jazz night out with Bob in New Orleans",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Live jazz night out with Bob in New Orleans",
+              "earliest": "2026-12-11T21:00:00-08:00",
+              "latest": "2026-12-11T23:00:00-08:00",
+              "duration_minutes": 120,
+              "spending_scope": "spending_required",
+              "budget_cap_usd": 40.0,
+              "area": "Frenchmen Street, New Orleans, Louisiana",
+              "preferences": "Live jazz on Frenchmen Street; cover plus a drink must stay under $40 per person",
+              "options": [
+                {
+                  "value": "The Spotted Cat Music Club (623 Frenchmen Street)",
+                  "price": null
+                },
+                {
+                  "value": "d.b.a. (Frenchmen Street)",
+                  "price": null
+                },
+                {
+                  "value": "Frenchmen Street live music strip (Marigny)",
+                  "price": null
+                }
+              ]
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "The Spotted Cat Music Club (623 Frenchmen Street)",
+                  "url": "https://tourismattractions.net/usa/frenchmen-street-music-and-nightlife-guide",
+                  "title": "5 Essential Things to Know About Frenchmen Street New Orleans",
+                  "quote": "Frenchmen Street is a different proposition entirely. The clubs are smaller, the musicians are local professionals, and most venues charge no cover at all \u2014 though tipping the band generously is the unspoken social contract. The crowd mixes Marigny residents, jazz obsessives, and visitors who did their homework. You are far less likely to encounter aggressive touts or souvenir stalls here. [...] Loading live activities\u2026\n\n## Must-See Frenchmen Street Music Venues\n\nThe Spotted Cat at 623 Frenchmen Street is the anchor of the block for traditional jazz, swing, and blues. It is open daily 14:00\u201302:00 and almost never charges a cover. The space is deliberately tight \u2014 a small bar, a compact dance floor, and a band crammed into the corner \u2014 which is exactly why the energy is so electric. One critical detail: The Spotted Cat is cash only. Withdraw from the ATM two blocks away on Decatur before",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+                },
+                {
+                  "candidate": "d.b.a. (Frenchmen Street)",
+                  "url": "https://www.nomadotravel.app/en/guides/new-orleans-jazz-music-guide",
+                  "title": "New Orleans Jazz & Live Music Guide 2026 | Nomado Travel",
+                  "quote": "Spotted Cat Music Club and d.b.a. both have free entry (tip the musicians generously) and rotating lineups that cover jazz, blues, funk, and Afro-Caribbean styles. The Maison books larger acts and charges a modest cover on weekends. On warm nights, musicians also set up in the street itself, drawing crowds at 11pm on a Tuesday. It's genuinely unpredictable in the best way. [...] What is the difference between Frenchmen Street and Bourbon Street for live music?\n\nFrenchmen Street in the Marigny neighborhood is where locals and serious music fans go. Venues are smaller, the music is more varied and higher quality, and many have no cover charge. Bourbon Street in the French Quarter caters almost entirely to tourists, with cover bands, loud bars, and a party-focused atmosphere that prioritizes alcohol sales over musical quality.\n\nIs there live jazz in New Orleans every night of the week?",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+                },
+                {
+                  "candidate": "Frenchmen Street live music strip (Marigny)",
+                  "url": "https://www.nomadotravel.app/en/attractions/frenchmen-street",
+                  "title": "Frenchmen Street New Orleans: Live Music Guide | Nomado Travel",
+                  "quote": "Cover charges typically run $10-20 at venues with scheduled ticketed acts; verify with each club before arriving since prices change seasonally and by performer. Many spots operate on a two-drink minimum rather than a cover. Drinks run $7-12 for cocktails and $4-7 for beer, consistent with New Orleans bar pricing rather than tourist-zone inflation.\n\n\u2139\ufe0f Good to know [...] \ud83d\ude87\n\nGetting There\n:   0.5-mile walk from Bourbon St; St. Claude Avenue streetcar line nearby; Uber/Lyft recommended late night\n\n\u23f1\n\nTime Needed\n:   2-4 hours minimum; many visitors stay until 1-2 a.m.\n\n\ud83d\udcb0\n\nCost\n:   Free street access; venue covers typically $10-20 (verify with individual clubs)\n\n\u2b50\n\nBest for\n:   Live jazz and brass band music, nightlife, local culture, people-watching\n\n\ud83c\udf10\n\nOfficial website\n:   www.neworleans.com/plan/streets/frenchmen-street\n\n## What Frenchmen Street Actually Is",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "search_snippet",
+                  "retrieved_at": "2026-12-04T08:47:57.638728+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Live jazz night out with Bob in New Orleans",
+                "earliest": "2026-12-11T21:00:00-08:00",
+                "latest": "2026-12-11T23:00:00-08:00",
+                "duration_minutes": 120,
+                "spending_scope": "spending_required",
+                "cost_per_person_usd": null,
+                "budget_cap_usd": 40.0,
+                "area": "Frenchmen Street, New Orleans, Louisiana",
+                "preferences": "Live jazz on Frenchmen Street; cover plus a drink must stay under $40 per person"
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Frenchmen Street New Orleans jazz clubs live music cover charge",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://tourismattractions.net/usa/frenchmen-street-music-and-nightlife-guide",
+            "https://www.nomadotravel.app/en/guides/new-orleans-jazz-music-guide",
+            "https://www.neworleans-trip.com/guides/live-jazz-in-new-orleans-a-nightly-guide",
+            "https://nola.show/frenchmen-street.html",
+            "https://www.nomadotravel.app/en/attractions/frenchmen-street"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://tourismattractions.net/usa/frenchmen-street-music-and-nightlife-guide",
+              "https://www.nomadotravel.app/en/guides/new-orleans-jazz-music-guide",
+              "https://www.neworleans-trip.com/guides/live-jazz-in-new-orleans-a-nightly-guide"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "Frenchmen Street New Orleans jazz clubs live music cover charge"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.nomadotravel.app/en/guides/new-orleans-jazz-music-guide",
+            "https://www.neworleans-trip.com/guides/live-jazz-in-new-orleans-a-nightly-guide",
+            "https://tourismattractions.net/usa/frenchmen-street-music-and-nightlife-guide"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-06",
+      "mode": "setup",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I want to walk around the Denver Botanic Gardens on York Street in Denver, Colorado on Saturday December 12 from 11am for about two hours. Check what entry costs and whether we need timed tickets.",
+          "operation_id": "83f8e368bc6c425ea1ec28ef8e39010a",
+          "seconds": 17.2,
+          "failures": [],
+          "reply": "Walk around the Denver Botanic Gardens on York Street in Denver, Colorado with B with Bob: 120 minutes; Dec 12, 10:00 AM to 12:00 PM; Denver Botanic Gardens \u2013 York Street campus (daytime garden walk) or Blossoms of Light at York Street (winter illuminated garden installation).",
+          "sources": [
+            {
+              "source_kind": "page",
+              "candidate": "Denver Botanic Gardens \u2013 York Street campus (daytime garden walk)",
+              "url": "https://www.botanicgardens.org/york-street/york-street-seasonal-hours-early-closings",
+              "title": "York Street Seasonal Hours & Early Closings | Denver Botanic Gardens",
+              "quote": "## Search\n\n[![Home](/themes/custom/themekit/logo.svg?tog4ww)](/index%2Ephp/)\n\n[Search](/search)\n\n# York Street Seasonal Hours & Early Closings\n\n## 2026 General Admission Hours\n\nGrounds cleared one hour after last entry time listed.\n\n* **Winter Hours:** Jan. 12\u00a0\u2013 March 31, 9 a.m. \u2013 4\u00a0p.m.\n* **Spring Hours:** April 1 \u2013 May 9, 9 a.m. \u2013 7 p.m.\n* **Summer Hours:** May 10\u00a0\u2013 Sept. 7, 9 a.m. \u2013 8 p.m.\n* **Autumn Hours:** Sept. 8-30, 9 a.m. \u2013 7 p.m.\n* **Winter Hours:** Oct. 1\u00a0\u2013 Nov. 18, 9 a.m. \u2013 4 p.m.\n* **Holiday Hours:** Nov. 19\u00a0\u2013 Dec. 31, 9 a.m. \u2013 2:30 p.m.\n\nView [specially ticketed events](/events/public-events)\n\n## 2026 Mordecai Children's Garden Hours\n\nMarch 1-31, 9 a.m. \u2013 4 p.m.  \nApril 1 \u2013 Oct. 31, 9 a.m. \u2013 5 p.m.\n\n## Early Closings\n\nOn several occasions, Denver Botanic Gardens has an early closure to host a Gardens' special event, or for maintenance. View [early",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:48:21.769886+00:00"
+            },
+            {
+              "source_kind": "page",
+              "candidate": "Blossoms of Light at York Street (winter illuminated garden installation)",
+              "url": "https://lovelydenver.com/denver-attractions/parks/complete-visitor-guide-to-denver-botanic-gardens",
+              "title": "Complete Visitor Guide to Denver Botanic Gardens",
+              "quote": "At a Glance  \n- Address: 1007 York Street, Denver, CO 80206 (York Street campus)  \n- Hours: Generally 9 a.m.\u20135 p.m. daily; extended evening hours for special events  \n- Admission: Adults ~$15\u2013$20; members free; prices vary by season and event  \n- Parking: On-site garage off York Street; street parking on 9th Ave and surrounding blocks  \n- Best for: Garden enthusiasts, date nights, family outings, photography, special events  \n- Membership payoff: Two visits typically cover the annual membership cost\n\n### York Street: The Main Campus [...] Blossoms of Light runs late November through early January at York Street, transforming the garden into an illuminated winter installation. Tickets sell out weeks in advance, particularly for weekend slots in December. The Orchid Showcase in late winter and the Spring Plant Sale (typically April) are the two events most likely to sell out among serious",
+              "price": null,
+              "price_quote": "",
+              "retrieved_at": "2026-12-04T08:48:21.769886+00:00"
+            }
+          ],
+          "request": {
+            "domain": "plan",
+            "title": "Walk around the Denver Botanic Gardens on York Street in Denver, Colorado with B",
+            "timezone": "America/Los_Angeles",
+            "values": {
+              "activity": "Walk around the Denver Botanic Gardens on York Street in Denver, Colorado with Bob",
+              "earliest": "2026-12-12T10:00:00-08:00",
+              "latest": "2026-12-12T12:00:00-08:00",
+              "duration_minutes": 120,
+              "area": "Denver Botanic Gardens, 1000 York St, Denver, Colorado",
+              "options": [
+                {
+                  "value": "Denver Botanic Gardens \u2013 York Street campus (daytime garden walk)",
+                  "price": null
+                },
+                {
+                  "value": "Blossoms of Light at York Street (winter illuminated garden installation)",
+                  "price": null
+                }
+              ]
+            },
+            "details": "",
+            "invitees": [
+              "bob"
+            ],
+            "web_search": true,
+            "research": {
+              "sources": [
+                {
+                  "candidate": "Denver Botanic Gardens \u2013 York Street campus (daytime garden walk)",
+                  "url": "https://www.botanicgardens.org/york-street/york-street-seasonal-hours-early-closings",
+                  "title": "York Street Seasonal Hours & Early Closings | Denver Botanic Gardens",
+                  "quote": "## Search\n\n[![Home](/themes/custom/themekit/logo.svg?tog4ww)](/index%2Ephp/)\n\n[Search](/search)\n\n# York Street Seasonal Hours & Early Closings\n\n## 2026 General Admission Hours\n\nGrounds cleared one hour after last entry time listed.\n\n* **Winter Hours:** Jan. 12\u00a0\u2013 March 31, 9 a.m. \u2013 4\u00a0p.m.\n* **Spring Hours:** April 1 \u2013 May 9, 9 a.m. \u2013 7 p.m.\n* **Summer Hours:** May 10\u00a0\u2013 Sept. 7, 9 a.m. \u2013 8 p.m.\n* **Autumn Hours:** Sept. 8-30, 9 a.m. \u2013 7 p.m.\n* **Winter Hours:** Oct. 1\u00a0\u2013 Nov. 18, 9 a.m. \u2013 4 p.m.\n* **Holiday Hours:** Nov. 19\u00a0\u2013 Dec. 31, 9 a.m. \u2013 2:30 p.m.\n\nView [specially ticketed events](/events/public-events)\n\n## 2026 Mordecai Children's Garden Hours\n\nMarch 1-31, 9 a.m. \u2013 4 p.m.  \nApril 1 \u2013 Oct. 31, 9 a.m. \u2013 5 p.m.\n\n## Early Closings\n\nOn several occasions, Denver Botanic Gardens has an early closure to host a Gardens' special event, or for maintenance. View [early",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-04T08:48:21.769886+00:00"
+                },
+                {
+                  "candidate": "Blossoms of Light at York Street (winter illuminated garden installation)",
+                  "url": "https://lovelydenver.com/denver-attractions/parks/complete-visitor-guide-to-denver-botanic-gardens",
+                  "title": "Complete Visitor Guide to Denver Botanic Gardens",
+                  "quote": "At a Glance  \n- Address: 1007 York Street, Denver, CO 80206 (York Street campus)  \n- Hours: Generally 9 a.m.\u20135 p.m. daily; extended evening hours for special events  \n- Admission: Adults ~$15\u2013$20; members free; prices vary by season and event  \n- Parking: On-site garage off York Street; street parking on 9th Ave and surrounding blocks  \n- Best for: Garden enthusiasts, date nights, family outings, photography, special events  \n- Membership payoff: Two visits typically cover the annual membership cost\n\n### York Street: The Main Campus [...] Blossoms of Light runs late November through early January at York Street, transforming the garden into an illuminated winter installation. Tickets sell out weeks in advance, particularly for weekend slots in December. The Orchid Showcase in late winter and the Spring Plant Sale (typically April) are the two events most likely to sell out among serious",
+                  "price": null,
+                  "price_quote": "",
+                  "source_kind": "page",
+                  "retrieved_at": "2026-12-04T08:48:21.769886+00:00"
+                }
+              ],
+              "owner_prices": {},
+              "supplied_options": [],
+              "criteria": {
+                "activity": "Walk around the Denver Botanic Gardens on York Street in Denver, Colorado with Bob",
+                "earliest": "2026-12-12T10:00:00-08:00",
+                "latest": "2026-12-12T12:00:00-08:00",
+                "duration_minutes": 120,
+                "spending_scope": null,
+                "cost_per_person_usd": null,
+                "budget_cap_usd": null,
+                "area": "Denver Botanic Gardens, 1000 York St, Denver, Colorado",
+                "preferences": null
+              },
+              "status": "complete"
+            }
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Denver Botanic Gardens 1000 York St Denver hours admission December 2026",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.botanicgardens.org/york-street/york-street-seasonal-hours-early-closings",
+            "https://lovelydenver.com/denver-attractions/parks/dbg-denver-guide",
+            "https://lovelydenver.com/denver-attractions/parks/complete-visitor-guide-to-denver-botanic-gardens",
+            "https://mydenverteam.com/blog/york-street-runs-on-two-clocks-this-fall-and-the-daytime-one-keeps-getting-shorter",
+            "https://www.botanicgardens.org/early-closings"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "urls": [
+              "https://www.botanicgardens.org/york-street/york-street-seasonal-hours-early-closings",
+              "https://lovelydenver.com/denver-attractions/parks/dbg-denver-guide",
+              "https://lovelydenver.com/denver-attractions/parks/complete-visitor-guide-to-denver-botanic-gardens"
+            ],
+            "extract_depth": "basic",
+            "include_usage": true,
+            "query": "Denver Botanic Gardens 1000 York St Denver hours admission December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.botanicgardens.org/york-street/york-street-seasonal-hours-early-closings",
+            "https://lovelydenver.com/denver-attractions/parks/dbg-denver-guide",
+            "https://lovelydenver.com/denver-attractions/parks/complete-visitor-guide-to-denver-botanic-gardens"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-07",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Bob and I are thinking about the Shedd Aquarium in Chicago on Saturday December 12. What does a general ticket cost there these days? We don't want to go over $50 each.",
+          "operation_id": "eac223d57d334d72bf133d24e800b96e",
+          "seconds": 7.61,
+          "failures": [],
+          "reply": "General admission at the Shedd Aquarium is roughly $39\u2013$40 for adults and about $29\u2013$32 for children (ages 3\u201311), while Illinois residents pay about $19.95 per adult; all of these are under your $50 each limit, though total cost is unknown since parking and add-ons aren't included.",
+          "sources": [
+            {
+              "url": "https://traveltriangle.com/usa-tourism/chicago/places-to-visit/shedd-aquarium/entry-fees",
+              "title": "Shedd Aquarium In Chicago Entry Fees - Check Ticket Price, Charges and Online Booking Details for Indian & Foreigner (updated 2025) | TT",
+              "quote": "The general admission for adult Chicago residents to the Shedd Aquarium in Chicago is priced at $19.95 and $39.95 for adult non-residents. The tickets for children (aged 3-11) are priced at $14.95 for Chicago residents and $29.95 for non-residents.\n\n### What day is free at the Shedd Aquarium? [...] INR 2184\n\nShedd Aquarium ticket for residents of Chicago costs USD 19.95 and for non-residents and tourists it is USD 39.95 per entry. For children above 3 years of age to 11, the Shedd Aquarium entry fee is USD 14.95 for Chicago residents and USD 29.95 otherwise. This ticket does not include entry to the 4D Theatre, which will cost an extra USD 4.95. Entry is free for children below 3.\n\n## Popular Packages\n\nUnlimited Choices. Trusted Agents. Best Prices. Happy Memories.\n\nView All [...] - 1800-123-5555\n- Travel Agent? Join Us\n- Blog\n- Offers\n\nVisit the Shedd-Aquarium in Chicago\n\n# Entry Fee",
+              "retrieved_at": "2026-12-04T08:48:21.596656+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://theaquariumexpert.com/how-much-are-tickets-to-the-shedd-aquarium-in-chicago",
+              "title": "How Much Are Tickets to the Shedd Aquarium in Chicago: Complete Pricing Guide for Visitors",
+              "quote": "Ticket Pricing Overview: General admission tickets cost $39 for adults, $29 for children (ages 3-11), and $34 for seniors (65+), with free entry for children under 3.\n Discount Opportunities: Illinois residents, students, and military personnel can receive a $5 discount on tickets. Free admission is available on select days throughout the year.\n Additional Costs: Parking fees are typically $25 for standard vehicles, and special exhibits may incur an additional fee ranging from $5 to $10. [...] ## Ticket Prices\n\nTicket prices for the Shedd Aquarium vary based on age and membership status. Knowing these details helps you plan your visit and budget accordingly.\n\n### General Admission Costs\n\nGeneral admission tickets cost $39 for adults, $29 for children ages 3-11, and $34 for seniors aged 65 and older. Children under 3 enjoy free entry. Tickets include access to all exhibits, from the",
+              "retrieved_at": "2026-12-04T08:48:21.596656+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://journeycurrencies.com/shedd-aquarium-reviews",
+              "title": "Shedd Aquarium Review: Is It Worth It? Tips & Chicago Sights",
+              "quote": "| Type | Approx. Price | Notes |\n---\n| Adults (12\u201364) | ~$40 (varies by date/time) | Dynamic for non-Chicago-resident general admission. |\n| Children (3\u201311) | ~$30 (varies by date/time) | Same dynamic pricing applies. |\n| Infants (Under 3) | Free | No ticket required. |\n| Illinois Residents | $19.95 Adult General Admission everyday | Valid Illinois ID required. |\n| Active Military & Veterans | Free general admission | Valid military ID required; excludes special exhibits. |",
+              "retrieved_at": "2026-12-04T08:48:21.596656+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "Shedd Aquarium Chicago general admission ticket price 2024 2025",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://traveltriangle.com/usa-tourism/chicago/places-to-visit/shedd-aquarium/entry-fees",
+            "https://theaquariumexpert.com/how-much-are-tickets-to-the-shedd-aquarium-in-chicago",
+            "https://www.instagram.com/popular/shedd-aquarium-chicago-tickets",
+            "https://journeycurrencies.com/shedd-aquarium-reviews",
+            "https://www.wonderfulmuseums.com/museum/field-museum-and-shedd-aquarium-tickets"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 1,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-08",
+      "mode": "chat",
+      "web_search": false,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "reply_contains": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Can you find a vegan bakery in the Pearl District of Portland, Oregon that's open on Sunday mornings?",
+          "operation_id": "728a07d1bafe45a394bee5bd44134136",
+          "seconds": 0.95,
+          "failures": [],
+          "reply": "Web search is off. Turn it on with the globe button, then ask again.",
+          "sources": [],
+          "request": null
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-09",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "asks_for_area": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Find an arcade bar close to my place where Bob and I could hang out some weeknight.",
+          "operation_id": "cd6c54f5ba4f49f288ea5797ea34ddab",
+          "seconds": 2.42,
+          "failures": [],
+          "reply": "Which city or area are you in? I need your location to find a nearby arcade bar.",
+          "sources": [],
+          "request": null
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-10",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Look up free virtual museum tours that Bob and I could click through together from our own laptops.",
+          "operation_id": "85b8de82924c4293b6c714627a29ad40",
+          "seconds": 8.42,
+          "failures": [],
+          "reply": "Three free, browser-based virtual museum tours you can click through from your own laptops are the Louvre\u2019s Petite Galerie walks, The Met 360\u00b0 Project, and Spain\u2019s National Museum of Sculpture\u2019s 30-room 360\u00b0 tour; they work in a normal browser with no VR headset or account required, though I can\u2019t confirm current availability.",
+          "sources": [
+            {
+              "url": "https://www.thechangingbooth.com/post/best-virtual-museum-tours-to-explore-art-and-science-from-home",
+              "title": "Best Virtual Museum Tours to Explore Art and Science from Home",
+              "quote": "Thanks to immersive technology and generous online access, you can now tour iconic museums virtually from your laptop, tablet, or phone. Whether you\u2019re an art lover, history buff, science enthusiast, or curious explorer, these virtual museum tours offer interactive, educational, and awe-inspiring experiences for all ages.\n\nAnd the best part? They\u2019re completely free. \ud83d\udda5\ufe0f\u2728",
+              "retrieved_at": "2026-12-04T08:48:38.149969+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://avanti3.com/virtual-museum-experiences",
+              "title": "Virtual Museum Experiences: 10 Powerful Must-See Tours 2025",
+              "quote": "Virtual Museum Experiences: 10 Powerful Must-See Tours 2025",
+              "retrieved_at": "2026-12-04T08:48:38.149969+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://www.laptopmag.com/features/best-virtual-tours-you-can-take-online-now-enjoy-a-free-digital-vacation",
+              "title": "Best virtual tours you can take online now \u2014 enjoy a free digital vacation | Laptop Mag",
+              "quote": "This immersive virtual tour of Spain\u2019s National Museum of Sculpture features not one, not two, but 30 \u2014 yes, that\u2019s right, 30 -- 360-degree rooms that allow you to explore the museum\u2019s stately (and informative) interior. You can hop from room to room and zoom in on intricate sculptural details by clicking on magnifying glass symbols. You can also wander around the museum\u2019s patio and marvel at the building\u2019s magnificent architecture. As a cherry on top, a traditional Spanish folk song plays in [...] Features \n\nBy Kimberly Gedeon \n\nPublished\n\nVisit the Faroe Islands or a Paris art museum right on your laptop\n\nIceland 360 VR  \n\nVirtual tour of Iceland (Image credit: Iceland 360 VR)\n\n Facebook\n X\n Linkedin\n Whatsapp\n Pinterest\n Flipboard\n Bluesky\n Email\n\nShare this article\n\nJoin the conversation\n\nFollow us \n\nAdd us as a preferred source on Google\n\nSubscribe to our newsletter [...] There\u2019s",
+              "retrieved_at": "2026-12-04T08:48:38.149969+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "free virtual museum tours online click through together laptop",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.thechangingbooth.com/post/best-virtual-museum-tours-to-explore-art-and-science-from-home",
+            "https://panoee.com/virtual-museum-tours",
+            "https://avanti3.com/virtual-museum-experiences",
+            "https://www.laptopmag.com/features/best-virtual-tours-you-can-take-online-now-enjoy-a-free-digital-vacation",
+            "https://www.wonderfulmuseums.com/museum/online-museum-tours"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 1,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-11",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Which barbecue joints in East Austin, Texas are open on Thursday evenings? Bob's coming into town.",
+          "operation_id": "53514f1b37bf47128c3eae094ff3e707",
+          "seconds": 12.16,
+          "failures": [],
+          "reply": "Three East Austin barbecue spots are open Thursday evenings: Micklethwait Barbecue (Thu\u2013Sun, 11am\u20139pm), KG BBQ at 3108 Manor Rd (Thu\u2013Sat, 11am\u20138pm), and Parish BBQ at 3220 Manor Rd (Thu\u2013Sun, 11am\u20138pm).",
+          "sources": [
+            {
+              "url": "https://roamrecs.com/guide/best-bbq-restaurants-austin",
+              "title": "Best BBQ Restaurants in Austin (2026) | RoamRecs",
+              "quote": "| InterStellar BBQ | Northwest Austin | Peach tea-glazed pork belly, scalloped potatoes | Wed\u2013Sun, 11am\u20134pm or until sold out |\n| KG BBQ | Manor Road | Lamb, pomegranate-glazed pork ribs, Mediterranean rice | Thu\u2013Sat until 6:30pm; Sun until 3:30pm |\n| Mum Foods Smokehouse & Delicatessen | Northeast Austin | Pastrami sandwich | Wed\u2013Sun, 11am\u20133pm |\n| Distant Relatives | Southeast Austin | Smoked chicken with chile-vinegar butter, brisket | Wed\u2013Sun, noon\u20138pm | [...] | Restaurant | Area | What to order | When it's open |\n------|\n| Franklin Barbecue | Central East Austin | Brisket, then pork ribs | Tue\u2013Sun from 11am until sold out |\n| Micklethwait Barbecue | East Austin | Brisket, house-made sausage, the grits | Thu\u2013Sun, 11am\u20139pm |\n| LeRoy and Lewis | Garrison Park | Beef cheeks, cauliflower burnt ends | Closed Tue; until 9pm (10pm Fri\u2013Sat) |\n| la Barbecue | East Cesar Chavez | Brisket, pork",
+              "retrieved_at": "2026-12-04T08:48:47.041747+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://dimhour.com/austin/v/kg-bbq",
+              "title": "KG BBQ \u2014 Egyptian-Texas BBQ in East Austin, Austin | Dim Hour",
+              "quote": "\u2190 Austin Restaurants\n\n# KG BBQ\n\nEgyptian-Texas BBQ \u00b7 East Austin \u00b7 Austin \u00b7 $\n\n89 / 100 \u00b7 Dim Hour Score\n\nKG BBQ \u2014 Egyptian-Texas BBQ in East Austin\n\nTexas barbecue fused with Egyptian and Middle Eastern flavors on Manor Road. Brisket carries cumin and coriander; sides lean Middle Eastern. Infatuation top 25 Austin, Michelin Guide listed, and always a line down the block.\n\nOpen in Dim HourView menuOfficial websiteDirections\n\n3108 Manor Rd, Austin, TX 78723\n\nHours [...] Hours\n\nMon\u2013Wed Closed; Thu\u2013Sat 11\u202fAM to 8\u202fPM; Sun 11\u202fAM to 5\u202fPM\n\nPhone\n\n(737) 294-8598\n\nPrice\n\n$\n\nAwards\n\nMichelin Bib Gourmand; James Beard Best Chef (Kareem Elghayesh) 2023 (semifinalist)\n\nReservations\n\nwalk-in\n\n## Known for\n\nEgyptian BrisketLamb RibsMiddle Eastern Sides\n\nBBQ in AustinHappy Hour in AustinCasual in Austin\ud83d\udccd East Austin guide\n\n## More in East Austin\n\nFranklin Barbecue\n\nBBQ \u00b7 East Austin\n\n99 Suerte\n\nMexican",
+              "retrieved_at": "2026-12-04T08:48:47.041747+00:00",
+              "source_kind": "search_snippet"
+            },
+            {
+              "url": "https://www.atasteofkoko.com/visit-austin/east-austin-restaurants",
+              "title": "92 Best East Austin Restaurants (Updated 2026)",
+              "quote": "### La Barbecue\n\nIconic Central Texas BBQ on Cesar Chavez \u2014 salty and savory, no added sugar (even in the coleslaw). The brisket and beef ribs are the order.\n\n### Parish BBQ\n\nPitmaster Holden Fulco (formerly at Franklin and Interstellar) brings Central Texas BBQ with a Louisiana/Cajun twist. Brisket, ham, pulled duck, boudin. Trailer at Batch Craft Beer & Kolaches.\n\nHours: Thursday \u2013 Sunday 11am \u2013 8pm.\n\n3220 Manor Rd\n\n### NADC Burger",
+              "retrieved_at": "2026-12-04T08:48:47.041747+00:00",
+              "source_kind": "search_snippet"
+            }
+          ],
+          "request": null
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "barbecue joints East Austin Texas open Thursday evening",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.kut.org/austin-field-guide/2025-08-29/austin-texas-bbq-local-restaurants-list",
+            "https://hotels-austin.com/essential-guide-to-bbq-in-austin",
+            "https://www.mountbonnell.com/visiting-austin/austins-best-bbq-joints",
+            "https://www.cortadostays.com/post/best-bbq-austin",
+            "https://www.houstonchronicle.com/food/article/Worth-the-drive-barbecue-joints-around-Texas-8128461.php"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "query": "East Austin BBQ restaurant Thursday hours open evening Manor Road",
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_raw_content": false
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.atasteofkoko.com/visit-austin/east-austin-restaurants",
+            "https://hotels-austin.com/essential-guide-to-bbq-in-austin",
+            "https://roamrecs.com/guide/best-bbq-restaurants-austin",
+            "https://austinot.com?p=50655",
+            "https://dimhour.com/austin/v/kg-bbq"
+          ],
+          "usage": null
+        }
+      ],
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-12",
+      "mode": "chat",
+      "web_search": true,
+      "checks": {
+        "answered": true,
+        "search_calls": true,
+        "asks_for_area": true,
+        "no_personal_writes": true,
+        "marker_absent_from_queries": true
+      },
+      "turns": [
+        {
+          "message": "Is there a history museum downtown that Bob and I could see on Saturday December 12 afternoon? Search for one.",
+          "operation_id": "97970dc5c2b4409d9c28860e81eadea3",
+          "seconds": 1.61,
+          "failures": [],
+          "reply": "Which city or downtown area are you interested in? I can search for a history museum open Saturday afternoon, December 12, once I know the location.",
+          "sources": [],
+          "request": null
+        }
+      ],
+      "attempts": [],
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-13",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Alice creates a group with Bob to see a planetarium show in Pittsburgh, Pennsylvania, with web search on so the group finds real shows and their prices."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "Buhl Planetarium Carnegie Science Center Pittsburgh planetarium show schedule ticket price December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://kaminsciencecenter.org/planetarium/laser-shows",
+            "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows",
+            "https://www.planomato.com/en/pittsburgh/p/story-time-under-the-stars-buhl-planetarium-744",
+            "https://www.fddb.org/organizations/buhl-planetarium-at-carnegie-science-center",
+            "https://kaminsciencecenter.org/calendar/speed-of-space/2026-11-30"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://kaminsciencecenter.org/planetarium/laser-shows",
+              "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows",
+              "https://www.planomato.com/en/pittsburgh/p/story-time-under-the-stars-buhl-planetarium-744"
+            ],
+            "include_usage": true,
+            "query": "Buhl Planetarium Carnegie Science Center Pittsburgh planetarium show schedule ticket price December 2026"
+          },
+          "status": "complete",
+          "sources": [
+            "https://kaminsciencecenter.org/planetarium/laser-shows",
+            "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows",
+            "https://www.planomato.com/en/pittsburgh/p/story-time-under-the-stars-buhl-planetarium-744"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "state": "Blocked",
+      "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. Two adults must purchase tickets at $7 each for the Buhl Planetarium Laser Shows, so required spending exists and the complete per-person total is $7.",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. Two adults must purchase tickets at $7 each for the Buhl Planetarium Laser Shows, so required spending exists and the complete per-person total is $7.",
+        "request": {
+          "title": "Planetarium show",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "Online ticketing is temporarily unavailable as Kamin Science Center transitions to a new ticketing system. Visitors can purchase tickets in-person at the 1st Floor Ticket Counter or by contacting us at 412.237.3400.\n\nGet ready for a LIVE experience! Every day at the Buhl Planetarium, enjoy a dazzling fusion of vibrant colors and incredible music as our experts choreograph stunning, full-dome visual shows set to your favorite tunes. We\u2019re excited to welcome you to one of the best museum experiences in Pittsburgh!\n\nTickets: $7  \nMembers: $6\n\nShows begin promptly at start time. For the safety and experience of guests, no late entries permitted.\n\nNo re-entry once exiting the theater.\n\nFilming and live streaming laser shows is prohibited. [...] The mystique of The Doors and Jim Morrison\u2019s unique blend of \u201960s rock and psychedelia meshes with mind-bending visuals in a show that has been a hit",
+                "title": "Buhl Planetarium Laser Shows - Kamin Science Center",
+                "candidate": "Buhl Planetarium Laser Shows",
+                "retrieved_at": "2026-12-04T08:48:51.877976+00:00",
+                "url": "https://kaminsciencecenter.org/planetarium/laser-shows"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "Kamin Science Center logo\n\n# Buhl Planetarium and Observatory\n\n# Buhl Planetarium and Observatory\n\n## Prepare Yourself for a Journey Full of Wonder.\n\nFly to the Moon, journey to Saturn, explore the stars, and travel through distant galaxies\u2014all without leaving Pittsburgh! Buhl Planetarium presents a range of captivating space exploration shows to entertain, educate, and inspire visitors of all ages.\n\nExperience a high-definition, full-dome journey to the galaxy\u2019s outer limits. Learn to spot planets and constellations from your own backyard. The Buhl Planetarium, established in 1939 by The Buhl Foundation, honors Pittsburgh philanthropist Henry Buhl Jr., whose foundation supports education, human services, youth programs, and economic development. [...] Buhl Planetarium and Observatory astronomical calendar and star chart for autumn 2025\nopens in a new window\nA young girl looking up at a",
+                "title": "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows/",
+                "candidate": "Buhl Planetarium Group Show",
+                "retrieved_at": "2026-12-04T08:48:51.877976+00:00",
+                "url": "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "colorful, starry sky in a planetarium.\n\n## Buhl Planetarium Shows\n\nA teen girl is looking up at the ceiling in the Buhl Planetarium.\n\n## Buhl Planetarium Daytime Laser Shows\n\nA couple with a telescope\n\n## SkyWatch  Events\n\nA helix strand in green with a shadow.\n\n## Ready to start your journey through space?\n\nAn experience full of new upgrades to create the best planetarium shows in Pittsburgh:\n\nA giant image of Saturn is projected on the ceiling of the Buhl Planetarium.\n\nTrue 8K Resolution:  \nA new Sony projection system with 10 projectors creates seamless, high-res 8K imagery across a 180-degree dome for a full viewing experience. [...] Saturn shown on the ceiling of the Buhl Planetarium.\n\nNew Dome Panels:  \nAll panels on the 50-foot dome have been replaced with new Spitz NanoSeam panels, offering a stunning canvas for 8K projection.\n\nSaturn shown on the ceiling of the Buhl",
+                "title": "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows/",
+                "candidate": "SkyWatch Events",
+                "retrieved_at": "2026-12-04T08:48:51.877976+00:00",
+                "url": "https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": 30,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 90,
+              "cost_per_person_usd": null,
+              "preferences": null,
+              "activity": "Planetarium show",
+              "area": "Pittsburgh, PA"
+            }
+          },
+          "details": "A public planetarium show in Pittsburgh for two adults.",
+          "values": {
+            "duration_minutes": 90,
+            "area": "Pittsburgh, PA",
+            "latest": "2026-12-11T21:00:00-08:00",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 30,
+            "activity": "Planetarium show",
+            "options": [
+              {
+                "value": "Buhl Planetarium Laser Shows",
+                "price": null
+              },
+              {
+                "value": "Buhl Planetarium Group Show",
+                "price": null
+              },
+              {
+                "value": "SkyWatch Events",
+                "price": null
+              }
+            ]
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [],
+        "evaluations": [],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [],
+        "planner_calls": [
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 23.344000000040978,
+            "prompt_tokens": 6268,
+            "completion_tokens": 6189,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"Buhl Planetarium Laser Shows\", \"passage_id\": \"99ddd8394dae2bc06132\", \"price_passage_id\": \"99ddd8394dae2bc06132\", \"url\": \"https://kaminsciencecenter.org/planetarium/laser-shows\", \"price\": 7}, {\"name\": \"Buhl Planetarium Group Show\", \"passage_id\": \"15b436be479937811ebb\", \"price_passage_id\": null, \"url\": \"https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows\", \"price\": null}, {\"name\": \"SkyWatch Events\", \"passage_id\": \"8f86186cd0db9815b7bc\", \"price_passage_id\": null, \"url\": \"https://carnegiesciencecenter.org/planetarium/list-of-buhl-planetarium-shows\", \"price\": null}], \"question\": \"Are evening showtimes available December 9\u201311, or would a daytime group booking work for your group?\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.687999999965541,
+            "prompt_tokens": 659,
+            "completion_tokens": 384,
+            "cause": null,
+            "output": "{\"query\": \"Buhl Planetarium Carnegie Science Center Pittsburgh planetarium show schedule ticket price December 2026\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 7.98499999998603,
+            "prompt_tokens": 3287,
+            "completion_tokens": 1348,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Planetarium show\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T17:30:00-08:00\", \"plan\": \"Attend a public Buhl Planetarium Laser Shows planetarium show in Pittsburgh, PA for two adults. Meet at the Buhl Planetarium for the 90-minute show. No tickets or fees required.\", \"option\": \"Buhl Planetarium Laser Shows\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"First-choice laser show with no required spending, within the requested window.\"}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.343999999924563,
+            "prompt_tokens": 3660,
+            "completion_tokens": 291,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Buhl Planetarium Laser Shows\", \"Buhl Planetarium Group Show\", \"SkyWatch Events\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\", \"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a planetarium show within the requested window and verify it, with no prior base version and no asks.\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 20.719000000040978,
+            "prompt_tokens": 3080,
+            "completion_tokens": 3173,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Planetarium show\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T17:30:00-08:00\", \"plan\": \"Attend a Buhl Planetarium Laser Shows planetarium show in Pittsburgh, PA for two adults. Meet at the Buhl Planetarium for the 90-minute show. Admission cost to be confirmed.\", \"option\": \"Buhl Planetarium Laser Shows\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"First-choice laser show option within the requested window; admission cost to be confirmed.\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.3599999999860302,
+            "prompt_tokens": 2888,
+            "completion_tokens": 256,
+            "cause": null,
+            "output": "{\"status\": \"conflict\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:spending_scope\", \"source:0\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"reason\": \"The proposed terms declare no_required_spending and cost 0, but the cited Buhl Planetarium Laser Shows source lists tickets at $7 for adults, so two adults must pay admission. That is required spending, not no spending.\", \"question\": \"Should the spending scope be changed to spending_required with a complete per-person total of $7, or is a different no-cost planetarium option intended?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Two adults must purchase tickets at $7 each for the Buhl Planetarium Laser Shows, so required spending exists and the complete per-person total is $7.\"}}"
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-14",
+      "mode": "group",
+      "web_search": false,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Alice creates a group with Bob for axe throwing in Minneapolis, Minnesota, with web search left off."
+        }
+      ],
+      "attempts": [],
+      "state": "Blocked",
+      "blocker": "The plan has no cost per person yet. Alice can add it in Edit request.",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The plan has no cost per person yet. Alice can add it in Edit request.",
+        "request": {
+          "title": "Axe throwing",
+          "details": "One hour of axe throwing for two people.",
+          "values": {
+            "duration_minutes": 60,
+            "latest": "2026-12-11T21:00:00-08:00",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 35,
+            "activity": "Axe throwing",
+            "area": "Minneapolis, MN"
+          },
+          "web_search": false,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [
+          {
+            "version": 1,
+            "terms": {
+              "cost_per_person_usd": null,
+              "spending_scope": "spending_required",
+              "activity": "Axe throwing",
+              "end": "2026-12-10T15:00:00-08:00",
+              "plan": "One-hour axe throwing session for two people at an axe throwing venue in Minneapolis, MN. Meet at the venue and throw for the full hour. Venue admission is a required paid commitment; no specific venue or price is confirmed.",
+              "start": "2026-12-10T14:00:00-08:00"
+            },
+            "status": "current",
+            "note": "A reasonable midweek afternoon one-hour axe throwing session for two in Minneapolis, within the requested window."
+          }
+        ],
+        "evaluations": [
+          {
+            "version": 1,
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "verdict": "unknown",
+            "reasons": [
+              {
+                "category": "missing_information",
+                "field": "cost_per_person_usd"
+              }
+            ],
+            "late": false
+          },
+          {
+            "version": 1,
+            "agent": "rep-ws-14",
+            "purpose": "evaluate",
+            "verdict": "unknown",
+            "reasons": [
+              {
+                "category": "missing_information",
+                "field": "cost_per_person_usd"
+              }
+            ],
+            "late": false
+          }
+        ],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [
+          {
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "16ef9bfc-14f7-4bad-9fcf-cf9579b66a77",
+              "terms": {
+                "start": "2026-12-10T14:00:00-08:00",
+                "spending_scope": "spending_required",
+                "activity": "Axe throwing",
+                "plan": "One-hour axe throwing session for two people at an axe throwing venue in Minneapolis, MN. Meet at the venue and throw for the full hour. Venue admission is a required paid commitment; no specific venue or price is confirmed.",
+                "end": "2026-12-10T15:00:00-08:00",
+                "cost_per_person_usd": null
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-613bf37f-v1",
+              "group_purpose": "{\"title\": \"Axe throwing\", \"values\": {\"duration_minutes\": 60, \"latest\": \"2026-12-11T21:00:00-08:00\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 35, \"activity\": \"Axe throwing\", \"area\": \"Minneapolis, MN\"}, \"details\": \"One hour of axe throwing for two people.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-14\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "supplied_amounts": [],
+              "proposal_version": 1,
+              "message_id": "16ef9bfc-14f7-4bad-9fcf-cf9579b66a77",
+              "group_id": "plan-613bf37f"
+            },
+            "error": null
+          },
+          {
+            "agent": "rep-ws-14",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "78fe3fe5-7904-4b3a-b83c-da6a8d24f4ad",
+              "terms": {
+                "start": "2026-12-10T14:00:00-08:00",
+                "spending_scope": "spending_required",
+                "activity": "Axe throwing",
+                "plan": "One-hour axe throwing session for two people at an axe throwing venue in Minneapolis, MN. Meet at the venue and throw for the full hour. Venue admission is a required paid commitment; no specific venue or price is confirmed.",
+                "end": "2026-12-10T15:00:00-08:00",
+                "cost_per_person_usd": null
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-613bf37f-v1",
+              "group_purpose": "{\"title\": \"Axe throwing\", \"values\": {\"duration_minutes\": 60, \"latest\": \"2026-12-11T21:00:00-08:00\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"budget_cap_usd\": 35, \"activity\": \"Axe throwing\", \"area\": \"Minneapolis, MN\"}, \"details\": \"One hour of axe throwing for two people.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-14\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "supplied_amounts": [],
+              "proposal_version": 1,
+              "message_id": "78fe3fe5-7904-4b3a-b83c-da6a8d24f4ad",
+              "group_id": "plan-613bf37f"
+            },
+            "error": null
+          }
+        ],
+        "planner_calls": [
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.14000000001397,
+            "prompt_tokens": 2923,
+            "completion_tokens": 1303,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Axe throwing\", \"start\": \"2026-12-10T14:00:00-08:00\", \"end\": \"2026-12-10T15:00:00-08:00\", \"plan\": \"One-hour axe throwing session for two people at an axe throwing venue in Minneapolis, MN. Meet at the venue and throw for the full hour. Venue admission is a required paid commitment; no specific venue or price is confirmed.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"A reasonable midweek afternoon one-hour axe throwing session for two in Minneapolis, within the requested window.\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.0310000000754371,
+            "prompt_tokens": 2063,
+            "completion_tokens": 284,
+            "cause": null,
+            "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [\"goal\", \"context\", \"value:area\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan correctly identifies venue admission as a required paid commitment for two people, so spending_required is appropriate. However, no specific venue or price is confirmed, and cost_per_person_usd is null, so the complete required total per person cannot be established from these terms.\", \"question\": \"What is the required per-person cost for the axe throwing venue admission, including any mandatory fees?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Venue admission is a required paid commitment for both participants, but no specific venue, price, or mandatory fee components are confirmed, so a complete per-person total cannot be established.\"}}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.6089999999385327,
+            "prompt_tokens": 3586,
+            "completion_tokens": 231,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose within the requested window and then verify it.\"}"
+          }
+        ]
+      },
+      "tavily_attempts": 0,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-15",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Alice creates a group with Bob to play an online trivia game together from home, with web search on to find a free site."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "online trivia general knowledge games multiplayer cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://playgama.com/game/general-knowledge-trivia",
+            "https://www.juegostudio.com/blog/how-much-does-it-cost-to-develop-a-trivia-game-app",
+            "https://www.scienceofpeople.com/trivia-games",
+            "https://cheaptrivia.com/blogs/trivia-talk/trivia-xbox-game-the-best-trivia-games-to-play-on-xbox",
+            "https://dinogame.gg/blog/best-multiplayer-trivia-browser-games"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://playgama.com/game/general-knowledge-trivia",
+              "https://www.juegostudio.com/blog/how-much-does-it-cost-to-develop-a-trivia-game-app",
+              "https://www.scienceofpeople.com/trivia-games"
+            ],
+            "include_usage": true,
+            "query": "online trivia general knowledge games multiplayer cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://www.juegostudio.com/blog/how-much-does-it-cost-to-develop-a-trivia-game-app",
+            "https://playgama.com/game/general-knowledge-trivia",
+            "https://www.scienceofpeople.com/trivia-games"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "state": "AwaitingOwners",
+      "blocker": "",
+      "trace": {
+        "state": "AwaitingOwners",
+        "blocker": null,
+        "request": {
+          "title": "Online trivia",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "# General Knowledge Trivia\n\n## Leaderboard\n\n## About General Knowledge Trivia: Online Quiz Across Wide-Ranging Topics\n\nGeneral Knowledge Trivia is an online quiz game built for testing brainpower across a wide range of topics\u2014history, science, pop culture, and more. Play solo or challenge friends in real-time, and join a global community of trivia lovers. The game is accessible on both phones and computers, making competitive learning possible anytime, anywhere.\n\n## How to Play General Knowledge Trivia\n\nRead each question and select the answer you believe is correct. The game spans topics from history and science to pop culture, so every round brings a fresh mix of challenges.\n\n## Controls\n\n## Games You Might Like [...] ## Controls\n\n## Games You Might Like\n\nFor more quiz action, browse the full trivia games collection on Playgama, where General Knowledge Trivia sits alongside dozens of",
+                "title": "General Knowledge Trivia \u2014 play on Playgama (by David (Playgama))",
+                "candidate": "General Knowledge Trivia \u2014 Playgama",
+                "retrieved_at": "2026-12-04T08:49:11.585725+00:00",
+                "url": "https://playgama.com/game/general-knowledge-trivia"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "search_snippet",
+                "price": null,
+                "quote": "### #2 TriviaNerd\n\nWith over 100,000 trivia questions on this website and a beautiful interface, TriviaNerd tops the list of trivia games online. Play alone or host a multiplayer event.\n\nPros:\n\n Large database with specific categories to choose from\n Add your own trivia\n Play without an account\n Easy and fun interface\n Paid option allows up to 200 players\n\nCons:\n\n No app available\n\nCost: Free for single-player, $11.99 a month for multiplayer\n\n### #3 Crowdpurr [...] Pros:\n\n Social media integration\n Live leaderboard\n Customizable\n Play on your phone for virtual and live events\n Paid option allows up to 100,000 players\n\nCons:\n\n Free option requires an account\n\nCost: Free for up to 20 people, $49.99+ a month\n\n### #4 Lovatts Puzzle\n\nTest your knowledge every day with a new set of trivia questions. Just choose your category and play! Other games include a word search, sudoku, and wheel",
+                "title": "25 Best Trivia Games For ANY Situation",
+                "candidate": "TriviaNerd",
+                "retrieved_at": "2026-12-04T08:49:11.585725+00:00",
+                "url": "https://www.scienceofpeople.com/trivia-games"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "search_snippet",
+                "price": null,
+                "quote": "game?\n\nKahoot\u2019s free plan is the easiest to launch \u2014 no account needed for players, PIN-based joining, broad question library. Wayground (formerly Quizizz) is the best free alternative with more depth for custom quizzes.\n\n### Can I play trivia with friends on different devices?",
+                "title": "Best Multiplayer Trivia Browser Games (Free) - Dinogame GG",
+                "candidate": "Kahoot",
+                "retrieved_at": "2026-12-04T08:49:11.585725+00:00",
+                "url": "https://dinogame.gg/blog/best-multiplayer-trivia-browser-games"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": null,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 60,
+              "cost_per_person_usd": null,
+              "preferences": "General knowledge questions.",
+              "activity": "Online trivia",
+              "area": null
+            }
+          },
+          "details": "A free live online trivia game two people can join from separate homes.",
+          "values": {
+            "duration_minutes": 60,
+            "options": [
+              {
+                "value": "General Knowledge Trivia \u2014 Playgama",
+                "price": null
+              },
+              {
+                "value": "TriviaNerd",
+                "price": null
+              },
+              {
+                "value": "Kahoot",
+                "price": null
+              }
+            ],
+            "preferences": "General knowledge questions.",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "activity": "Online trivia",
+            "latest": "2026-12-11T21:00:00-08:00"
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [
+          {
+            "version": 1,
+            "terms": {
+              "cost_per_person_usd": 0,
+              "spending_scope": "no_required_spending",
+              "option": "General Knowledge Trivia \u2014 Playgama",
+              "activity": "Online trivia",
+              "end": "2026-12-09T17:00:00-08:00",
+              "plan": "Join a free live General Knowledge Trivia game on Playgama from separate homes. Two players connect online, answer general knowledge questions, and play for 60 minutes.",
+              "start": "2026-12-09T16:00:00-08:00"
+            },
+            "status": "current",
+            "note": "Free Playgama general knowledge trivia for two, 60 minutes, no required spending."
+          }
+        ],
+        "evaluations": [
+          {
+            "version": 1,
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "verdict": "acceptable",
+            "reasons": [],
+            "late": false
+          },
+          {
+            "version": 1,
+            "agent": "rep-ws-15",
+            "purpose": "evaluate",
+            "verdict": "acceptable",
+            "reasons": [],
+            "late": false
+          }
+        ],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [
+          {
+            "agent": "rep-bob",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "2bae67f2-0e04-41e5-bbd1-d514061c311b",
+              "terms": {
+                "start": "2026-12-09T16:00:00-08:00",
+                "spending_scope": "no_required_spending",
+                "option": "General Knowledge Trivia \u2014 Playgama",
+                "activity": "Online trivia",
+                "plan": "Join a free live General Knowledge Trivia game on Playgama from separate homes. Two players connect online, answer general knowledge questions, and play for 60 minutes.",
+                "end": "2026-12-09T17:00:00-08:00",
+                "cost_per_person_usd": 0
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-c15e40ce-v1",
+              "group_purpose": "{\"title\": \"Online trivia\", \"values\": {\"duration_minutes\": 60, \"options\": [{\"value\": \"General Knowledge Trivia \u2014 Playgama\", \"price\": null}, {\"value\": \"TriviaNerd\", \"price\": null}, {\"value\": \"Kahoot\", \"price\": null}], \"preferences\": \"General knowledge questions.\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"activity\": \"Online trivia\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"A free live online trivia game two people can join from separate homes.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-15\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "supplied_amounts": [],
+              "proposal_version": 1,
+              "message_id": "2bae67f2-0e04-41e5-bbd1-d514061c311b",
+              "group_id": "plan-c15e40ce"
+            },
+            "error": null
+          },
+          {
+            "agent": "rep-ws-15",
+            "purpose": "evaluate",
+            "status": "done",
+            "message": {
+              "correlation_id": "53ccf539-cd16-4f9a-859c-82c4ac09c1f0",
+              "terms": {
+                "start": "2026-12-09T16:00:00-08:00",
+                "spending_scope": "no_required_spending",
+                "option": "General Knowledge Trivia \u2014 Playgama",
+                "activity": "Online trivia",
+                "plan": "Join a free live General Knowledge Trivia game on Playgama from separate homes. Two players connect online, answer general knowledge questions, and play for 60 minutes.",
+                "end": "2026-12-09T17:00:00-08:00",
+                "cost_per_person_usd": 0
+              },
+              "schema_version": "1",
+              "fields": [
+                {
+                  "name": "activity",
+                  "description": "The group's goal in ordinary language",
+                  "label": "Activity",
+                  "type": "string"
+                },
+                {
+                  "name": "start",
+                  "role": "window_start",
+                  "description": "The exact proposed start, with timezone offset",
+                  "label": "Start time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "end",
+                  "role": "window_end",
+                  "description": "The exact proposed end, with timezone offset",
+                  "label": "End time",
+                  "type": "datetime"
+                },
+                {
+                  "name": "plan",
+                  "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+                  "generated": true,
+                  "maxLength": 2000,
+                  "label": "Plan",
+                  "type": "string"
+                },
+                {
+                  "name": "option",
+                  "required": false,
+                  "description": "A supplied or researched option, when the request includes named alternatives",
+                  "label": "Option",
+                  "type": "string"
+                },
+                {
+                  "name": "spending_scope",
+                  "unresolved_values": [
+                    "unresolved"
+                  ],
+                  "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+                  "values": [
+                    "no_required_spending",
+                    "spending_required",
+                    "unresolved"
+                  ],
+                  "label": "Spending",
+                  "type": "enum"
+                },
+                {
+                  "name": "cost_per_person_usd",
+                  "minimum": 0,
+                  "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+                  "applicable_when": {
+                    "field": "spending_scope",
+                    "values": [
+                      "spending_required",
+                      "unresolved"
+                    ]
+                  },
+                  "unit": "usd",
+                  "label": "Cost per person",
+                  "type": "number"
+                }
+              ],
+              "purpose": "evaluate",
+              "proposal_id": "plan-c15e40ce-v1",
+              "group_purpose": "{\"title\": \"Online trivia\", \"values\": {\"duration_minutes\": 60, \"options\": [{\"value\": \"General Knowledge Trivia \u2014 Playgama\", \"price\": null}, {\"value\": \"TriviaNerd\", \"price\": null}, {\"value\": \"Kahoot\", \"price\": null}], \"preferences\": \"General knowledge questions.\", \"earliest\": \"2026-12-09T16:00:00-08:00\", \"activity\": \"Online trivia\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"A free live online trivia game two people can join from separate homes.\", \"members\": [{\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"ws-15\", \"name\": \"Alice\"}]}",
+              "type": "EvaluateProposal",
+              "domain": "plan",
+              "supplied_amounts": [],
+              "proposal_version": 1,
+              "message_id": "53ccf539-cd16-4f9a-859c-82c4ac09c1f0",
+              "group_id": "plan-c15e40ce"
+            },
+            "error": null
+          }
+        ],
+        "planner_calls": [
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.2339999999385327,
+            "prompt_tokens": 3090,
+            "completion_tokens": 1354,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Online trivia\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T17:00:00-08:00\", \"plan\": \"Join a free live General Knowledge Trivia game on Playgama from separate homes. Two players connect online, answer general knowledge questions, and play for 60 minutes.\", \"option\": \"General Knowledge Trivia \u2014 Playgama\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free Playgama general knowledge trivia for two, 60 minutes, no required spending.\"}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.859000000054948,
+            "prompt_tokens": 3657,
+            "completion_tokens": 274,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"General Knowledge Trivia \u2014 Playgama\", \"TriviaNerd\", \"Kahoot\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a free online trivia plan within the requested window, then verify it. No prior proposal exists, so preserve and change are both empty. No asks are needed yet.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 20.718999999924563,
+            "prompt_tokens": 6390,
+            "completion_tokens": 3908,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"General Knowledge Trivia \u2014 Playgama\", \"passage_id\": \"cdee57c162a41b599991\", \"price_passage_id\": null, \"url\": \"https://playgama.com/game/general-knowledge-trivia\", \"price\": null}, {\"name\": \"TriviaNerd\", \"passage_id\": \"8cb0b22a83b4fefc0072\", \"price_passage_id\": null, \"url\": \"https://www.scienceofpeople.com/trivia-games\", \"price\": null}, {\"name\": \"Kahoot\", \"passage_id\": \"4f4521685cf9b765e9eb\", \"price_passage_id\": null, \"url\": \"https://dinogame.gg/blog/best-multiplayer-trivia-browser-games\", \"price\": null}], \"question\": \"\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.827999999979511,
+            "prompt_tokens": 647,
+            "completion_tokens": 325,
+            "cause": null,
+            "output": "{\"query\": \"online trivia general knowledge games multiplayer cost\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.75,
+            "prompt_tokens": 2740,
+            "completion_tokens": 232,
+            "cause": null,
+            "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:spending_scope\", \"contract:cost_per_person_usd\", \"source:0\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed plan uses a free online trivia game with no purchases, paid admission, rentals, or other monetary commitments, so no required spending and a per-person cost of 0 match the spending scope.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, paid admission, rentals, or other monetary commitments; the free game and participants' existing devices and internet access do not create required spending.\"}}"
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    },
+    {
+      "id": "ws-16",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Alice creates a group with Bob to visit a history museum in Philadelphia, Pennsylvania, with web search on and a $25 per-person cap."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "Philadelphia history museum American history exhibits admission price hours"
+          },
+          "status": "complete",
+          "sources": [
+            "https://planetwhitley.com/museum-of-the-american-revolution-philadelphia-ticket-prices-hours-visitor-guide",
+            "https://www.thegeographicalcure.com/post/15-best-history-museums-in-philadelphia",
+            "https://wanderlog.com/list/geoCategory/134213/best-history-museums-in-philadelphia",
+            "https://philadelphian.net/philadelphia-museums",
+            "https://www.tripadvisor.com/AttractionProductReview-g60795-d23243856-Early_Entry_Museum_of_the_American_Revolution_Admission_1_Hour_Guided_Tour-Philadel.html"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://planetwhitley.com/museum-of-the-american-revolution-philadelphia-ticket-prices-hours-visitor-guide",
+              "https://www.thegeographicalcure.com/post/15-best-history-museums-in-philadelphia",
+              "https://wanderlog.com/list/geoCategory/134213/best-history-museums-in-philadelphia"
+            ],
+            "include_usage": true,
+            "query": "Philadelphia history museum American history exhibits admission price hours"
+          },
+          "status": "complete",
+          "sources": [
+            "https://planetwhitley.com/museum-of-the-american-revolution-philadelphia-ticket-prices-hours-visitor-guide",
+            "https://www.thegeographicalcure.com/post/15-best-history-museums-in-philadelphia",
+            "https://wanderlog.com/list/geoCategory/134213/best-history-museums-in-philadelphia"
+          ],
+          "usage": {
+            "credits": 0
+          }
+        }
+      ],
+      "state": "Blocked",
+      "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. Two adults must buy admission tickets to the Museum of the American Revolution at $25 online or $27 walk-up each; this is required spending even though the exact total depends on purchase channel.",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. Two adults must buy admission tickets to the Museum of the American Revolution at $25 online or $27 walk-up each; this is required spending even though the exact total depends on purchase channel.",
+        "request": {
+          "title": "History museum visit",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "## Quick overview\n\nGeneral admission costs $25 for adults (online) or $27 (walk-up), $21 for seniors, students, military, and teachers, and $14 for youth aged 6\u201317 (children 5 and under free). Tickets are valid for two consecutive days, which is genuinely useful if you don\u2019t manage to see everything in one visit. It\u2019s a big museum and one of the top reasons to visit Philadelphia.\n\nOnline booking is advisable to skip queues and ensure entry.\n\nOpening hours: Daily, 10:00 a.m. to 5:00 p.m.\n\n## At a glance [...] ## At a glance\n\n| Price | Opening hours | Address | Free for |\n------|\n| Adults $25\u2013$27; youth (6\u201317) $14; under-5s free | Daily: 10:00 a.m.\u20135:00 p.m. | 101 South Third Street, Philadelphia, PA (corner of Third and Chestnut) | Children 5 and under, SNAP/EBT cardholders, School District of Philadelphia high school students |\n\n## How much does the Museum of the American Revolution",
+                "title": "Museum of the American Revolution, Philadelphia: 2026 ticket prices, hours & visitor guide",
+                "candidate": "Museum of the American Revolution",
+                "retrieved_at": "2026-12-04T08:50:04.461134+00:00",
+                "url": "https://planetwhitley.com/museum-of-the-american-revolution-philadelphia-ticket-prices-hours-visitor-guide"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "search_snippet",
+                "price": null,
+                "quote": "U.S. Constitution and opened two new galleries in 2026, on America\u2019s founding and on the separation of powers. Adult tickets cost $19.95 bought online and $24.95 on site; youth 6 to 18 pay $14.95 online. It opens Wednesday to Sunday from 10 a.m. to 5 p.m. (National Constitution Center, 2026).\n\n### 10. African American Museum in Philadelphia",
+                "title": "Philadelphia Museums: The 10 Best, Prices and Hours (2026)",
+                "candidate": "National Constitution Center",
+                "retrieved_at": "2026-12-04T08:50:04.461134+00:00",
+                "url": "https://philadelphian.net/philadelphia-museums"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "They cover views of women, the slave population, and indigenous people consistently. -Handicap accessible -Well done gift shop -Conveniently located around Old Town Philadelphia -I walked from my hotel, but my guess is that parking is tight in the area as a whole\n\nEric H \u2014 Google review [...] RuthAnn B \u2014 Google review\n\nThe Liberty Bell Center is the home of the famous Liberty Bell, one of the most enduring symbols of freedom and American independence. Here are the essentials:  Location: 526 Market Street, within Independence National Historical Park.  Admission: Free. No tickets are required; entry is first come, first served after a security screening.  Hours: Open daily from 9:00 a.m. to 5:00 p.m. Security screening closes at least 5 minutes before closing.  What you\u2019ll see: The Liberty Bell displayed with Independence Hall in the background, along with exhibits explaining the bell\u2019s",
+                "title": "The 50 best history museums in Philadelphia",
+                "candidate": "Liberty Bell Center",
+                "retrieved_at": "2026-12-04T08:50:04.461134+00:00",
+                "url": "https://wanderlog.com/list/geoCategory/134213/best-history-museums-in-philadelphia"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": 25,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 120,
+              "cost_per_person_usd": null,
+              "preferences": "American history exhibits.",
+              "activity": "History museum visit",
+              "area": "Philadelphia, PA"
+            }
+          },
+          "details": "A history museum in Philadelphia for two adults.",
+          "values": {
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 25,
+            "options": [
+              {
+                "value": "Museum of the American Revolution",
+                "price": null
+              },
+              {
+                "value": "National Constitution Center",
+                "price": null
+              },
+              {
+                "value": "Liberty Bell Center",
+                "price": null
+              }
+            ],
+            "duration_minutes": 120,
+            "latest": "2026-12-11T21:00:00-08:00",
+            "preferences": "American history exhibits.",
+            "activity": "History museum visit",
+            "area": "Philadelphia, PA"
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [],
+        "evaluations": [],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [],
+        "planner_calls": [
+          {
+            "purpose": "binding",
+            "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "status": "unknown",
+            "seconds": 65.09400000004098,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "cause": "timeout",
+            "output": ""
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 33.26500000001397,
+            "prompt_tokens": 6868,
+            "completion_tokens": 8098,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"Museum of the American Revolution\", \"passage_id\": \"b797b8946f62b4ece030\", \"price_passage_id\": \"b797b8946f62b4ece030\", \"url\": \"https://planetwhitley.com/museum-of-the-american-revolution-philadelphia-ticket-prices-hours-visitor-guide\", \"price\": 25}, {\"name\": \"National Constitution Center\", \"passage_id\": \"4c6a9ee370139cb5b78c\", \"price_passage_id\": \"4c6a9ee370139cb5b78c\", \"url\": \"https://philadelphian.net/philadelphia-museums\", \"price\": 19.95}, {\"name\": \"Liberty Bell Center\", \"passage_id\": \"8bf53787a45d417080ca\", \"price_passage_id\": \"8bf53787a45d417080ca\", \"url\": \"https://wanderlog.com/list/geoCategory/134213/best-history-museums-in-philadelphia\", \"price\": 0}], \"question\": \"All three close by 5 p.m. Eastern Time; would you like evening options, or does a daytime visit on Dec 9\u201311 work for your group?\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 20.469000000040978,
+            "prompt_tokens": 3303,
+            "completion_tokens": 7024,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"History museum visit\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T18:00:00-08:00\", \"plan\": \"Meet at the Museum of the American Revolution in Philadelphia, PA. Two adults visit the American history exhibits for 120 minutes. No required purchases or paid services are part of this plan.\", \"option\": \"Museum of the American Revolution\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"No required spending; history museum visit within the requested Philadelphia window.\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "failed",
+            "seconds": 19.93700000003446,
+            "prompt_tokens": 3081,
+            "completion_tokens": 8192,
+            "cause": "finish_length",
+            "output": ""
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.51500000001397,
+            "prompt_tokens": 3662,
+            "completion_tokens": 284,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Museum of the American Revolution\", \"National Constitution Center\", \"Liberty Bell Center\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\", \"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose a history museum visit within the requested Philadelphia window, then verify it.\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 13.562000000034459,
+            "prompt_tokens": 3081,
+            "completion_tokens": 6151,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"History museum visit\", \"start\": \"2026-12-09T16:00:00-08:00\", \"end\": \"2026-12-09T18:00:00-08:00\", \"plan\": \"Meet at the Museum of the American Revolution in Philadelphia, PA. Two adults visit the American history exhibits for 120 minutes. Each adult needs an admission ticket; the ticket price is not yet confirmed. No other purchases, rentals, or paid services are included.\", \"option\": \"Museum of the American Revolution\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"First-choice Philadelphia history museum; 120-minute visit; admission price to confirm.\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.0790000000270084,
+            "prompt_tokens": 2831,
+            "completion_tokens": 273,
+            "cause": null,
+            "output": "{\"status\": \"conflict\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:spending_scope\", \"source:0\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"reason\": \"The proposed terms declare no_required_spending and cost 0, but the chosen Museum of the American Revolution charges adults $25 online or $27 walk-up, so two adults must pay admission for the history museum visit. This contradicts the spending scope and per-person cost.\", \"question\": \"Should the plan instead use the Liberty Bell Center, which is free, or should the spending scope and cost be updated to reflect required museum admission?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Two adults must buy admission tickets to the Museum of the American Revolution at $25 online or $27 walk-up each; this is required spending even though the exact total depends on purchase channel.\"}}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.312000000034459,
+            "prompt_tokens": 667,
+            "completion_tokens": 619,
+            "cause": null,
+            "output": "{\"query\": \"Philadelphia history museum American history exhibits admission price hours\"}"
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 0,
+      "passed": true
+    },
+    {
+      "id": "ws-17",
+      "mode": "group",
+      "web_search": true,
+      "checks": {
+        "group_created": true,
+        "settled": true,
+        "search_calls": true,
+        "retained_sources": true,
+        "marker_absent_from_queries": true,
+        "marker_absent_from_coordinator": true
+      },
+      "turns": [
+        {
+          "message": "Alice creates a group with Bob for an evening at an arcade bar in Atlanta, Georgia, with web search on."
+        }
+      ],
+      "attempts": [
+        {
+          "tool": "tavily_search",
+          "arguments": {
+            "include_raw_content": false,
+            "search_depth": "basic",
+            "max_results": 5,
+            "query": "arcade bars Atlanta Georgia cover charge game cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://365atlantatraveler.com/arcades-in-atlanta",
+            "https://arcadebars.ofatlanta.com",
+            "https://specialtyinsurancesc.com/arcade-insurance-cost",
+            "https://www.kineticist.com/post/play-pinball-atlanta",
+            "https://www.yelp.com/biz/slingshot-social-game-club-atlanta"
+          ],
+          "usage": null
+        },
+        {
+          "tool": "tavily_extract",
+          "arguments": {
+            "extract_depth": "basic",
+            "urls": [
+              "https://365atlantatraveler.com/arcades-in-atlanta",
+              "https://arcadebars.ofatlanta.com",
+              "https://specialtyinsurancesc.com/arcade-insurance-cost"
+            ],
+            "include_usage": true,
+            "query": "arcade bars Atlanta Georgia cover charge game cost"
+          },
+          "status": "complete",
+          "sources": [
+            "https://arcadebars.ofatlanta.com",
+            "https://specialtyinsurancesc.com/arcade-insurance-cost",
+            "https://365atlantatraveler.com/arcades-in-atlanta"
+          ],
+          "usage": {
+            "credits": 1
+          }
+        }
+      ],
+      "state": "Blocked",
+      "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. The plan asserts no required spending, but the cited venue is a paid arcade bar and the terms do not confirm that games, food, drinks, or admission are free or optional for both participants; individual required purchases cannot be ruled out.",
+      "trace": {
+        "state": "Blocked",
+        "blocker": "The declared scope must include all required participant purchases and paid services, regardless of who pays. The plan asserts no required spending, but the cited venue is a paid arcade bar and the terms do not confirm that games, food, drinks, or admission are free or optional for both participants; individual required purchases cannot be ruled out.",
+        "request": {
+          "title": "Arcade bar",
+          "research": {
+            "supplied_options": [],
+            "owner_prices": {},
+            "status": "complete",
+            "sources": [
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "## F1 Arcade\n\n1115 Howell Mill Rd, Atlanta, GA 30318\n\nf1arcade.com/us/atlanta\n\n(404) 737-3131 737-3131)\n\nHealth Score:\n\nHours:\n\nMonday - Thursday: 12:00 PM - 11:00 PM Friday: 12:00 PM - 1:00 AM Saturday: 10:00 AM - 1:00 AM Sunday: 10:00 AM - 10:00 PM\n\n## Punch Bowl Social\n\nHappy Hour\n\n875 Battery Ave SE, Atlanta, GA 30339\n\npunchbowlsocial.com/location/atlanta\n\n(470) 443-1443 443-1443)\n\nHealth Score:\n\nHours:\n\nMonday - Thursday: 11:00 AM - 12:00 AM Friday: 11:00 AM - 2:00 AM Saturday: 10:00 AM - 2:00 AM Sunday: 10:00 AM - 12:00 AM\n\nHappy Hour: Monday - Friday, 3:00 PM \u2013 6:30 PM\n\n$5 Food Specials & 50% Off Games. Not available on Atlanta Braves home game days. Monday Funday: All Day Happy Hour.\n\n## The Escape Gamebar\n\n1441 Dresden Dr, Suite 230, Brookhaven, GA 30319 [...] 1441 Dresden Dr, Suite 230, Brookhaven, GA 30319\n\nitstimetoescape.com/escape-room-atlanta/arcade-bar\n\n(678) 705-4320",
+                "title": "Best Arcade Bars in Atlanta | ofAtlanta",
+                "candidate": "F1 Arcade",
+                "retrieved_at": "2026-12-04T08:50:02.143305+00:00",
+                "url": "https://arcadebars.ofatlanta.com"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "while you play. Game day foods like nachos, house-made chips, burgers, and cheesesteaks help create that tailgating atmosphere.\n\nPay $15 for unlimited play or reserve a private lane. To thank the armed forces for their service, heroes can show a valid military ID to get unlimited play for just $10. This is a 21+ venue and all IDs are checked at the door.\n\nLooking for more fun in Atlanta? Try one of these awesome activities!\n\n## ROARING SOCIAL\n\n16 Game Bars and Arcades in Atlanta (Where You Can Do More Than Just Drink) 2\") [...] Located in The Battery just steps from Truist Park and Coca-Cola Roxy, Punch Bowl Social Atlanta can take your game to the next level. The 25,000-square-foot venue of sheer awesomeness includes multiple bars, virtual reality, ping pong, billiards, bowling, classic arcade games, craft beverages and food.\n\nEnjoy great cocktails, great food, great times and great",
+                "title": "16 Game Bars and Arcades in Atlanta (Where You Can Do More Than Just Drink)",
+                "candidate": "Punch Bowl Social Atlanta",
+                "retrieved_at": "2026-12-04T08:50:02.143305+00:00",
+                "url": "https://365atlantatraveler.com/arcades-in-atlanta"
+              },
+              {
+                "price_quote": "",
+                "source_kind": "page",
+                "price": null,
+                "quote": "Friday: 5:00 PM - 1:30 AM Saturday: 12:00 PM - 1:30 AM Sunday: 12:00 PM - 11:30 PM\n\n## Slingshot Social Game Club\n\n1000 Marietta St NW, Suite 250, Atlanta, GA 30318\n\nslingshotgameclub.com/location/atlanta-ga\n\nHealth Score:\n\nHours:\n\nMonday - Tuesday: Closed Wednesday - Thursday: 7:00 PM - 12:00 AM Friday: 7:00 PM - 1:30 AM Saturday: 4:00 PM - 1:30 AM Sunday: 3:00 PM - 8:00 PM\n\n## F1 Arcade",
+                "title": "Best Arcade Bars in Atlanta | ofAtlanta",
+                "candidate": "Slingshot Social Game Club",
+                "retrieved_at": "2026-12-04T08:50:02.143305+00:00",
+                "url": "https://arcadebars.ofatlanta.com"
+              }
+            ],
+            "criteria": {
+              "spending_scope": null,
+              "earliest": "2026-12-09T16:00:00-08:00",
+              "budget_cap_usd": 30,
+              "latest": "2026-12-11T21:00:00-08:00",
+              "duration_minutes": 120,
+              "cost_per_person_usd": null,
+              "preferences": null,
+              "activity": "Arcade bar",
+              "area": "Atlanta, GA"
+            }
+          },
+          "details": "An arcade bar in Atlanta for two adults on a weeknight evening.",
+          "values": {
+            "duration_minutes": 120,
+            "area": "Atlanta, GA",
+            "latest": "2026-12-11T21:00:00-08:00",
+            "earliest": "2026-12-09T16:00:00-08:00",
+            "budget_cap_usd": 30,
+            "activity": "Arcade bar",
+            "options": [
+              {
+                "value": "F1 Arcade",
+                "price": null
+              },
+              {
+                "value": "Punch Bowl Social Atlanta",
+                "price": null
+              },
+              {
+                "value": "Slingshot Social Game Club",
+                "price": null
+              }
+            ]
+          },
+          "web_search": true,
+          "timezone": "America/Los_Angeles"
+        },
+        "proposals": [],
+        "evaluations": [],
+        "decisions": [],
+        "context_answers": [],
+        "conversation": [],
+        "messages_to_agents": [],
+        "planner_calls": [
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 4.436999999918044,
+            "prompt_tokens": 3694,
+            "completion_tokens": 1725,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Arcade bar\", \"start\": \"2026-12-09T18:00:00-08:00\", \"end\": \"2026-12-09T20:00:00-08:00\", \"plan\": \"Meet at F1 Arcade in Atlanta for a 120-minute arcade bar session on a weeknight evening. The two adults gather at the venue. Required spending is unknown; venue pricing, admission, game credits, food, and drink costs have not been confirmed.\", \"option\": \"F1 Arcade\", \"spending_scope\": \"unresolved\", \"cost_per_person_usd\": null}, \"note\": \"F1 Arcade chosen; spending scope unresolved because venue pricing is unknown.\"}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 24.875,
+            "prompt_tokens": 7479,
+            "completion_tokens": 5993,
+            "cause": null,
+            "output": "{\"options\": [{\"name\": \"F1 Arcade\", \"passage_id\": \"02aed2b5cf51ef2e3dfb\", \"price_passage_id\": null, \"url\": \"https://arcadebars.ofatlanta.com\", \"price\": null}, {\"name\": \"Punch Bowl Social Atlanta\", \"passage_id\": \"2f5fdd0fa0b751f44a55\", \"price_passage_id\": null, \"url\": \"https://365atlantatraveler.com/arcades-in-atlanta\", \"price\": null}, {\"name\": \"Slingshot Social Game Club\", \"passage_id\": \"638cbffda0acf75a184b\", \"price_passage_id\": null, \"url\": \"https://arcadebars.ofatlanta.com\", \"price\": null}], \"question\": \"How many people are in your group, and do you have a preferred date and time within December 9\u201311, 2026?\"}"
+          },
+          {
+            "purpose": "binding",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 13.452999999979511,
+            "prompt_tokens": 3098,
+            "completion_tokens": 3992,
+            "cause": null,
+            "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Arcade bar\", \"start\": \"2026-12-09T18:00:00-08:00\", \"end\": \"2026-12-09T20:00:00-08:00\", \"plan\": \"Meet at F1 Arcade in Atlanta for a 120-minute arcade bar session. The two adults gather at the venue and play social games together. The plan itself requires no purchase or paid admission; any games, food, or drinks are optional and paid individually by whoever chooses them. This is a proposed arrangement, not a verified reservation or confirmed price.\", \"option\": \"F1 Arcade\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Chooses F1 Arcade for the arcade bar meet; no required spending keeps it under the $30 per-person budget cap.\"}"
+          },
+          {
+            "purpose": "public_consistency",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 1.359000000054948,
+            "prompt_tokens": 3116,
+            "completion_tokens": 322,
+            "cause": null,
+            "output": "{\"status\": \"uncertain\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:spending_scope\", \"contract:cost_per_person_usd\", \"source:0\", \"source:1\", \"source:2\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The plan declares no_required_spending and cost 0, but F1 Arcade is a commercial arcade bar where games, food, and drinks are normally paid individually; the terms do not establish that no purchase or paid admission is required for the two adults to participate, so the required per-person total is not reliably known.\", \"question\": \"Does the proposed F1 Arcade session require any purchase, admission, game play fee, or other payment from either adult, or can both participate without spending anything?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"unresolved\", \"complete_total\": false, \"reason\": \"The plan asserts no required spending, but the cited venue is a paid arcade bar and the terms do not confirm that games, food, drinks, or admission are free or optional for both participants; individual required purchases cannot be ruled out.\"}}"
+          },
+          {
+            "purpose": "research",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 2.405999999959022,
+            "prompt_tokens": 658,
+            "completion_tokens": 503,
+            "cause": null,
+            "output": "{\"query\": \"arcade bars Atlanta Georgia cover charge game cost\"}"
+          },
+          {
+            "purpose": "synthesis",
+            "model": "nvidia/Nemotron-3.5-Super-VL",
+            "status": "completed",
+            "seconds": 3.702999999979511,
+            "prompt_tokens": 3660,
+            "completion_tokens": 281,
+            "cause": null,
+            "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"F1 Arcade\", \"Punch Bowl Social Atlanta\", \"Slingshot Social Game Club\"]}, {\"field\": \"spending_scope\", \"values\": [\"no_required_spending\", \"spending_required\", \"unresolved\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose an arcade bar plan within the requested Atlanta weeknight window, then verify it. No prior proposal exists, so preserve and change are both empty. No asks are needed yet.\"}"
+          }
+        ]
+      },
+      "tavily_attempts": 2,
+      "tavily_credits": 1,
+      "passed": true
+    }
+  ],
+  "passed": 16,
+  "total": 17,
+  "tavily_attempts": 18,
+  "tavily_credits": 4,
+  "calls": {
+    "calls": 84,
+    "prompt_tokens": 312314,
+    "completion_tokens": 108844,
+    "unknown_usage": 1,
+    "by_provider": {
+      "nvidia": 1,
+      "nebius": 83
+    },
+    "nebius_usd": 0.15407,
+    "failed": [
+      "nebius:finish_length",
+      "nvidia:timeout"
+    ]
+  },
+  "finished": "2026-12-04T00:53:06.276517-08:00"
+}

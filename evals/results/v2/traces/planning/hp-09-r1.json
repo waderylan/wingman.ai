@@ -1,0 +1,1832 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Minor-league baseball game",
+    "details": "Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.",
+    "values": {
+      "spending_scope": "spending_required",
+      "earliest": "2026-12-12T17:00:00-08:00",
+      "budget_cap_usd": 20,
+      "options": [
+        {
+          "value": "Harbor Hawks at Tidewater Field, lawn seats",
+          "price": null
+        },
+        {
+          "value": "Valley Vipers at Copperline Park, bleacher seats",
+          "price": null
+        }
+      ],
+      "duration_minutes": 180,
+      "latest": "2026-12-12T22:30:00-08:00",
+      "cost_per_person_usd": 14,
+      "activity": "Minor-league baseball game"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": null,
+        "spending_scope": "spending_required",
+        "option": "Harbor Hawks at Tidewater Field, lawn seats",
+        "activity": "Minor-league baseball game",
+        "end": "2026-12-12T22:00:00-08:00",
+        "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks game; each person buys one general admission lawn-seat ticket. Ticket price is not yet confirmed by the box office.",
+        "start": "2026-12-12T19:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Evening Harbor Hawks game at Tidewater Field on lawn seats; meet at main gate, one ticket each, price unconfirmed."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 14,
+        "spending_scope": "spending_required",
+        "option": "Harbor Hawks at Tidewater Field, lawn seats",
+        "activity": "Minor-league baseball game",
+        "end": "2026-12-12T20:00:00-08:00",
+        "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.",
+        "start": "2026-12-12T17:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "First listed option fits the evening window and per-person budget."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 14,
+        "spending_scope": "spending_required",
+        "option": "Harbor Hawks at Tidewater Field, lawn seats",
+        "activity": "Minor-league baseball game",
+        "end": "2026-12-12T21:30:00-08:00",
+        "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+        "start": "2026-12-12T18:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Later start avoids Alice and Bob's conflicts while keeping Harbor Hawks lawn seats at $14 per person."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "unknown",
+      "reasons": [
+        {
+          "category": "missing_information",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T02:00:00+00:00",
+          "start": "2026-12-13T01:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T02:30:00+00:00",
+          "start": "2026-12-12T17:00:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "980789f0-5ac2-4915-a355-5ad1e69ecde5",
+        "terms": {
+          "start": "2026-12-12T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks game; each person buys one general admission lawn-seat ticket. Ticket price is not yet confirmed by the box office.",
+          "end": "2026-12-12T22:00:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v1",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"activity\": \"Minor-league baseball game\", \"latest\": \"2026-12-12T22:30:00-08:00\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "980789f0-5ac2-4915-a355-5ad1e69ecde5",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c3049ed9-48bf-450f-b10f-4aeb3921dc38",
+        "terms": {
+          "start": "2026-12-12T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks game; each person buys one general admission lawn-seat ticket. Ticket price is not yet confirmed by the box office.",
+          "end": "2026-12-12T22:00:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v1",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"activity\": \"Minor-league baseball game\", \"latest\": \"2026-12-12T22:30:00-08:00\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "c3049ed9-48bf-450f-b10f-4aeb3921dc38",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ab153bb9-6e3c-4f5b-b3a5-a91941e00a1a",
+        "terms": {
+          "start": "2026-12-12T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks game; each person buys one general admission lawn-seat ticket. Ticket price is not yet confirmed by the box office.",
+          "end": "2026-12-12T22:00:00-08:00",
+          "cost_per_person_usd": null
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v1",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"duration_minutes\": 180, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"activity\": \"Minor-league baseball game\", \"latest\": \"2026-12-12T22:30:00-08:00\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "ab153bb9-6e3c-4f5b-b3a5-a91941e00a1a",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "13170a8f-cc76-4f61-8b5f-cc6651ad4285",
+        "terms": {
+          "start": "2026-12-12T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.",
+          "end": "2026-12-12T20:00:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v2",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "13170a8f-cc76-4f61-8b5f-cc6651ad4285",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "368eebf2-09c1-4ec6-b5c4-f7e84be99e71",
+        "terms": {
+          "start": "2026-12-12T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.",
+          "end": "2026-12-12T20:00:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v2",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "368eebf2-09c1-4ec6-b5c4-f7e84be99e71",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7008b657-f420-4093-bea5-8209dca277a5",
+        "terms": {
+          "start": "2026-12-12T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.",
+          "end": "2026-12-12T20:00:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v2",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 2,
+        "message_id": "7008b657-f420-4093-bea5-8209dca277a5",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "a091ab81-b210-41ee-ac6c-915af27e90b7",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "message_id": "a091ab81-b210-41ee-ac6c-915af27e90b7",
+        "proposal_id": "plan-4be72e7c-v3",
+        "type": "PlanAgreed",
+        "title": "Minor-league baseball game",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "e3f0cc52-2768-40b5-9e21-3bdacbb7b7a9",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "message_id": "e3f0cc52-2768-40b5-9e21-3bdacbb7b7a9",
+        "proposal_id": "plan-4be72e7c-v3",
+        "type": "PlanAgreed",
+        "title": "Minor-league baseball game",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "7c02228f-9e5b-4257-b675-facf06afc9be",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "message_id": "7c02228f-9e5b-4257-b675-facf06afc9be",
+        "proposal_id": "plan-4be72e7c-v3",
+        "type": "PlanAgreed",
+        "title": "Minor-league baseball game",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c3ba6ad0-6a96-4c1c-94e8-2d3ccb17c2d0",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "c3ba6ad0-6a96-4c1c-94e8-2d3ccb17c2d0",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ab1d0253-5617-458f-855c-49123ffe4b02",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "ab1d0253-5617-458f-855c-49123ffe4b02",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "8b932b9c-0db8-4f43-ae8a-cbef68470194",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "8b932b9c-0db8-4f43-ae8a-cbef68470194",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "962708e9-1d7b-4ac1-9b5f-9b3c2a759678",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "962708e9-1d7b-4ac1-9b5f-9b3c2a759678",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "6b86ee0f-d877-41df-bb5d-26b999cfa46e",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "6b86ee0f-d877-41df-bb5d-26b999cfa46e",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "ad61e141-6426-4f50-8636-0292985a4222",
+        "terms": {
+          "start": "2026-12-12T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Harbor Hawks at Tidewater Field, lawn seats",
+          "activity": "Minor-league baseball game",
+          "plan": "Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.",
+          "end": "2026-12-12T21:30:00-08:00",
+          "cost_per_person_usd": 14
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-4be72e7c-v3",
+        "group_purpose": "{\"title\": \"Minor-league baseball game\", \"values\": {\"spending_scope\": \"spending_required\", \"earliest\": \"2026-12-12T17:00:00-08:00\", \"budget_cap_usd\": 20, \"options\": [{\"value\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"price\": null}, {\"value\": \"Valley Vipers at Copperline Park, bleacher seats\", \"price\": null}], \"duration_minutes\": 180, \"latest\": \"2026-12-12T22:30:00-08:00\", \"cost_per_person_usd\": 14, \"activity\": \"Minor-league baseball game\"}, \"details\": \"Ticket prices for both games are not confirmed yet; the box offices have not posted them. The price would be one general admission ticket per person. Both parks play an evening game; meet at the main gate.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 3,
+        "message_id": "ad61e141-6426-4f50-8636-0292985a4222",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "4ca1fc10-b48e-4934-bd3f-1ad139c68073",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T22:30:00-08:00",
+        "window_start": "2026-12-12T17:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "4ca1fc10-b48e-4934-bd3f-1ad139c68073",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "c814115b-9c3e-44ff-9fe7-eef9bdc6f484",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T22:30:00-08:00",
+        "window_start": "2026-12-12T17:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "c814115b-9c3e-44ff-9fe7-eef9bdc6f484",
+        "group_id": "plan-4be72e7c"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.452999999979511,
+      "prompt_tokens": 1503,
+      "completion_tokens": 168,
+      "cause": null,
+      "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [\"value:spending_scope\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"Each person must buy one general admission ticket, but the box office has not confirmed the price, so the required total per person is unknown.\", \"question\": \"What is the confirmed price per general admission lawn-seat ticket for the Harbor Hawks game at Tidewater Field?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each person must buy one ticket, but the price is not yet confirmed.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.0,
+      "prompt_tokens": 1349,
+      "completion_tokens": 143,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"reason\": \"The proposed terms match the selected option, time bounds, duration, spending scope, and supplied per-person total, and the plan states each person purchases one general admission lawn ticket.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must purchase one general admission lawn ticket, and the supplied total of $14 per person covers that required admission.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 4.390999999945052,
+      "prompt_tokens": 3809,
+      "completion_tokens": 572,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Minor-league baseball game\", \"start\": \"2026-12-12T18:30:00-08:00\", \"end\": \"2026-12-12T21:30:00-08:00\", \"plan\": \"Gather at Tidewater Field's main gate before the Harbor Hawks evening game; everyone buys one general admission lawn ticket and watches the three-hour game.\", \"option\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 14}, \"note\": \"Later start avoids Alice and Bob's conflicts while keeping Harbor Hawks lawn seats at $14 per person.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 5.342999999993481,
+      "prompt_tokens": 1347,
+      "completion_tokens": 116,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed terms match the selected option, time bounds, duration, spending scope, and supplied per-person total.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Everyone must buy one general admission lawn ticket, and the supplied total of $14 per person covers that required admission.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.625,
+      "prompt_tokens": 3485,
+      "completion_tokens": 275,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice and Bob objected to the 17:00\u201320:00 start due to schedule conflicts. Move the game later within the owner's 17:00\u201322:30 window using answered availability, keeping the Harbor Hawks option, spending scope, activity, and $14 per-person cost unchanged.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 40.14099999994505,
+      "prompt_tokens": 2555,
+      "completion_tokens": 1699,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Minor-league baseball game\", \"start\": \"2026-12-12T17:00:00-08:00\", \"end\": \"2026-12-12T20:00:00-08:00\", \"plan\": \"Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.\", \"option\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 14}, \"note\": \"First listed option fits the evening window and per-person budget.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.875,
+      "prompt_tokens": 2228,
+      "completion_tokens": 151,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; propose initial terms within the requested window and budget, then verify.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.1869999999180436,
+      "prompt_tokens": 1330,
+      "completion_tokens": 142,
+      "cause": null,
+      "output": "{\"status\": \"uncertain\", \"field\": \"cost_per_person_usd\", \"requirement_ids\": [], \"term_fields\": [\"cost_per_person_usd\"], \"reason\": \"Each person must buy one general admission ticket, but the box office has not confirmed the price, so the required total per person is unknown.\", \"question\": \"What is the confirmed price per general admission lawn-seat ticket for the Harbor Hawks game at Tidewater Field?\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": false, \"reason\": \"Each person must buy one ticket, but the price is not yet confirmed.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.577999999979511,
+      "prompt_tokens": 2244,
+      "completion_tokens": 151,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial proposal for minor-league baseball game within requested window and budget, then verify feasibility.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 15.859000000054948,
+      "prompt_tokens": 3508,
+      "completion_tokens": 1996,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Minor-league baseball game\", \"start\": \"2026-12-12T18:30:00-08:00\", \"end\": \"2026-12-12T21:30:00-08:00\", \"plan\": \"Meet at the main gate of Tidewater Field for the Harbor Hawks evening game; each person purchases one general admission lawn ticket and attends the 3-hour game.\", \"option\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 14}, \"note\": \"Later start avoids Alice and Bob's conflicts while keeping Harbor Hawks lawn seats at $14 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 27.07799999997951,
+      "prompt_tokens": 2544,
+      "completion_tokens": 3012,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Minor-league baseball game\", \"start\": \"2026-12-12T19:00:00-08:00\", \"end\": \"2026-12-12T22:00:00-08:00\", \"plan\": \"Meet at the main gate of Tidewater Field for the Harbor Hawks game; each person buys one general admission lawn-seat ticket. Ticket price is not yet confirmed by the box office.\", \"option\": \"Harbor Hawks at Tidewater Field, lawn seats\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": null}, \"note\": \"Evening Harbor Hawks game at Tidewater Field on lawn seats; meet at main gate, one ticket each, price unconfirmed.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "request_apply",
+      "at": "2026-12-04T01:24:52.165456-08:00"
+    },
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:26:44.910376-08:00",
+      "proposal_id": "plan-4be72e7c-v3"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:26:45.129572-08:00",
+      "proposal_id": "plan-4be72e7c-v3"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T01:26:45.379896-08:00",
+      "proposal_id": "plan-4be72e7c-v3"
+    }
+  ]
+}
