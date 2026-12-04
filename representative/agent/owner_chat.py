@@ -158,10 +158,12 @@ class OwnerChat:
                 if not passage:
                     raise ToolInputError("Select a passage ID returned by the research tools")
                 citations.append({k: passage[k] for k in ("url", "title", "quote", "retrieved_at", "source_kind")})
-            if not citations and not args["reply"].rstrip().endswith("?"):
-                raise ToolInputError("Support factual answers with source passages, or ask one clarification")
+            if args["clarification"] and citations:
+                raise ToolInputError("A clarification asks the owner one question and cites no passages")
+            if not args["clarification"] and not citations:
+                raise ToolInputError("Support factual answers with source passages, or set clarification to ask one question")
             reply = args["reply"] + (" Some source pages couldn't be checked." if failed else "")
-            return {"reply": reply, "sources": citations}
+            return {"reply": reply, "sources": citations, "clarification": args["clarification"]}
 
         tools = [Tool("tavily_search", "Search public web information using stated public criteria; no participant names or private records.",
                       {"type": "object", "additionalProperties": False, "required": ["query"],
@@ -170,8 +172,9 @@ class OwnerChat:
                       {"type": "object", "additionalProperties": False, "required": ["urls"],
                        "properties": {"urls": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "string"}}}}, extract),
                  Tool("answer_research", "Answer from exact source passages, or ask one missing clarification.",
-                      {"type": "object", "additionalProperties": False, "required": ["reply", "citations"],
+                      {"type": "object", "additionalProperties": False, "required": ["reply", "citations", "clarification"],
                        "properties": {"reply": {"type": "string"},
+                         "clarification": {"type": "boolean", "description": "True when the reply asks the owner one missing fact and cites nothing."},
                          "citations": {"type": "array", "items": {"type": "object", "additionalProperties": False,
                            "required": ["passage_id"], "properties": {"passage_id": {"type": "string", "minLength": 20, "maxLength": 20}}}}}}, finish)]
         messages = [{"role": "system", "content":
@@ -183,7 +186,7 @@ class OwnerChat:
             "Never read private records, write anything, change grants or approve a plan. Budget limits are not prices. "
             "A single component price is not a complete required total. Distinguish estimates from verified facts and never claim current availability. "
             "An unknown complete cost cannot establish that an option fits the budget. Describe supported matches and state that total cost is unknown instead of calling them under-budget options. "
-            "Search again when the owner changes criteria. Call answer_research with a concise answer and supporting passage IDs from the tools, or one specific clarification with no citations. Code attaches the original source links and text. "
+            "Search again when the owner changes criteria. Call answer_research with a concise answer and supporting passage IDs from the tools, or one specific clarification with clarification true and no citations. Code attaches the original source links and text. "
             "Do not invent source URLs or claim a search succeeded when it failed."},
             {"role": "user", "content": json.dumps({"message": text, "public_task": previous})}]
         result = await build_tool_loop(self.model, tools, "answer_research", max_turns=6,
@@ -198,7 +201,7 @@ class OwnerChat:
             public_task["sources"] = previous.get("sources", [])
             public_task["answer"] = previous.get("answer", "")
         self.state.put("research", public_task)
-        self.task.update(intent="research", statement=text, pending_question=answer if answer.rstrip().endswith("?") else "")
+        self.task.update(intent="research", statement=text, pending_question=answer if verified.get("clarification") else "")
         self.state.put("private", self.task)
         return self._finish_reply(turn_id, plain(answer), shown)
 

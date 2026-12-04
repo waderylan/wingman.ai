@@ -21,7 +21,7 @@ from representative.agent.intake_research import IntakeResearch
 from representative.agent.loop import Tool, ToolInputError
 from representative.agent.owner_inputs import next_days
 from representative.agent.progress import Progress
-from representative.models.client import usage_scope
+from representative.models.client import owner_turn, usage_scope
 from representative.models.structured import structured_result
 from schemas.requests import (
     CONTEXT_EDITS_SCHEMA, quoted_duration, request_errors, request_values_schema, resolved_title,
@@ -142,7 +142,7 @@ class Intake:
         async with self._lock:
             self.progress.step(operation_id, "Reading your message")
             try:
-                with usage_scope(operation=operation_id):
+                with usage_scope(operation=operation_id), owner_turn(operation_id):
                     return await asyncio.wait_for(self._reply(draft_id, text[:MAX_MESSAGE_CHARS], users, request, date_only,
                                                               operation_id, web_search),
                                                   TURN_SECONDS + (SEARCH_SECONDS if web_search else 0))
