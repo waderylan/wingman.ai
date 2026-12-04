@@ -14,6 +14,11 @@ ROUTES = ["nvidia/Nemotron-3.5-Super-VL", "nvidia/nemotron-3.5-super-vl-120b-a12
 GROUP = {"request": {"timezone": "America/Los_Angeles"}}
 
 
+class AllowedQuota:
+    async def allow(self, provider):
+        return True
+
+
 @pytest.fixture
 def step(monkeypatch):
     for provider in ("NEBIUS", "NVIDIA"):
@@ -36,7 +41,8 @@ def test_failed_fallback_attempts_are_counted_and_persisted(step, tmp_path):
                     response("stop", {"prompt_tokens": 20, "completion_tokens": 10})])
 
     async def run():
-        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(lambda request: next(replies))),
+        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(lambda request: next(replies)),
+                                                  quota=AllowedQuota()),
                                  tmp_path / "calls.jsonl")
         try:
             result = await baseline.one_step(model, GROUP, [], [])
@@ -62,7 +68,8 @@ def test_failed_operation_keeps_partial_and_unknown_usage(step, tmp_path):
     replies = iter([response("length", {"prompt_tokens": 1000}), httpx.Response(401)])
 
     async def run():
-        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(lambda request: next(replies))),
+        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(lambda request: next(replies)),
+                                                  quota=AllowedQuota()),
                                  tmp_path / "calls.jsonl")
         try:
             result = await baseline.one_step(model, GROUP, [], [])
@@ -85,7 +92,7 @@ def test_cancelled_attempt_remains_unknown_in_durable_ledger(step, tmp_path):
             dispatched.set()
             await asyncio.Event().wait()
 
-        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(pending)),
+        model = baseline.Metered(CoordinatorModel(ROUTES, transport=httpx.MockTransport(pending), quota=AllowedQuota()),
                                  tmp_path / "calls.jsonl")
         try:
             task = asyncio.create_task(baseline.one_step(model, GROUP, [], []))

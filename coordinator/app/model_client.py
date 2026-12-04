@@ -16,7 +16,6 @@ import logging
 import os
 import time
 import uuid
-from collections import deque
 from dataclasses import dataclass, replace
 
 import httpx
@@ -28,6 +27,8 @@ from coordinator.app.lifecycle import now
 from schemas.model_output import without_placeholders
 from shared.models.catalog import COORDINATOR_MODELS as MODELS, PROVIDERS
 from shared.models.tool_calls import structured_tool_output
+from shared.models.quota import QuotaUnavailable, RemoteQuota
+from coordinator.app.provider_quota import configured_quota
 
 log = logging.getLogger(__name__)
 
@@ -61,13 +62,13 @@ class Answer:
 
 
 class CoordinatorModel:
-    def __init__(self, routes: list[str], db=None, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, routes: list[str], db=None, transport: httpx.AsyncBaseTransport | None = None, *, quota=None):
         for model in routes:
             if model not in MODELS:
                 raise ValueError(f"model {model!r} is not in shared/models/catalog.py")
         self.routes = routes
         self.db = db
-        self._sent: dict[str, deque] = {}
+        self.quota = quota if quota is not None else configured_quota(db) if db is not None else RemoteQuota()
         self._unavailable_until: dict[str, float] = {}
         self._http = httpx.AsyncClient(timeout=TIMEOUT, transport=transport)
         self._admit_attempt = None
@@ -83,18 +84,6 @@ class CoordinatorModel:
 
     async def close(self):
         await self._http.aclose()
-
-    def _allow(self, provider: str) -> bool:
-        limit = PROVIDERS[provider]["requests_per_minute"]
-        if limit is None:
-            return True
-        window = self._sent.setdefault(provider, deque())
-        while window and time.monotonic() - window[0] > 60:
-            window.popleft()
-        if len(window) >= limit:
-            return False
-        window.append(time.monotonic())
-        return True
 
     async def complete_json(self, messages: list[dict], schema: dict, purpose: dict) -> Answer:
         """Returns the model's JSON object as text; `purpose` (group and operation IDs) goes to the ledger."""
@@ -137,7 +126,14 @@ class CoordinatorModel:
                 causes.append(f"{provider}:not_configured")
                 continue
             for attempt in range(2):
-                if not self._allow(provider):
+                try:
+                    allowed = await self.quota.allow(provider)
+                except Exception as exc:
+                    if not isinstance(exc, QuotaUnavailable):
+                        log.warning("Shared provider admission failed: %s", type(exc).__name__)
+                    causes.append(f"{provider}:quota_unavailable")
+                    break
+                if not allowed:
                     causes.append(f"{provider}:paced")
                     break
                 accounted = self._admit_attempt is not None and bool(purpose.get("op_id"))

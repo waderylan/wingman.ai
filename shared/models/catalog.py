@@ -3,8 +3,10 @@
 # force_single_tool: name the tool in tool_choice when only one is offered; otherwise send "auto".
 PROVIDERS = {
     "nebius": {"base_url_env": "NEBIUS_BASE_URL", "key_env": "NEBIUS_API_KEY", "requests_per_minute": None,
+               "hosts": ["api.tokenfactory.nebius.com"],
                "force_single_tool": False},
     "nvidia": {"base_url_env": "NVIDIA_BASE_URL", "key_env": "NVIDIA_API_KEY", "requests_per_minute": 40,
+               "hosts": ["integrate.api.nvidia.com"],
                "force_single_tool": True},
 }
 

@@ -217,8 +217,11 @@ def preferences_for(person):
 
 def environment(manifest):
     merged = {**dotenv_values(ENV_FILE), **os.environ}
+    authority = (merged.get("MODEL_QUOTA_COORDINATOR_URL") or merged.get("COORDINATOR_URL")
+                 or json.loads((ROOT / "representative/config/service.json").read_text(encoding="utf-8"))["coordinator_url"])
     merged.update(FIRESTORE_EMULATOR_HOST=manifest.get("emulator", APP_EMULATOR), GCP_PROJECT_ID=manifest["project"],
                   TASK_QUEUE="local", COORDINATOR_URL=manifest["coordinator_url"],
+                  MODEL_QUOTA_COORDINATOR_URL=authority,
                   PYTHONUNBUFFERED="1", PYTHONUTF8="1", **manifest.get("environment", {}))
     return {k: str(v) for k, v in merged.items() if v is not None}
 

@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 from contextlib import AsyncExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,6 +23,7 @@ from representative.chat.host import build_host
 from representative.models.client import ModelClient
 from representative.provisioning import Provisioner
 from representative.service import Service
+from shared.models.quota import RemoteQuota
 
 ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger(__name__)
@@ -31,9 +33,11 @@ async def run(config: dict):
     state_dir = ROOT / config["state_dir"]
     accounts = Accounts(state_dir / "accounts.sqlite")
     async with AsyncExitStack() as resources:
-        model = ModelClient(config["models"])
+        quota = RemoteQuota(os.environ.get("MODEL_QUOTA_COORDINATOR_URL") or config["coordinator_url"])
+        model = ModelClient(config["models"], quota=quota)
         resources.push_async_callback(model.close)
-        intake_model = ModelClient(config.get("intake_models", config["models"]), purpose="intake", timeout_seconds=15.0)
+        intake_model = ModelClient(config.get("intake_models", config["models"]), purpose="intake", timeout_seconds=15.0,
+                                   quota=quota)
         resources.push_async_callback(intake_model.close)
         provisioner = Provisioner.from_environment(state_dir, config["a2a"]["public_url"], config["coordinator_url"], accounts)
         service = Service(state_dir, config["app_url"], config["coordinator_url"], accounts, provisioner, model, intake_model,

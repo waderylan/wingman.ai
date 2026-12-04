@@ -19,7 +19,7 @@ from a2a.types import TaskState
 
 from coordinator.app.api_models import (
     OWNER_ID_PATTERN, AgentBody, ContextRequestBody, DecisionBody, DispatchBody, EnrollmentBody,
-    FriendRequestBody, GroupMessageBody, JoinBody, ReopenBody, SkipAnswerBody, WebSearchBody,
+    FriendRequestBody, GroupMessageBody, JoinBody, ModelQuotaBody, ReopenBody, SkipAnswerBody, WebSearchBody,
 )
 from coordinator.app.views import group_view as build_group_view, member_view, owner_home as build_owner_home, owner_sync
 from coordinator.app.a2a_client import A2AParticipantClient, AgentUnavailable, answer_from
@@ -28,6 +28,8 @@ from coordinator.app.auth import owner_from, verify_cloud_task, verify_enrollmen
 from coordinator.app.lifecycle import Lifecycle
 from coordinator.app.lifecycle_rules import Conflict, MembershipBusy, RateLimited
 from coordinator.app.model_client import CoordinatorModel
+from coordinator.app.provider_quota import configured_quota
+from shared.models.quota import QuotaUnavailable, RemoteQuota
 from coordinator.app.outbox import DRAFT_SECONDS, Dispatcher
 from coordinator.app.proposals import domains, request_errors
 from schemas.validation import validation_errors
@@ -77,6 +79,20 @@ async def sweep_idle(dispatcher: Dispatcher):
 
 
 app = FastAPI(title="Coordinator", lifespan=lifespan)
+
+
+@app.post("/internal/model-quota")
+async def reserve_model_quota(body: ModelQuotaBody, request: Request):
+    verify_enrollment(request, settings)
+    quota = configured_quota(request.app.state.db)
+    if isinstance(quota, RemoteQuota) and request.headers.get("X-Model-Quota-Forwarded"):
+        raise HTTPException(503, "Shared provider admission has a forwarding cycle")
+    try:
+        allowed = (await quota.reserve(body.provider, body.identity, forwarded=True) if isinstance(quota, RemoteQuota)
+                   else await quota.reserve(body.provider, body.identity))
+    except QuotaUnavailable:
+        raise HTTPException(503, "Shared provider admission is unavailable") from None
+    return {"allowed": allowed}
 
 
 @app.get("/health")

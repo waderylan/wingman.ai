@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from chat import ChatExecutor
-from evaluator import EvaluationLimitReached, Evaluator, OwnerRecords, build_model
+from evaluator import AdmittedLiteLlm, EvaluationLimitReached, Evaluator, OwnerRecords, build_model
 from personal_context import ParticipantLedger
 from schemas.proposals import proposal_errors
 
@@ -179,14 +179,18 @@ def agent_card(name: str, public_url: str) -> AgentCard:
 class KeyRouter:
     """Sends each request to the app for its bearer key: the card is public, any other key is refused."""
 
-    def __init__(self, card_app, groups_app, chat_app, groups_key: str, chat_key: str):
+    def __init__(self, card_app, groups_app, chat_app, groups_key: str, chat_key: str, models=()):
         self.card_app = card_app
         self.keyed = [(f"Bearer {groups_key}".encode(), groups_app), (f"Bearer {chat_key}".encode(), chat_app)]
+        self.models = models
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "lifespan":
             while (await receive())["type"] != "lifespan.shutdown":
                 await send({"type": "lifespan.startup.complete"})
+            for model in self.models:
+                if isinstance(model, AdmittedLiteLlm):
+                    await model.close()
             await send({"type": "lifespan.shutdown.complete"})
             return
         if scope["path"] == AGENT_CARD_WELL_KNOWN_PATH:
@@ -204,15 +208,17 @@ def build_app(config: dict) -> KeyRouter:
     credentials = json.loads((data_dir / "credentials.json").read_text(encoding="utf-8"))
     records = OwnerRecords(data_dir)
     card = agent_card(records.profile["name"], config["a2a"]["public_url"])
+    evaluator = Evaluator(records, config["model"])
+    chat_model = build_model(config["model"])
     groups = DefaultRequestHandler(
-        agent_executor=ContractExecutor(Evaluator(records, config["model"]), data_dir),
+        agent_executor=ContractExecutor(evaluator, data_dir),
         task_store=InMemoryTaskStore(), agent_card=card)
-    chat = DefaultRequestHandler(agent_executor=ChatExecutor(records, build_model(config["model"])),
+    chat = DefaultRequestHandler(agent_executor=ChatExecutor(records, chat_model),
                                  task_store=InMemoryTaskStore(), agent_card=card)
     return KeyRouter(Starlette(routes=create_agent_card_routes(card)),
                      Starlette(routes=create_jsonrpc_routes(groups, rpc_url=RPC_PATH)),
                      Starlette(routes=create_jsonrpc_routes(chat, rpc_url=RPC_PATH)),
-                     credentials["coordinator_token"], credentials["chat_token"])
+                     credentials["coordinator_token"], credentials["chat_token"], models=(evaluator.model, chat_model))
 
 
 def main():

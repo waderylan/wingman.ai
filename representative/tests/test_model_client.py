@@ -9,6 +9,12 @@ from representative.models.client import ModelClient, ModelError, normalize_tool
 PRIMARY, FALLBACK = "nvidia/Nemotron-3_5-Lightning", "nvidia/nemotron-3.5-lightning-30b-a3b"
 
 
+class AllowedQuota:
+    """Isolated transport checks do not contact the running quota authority."""
+    async def allow(self, provider):
+        return True
+
+
 @pytest.fixture(autouse=True)
 def provider_env(monkeypatch):
     for name in ("NEBIUS", "NVIDIA"):
@@ -31,7 +37,7 @@ def run(handler, routes=(PRIMARY, FALLBACK)):
         calls.append(json.loads(request.content)["model"])
         return handler(request, len(calls))
 
-    client = ModelClient(list(routes), transport=httpx.MockTransport(record))
+    client = ModelClient(list(routes), transport=httpx.MockTransport(record), quota=AllowedQuota())
     try:
         return asyncio.run(client.complete([{"role": "user", "content": "hi"}], [])), calls
     finally:
@@ -81,7 +87,8 @@ def test_intake_role_uses_its_own_route_timeout_and_usage_without_changing_priva
         return reply()
 
     async def exercise():
-        private = ModelClient(["nvidia/nemotron-3.5-super-vl-120b-a12b"], transport=httpx.MockTransport(response))
+        private = ModelClient(["nvidia/nemotron-3.5-super-vl-120b-a12b"], transport=httpx.MockTransport(response),
+                               quota=AllowedQuota())
         intake = ModelClient(["MiniMaxAI/MiniMax-M3.1-Flash"], ledger=tmp_path / "calls.jsonl",
                              transport=httpx.MockTransport(response), purpose="intake", timeout_seconds=15.0)
         try:
@@ -138,7 +145,7 @@ def test_timeout_falls_back_and_temporarily_skips_the_unavailable_provider(monke
             raise httpx.ReadTimeout("provider did not respond", request=request)
         return reply()
     async def exercise():
-        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response))
+        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response), quota=AllowedQuota())
         try:
             first = await client.complete([{"role": "user", "content": "Check"}], [])
             second = await client.complete([{"role": "user", "content": "Continue"}], [])
@@ -162,7 +169,7 @@ def test_only_an_owner_retry_passes_a_cooling_route_and_only_once(monkeypatch):
     async def call(client):
         return await client.complete([{"role": "user", "content": "Plan"}], [])
     async def exercise():
-        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response))
+        client = ModelClient([PRIMARY, FALLBACK], transport=httpx.MockTransport(response), quota=AllowedQuota())
         try:
             with owner_turn("message-1"):
                 with pytest.raises(ModelError):
@@ -193,7 +200,7 @@ def test_a_single_tool_is_forced_only_where_the_provider_answers_a_forced_choice
         return reply()
 
     async def exercise():
-        client = ModelClient([route], transport=httpx.MockTransport(response))
+        client = ModelClient([route], transport=httpx.MockTransport(response), quota=AllowedQuota())
         try:
             await client.complete([{"role": "user", "content": "Check"}],
                                   [{"type": "function", "function": {"name": "submit", "parameters": {}}}])

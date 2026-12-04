@@ -84,6 +84,7 @@ def test_unknown_price_is_not_a_known_budget_failure_and_does_not_hide_other_obj
 
 
 class ScriptedEvaluator:
+    model = None
     def __init__(self, records):
         self.records = records
 
