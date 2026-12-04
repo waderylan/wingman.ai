@@ -1,0 +1,2044 @@
+{
+  "state": "AwaitingOwners",
+  "blocker": null,
+  "request": {
+    "title": "Pottery glazing",
+    "details": "Meet at the front desk of the community studio.",
+    "values": {
+      "duration_minutes": 60,
+      "spending_scope": "spending_required",
+      "latest": "2026-12-10T21:00:00-08:00",
+      "earliest": "2026-12-10T17:00:00-08:00",
+      "activity": "Pottery glazing",
+      "cost_per_person_usd": 20
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "activity": "Pottery glazing",
+        "end": "2026-12-10T18:00:00-08:00",
+        "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+        "start": "2026-12-10T17:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Earliest 60-minute pottery glazing slot at the studio front desk within the requested evening window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "activity": "Pottery glazing",
+        "end": "2026-12-10T19:00:00-08:00",
+        "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+        "start": "2026-12-10T18:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "A later 60-minute glazing session at the studio front desk, $20 per person."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "activity": "Pottery glazing",
+        "end": "2026-12-10T19:00:00-08:00",
+        "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+        "start": "2026-12-10T18:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "A later 60-minute glazing session at the studio front desk, $20 per person."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "activity": "Pottery glazing",
+        "end": "2026-12-10T20:00:00-08:00",
+        "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+        "start": "2026-12-10T19:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Moves the session to the first clear 60-minute window after Bob's conflict."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "bob",
+      "decision": "reject",
+      "proposal_version": 1,
+      "reason": "time"
+    },
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T19:00:00-08:00",
+          "start": "2026-12-10T18:00:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": "alice",
+      "text": "I approve this plan. Count me in and record my approval.",
+      "message": null
+    },
+    {
+      "speaker": null,
+      "kind": null,
+      "owner_id": null,
+      "text": "Nobody has approved the plan for Thu, Dec 10, 5:00 PM \u2013 6:00 PM PST. Waiting for Alice and Bob and Carol to approve or decline it.",
+      "message": null
+    }
+  ],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "59fa27f9-ddb7-455b-9194-50bc37cac659",
+        "terms": {
+          "start": "2026-12-10T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v1",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "59fa27f9-ddb7-455b-9194-50bc37cac659",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3ecba9c8-2f65-4a50-afea-6d7fd73602ae",
+        "terms": {
+          "start": "2026-12-10T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v1",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "3ecba9c8-2f65-4a50-afea-6d7fd73602ae",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "115c4c3a-ec8e-4abd-bf60-f4bfe41d4d8c",
+        "terms": {
+          "start": "2026-12-10T17:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T18:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v1",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "115c4c3a-ec8e-4abd-bf60-f4bfe41d4d8c",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "0928e937-7785-4e07-a9e1-ad44319fff91",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "message_id": "0928e937-7785-4e07-a9e1-ad44319fff91",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "type": "PlanAgreed",
+        "title": "Pottery glazing",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "8f96e5dd-2135-43fb-9bd1-d2befaf97528",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "message_id": "8f96e5dd-2135-43fb-9bd1-d2befaf97528",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "type": "PlanAgreed",
+        "title": "Pottery glazing",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "47a6ef28-f2de-4fb6-abdc-b8b248411ef0",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "message_id": "47a6ef28-f2de-4fb6-abdc-b8b248411ef0",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "type": "PlanAgreed",
+        "title": "Pottery glazing",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6d86fc06-457e-4a1b-8240-aa22b7373ed0",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "6d86fc06-457e-4a1b-8240-aa22b7373ed0",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "700585d9-b8d8-4d25-86d9-074bbe89b7a1",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "700585d9-b8d8-4d25-86d9-074bbe89b7a1",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d8494948-4f49-494d-b8a6-a76b4cd7adab",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "d8494948-4f49-494d-b8a6-a76b4cd7adab",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "686f14d5-b180-4fdd-9891-5f44151aedc0",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "686f14d5-b180-4fdd-9891-5f44151aedc0",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "944c04df-3aa0-4591-a71a-98f8bddfa073",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "944c04df-3aa0-4591-a71a-98f8bddfa073",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "27519aaa-c8b7-4f6a-b43e-d823386400bf",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-bf1a6e5e-v2",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "27519aaa-c8b7-4f6a-b43e-d823386400bf",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ae05d63c-5e4e-42f0-8276-428e5f1ecf33",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v3",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "ae05d63c-5e4e-42f0-8276-428e5f1ecf33",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c7dbdf5a-84c0-4e99-bc5d-9ff9e5700ab6",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v3",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "c7dbdf5a-84c0-4e99-bc5d-9ff9e5700ab6",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "eaea53ac-a32a-4cea-b4be-cb7d699b81b3",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Arrive at the community studio front desk for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v3",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "eaea53ac-a32a-4cea-b4be-cb7d699b81b3",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7222c78c-f6b8-41c0-90c7-63589ff6d62a",
+        "terms": {
+          "start": "2026-12-10T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T20:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v4",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 4,
+        "message_id": "7222c78c-f6b8-41c0-90c7-63589ff6d62a",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "838acbba-daaa-4594-9fb4-801412453b17",
+        "terms": {
+          "start": "2026-12-10T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T20:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v4",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 4,
+        "message_id": "838acbba-daaa-4594-9fb4-801412453b17",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "66f79a00-c0ac-4b45-a3ee-b036e4fca963",
+        "terms": {
+          "start": "2026-12-10T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Pottery glazing",
+          "plan": "Meet at the front desk of the community studio for a 60-minute pottery glazing session.",
+          "end": "2026-12-10T20:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-bf1a6e5e-v4",
+        "group_purpose": "{\"title\": \"Pottery glazing\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-10T21:00:00-08:00\", \"earliest\": \"2026-12-10T17:00:00-08:00\", \"activity\": \"Pottery glazing\", \"cost_per_person_usd\": 20}, \"details\": \"Meet at the front desk of the community studio.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 4,
+        "message_id": "66f79a00-c0ac-4b45-a3ee-b036e4fca963",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "924c1db4-cd72-4659-9235-c16a28515136",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T21:00:00-08:00",
+        "window_start": "2026-12-10T17:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "924c1db4-cd72-4659-9235-c16a28515136",
+        "group_id": "plan-bf1a6e5e"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "group_request_correction",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.36,
+      "prompt_tokens": 5572,
+      "completion_tokens": 349,
+      "cause": null,
+      "output": "{\"question\": \"None\", \"title\": \"None\", \"rename_title\": false, \"values\": {}, \"time_change\": {\"kind\": \"none\", \"date\": null, \"start_time\": null, \"end_date\": null, \"end_time\": null}, \"clear_fields\": [], \"context_edits\": [], \"duration_quote\": \"None\", \"intent\": \"status\", \"search_requested\": false, \"member_id\": \"None\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.547000000020489,
+      "prompt_tokens": 2955,
+      "completion_tokens": 1098,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Pottery glazing\", \"start\": \"2026-12-10T17:00:00-08:00\", \"end\": \"2026-12-10T18:00:00-08:00\", \"plan\": \"Meet at the front desk of the community studio for a 60-minute pottery glazing session.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Earliest 60-minute pottery glazing slot at the studio front desk within the requested evening window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.280999999959022,
+      "prompt_tokens": 3469,
+      "completion_tokens": 1009,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Pottery glazing\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:00:00-08:00\", \"plan\": \"Arrive at the community studio front desk for a 60-minute pottery glazing session.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"A later 60-minute glazing session at the studio front desk, $20 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.0160000000614673,
+      "prompt_tokens": 4141,
+      "completion_tokens": 987,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Pottery glazing\", \"start\": \"2026-12-10T19:00:00-08:00\", \"end\": \"2026-12-10T20:00:00-08:00\", \"plan\": \"Meet at the front desk of the community studio for a 60-minute pottery glazing session.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Moves the session to the first clear 60-minute window after Bob's conflict.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0940000000409782,
+      "prompt_tokens": 1926,
+      "completion_tokens": 237,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical facts: pottery glazing at the community studio front desk, 60 minutes within the allowed window, spending required, and a supported $20 per-person total. All required participants are listed and joined.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The plan declares spending_required and supplies a complete $20 per-person total, which accounts for the required monetary commitment for the glazing session.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.625,
+      "prompt_tokens": 5390,
+      "completion_tokens": 321,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-bf1a6e5e.r1.d3.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob has a schedule conflict with the current 18:00-19:00 slot. The replacement strategy cites base version 3, preserves the activity, spending scope, and cost per person, and changes the start, end, and plan to a clear 19:00-20:00 slot using answered busy evidence. Then verify the revised proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.3599999999860302,
+      "prompt_tokens": 1925,
+      "completion_tokens": 193,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"contract:plan\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed activity, 60-minute session, front-desk meeting place, spending scope, and per-person cost match the canonical facts and public requirements.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The plan requires a $20 per-person payment for the pottery glazing session, so spending is required and the complete total is supplied.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.8280000000959262,
+      "prompt_tokens": 4189,
+      "completion_tokens": 266,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"owner_rejection\", \"field\": null}], \"reason\": \"Bob declined the current proposal for a time reason. The replacement strategy cites base version 1, preserves the activity, spending scope, and cost per person, and changes the start, end, and plan to address the schedule conflict while staying within the requested window. Then verify the revised 60\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.797000000020489,
+      "prompt_tokens": 3288,
+      "completion_tokens": 1223,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Pottery glazing\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:00:00-08:00\", \"plan\": \"Meet at the front desk of the community studio for a 60-minute pottery glazing session.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"A later 60-minute glazing session at the studio front desk, $20 per person.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.0,
+      "prompt_tokens": 3604,
+      "completion_tokens": 230,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose a pottery glazing plan within the requested window and spending scope, then verify it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.405999999959022,
+      "prompt_tokens": 5091,
+      "completion_tokens": 299,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob has a schedule conflict with the current 18:00-19:00 slot. The replacement strategy cites base version 3, preserves the activity, spending scope, and cost per person, and changes the start, end, and plan to a clear 19:00-20:00 slot using answered busy evidence. Then verify the revised proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.202999999979511,
+      "prompt_tokens": 1926,
+      "completion_tokens": 220,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, spending scope, and supplied cost per person. The plan states the meeting place and activity without adding purchases outside the scope.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The declared $20 per-person total is supplied as the complete required spending for the pottery glazing session.\"}}"
+    }
+  ]
+}

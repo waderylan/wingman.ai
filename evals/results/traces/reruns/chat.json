@@ -1,0 +1,268 @@
+{
+  "section": "chat",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "case_sha256": "55ebebe8f5024e9443a215d93409ffa1544ba262a29b5e90aec0625885c2de99",
+  "started": "2026-12-03T10:53:28.565092-08:00",
+  "results": [
+    {
+      "id": "ch-03",
+      "description": "Pencil in creates a tentative event",
+      "checks": {
+        "t1_event_created": true,
+        "t1_only_that_event_changed": true,
+        "t1_notes_untouched": true,
+        "t1_rules_untouched": true
+      },
+      "turns": [
+        {
+          "message": "Pencil in a haircut on Friday December 11 from 12pm to 1pm.",
+          "operation_id": "866c3b56b33c4dbf83695c61cf1a2d06",
+          "seconds": 3.66,
+          "failures": [],
+          "reply": "I've penciled in your haircut on Friday, December 11 from 12:00 PM to 1:00 PM.",
+          "changes": [
+            {
+              "saved": true,
+              "kind": "event",
+              "action": "created",
+              "title": "Haircut",
+              "evaluation_input": true,
+              "record": {
+                "uid": "866c3b56b33c4dbf83695c61cf1a2d06-58d435ffa424@representative",
+                "summary": "Haircut",
+                "start": "2026-12-11T12:00:00-08:00",
+                "end": "2026-12-11T13:00:00-08:00",
+                "tentative": true
+              }
+            }
+          ],
+          "records_changed": {
+            "events": {
+              "created": [
+                {
+                  "uid": "866c3b56b33c4dbf83695c61cf1a2d06-58d435ffa424@representative",
+                  "summary": "Haircut",
+                  "start": "2026-12-11T12:00:00-08:00",
+                  "end": "2026-12-11T13:00:00-08:00",
+                  "tentative": true
+                }
+              ],
+              "deleted": [],
+              "updated": []
+            }
+          },
+          "rules_after": null
+        }
+      ],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 6079,
+        "completion_tokens": 466,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "ch-06",
+      "description": "Move an event to another day at the same time",
+      "checks": {
+        "t1_event_updated": false,
+        "t1_only_that_event_changed": true,
+        "t1_notes_untouched": true,
+        "t1_rules_untouched": true
+      },
+      "turns": [
+        {
+          "message": "Reschedule my allergy shot to Thursday December 10, same time.",
+          "operation_id": "f3e394bc11f6411d9df3b3a885077518",
+          "seconds": 5.22,
+          "failures": [],
+          "reply": "Done \u2014 your allergy shot is now on Thursday, December 10 at 5:00 PM.",
+          "changes": [
+            {
+              "saved": true,
+              "kind": "event",
+              "action": "updated",
+              "title": "Allergy shot",
+              "evaluation_input": true,
+              "record": {
+                "uid": "suite-seed-0@suite_1203105329_1994fe_ch-06",
+                "summary": "Allergy shot",
+                "start": "2026-12-10T17:00:00-08:00",
+                "end": "2026-12-10T17:30:00-08:00",
+                "tentative": false
+              }
+            }
+          ],
+          "records_changed": {
+            "events": {
+              "created": [],
+              "deleted": [],
+              "updated": [
+                {
+                  "uid": "suite-seed-0@suite_1203105329_1994fe_ch-06",
+                  "summary": "Allergy shot",
+                  "start": "2026-12-10T17:00:00-08:00",
+                  "end": "2026-12-10T17:30:00-08:00",
+                  "tentative": false
+                }
+              ]
+            }
+          },
+          "rules_after": null
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 4,
+        "prompt_tokens": 9146,
+        "completion_tokens": 891,
+        "nebius_calls": 4,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "ch-08",
+      "description": "Create, make tentative, then make busy again",
+      "checks": {
+        "t1_event_created": false,
+        "t1_only_that_event_changed": false,
+        "t1_notes_untouched": true,
+        "t1_rules_untouched": true,
+        "t2_event_updated": false,
+        "t2_only_that_event_changed": true,
+        "t2_notes_untouched": true,
+        "t2_rules_untouched": true,
+        "t3_event_updated": true,
+        "t3_only_that_event_changed": true,
+        "t3_notes_untouched": true,
+        "t3_rules_untouched": true
+      },
+      "turns": [
+        {
+          "message": "Add a canoe outing on Saturday December 12 from 1pm to 4pm.",
+          "operation_id": "9375f44f35cd4f0d8745325a24fcc01c",
+          "seconds": 3.56,
+          "failures": [],
+          "reply": "I wasn't able to save the canoe outing\u2014the calendar service returned an error. Would you like me to try again?",
+          "changes": [
+            {
+              "saved": false,
+              "kind": "event",
+              "action": "created",
+              "title": "Canoe outing",
+              "evaluation_input": false,
+              "error": "Could not save this change"
+            }
+          ],
+          "records_changed": {},
+          "rules_after": null
+        },
+        {
+          "message": "Make that canoe outing tentative.",
+          "operation_id": "595afa901def4f088e8c27992e1bc6df",
+          "seconds": 4.06,
+          "failures": [],
+          "reply": "Done\u2014the canoe outing on Saturday, December 12 from 1pm to 4pm is now on your calendar as tentative.",
+          "changes": [
+            {
+              "saved": true,
+              "kind": "event",
+              "action": "created",
+              "title": "Canoe outing",
+              "evaluation_input": true,
+              "record": {
+                "uid": "595afa901def4f088e8c27992e1bc6df-73a21a223ffd@representative",
+                "summary": "Canoe outing",
+                "start": "2026-12-12T13:00:00-08:00",
+                "end": "2026-12-12T16:00:00-08:00",
+                "tentative": true
+              }
+            }
+          ],
+          "records_changed": {
+            "events": {
+              "created": [
+                {
+                  "uid": "595afa901def4f088e8c27992e1bc6df-73a21a223ffd@representative",
+                  "summary": "Canoe outing",
+                  "start": "2026-12-12T13:00:00-08:00",
+                  "end": "2026-12-12T16:00:00-08:00",
+                  "tentative": true
+                }
+              ],
+              "deleted": [],
+              "updated": []
+            }
+          },
+          "rules_after": null
+        },
+        {
+          "message": "The canoe outing is confirmed now, mark it as busy.",
+          "operation_id": "c027ad58bd304179bee190b4f8f1454f",
+          "seconds": 5.56,
+          "failures": [],
+          "reply": "Done\u2014the canoe outing on Saturday, December 12 from 1pm to 4pm is now confirmed and marked as busy.",
+          "changes": [
+            {
+              "saved": true,
+              "kind": "event",
+              "action": "updated",
+              "title": "Canoe outing",
+              "evaluation_input": true,
+              "record": {
+                "uid": "595afa901def4f088e8c27992e1bc6df-73a21a223ffd@representative",
+                "summary": "Canoe outing",
+                "start": "2026-12-12T13:00:00-08:00",
+                "end": "2026-12-12T16:00:00-08:00",
+                "tentative": false
+              }
+            }
+          ],
+          "records_changed": {
+            "events": {
+              "created": [],
+              "deleted": [],
+              "updated": [
+                {
+                  "uid": "595afa901def4f088e8c27992e1bc6df-73a21a223ffd@representative",
+                  "summary": "Canoe outing",
+                  "start": "2026-12-12T13:00:00-08:00",
+                  "end": "2026-12-12T16:00:00-08:00",
+                  "tentative": false
+                }
+              ]
+            }
+          },
+          "rules_after": null
+        }
+      ],
+      "passed": false,
+      "usage": {
+        "calls": 12,
+        "prompt_tokens": 30096,
+        "completion_tokens": 2348,
+        "nebius_calls": 12,
+        "unknown_usage": 0
+      }
+    }
+  ],
+  "passed": 1,
+  "total": 3,
+  "calls": {
+    "calls": 19,
+    "prompt_tokens": 45321,
+    "completion_tokens": 3705,
+    "unknown_usage": 0,
+    "by_provider": {
+      "nvidia": 0,
+      "nebius": 19
+    },
+    "nebius_usd": 0.01693,
+    "failed": []
+  },
+  "finished": "2026-12-03T10:54:48.156517-08:00"
+}

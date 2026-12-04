@@ -205,6 +205,7 @@ scratch/             git-ignored one-off scripts and output
 - Commit messages: a concise subject, then a body of 1-4 `-` bullets summarizing the changes.
 - Never delete files, branches, or data without first listing what will be removed and getting approval.
 - Secrets live only in `.env` (git-ignored). Never print, log, or commit them; `.env.example` holds placeholders only.
+- Leave nothing behind: one-off containers run with `--rm`, and a script removes the test accounts, store projects and processes it creates once its evidence is saved.
 
 ## Session start: tunnels
 

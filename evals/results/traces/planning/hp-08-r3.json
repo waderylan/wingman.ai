@@ -1,0 +1,1019 @@
+{
+  "state": "Blocked",
+  "blocker": "Planning ran out of room.",
+  "request": {
+    "title": "Perfume blending evening",
+    "details": "Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Citrus accord bar at the Marigold apothecary",
+          "price": 32
+        },
+        {
+          "value": "Resin and wood bench at the Tinker Loft",
+          "price": 34
+        },
+        {
+          "value": "Floral blending table at the botanical hall",
+          "price": 30
+        }
+      ],
+      "earliest": "2026-12-10T17:30:00-08:00",
+      "budget_cap_usd": 40,
+      "activity": "Perfume blending evening",
+      "latest": "2026-12-10T21:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 32,
+        "spending_scope": "spending_required",
+        "option": "Citrus accord bar at the Marigold apothecary",
+        "activity": "Perfume blending evening",
+        "end": "2026-12-10T19:00:00-08:00",
+        "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+        "start": "2026-12-10T17:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "First listed option within budget, scheduled at the start of the requested evening window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 32,
+        "spending_scope": "spending_required",
+        "option": "Citrus accord bar at the Marigold apothecary",
+        "activity": "Perfume blending evening",
+        "end": "2026-12-10T19:30:00-08:00",
+        "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+        "start": "2026-12-10T18:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the session to the first open window after Alice's busy period, keeping the same $32 citrus accord bar option."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 32,
+        "spending_scope": "spending_required",
+        "option": "Citrus accord bar at the Marigold apothecary",
+        "activity": "Perfume blending evening",
+        "end": "2026-12-10T19:30:00-08:00",
+        "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+        "start": "2026-12-10T18:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Moves the session to the first open window after Alice's busy period, keeping the same $32 citrus accord bar option."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "option"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-11T02:00:00+00:00",
+          "start": "2026-12-11T01:30:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e3dfec0f-50ad-4f30-ada2-05409eb99dec",
+        "terms": {
+          "start": "2026-12-10T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v1",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "e3dfec0f-50ad-4f30-ada2-05409eb99dec",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "464ee9fa-f6a7-4e4e-822a-8d7d4f6d12f6",
+        "terms": {
+          "start": "2026-12-10T17:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:00:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v1",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 1,
+        "message_id": "464ee9fa-f6a7-4e4e-822a-8d7d4f6d12f6",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f0a28fb5-b4a7-4be6-ae23-9e60a80eb144",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:30:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v2",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "f0a28fb5-b4a7-4be6-ae23-9e60a80eb144",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b8a2139f-5f8f-419c-abec-7f644cda00e8",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:30:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v2",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 2,
+        "message_id": "b8a2139f-5f8f-419c-abec-7f644cda00e8",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "cb8564a7-7e76-4d39-b917-c5c978806b22",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:30:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v3",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "cb8564a7-7e76-4d39-b917-c5c978806b22",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "4ae10d35-e9c1-4ee2-9984-de1ad9a60930",
+        "terms": {
+          "start": "2026-12-10T18:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Citrus accord bar at the Marigold apothecary",
+          "activity": "Perfume blending evening",
+          "plan": "Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.",
+          "end": "2026-12-10T19:30:00-08:00",
+          "cost_per_person_usd": 32
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-cc891137-v3",
+        "group_purpose": "{\"title\": \"Perfume blending evening\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Citrus accord bar at the Marigold apothecary\", \"price\": 32}, {\"value\": \"Resin and wood bench at the Tinker Loft\", \"price\": 34}, {\"value\": \"Floral blending table at the botanical hall\", \"price\": 30}], \"earliest\": \"2026-12-10T17:30:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Perfume blending evening\", \"latest\": \"2026-12-10T21:30:00-08:00\"}, \"details\": \"Meet at the door of the chosen venue. Each listed price is the complete cost per person, including materials and a small bottle to take home.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "proposal_version": 3,
+        "message_id": "4ae10d35-e9c1-4ee2-9984-de1ad9a60930",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "23c75569-869b-4f57-a823-4f10f5a60f35",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T21:30:00-08:00",
+        "window_start": "2026-12-10T17:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "23c75569-869b-4f57-a823-4f10f5a60f35",
+        "group_id": "plan-cc891137"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2339999999385327,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.983999999938533,
+      "prompt_tokens": 3980,
+      "completion_tokens": 2023,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Perfume blending evening\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:30:00-08:00\", \"plan\": \"Meet at the door of the botanical hall for the Floral blending table perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $30 per person.\", \"option\": \"Floral blending table at the botanical hall\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 30}, \"note\": \"Changes the option to the Floral blending table at the botanical hall at $30 per person, keeping same schedule.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.9690000000409782,
+      "prompt_tokens": 2048,
+      "completion_tokens": 232,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, selected option, spending scope, and complete per-person total of $32, which is within the $40 cap and includes materials and bottle.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay $32 for the Citrus accord bar session, including materials and a small bottle to take home.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.1720000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 3.14000000001397,
+      "prompt_tokens": 5114,
+      "completion_tokens": 298,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"start\", \"end\", \"plan\"], \"change\": [\"option\", \"option\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Floral blending table at the botanical hall\", \"Resin and wood bench at the Tinker Loft\"]}], \"time_source\": {\"kind\": \"retain\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"alice\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Alice objects to the current option as a hard requirement. The proposal keeps the same activity, schedule, spending scope, and $32 per-person cost, but changes the option to a different supplied alternative within the budget cap, addressing the objection by offering a fresh untried option.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0160000000614673,
+      "prompt_tokens": 2040,
+      "completion_tokens": 251,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, selected option, spending scope, and complete per-person total. The plan states the meeting place, session, included materials and bottle, and the $32 per-person cost, which is within the $40 cap and supported by the canonical option price.\", \"question\": \"None\", \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay $32 for the Citrus accord bar session, including materials and a take-home bottle.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.922000000020489,
+      "prompt_tokens": 4996,
+      "completion_tokens": 302,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"start\", \"end\", \"plan\"], \"change\": [\"option\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Floral blending table at the botanical hall\", \"Resin and wood bench at the Tinker Loft\"]}], \"time_source\": {\"kind\": \"retain\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"alice\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Alice objects to the current option as a hard requirement. The proposal keeps the same activity, schedule, spending scope, and $32 per-person cost, but changes the option to a different supplied alternative within the budget cap, addressing the objection by offering a fresh untried option.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0470000000204891,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.26500000001397,
+      "prompt_tokens": 4193,
+      "completion_tokens": 2681,
+      "cause": "nvidia:http_429;nvidia:timeout",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Perfume blending evening\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:30:00-08:00\", \"plan\": \"Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.\", \"option\": \"Citrus accord bar at the Marigold apothecary\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 32}, \"note\": \"Moves the session to the first open window after Alice's busy period, keeping the same $32 citrus accord bar option.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.25,
+      "prompt_tokens": 4913,
+      "completion_tokens": 305,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objected to the original 17:30\u201319:00 start as a schedule conflict. The proposal keeps the same activity, option, spending scope, and $32 per-person cost, but moves the start after Alice's answered busy period and adjusts the end and plan accordingly, all within the requested 17:30\u201321:30 window\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.812999999965541,
+      "prompt_tokens": 3084,
+      "completion_tokens": 1710,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Perfume blending evening\", \"start\": \"2026-12-10T17:30:00-08:00\", \"end\": \"2026-12-10T19:00:00-08:00\", \"plan\": \"Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.\", \"option\": \"Citrus accord bar at the Marigold apothecary\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 32}, \"note\": \"First listed option within budget, scheduled at the start of the requested evening window.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.155999999959022,
+      "prompt_tokens": 4202,
+      "completion_tokens": 1082,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Perfume blending evening\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:30:00-08:00\", \"plan\": \"Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session starting at 18:00. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.\", \"option\": \"Floral blending table at the botanical hall\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 30}, \"note\": \"Switches to Floral blending table at the botanical hall at $30 per person, same schedule.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.062000000034458935,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06300000008195639,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.76500000001397,
+      "prompt_tokens": 5215,
+      "completion_tokens": 294,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objected to the original 17:30\u201319:00 start as a schedule conflict. The proposal keeps the same activity, option, spending scope, and $32 per-person cost, but moves the start after Alice's answered busy period and adjusts the end and plan accordingly, all within the requested 17:30\u201321:30 window\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.265999999945052,
+      "prompt_tokens": 2216,
+      "completion_tokens": 155,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No prior proposal exists, so this round installs an initial proposal within the requested window and then checks it.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.594000000040978,
+      "prompt_tokens": 5641,
+      "completion_tokens": 300,
+      "cause": "nvidia:temporarily_unavailable;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"start\", \"end\", \"plan\"], \"change\": [\"option\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Floral blending table at the botanical hall\", \"Resin and wood bench at the Tinker Loft\"]}], \"time_source\": {\"kind\": \"retain\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"alice\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Alice objects to the current option as a hard requirement. The proposal keeps the same activity, schedule, spending scope, and $32 per-person cost, but changes the option to a different supplied alternative within the budget cap, addressing the objection by offering a fresh untried option.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.030999999959022,
+      "prompt_tokens": 3967,
+      "completion_tokens": 2403,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Perfume blending evening\", \"start\": \"2026-12-10T18:00:00-08:00\", \"end\": \"2026-12-10T19:30:00-08:00\", \"plan\": \"Meet at the door of the Marigold apothecary for the Citrus accord bar perfume blending session. The 90-minute session includes materials and a small bottle to take home. Cost is $32 per person.\", \"option\": \"Citrus accord bar at the Marigold apothecary\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 32}, \"note\": \"Moves the session after Alice's busy period, keeping the same $32 citrus accord bar option.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "unknown",
+      "seconds": 65.0,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "timeout",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06300000008195639,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-03T11:20:59.181753-08:00",
+      "proposal_id": "plan-cc891137-v2"
+    },
+    {
+      "owner": "alice",
+      "kind": "note_create",
+      "at": "2026-12-03T11:20:59.817133-08:00"
+    }
+  ]
+}

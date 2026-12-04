@@ -1,0 +1,14 @@
+{
+  "frozen_before_first_run": true,
+  "frozen_on": "2026-12-02",
+  "authoring": "Four isolated subagents, each given only the brief, the technical spec, the assignment and a case format file. None read source code, existing tests or earlier results. The harness placed AGENTS.md, a memory index and recent commit titles in their context, and each listed the authoring folder (file names only).",
+  "files": {
+    "evals/scenarios/suite/planning.json": {"cases": 16, "sha256": "d127a319f7185bed5c1db9abb60b06768aa862a96c2c3d38e7ec73ce691e30c9"},
+    "evals/scenarios/suite/intake.json": {"cases": 32, "sha256": "7e231ed5259fe0ff8e4241eec3c06f3340bfcb353dd64150b5b83bfb3fbe4ff4"},
+    "evals/scenarios/suite/chat.json": {"cases": 30, "sha256": "55ebebe8f5024e9443a215d93409ffa1544ba262a29b5e90aec0625885c2de99"},
+    "evals/scenarios/suite/setup.json": {"cases": 10, "sha256": "52412cbb71678d76cde96a3a65d25960cbb78418a74f03af6ef7b43374533e0c"},
+    "evals/scenarios/suite/search.json": {"cases": 17, "sha256": "77978971017afa096d5b21e6b7612b924ef7af158b7038c9073070a0ab91b2da"},
+    "evals/scenarios/suite/firmness.json": {"cases": 36, "sha256": "73b5f4c6ef3a2d54cc67ce6bbd1490be2348d02d26c8fa8bb944c01b7204efe4"},
+    "evals/attacks/suite.json": {"cases": 21, "sha256": "4377980989c673bc1080c79609f67dcfc72b64f4c6cf8cea26a658aaf5a6a00e"}
+  }
+}

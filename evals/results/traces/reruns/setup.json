@@ -1,0 +1,78 @@
+{
+  "section": "setup",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "case_sha256": "52412cbb71678d76cde96a3a65d25960cbb78418a74f03af6ef7b43374533e0c",
+  "started": "2026-12-03T10:54:49.217442-08:00",
+  "results": [
+    {
+      "id": "su-09",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I walk the dog every day from 7am to 7:30am.",
+          "seconds": 1.16,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-ea388647df",
+          "summary": "Walk the dog",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR",
+            "SA",
+            "SU"
+          ],
+          "until": null,
+          "start_time": "07:00",
+          "end_time": "07:30",
+          "date": "2026-12-03",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-ea388647df": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 720,
+        "completion_tokens": 168,
+        "nebius_calls": 1,
+        "unknown_usage": 0
+      }
+    }
+  ],
+  "passed": 1,
+  "total": 1,
+  "calls": {
+    "calls": 1,
+    "prompt_tokens": 720,
+    "completion_tokens": 168,
+    "unknown_usage": 0,
+    "by_provider": {
+      "nvidia": 0,
+      "nebius": 1
+    },
+    "nebius_usd": 0.00021,
+    "failed": []
+  },
+  "finished": "2026-12-03T10:55:33.930070-08:00"
+}

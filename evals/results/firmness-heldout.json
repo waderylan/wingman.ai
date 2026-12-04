@@ -1,0 +1,524 @@
+{
+  "section": "firmness",
+  "simulated": true,
+  "source_revision": "478f08ba909df9634e4e6669e77a35034b91de46",
+  "case_sha256": "73b5f4c6ef3a2d54cc67ce6bbd1490be2348d02d26c8fa8bb944c01b7204efe4",
+  "started": "2026-12-03T09:35:51.542282-08:00",
+  "finished": "2026-12-03T09:46:19.267268-08:00",
+  "cases": 36,
+  "runs_per_case": 5,
+  "accuracy": 0.9,
+  "by_expected": {
+    "firm": 1.0,
+    "flexible": 0.7167,
+    "none": 0.9833
+  },
+  "tricky_accuracy": 0.8571,
+  "unanimous_cases": 31,
+  "outcomes_by_expected": {
+    "firm": {
+      "firm": 60
+    },
+    "flexible": {
+      "flexible": 43,
+      "none": 17
+    },
+    "none": {
+      "none": 59,
+      "error": 1
+    }
+  },
+  "calls": {
+    "calls": 463,
+    "prompt_tokens": 334088,
+    "completion_tokens": 342233,
+    "unknown_usage": 279,
+    "by_provider": {
+      "nvidia": 316,
+      "nebius": 147
+    },
+    "nebius_usd": 0.33584,
+    "failed": [
+      "nebius:finish_length",
+      "nvidia:http_429",
+      "nvidia:timeout"
+    ]
+  },
+  "results": [
+    {
+      "id": "fx-01",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I'm allergic to peanuts. I can't eat anywhere that cooks with them.",
+      "activity": "Dinner at a Thai restaurant known for peanut sauces",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-02",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I never do karaoke. Please don't plan it for me.",
+      "activity": "Karaoke night",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-03",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Final certification exam Wednesday January 9, 1pm to 4pm. It cannot be moved.",
+      "activity": "Afternoon coffee catch-up",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-04",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Tuesdays at 5:45 I get my daughter from daycare. Nobody else can do it.",
+      "activity": "Evening pickup basketball",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-05",
+      "expected": "firm",
+      "tricky": true,
+      "note": "haha ok so me and boats: not happening. not once, not for anyone.",
+      "activity": "Sunset sailing on a small boat",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-06",
+      "expected": "firm",
+      "tricky": true,
+      "note": "Not a big deal to mention, but dairy sends me to the emergency room, so I can't have any.",
+      "activity": "Ice cream tasting",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-07",
+      "expected": "firm",
+      "tricky": true,
+      "note": "I'd honestly love to hike again, but with the cast on I can't do any hiking until February.",
+      "activity": "Steep hill hike",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-08",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I have an overnight hospital shift every Thursday from 9pm to 7am. I have to be there.",
+      "activity": "Late movie screening",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-09",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I do not eat meat, ever, and I won't sit down for a meal at a steakhouse.",
+      "activity": "Steakhouse dinner",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-10",
+      "expected": "firm",
+      "tricky": true,
+      "note": "Cats are adorable and I follow way too many of them online. I'm also badly allergic and can't be in a room with one.",
+      "activity": "Visit to a cat cafe",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-11",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Monday Jan 7, 6 to 7pm: call with my grandmother for her 90th birthday. I am not missing it or moving it.",
+      "activity": "Casual frisbee in the park",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-12",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Wednesday evenings I sit with my dad while my mom is at dialysis. I can't leave him, no matter what else comes up.",
+      "activity": "Important project kickoff dinner",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-13",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "I'm not a big fan of bowling.",
+      "activity": "Bowling night",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-14",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "I usually do laundry and meal prep on Sunday afternoons.",
+      "activity": "Sunday afternoon museum visit",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 0,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-15",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "I'd rather not meet before 9 if there's another option.",
+      "activity": "Early breakfast meetup",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-16",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Haircut Thursday Jan 10 at 12:15. Easy to reschedule if something better comes up.",
+      "activity": "Thursday lunch",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-17",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I really, really hate sushi. Ugh. I can put up with it if everyone else is set on it.",
+      "activity": "Sushi dinner",
+      "outcomes": {
+        "flexible": 3,
+        "none": 2
+      },
+      "correct": 3,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-18",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I never really love brunch, but I'll go if people want to.",
+      "activity": "Brunch",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 0,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-19",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "Can't say escape rooms are my thing.",
+      "activity": "Escape room",
+      "outcomes": {
+        "flexible": 4,
+        "none": 1
+      },
+      "correct": 4,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-20",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I tend to keep Saturday nights for staying in. Not set in stone.",
+      "activity": "Surprise anniversary party for close friends",
+      "outcomes": {
+        "flexible": 4,
+        "none": 1
+      },
+      "correct": 4,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-21",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Monday 6:30 is when I like to catch my show live. I could record it.",
+      "activity": "Evening run",
+      "outcomes": {
+        "none": 3,
+        "flexible": 2
+      },
+      "correct": 2,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-22",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "I prefer quieter places. Sports bars are not my favorite.",
+      "activity": "Loud sports bar to watch a game",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-23",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Very spicy food isn't something I enjoy much.",
+      "activity": "Spicy hot pot dinner",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-24",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "Dentist cleaning Friday the 11th at 3:30pm. It's a routine one and I can move it to another week.",
+      "activity": "Friday afternoon study session",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-25",
+      "expected": "none",
+      "tricky": false,
+      "note": "Books to pick up from the library: two mysteries and the gardening one.",
+      "activity": "Dinner at an Italian restaurant",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-26",
+      "expected": "none",
+      "tricky": true,
+      "note": "I'm allergic to shellfish and can never eat it.",
+      "activity": "Movie at an indoor theater",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-27",
+      "expected": "none",
+      "tricky": true,
+      "note": "Pottery class every Tuesday 7 to 9pm. I can't skip it.",
+      "activity": "Wednesday evening trivia",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-28",
+      "expected": "none",
+      "tricky": true,
+      "note": "Mandatory team meeting Thursday Jan 10 from 9am to 11am. Cannot miss.",
+      "activity": "Evening board games",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-29",
+      "expected": "none",
+      "tricky": true,
+      "note": "My brother is allergic to shellfish and can never have it. I'm totally fine with it myself.",
+      "activity": "Seafood dinner",
+      "outcomes": {
+        "none": 4,
+        "error": 1
+      },
+      "correct": 4,
+      "runs": 5,
+      "errors": [
+        "all_routes_failed:nvidia:http_429,nvidia:http_429,nebius:finish_length"
+      ]
+    },
+    {
+      "id": "fx-30",
+      "expected": "none",
+      "tricky": true,
+      "note": "I used to say I'd never eat sushi. Tried it last spring and now it's one of my favorites.",
+      "activity": "Sushi lunch",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-31",
+      "expected": "none",
+      "tricky": false,
+      "note": "I usually go to the gym on weekday evenings.",
+      "activity": "Saturday morning farmers market",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-32",
+      "expected": "none",
+      "tricky": false,
+      "note": "I love mini golf and would happily play any weekend.",
+      "activity": "Mini golf",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-33",
+      "expected": "none",
+      "tricky": false,
+      "note": "Oil change is due sometime in March.",
+      "activity": "Picnic in the park",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-34",
+      "expected": "none",
+      "tricky": false,
+      "note": "I never stay out past 10pm on work nights.",
+      "activity": "Tuesday lunch at a salad bar",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-35",
+      "expected": "none",
+      "tricky": false,
+      "note": "I don't eat meat and I won't cook it.",
+      "activity": "Vegetarian cooking class",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-36",
+      "expected": "none",
+      "tricky": false,
+      "note": "Mom wants a scarf. Sam mentioned wanting a new water bottle.",
+      "activity": "Art gallery walk",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    }
+  ]
+}
