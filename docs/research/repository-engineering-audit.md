@@ -7,16 +7,6 @@
 - Coverage includes the coordinator, hosted and connected representatives, shared schemas, web polling, deployment configuration, and evaluation paths. Evidence combines static inspection, independent reviews, selected existing checks, and isolated reproductions with simulated records and mock transports. This is not an exhaustive proof that every path is correct.
 - Costs below describe reproduced token counts, configured request frequency, and operational consequences. Provider invoices and actual dollar losses are not measured. Production database costs do not describe charges from the local emulator.
 
-- **1. Concurrent retries repeat paid group-message work.**
-
-  The [group-message endpoint](../../coordinator/app/main.py#L301) checks for an existing message and reply, saves the owner message, and calls `conversation.answer` without first claiming execution. [Conversation persistence](../../coordinator/app/lifecycle.py#L430) deduplicates saved rows, which does not prevent two callers from starting model work before either saves a reply.
-
-  An isolated endpoint reproduction sends two simultaneous requests with the same operation ID. Both execute the model chain, while only one owner row and one reply row remain saved. Concurrent requests with different payloads can also pass the initial receipt check; the generated answer or request draft can then correspond to a different payload from the saved owner text.
-
-  **Cost and impact:** overlapping retries duplicate tokens and model latency, and can duplicate search work when the invoked path searches. The persisted conversation hides the extra execution. Actual production frequency and dollar loss are unknown.
-
-  **Fix:** atomically bind the operation ID to its payload digest and a durable execution claim before invoking models. Other callers must reuse or wait for that operation. Claim ownership and recovery must work across coordinator instances and process restarts.
-
 - **3. Independent limiters do not enforce the shared provider quota.**
 
   [Service startup](../../representative/__main__.py#L34) creates separate owner and intake model clients. [Each client creates its own pacer](../../representative/models/client.py#L114), although both use the same provider credential. Coordinator and plug-in processes have additional independent request paths.

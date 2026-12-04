@@ -303,51 +303,64 @@ async def group_message(group_id: str, body: GroupMessageBody, request: Request)
     if body.timezone and body.timezone not in available_timezones():
         raise HTTPException(422, "timezone: use an IANA timezone name")
     message_id = hashlib.sha256(f"{owner['id']}:{body.operation_id}".encode()).hexdigest() if body.operation_id else uuid.uuid4().hex
-    records = request.app.state.lifecycle.group_ref(group_id).collection("conversation")
-    recorded = await records.document(message_id).get()
     response_id = f"{message_id}-reply"
-    response_snap = await records.document(response_id).get()
-    if recorded.exists and recorded.get("text") != body.message.strip():
-        raise HTTPException(409, "this message identifier already belongs to another message")
-    if response_snap.exists:
-        response = response_snap.to_dict()
-        response["sources"] = public_sources(response.get("sources", []))
-        return {"entries": [recorded.to_dict(), response], "request_draft": response.get("request_draft")}
-    entries = [{"id": message_id, "role": "owner", "owner_id": owner["id"],
-                "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}]
-    entries[0] = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], entries[0])
-    candidates = (await friends.listing(request.app.state.db, owner["id"]))["friends"]
+    lifecycle = request.app.state.lifecycle
+    entry = {"id": message_id, "role": "owner", "owner_id": owner["id"],
+             "name": member["name"], "text": body.message.strip(), "operation_id": body.operation_id}
+    try:
+        claim = await lifecycle.claim_conversation(group_id, owner["id"], entry, body.timezone,
+                                                    GROUP_MESSAGE_SECONDS + 15)
+    except Conflict as exc:
+        raise HTTPException(409, str(exc)) from None
+    if claim["status"] == "busy":
+        raise HTTPException(503, "Your message is saved and its reply is being prepared. Retry this message.")
+    entries = [claim["owner"]]
+    if claim["status"] == "done":
+        response = claim.get("response")
+        if response:
+            response["sources"] = public_sources(response.get("sources", []))
+            entries.append(response)
+        return {"entries": entries, "request_draft": response.get("request_draft") if response else None}
+    generation = claim["generation"]
     started = asyncio.get_running_loop().time()
     try:
+        candidates = (await friends.listing(request.app.state.db, owner["id"]))["friends"]
         reply, revised, sources, membership_action = await asyncio.wait_for(
             conversation.answer(request.app.state.conversation_model,
-                                {**view, "membership_candidates": candidates}, owner["id"], body.message,
+                                {**view, "membership_candidates": candidates}, owner["id"], entry["text"],
                                 speaker_zone=body.timezone),
-            timeout=GROUP_MESSAGE_SECONDS)
+            timeout=max(0, GROUP_MESSAGE_SECONDS - (asyncio.get_running_loop().time() - started)))
+        if membership_action:
+            try:
+                remaining = max(0, GROUP_MESSAGE_SECONDS - (asyncio.get_running_loop().time() - started))
+                ops, reply = await asyncio.wait_for(lifecycle.change_member(group_id, owner["id"],
+                    membership_action.action, membership_action.member, message_id, generation), timeout=remaining)
+                await request.app.state.dispatcher.enqueue_all(ops)
+            except (MembershipBusy, TimeoutError):
+                raise HTTPException(503, "Your message is saved, but the group is busy. Retry this message.") from None
+            except Conflict as exc:
+                reply = str(exc)
+        response = None
+        if membership_action or revised or sources or not conversation.repeats_latest_line(view, reply):
+            response = {"id": response_id, "role": "coordinator", "owner_id": None,
+                        "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
+            if revised:
+                response["request_draft"] = {"id": response["id"], "request": revised, "suggested_by": owner["id"],
+                                             "request_revision": view["group"]["request_revision"],
+                                             "research_revision": view["group"].get("research_revision", 0),
+                                             "proposal_version": view["group"]["current_version"]}
+        try:
+            response = await lifecycle.complete_conversation(group_id, owner["id"], message_id, generation, response)
+        except (MembershipBusy, Conflict):
+            raise HTTPException(503, "Your message is saved. Check for a reply or retry this message.") from None
+        if response:
+            entries.append(response)
+        return {"entries": entries, "request_draft": response.get("request_draft") if response else None}
     except TimeoutError:
         raise HTTPException(503, "Your message is saved, but the reply took too long. Check for a reply or retry this message.") from None
-    if membership_action:
-        try:
-            remaining = max(0, GROUP_MESSAGE_SECONDS - (asyncio.get_running_loop().time() - started))
-            ops, reply = await asyncio.wait_for(request.app.state.lifecycle.change_member(group_id, owner["id"],
-                membership_action.action, membership_action.member, message_id), timeout=remaining)
-            await request.app.state.dispatcher.enqueue_all(ops)
-        except (MembershipBusy, TimeoutError):
-            raise HTTPException(503, "Your message is saved, but the group is busy. Retry this message.") from None
-        except Conflict as exc:
-            reply = str(exc)
-    if not membership_action and not revised and not sources and conversation.repeats_latest_line(view, reply):
-        return {"entries": entries, "request_draft": None}
-    response = {"id": response_id, "role": "coordinator", "owner_id": None,
-                "name": "Coordinator", "text": reply, "sources": public_sources(sources), "operation_id": body.operation_id}
-    if revised:
-        response["request_draft"] = {"id": response["id"], "request": revised, "suggested_by": owner["id"],
-                                     "request_revision": view["group"]["request_revision"],
-                                     "research_revision": view["group"].get("research_revision", 0),
-                                     "proposal_version": view["group"]["current_version"]}
-    response = await request.app.state.lifecycle.append_conversation(group_id, owner["id"], response)
-    entries.append(response)
-    return {"entries": entries, "request_draft": response.get("request_draft")}
+    finally:
+        await asyncio.shield(lifecycle.release_conversation(group_id, message_id, generation))
+
 
 
 @app.post("/api/groups/{group_id}/request-drafts/{draft_id}/apply")

@@ -45,12 +45,15 @@ def save_departure(lifecycle, tx, group, owner_id, records, pending):
                    {k: copy.deepcopy(v) for k, v in record.items() if k in delivery_keys})
 
 
-async def change_member(lifecycle, group_id, owner_id, action, target_id, operation_id):
+async def change_member(lifecycle, group_id, owner_id, action, target_id, operation_id, conversation_generation=None):
     """Apply an authenticated member's invitation or the organizer's removal, once per chat operation."""
     from coordinator.app.friends import friendship_id
     @async_transactional
     async def run(tx):
         group, _, rechecks, _ = await lifecycle._load(tx, group_id)
+        if conversation_generation is not None:
+            from coordinator.app.conversation_transactions import require_claim
+            await require_claim(lifecycle, tx, group_id, operation_id, conversation_generation)
         actor = lifecycle._member(group, owner_id)
         if group["state"] == "Closed":
             raise Conflict("This group is closed")
