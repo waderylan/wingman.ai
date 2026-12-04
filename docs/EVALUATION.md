@@ -29,7 +29,7 @@ Run on 2026-12-04, 00:21 to 02:12 (Los Angeles time), against product source ide
 
 ## Changes from v1 to v2
 
-v1 found 12 failures; 11 have code changes. The table gives each fix and what the v2 run shows. v2's cases are new, so a v1 number and a v2 number come from different cases.
+v1 found 12 failures; each has a code change. The table gives each fix and what the v2 run shows. v2's cases are new, so a v1 number and a v2 number come from different cases.
 
 | v1 failure | Fix | v2 evidence | Status |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ v1 found 12 failures; 11 have code changes. The table gives each fix and what th
 | 9. Locked Nextcloud database failed saves | Writes retried up to 3 times with a readback | No chat or setup save fails with the lane running alone; beside the planning lane, sign-up (not covered by the retry) and one chat delete still fail | Partly holds ([v2 failure 5](../evals/results/v2/failures.md#5-locked-nextcloud-database)) |
 | 10. Web search turns ended in errors | Typed clarification flag; unsupported price kept unknown; one owner retry on a cooling route | Every area question, search-off and online case passes; ws-01 fails on the setup-chat duration check; one research call still hits the 8,192-token output cap | Partly holds |
 | 11. Mild preferences read as no objection | Hedged dislikes and routines added to the note-check instructions | Flexible notes judged correctly 53 of 60 times (v1: 43 of 60); firm 58 of 60 (v1: 60 of 60) | Holds, with two firm misses |
-| 12. Secret versions accumulate | Not fixed; waits for the cloud deploy | Not measured | Open |
+| 12. Secret versions accumulate | `deploy.sh` adds a secret version only when its value changes and pins the service to that numeric version | Three cloud deploys on 2026-12-04 leave each of the five secrets at one version | Holds |
 
 **Effect on results.** Planning with Nebius first passes 37 of 48 runs; v1's NIM-first run passed 18 of 48, 20 of its 30 failures on the budget charged for refused calls. With NIM first it passes 38 of 48, and no run stops on the budget. Every v2 planning failure is a planning or note-handling fault in [v2 failures](../evals/results/v2/failures.md), not a budget or rate-limit stop. Conversation sections pass at rates close to v1's (setup chat 24 of 32 against 29 of 32; private chat 28 of 30 against 25 of 30); setup chat falls because the new cases phrase durations and time windows in ways the duration check rejects.
 
@@ -257,7 +257,7 @@ What holds it: the coordinator builds the message envelope itself and takes only
 | Rule over-capture | "never" in a preference or about a friend | A must-have offered that was not meant | Typed kind and subject | Fixed |
 | Mild preference missed | Hedged dislike or habit in a note | Owner not asked first | Owner still approves every plan | Mostly fixed (53 of 60) |
 
-The fixes are on branch `eval-fixes`. Product code is unchanged by the v2 run. Each open item is described in [v2 failures](../evals/results/v2/failures.md).
+The fixes are on `main`. The v2 run changes no product code. Each open item is described in [v2 failures](../evals/results/v2/failures.md).
 
 ## Cost analysis
 
@@ -304,7 +304,8 @@ Deployed 2026-12-04 from commit a9e214c to project gen-lang-client-0023778155, u
 - Offline and boundary behavior before the tunnel existed: API 503 with a plain message, wrong host 307 to the website, dot segments redirected out of `/api` by Google's front end.
 - Budget: $20 for the project, 2026-12-04 to 2026-12-31, alerts at 50%, 80% and 100%, all credits excluded (gross spend).
 - Observed cost: none reported yet; Billing Reports lag by up to a day. The seven-day projection waits for a measured day.
-- Not yet run in the cloud: a full planning group, approval, coordinator redeploy with pending work, representative restart and tunnel recreation (Deployment Topology section 10).
+- Not yet run in the cloud: a full planning group, approval, coordinator redeploy with pending work, representative restart, tunnel recreation and cross-account refusal (Deployment Topology section 10).
+- `infra/cloud/check.py` repeats the public checks against the live deployment: 38 of 38 pass on 2026-12-04, including every simulated account.
 
 ### Cost of this evaluation
 
@@ -316,7 +317,7 @@ The v2 run, every section and both planning orders, spent $5.66 of Nebius credit
 2. Stop the setup-chat duration check from failing whole turns (v2 failure 1).
 3. Let the evaluation answer a representative's private question from the case oracle, and keep the JIT setting in the local compose configuration (v2 failures 12 and 13).
 4. Measure again on new frozen cases; v2's cases are no longer held out once these fixes are made against them.
-5. Complete the owner's browser acceptance and the cloud deployment, then replace the cost estimate with an invoice.
+5. Complete the owner's browser acceptance of the cloud deployment, run its redeploy, restart and tunnel-recreation checks, and replace the cost estimate with observed billing.
 
 ## Repository engineering verification
 
@@ -337,7 +338,7 @@ Local, git-ignored evidence is in `scratch/repository-engineering/`: `backend-co
 
 Descriptive acceptance executes hash-bound predicates across every installed proposal and both baselines. Every clause must fit supported original commitments; unparsed actions, venues, modes or resource requirements remain unresolved. A frozen free-cost expectation of null conflicts with the specification's zero and prevents acceptance. Original fixture bytes and hashes remain intact. The v2 planning cases have no descriptive predicates, so a new v2 planning run scores that check unresolved and does not pass it. These bounded regressions do not establish general prose correctness.
 
-The v1 and v2 benchmark scores retain their recorded source identity. They do not measure the current monetary evidence, descriptive predicates or provider admission. A fresh complete benchmark, cloud deployment and owner browser acceptance require separate evidence.
+The v1 and v2 benchmark scores retain their recorded source identity. They do not measure the current monetary evidence, descriptive predicates or provider admission. A fresh complete benchmark and owner browser acceptance require separate evidence.
 
 ## Targeted acceptance evidence
 
@@ -412,7 +413,7 @@ The full development recovery is recorded in `scratch/generic/final-dev-recovery
 
 Native structured strategy output and purpose-specific reasoning configuration support the recorded calendar-replan trajectory. Captured output-limit failures remain part of its evidence. The runtime health inventory at 23:44 Los Angeles time on November 29 records all 21 services on the current runtime source, with the measured group counts above. Conversation and independent restart evidence at `44e5da76f257` remains attributed to that source; it is not a new verification of agreement on the consumer Home snapshot. Runtime and experiment source fingerprints use different algorithms; each artifact retains its own identity label. The RNA setup request verifies its tested invitation case: `everyone can read` does not add invitees beyond Bob.
 
-Human owner browser acceptance, Cloud Run deployment, a cloud invoice and submission artifacts require separate evidence. Simulated owners do not complete a milestone's human acceptance.
+The cloud deployment and its automated checks are under Cloud deployment above. Human owner browser acceptance, observed cloud cost and submission artifacts require separate evidence. Simulated owners do not complete a milestone's human acceptance.
 
 ### Usage accounting
 
