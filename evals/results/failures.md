@@ -81,17 +81,20 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 - **What is wrong:** concurrent writes to the local SQLite-backed Nextcloud fail with HTTP 500, and the owner sees "Could not save this change".
 - **Evidence:** ch-03, ch-06 and ch-08 first run; su-09; 11 planning runs failed while seeding events and are repeated.
 - **Fix:** retry a write that returns 500 with an unchanged ETag a few times, with backoff, in `representative/tools/nextcloud.py`; or run Nextcloud on PostgreSQL.
+- **Status:** fixed. Every Nextcloud write retries a 423, 500, 503 or timeout up to three times (1 s, then 3 s) and reads Nextcloud before each retry, so a write that already landed is not sent again; conditional headers stay on every retry. Not yet checked against a running Nextcloud.
 
 ## 10. Web search turns end in errors
 
 - **What is wrong:** a private-chat search with no area searches anyway and answers "Couldn't finish the search" instead of asking for the area (ws-06; the same case asks correctly in the first search run). A setup turn with search returns an error (ws-11). In the first search run, one provider timeout starts a 60-second route cooldown that fails the owner's retry at once (ws-13), and option research hits the 8,192-token output cap three times and Blocks the group (ws-14). That run's records are local, in `scratch/suite/search-first-run.json`.
 - **Fix:** require an area before any local search call; allow one owner retry through a cooling route when no other route is healthy (`representative/models/client.py`); shorten the research output format or return the options already grounded.
+- **Status:** partly fixed. ws-06 failed because a clarifying question not ending in "?" was rejected; a typed clarification flag now decides it. ws-11 failed because option picking could not leave an unsupported price unknown; such an option now keeps an unknown price. An owner retry of a failed setup turn makes one attempt on a cooling route (ws-13). Open: code does not refuse a local search without an area (needs a typed local flag on search calls), and research output still hits the cap because reasoning fills it (turning reasoning off for research changes the spec and needs a decision).
 
 ## 11. Mild preferences read as no objection
 
 - **What is wrong:** notes such as "I never really love brunch, but I'll go if people want to" are judged as no conflict, so the owner is never asked. Firm limits are judged correctly 60 of 60 times.
 - **Evidence:** `firmness-heldout.json`; fx-14 and fx-18 are judged none in all five runs.
 - **Fix:** add examples of mild dislikes and habits to the note-check instructions and measure again on new frozen cases.
+- **Status:** the note-check instructions now treat hedged or tolerated dislikes and usual routines at the proposed time as flexible conflicts, with examples on topics outside the evaluation cases; the cache key changes with the instructions. Not re-measured; that needs new frozen cases.
 
 ## 12. Secret versions accumulate
 
