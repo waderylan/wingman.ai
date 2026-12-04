@@ -201,56 +201,126 @@ class Provisioner:
             self._undo(profile["id"], undo)
             raise
 
+    def _replacement_path(self, owner_id):
+        return self.state_root / owner_id / "representative_replacement.json"
+
+    def _replacement(self, owner_id):
+        path = self._replacement_path(owner_id)
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def begin_replacement(self, owner_id, representative):
+        """Save rollback data before refresh intent, credentials or remote enrollment change."""
+        if representative not in ("connected", "hosted"):
+            raise ValueError("Unknown representative kind")
+        self.recover_replacement(owner_id)
+        if self.accounts.representative(owner_id) != "connected":
+            raise ValueError("Only a connected account can replace its representative")
+        if representative == "hosted":
+            self.nextcloud.refuse_taken(owner_id)
+        state_dir = self.state_root / owner_id
+        files = {}
+        for name in ("credentials.json", "preferences.json", "grants.json", "planning_refresh.json"):
+            path = state_dir / name
+            files[name] = path.read_text(encoding="utf-8") if path.exists() else None
+        write_json(self._replacement_path(owner_id), {
+            "phase": "preparing", "representative": representative, "previous_representative": "connected",
+            "files": files, "nextcloud_started": False, "target_credentials": None})
+
+    def _prepare_replacement(self, owner_id, representative):
+        record = self._replacement(owner_id)
+        if not record:
+            self.begin_replacement(owner_id, representative)
+            record = self._replacement(owner_id)
+        if record["phase"] != "preparing" or record["representative"] != representative:
+            raise RuntimeError("Another representative replacement needs recovery")
+        return record
+
+    def _replacement_target(self, owner_id, record, credentials):
+        record["target_credentials"] = credentials
+        write_json(self._replacement_path(owner_id), record)
+        url = credentials["agent"]["url"] if record["representative"] == "connected" else self.agent_url(owner_id)
+        self.coordinator.replace_agent(owner_id, url, credentials["coordinator_token"])
+        write_json(self.state_root / owner_id / "credentials.json", credentials)
+
+    @staticmethod
+    def _restore_file(path, contents):
+        if contents is None:
+            path.unlink(missing_ok=True)
+        else:
+            temporary = path.with_suffix(".tmp")
+            temporary.write_text(contents, encoding="utf-8")
+            temporary.replace(path)
+
+    def rollback_replacement(self, owner_id):
+        """Restore the saved connected account; failed cleanup retains its journal for restart."""
+        record = self._replacement(owner_id)
+        if not record:
+            return
+        credentials = json.loads(record["files"]["credentials.json"])
+        self.coordinator.replace_agent(owner_id, credentials["agent"]["url"], credentials["coordinator_token"])
+        for name, contents in record["files"].items():
+            self._restore_file(self.state_root / owner_id / name, contents)
+        self.accounts.set_representative(owner_id, record["previous_representative"])
+        if record["nextcloud_started"]:
+            self.nextcloud.delete_user(owner_id)
+        write_json(self._replacement_path(owner_id), {})
+
+    def commit_replacement(self, owner_id):
+        """Record the commit decision before changing account kind or serving the new runtime."""
+        record = self._replacement(owner_id)
+        if not record or not record["target_credentials"]:
+            raise RuntimeError("No prepared representative replacement")
+        record["phase"] = "committed"
+        write_json(self._replacement_path(owner_id), record)
+        self.accounts.set_representative(owner_id, record["representative"])
+        write_json(self._replacement_path(owner_id), {})
+
+    def recover_replacement(self, owner_id):
+        """Reconcile interrupted replacement before startup chooses a runtime from the account kind."""
+        record = self._replacement(owner_id)
+        if not record:
+            return
+        if record["phase"] != "committed":
+            self.rollback_replacement(owner_id)
+            return
+        self._replacement_target(owner_id, record, record["target_credentials"])
+        self.accounts.set_representative(owner_id, record["representative"])
+        write_json(self._replacement_path(owner_id), {})
+
     def reconnect(self, owner_id: str, connect: dict):
-        """Points the agent record at the checked agent and saves its new keys; the owner token stays. Returns the
-        undo, which puts back the previous agent record and credentials; a failure part-way undoes and raises."""
-        path = self.state_root / owner_id / "credentials.json"
-        saved = path.read_text(encoding="utf-8")
-        credentials = json.loads(saved)
-        undo = [lambda: self.coordinator.replace_agent(owner_id, credentials["agent"]["url"],
-                                                       credentials["coordinator_token"])]
+        """Prepare checked agent credentials and enrollment with durable rollback across restarts."""
+        record = self._prepare_replacement(owner_id, "connected")
+        credentials = json.loads(record["files"]["credentials.json"])
+        kept = {k: v for k, v in credentials.items() if k not in ("chat_token", "agent")}
         try:
-            self.coordinator.replace_agent(owner_id, connect["url"], connect["coordinator_token"])
-            undo.append(lambda: path.write_text(saved, encoding="utf-8"))
-            kept = {k: v for k, v in credentials.items() if k not in ("chat_token", "agent")}
-            write_json(path, {**kept, **agent_credentials(connect)})
+            self._replacement_target(owner_id, record, {**kept, **agent_credentials(connect)})
         except BaseException:
-            self._undo(owner_id, undo)
+            self.rollback_replacement(owner_id)
             raise
-        return lambda: self._undo(owner_id, undo)
+        return lambda: self.rollback_replacement(owner_id)
 
     def add_hosted(self, owner_id: str):
-        """Creates what a hosted account has and a connected one lacks: the Nextcloud user and app password, empty
-        preferences, a grant for every group the account joined (its membership record has the grant format) and
-        a new coordinator token, and points the agent record at this service. The chat key and agent are dropped
-        from the credentials. Returns the undo of all of it; a failure part-way undoes what was made and raises."""
+        """Prepare hosted sources and enrollment; the service commits only after its runtime opens."""
+        record = self._prepare_replacement(owner_id, "hosted")
         state_dir = self.state_root / owner_id
-        credentials_path = state_dir / "credentials.json"
-        saved_credentials = credentials_path.read_text(encoding="utf-8")
-        credentials = json.loads(saved_credentials)
+        credentials = json.loads(record["files"]["credentials.json"])
         profile = json.loads((state_dir / "profile.json").read_text(encoding="utf-8"))
         memberships = state_dir / "memberships.json"
-        undo = []
         try:
+            record["nextcloud_started"] = True
+            write_json(self._replacement_path(owner_id), record)
             name = profile["name"]
             account = self.nextcloud.create_user(owner_id, f"{name} (simulated)" if profile["simulated"] else name)
-            undo.append(lambda: self.nextcloud.delete_user(owner_id))
             grants = json.loads(memberships.read_text(encoding="utf-8")) if memberships.exists() else {}
-            for filename, value in (("preferences.json", {"revision": 1, "preferences": []}), ("grants.json", grants)):
-                undo.append(lambda path=state_dir / filename: path.unlink(missing_ok=True))
-                write_json(state_dir / filename, value)
-            token = secrets.token_urlsafe(32)
-            undo.append(lambda: self.coordinator.replace_agent(owner_id, credentials["agent"]["url"],
-                                                               credentials["coordinator_token"]))
-            self.coordinator.replace_agent(owner_id, self.agent_url(owner_id), token)
-            undo.append(lambda: credentials_path.write_text(saved_credentials, encoding="utf-8"))
-            write_json(credentials_path, {"owner_token": credentials["owner_token"], "coordinator_token": token,
-                                          "nextcloud": {"url": account.url, "user": account.user,
-                                                        "app_password": account.app_password}})
+            write_json(state_dir / "preferences.json", {"revision": 1, "preferences": []})
+            write_json(state_dir / "grants.json", grants)
+            self._replacement_target(owner_id, record, {
+                "owner_token": credentials["owner_token"], "coordinator_token": secrets.token_urlsafe(32),
+                "nextcloud": {"url": account.url, "user": account.user, "app_password": account.app_password}})
         except BaseException:
-            self._undo(owner_id, undo)
+            self.rollback_replacement(owner_id)
             raise
-        return lambda: self._undo(owner_id, undo)
+        return lambda: self.rollback_replacement(owner_id)
 
     def remove(self, owner_id: str):
         """Undoes `create` or `create_connected` for an account whose runtime could not start; the runtime must

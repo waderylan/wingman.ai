@@ -37,14 +37,4 @@
 
   **Fix:** freeze explicit, machine-checkable predicates for required descriptive commitments and execute them independently of the application's own validators and semantic judgments. Retain each failed predicate with the started run.
 
-- **12. An interrupted representative switch can prevent sign-in after restart.**
-
-  [Hosted provisioning](../../representative/provisioning.py#L245) changes coordinator enrollment and replaces `credentials.json` before [the service changes the account's representative kind](../../representative/service.py#L159). A process exit between these writes leaves a connected account with hosted credentials. Rollback closures exist only in memory.
-
-  On restart, the connected account selects `open_connected_runtime`; its current-agent lookup requires the missing `credentials["agent"]`. Passing simulated hosted credentials to the actual lookup produces `KeyError: 'agent'` before any network access.
-
-  **Cost and impact:** the account runtime cannot start, repeated restarts cannot repair it, and sign-in remains unavailable until operator repair. A live process-crash reproduction is not performed in this audit; the failure follows from the persisted write order and the reproduced startup requirement.
-
-  **Fix:** persist the replacement phase and recovery information before modifying enrollment or credentials. Reconcile interrupted switches before choosing and opening account runtimes on startup.
-
 - **Verification and limits.** Selected existing checks pass despite these findings: 143 backend tests, seven subtests, and 86 web tests. The backend command is `.venv/Scripts/python -m pytest -p no:cacheprovider coordinator/tests/test_lifecycle.py coordinator/tests/test_planner.py coordinator/tests/test_planning.py coordinator/tests/test_plan_contract.py coordinator/tests/test_model_client.py representative/tests/test_tool_loop.py representative/tests/test_model_client.py representative/tests/test_disclosure.py representative/tests/test_probing.py representative/tests/test_structured.py evals/test_m5a_planning.py -q`, with bytecode generation disabled. Web checks use `npm test` from `web/`. These are selected mechanism checks, not a new full backend, browser, or live-model acceptance run. The audit starts no services, calls no paid providers, changes no owner data, and implements no fixes. Isolated reproduction outputs are recorded in the audit conversation; standalone execution traces are not attached to this report. Existing documentation openly identifies pending baseline comparison, browser acceptance, cloud deployment, and submission work; that unfinished work is not evidence of deception.
