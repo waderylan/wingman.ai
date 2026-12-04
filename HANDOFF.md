@@ -2,28 +2,21 @@
 
 ## Current task
 
-- Branch: `fix/repository-engineering`. Worktree: `C:/Users/Rylan Wade/.codex/worktrees/1e1f/Capstone`.
-- `eval-suite` and `eval-fixes` are merged. The twelve repository-engineering findings have code, regression checks and independent review. The open finding list is empty; [engineering verification](docs/research/repository-engineering-audit.md) owns its evidence map.
-- PR #12 uses its existing remote head `docs/repository-engineering-audit`; the renamed branch and that compatibility head contain the same work. No merge into `main` is performed.
-- Runtime verification code is `19f047f`. Documentation owns present behavior; interaction details stay in ignored `AI_LOG.md`. `PROCESS_LOG.md` is untouched.
+- `main` holds the evaluation suite, the fixes for the v1 failures, the v2 evaluation run, the repository-engineering repairs and the deployment specification.
+- `docs/EVALUATION.md` reports v2 and the repository engineering verification. `evals/results/v2/failures.md` lists the v2 failures and what to fix. v1's cases, results and failure list stay in `evals/scenarios/suite/` and `evals/results/`.
+- `docs/research/repository-engineering-audit.md` maps each repository-engineering repair to its checks.
+- v2 run: 141 frozen cases in `evals/scenarios/suite/v2/`, run with `evals/run.py --run v2` against product source identical to `9dfddbc`. It predates the repository-engineering repairs. Local evidence is in `scratch/suite-v2/`.
 
-## Verification
+## Environment
 
-- Backend and evaluation: 1,004 tests and 7 subtests pass on Firestore `127.0.0.1:8086`.
-- Plug-ins: 31 ADK tests and 13 text-agent tests pass. Web: 86 tests and production build pass.
-- Real-service exposed checks: 28 of 28 pass with simulated owners, real configured models, authenticated A2A, Firestore, Nextcloud, exact approvals, private writes and service restarts.
-- The coordinator container builds and starts against the separate test emulator. Health is ready, owner authentication is enforced, and quota/sync APIs are present.
-- [Evaluation](docs/EVALUATION.md#repository-engineering-verification) owns detailed counts, limits and source attribution. Local evidence is in `scratch/repository-engineering/`.
-
-## Running state
-
-- Nextcloud `local-nextcloud-1` on 8080, application Firestore `local-firestore-1` on 8085, and separate test Firestore `test-firestore-8086` on 8086 are running.
-- Project application listeners on 8010, 9200, 9100, 9104 and 9105 are absent at the final check. Other agents' application services are not restarted by this task.
-- Isolated validation listeners on 18110, 11420, 11421 and 11422 are stopped. `capstone-repository-engineering-check-20261204` on 18018 is stopped. The image, container and simulated records are retained; no user data is removed.
-- Retained live project: `suite-1203235947-b8fb2e`. Its manifest is `scratch/suite/stacks/1203235946-f685-repository-engineering/manifest.json`.
+- Containers: `local-nextcloud-1` (8080), application Firestore `local-firestore-1` (8085), test Firestore `test-firestore-8086` (8086). Recreating the Firestore emulator erases its records.
+- The `local-nextcloud-1` container has `opcache.jit=off` in `/usr/local/etc/php/conf.d/zz-eval-nojit.ini`; without it, account creation through Nextcloud's web API fails. It is not in `infra/local/` and is lost if the container is recreated.
 
 ## Separate evidence
 
-- A complete fresh benchmark, owner browser acceptance, Cloud Run deployment and submission artifacts remain outside this repair task.
-- Descriptive checks use bounded supported clauses. Unsupported language and conflicting frozen expectations remain unresolved; original fixture bytes, hashes and recorded scores are preserved.
-- Shared quota enforcement covers compatible trusted clients configured for one authority. Independent external agents and older unconfigured clients remain outside that bound.
+- v2 failures 1 to 3 (setup-chat duration check, note-only time limits, repeated objected option) are the largest open items.
+- `evals/scenarios/planning/commitments.json` defines no v2 cases, so a new v2 planning run does not pass its descriptive check.
+- Descriptive checks use bounded supported clauses. Unsupported language and conflicting frozen expectations remain unresolved.
+- Shared quota enforcement covers compatible trusted clients configured for one authority.
+- A complete fresh benchmark, owner browser acceptance, cloud deployment and submission artifacts remain.
+- `docs/EVALUATION_RERUN.md` is not one of the allowed docs; it awaits the owner's decision to remove it.

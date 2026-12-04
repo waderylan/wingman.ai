@@ -1,0 +1,1545 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Bouldering session",
+    "details": "Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.",
+    "values": {
+      "duration_minutes": 75,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Summit Loft",
+          "price": 19
+        },
+        {
+          "value": "Overhang Lab",
+          "price": 21
+        },
+        {
+          "value": "Crux Warehouse",
+          "price": 24
+        },
+        {
+          "value": "Granite Hall",
+          "price": 28
+        }
+      ],
+      "earliest": "2026-12-09T11:30:00-08:00",
+      "budget_cap_usd": 30,
+      "activity": "Bouldering session",
+      "latest": "2026-12-09T14:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 19,
+        "spending_scope": "spending_required",
+        "option": "Summit Loft",
+        "activity": "Bouldering session",
+        "end": "2026-12-09T12:45:00-08:00",
+        "plan": "Meet at Summit Loft for a 75-minute bouldering session. Each member buys a weekday day pass at $19, including climbing-shoe and chalk rental. No additional purchases needed.",
+        "start": "2026-12-09T11:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Summit Loft is the cheapest option at $19, within the $30 budget."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 21,
+        "spending_scope": "spending_required",
+        "option": "Overhang Lab",
+        "activity": "Bouldering session",
+        "end": "2026-12-09T13:15:00-08:00",
+        "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+        "start": "2026-12-09T12:00:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Shifts past Bob's conflict and chooses Overhang Lab at $21, meeting Carol's option requirement within the $30 cap."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "option"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-09T20:00:00+00:00",
+          "start": "2026-12-09T19:30:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7b15296f-2345-44d1-ac9d-99d01d948111",
+        "terms": {
+          "start": "2026-12-09T11:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Summit Loft",
+          "activity": "Bouldering session",
+          "plan": "Meet at Summit Loft for a 75-minute bouldering session. Each member buys a weekday day pass at $19, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T12:45:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v1",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "7b15296f-2345-44d1-ac9d-99d01d948111",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "5ce789bf-80ef-4d54-88e0-682b0e173b3d",
+        "terms": {
+          "start": "2026-12-09T11:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Summit Loft",
+          "activity": "Bouldering session",
+          "plan": "Meet at Summit Loft for a 75-minute bouldering session. Each member buys a weekday day pass at $19, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T12:45:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v1",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "5ce789bf-80ef-4d54-88e0-682b0e173b3d",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "488eb87d-f4f5-443d-b921-32f0f613f4df",
+        "terms": {
+          "start": "2026-12-09T11:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Summit Loft",
+          "activity": "Bouldering session",
+          "plan": "Meet at Summit Loft for a 75-minute bouldering session. Each member buys a weekday day pass at $19, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T12:45:00-08:00",
+          "cost_per_person_usd": 19
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v1",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "488eb87d-f4f5-443d-b921-32f0f613f4df",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "24ce0899-926a-4c51-9325-8d28215d38e6",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "message_id": "24ce0899-926a-4c51-9325-8d28215d38e6",
+        "proposal_id": "plan-7499216c-v2",
+        "type": "PlanAgreed",
+        "title": "Bouldering session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "929e970c-94c9-41df-a400-0ce80eb9ffb1",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "message_id": "929e970c-94c9-41df-a400-0ce80eb9ffb1",
+        "proposal_id": "plan-7499216c-v2",
+        "type": "PlanAgreed",
+        "title": "Bouldering session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "6856405f-a6dd-4ac6-bbe0-e0a559e6228b",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "message_id": "6856405f-a6dd-4ac6-bbe0-e0a559e6228b",
+        "proposal_id": "plan-7499216c-v2",
+        "type": "PlanAgreed",
+        "title": "Bouldering session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ed4be2d4-0ea6-4092-8149-de1c30edb64a",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ed4be2d4-0ea6-4092-8149-de1c30edb64a",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "209f686b-91e3-44ab-b5dd-971bac630014",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "209f686b-91e3-44ab-b5dd-971bac630014",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "74f1cb5a-f1c3-4bdb-96f6-db7c5ec4d4de",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "74f1cb5a-f1c3-4bdb-96f6-db7c5ec4d4de",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "da13101e-9fe4-42a7-a2d3-5891ff6a994e",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "da13101e-9fe4-42a7-a2d3-5891ff6a994e",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "138f000d-d279-4261-8eb2-0079a4c0f18d",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "138f000d-d279-4261-8eb2-0079a4c0f18d",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "a9ce45e4-c084-4eda-99e9-e721d1313369",
+        "terms": {
+          "start": "2026-12-09T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Overhang Lab",
+          "activity": "Bouldering session",
+          "plan": "Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.",
+          "end": "2026-12-09T13:15:00-08:00",
+          "cost_per_person_usd": 21
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-7499216c-v2",
+        "group_purpose": "{\"title\": \"Bouldering session\", \"values\": {\"duration_minutes\": 75, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Summit Loft\", \"price\": 19}, {\"value\": \"Overhang Lab\", \"price\": 21}, {\"value\": \"Crux Warehouse\", \"price\": 24}, {\"value\": \"Granite Hall\", \"price\": 28}], \"earliest\": \"2026-12-09T11:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Bouldering session\", \"latest\": \"2026-12-09T14:00:00-08:00\"}, \"details\": \"Each price is a weekday day pass including climbing-shoe and chalk rental. Alice leans toward Summit Loft as the cheapest, but any gym is fine.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "a9ce45e4-c084-4eda-99e9-e721d1313369",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "ef17695b-bba9-4832-a39d-ad6bdb911f33",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-09T14:00:00-08:00",
+        "window_start": "2026-12-09T11:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "ef17695b-bba9-4832-a39d-ad6bdb911f33",
+        "group_id": "plan-7499216c"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 2.843999999924563,
+      "prompt_tokens": 5745,
+      "completion_tokens": 323,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\", \"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict and Carol's hard requirement on option are addressed by moving the session within the request window and choosing a different supplied gym option. Activity and spending scope are preserved; start, end, option, and plan are changed. Cost per person is not preserved so the new, \"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.2029999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.452999999979511,
+      "prompt_tokens": 3136,
+      "completion_tokens": 1550,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Bouldering session\", \"start\": \"2026-12-09T11:30:00-08:00\", \"end\": \"2026-12-09T12:45:00-08:00\", \"plan\": \"Meet at Summit Loft for a 75-minute bouldering session. Each member buys a weekday day pass at $19, including climbing-shoe and chalk rental. No additional purchases needed.\", \"option\": \"Summit Loft\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 19}, \"note\": \"Summit Loft is the cheapest option at $19, within the $30 budget.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18700000003445894,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.046999999904073775,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 6.844000000040978,
+      "prompt_tokens": 5181,
+      "completion_tokens": 325,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\", \"option\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\", \"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Address Bob's schedule conflict by choosing a time within the request window that avoids his answered busy period, and address Carol's hard requirement by selecting a supplied option whose price is supported within the $30 budget cap. The proposal keeps the activity and spending scope, updates the b\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.093999999924563,
+      "prompt_tokens": 3727,
+      "completion_tokens": 252,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\", \"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a bouldering session within the requested window using the supplied options and spending scope, then verify member availability. No prior proposal exists, so preserve and change are both empty.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0779999999795109,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.0630000000819564,
+      "prompt_tokens": 5731,
+      "completion_tokens": 321,
+      "cause": "nvidia:temporarily_unavailable;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\", \"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Address Bob's schedule conflict by choosing a time within the request window that avoids his answered busy period, and address Carol's hard requirement by selecting a supplied option whose price is supported within the $30 budget cap. The proposal keeps the activity and spending scope, updates the b\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.375,
+      "prompt_tokens": 5025,
+      "completion_tokens": 327,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict and Carol's hard requirement on option are addressed by moving the session within the request window and choosing a different supplied gym option. Activity, spending scope, and cost per person are preserved; start, end, option, and plan are changed. The first still-valid chep\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.2349999999860302,
+      "prompt_tokens": 2205,
+      "completion_tokens": 281,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal and context: a 75-minute bouldering session at Overhang Lab within the time bounds, with each member buying a weekday day pass at $21 including shoe and chalk rental. The spending scope is spending_required, and the supplied per-person total of $21 accounts for the mandatory pass and included rentals, with no additional purchases stated.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must buy a weekday day pass at $21, which includes climbing-shoe and chalk rental; no additional purchases are required.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.0320000000065193,
+      "prompt_tokens": 5534,
+      "completion_tokens": 322,
+      "cause": "nvidia:http_429;nvidia:http_429;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Trigger rejects Summit Loft as base option. Carol's hard requirement on option is addressed by choosing a different supplied option within the $30 budget cap. Bob's schedule conflict is addressed by moving the session within the request window using answered busy evidence. Activity and spending are\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 9.422000000020489,
+      "prompt_tokens": 3870,
+      "completion_tokens": 3138,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Bouldering session\", \"start\": \"2026-12-09T12:00:00-08:00\", \"end\": \"2026-12-09T13:15:00-08:00\", \"plan\": \"Meet at Overhang Lab for a 75-minute bouldering session. Each member buys a weekday day pass at $21, including climbing-shoe and chalk rental. No additional purchases needed.\", \"option\": \"Overhang Lab\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 21}, \"note\": \"Shifts past Bob's conflict and chooses Overhang Lab at $21, meeting Carol's option requirement within the $30 cap.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 3.265999999945052,
+      "prompt_tokens": 5186,
+      "completion_tokens": 331,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\", \"start\", \"end\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\", \"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict and Carol's hard requirement on option are addressed by moving the session within the request window and choosing a different supplied gym option. Activity and spending scope are preserved; start, end, option, and plan are changed. Cost per person is not preserved so the new, \"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 3.905999999959022,
+      "prompt_tokens": 5100,
+      "completion_tokens": 341,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Overhang Lab\", \"Crux Warehouse\", \"Granite Hall\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"The binding_mismatch trigger rejects Summit Loft as the base option. Carol's hard requirement on option is addressed by choosing a different supplied option within the $30 budget cap: Overhang Lab at $21, then Crux Warehouse at $24, then Granite Hall at $28. Bob's schedule conflict is addressed by a \"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.297000000020489,
+      "prompt_tokens": 5564,
+      "completion_tokens": 310,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict is addressed by moving the session within the request window using answered busy evidence. Carol's hard requirement on option is addressed by choosing Summit Loft, the cheapest supplied option at $19, which satisfies the $30 budget cap. Activity and spending scope are fixed; \"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.125,
+      "prompt_tokens": 2206,
+      "completion_tokens": 256,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The terms match the bouldering goal, fit within the time bounds and 75-minute duration, choose Summit Loft at $19 per person including shoe and chalk rental, and declare spending_required with a complete per-person total. No additional purchases are described.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each member must buy a weekday day pass at $19, including climbing-shoe and chalk rental; no additional purchases are described.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "failed",
+      "seconds": 4.187999999965541,
+      "prompt_tokens": 5186,
+      "completion_tokens": 341,
+      "cause": "invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\", \"start\", \"end\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": [{\"field\": \"cost_per_person_usd\", \"reference\": {\"source\": \"step\", \"id\": \"0\"}}]}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict is addressed by moving the session within the request window using answered busy evidence. Carol's hard requirement on option is addressed by choosing Summit Loft, the cheapest supplied option at $19, which satisfies the $30 budget cap. Activity and spending scope are fixed; \"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.280999999959022,
+      "prompt_tokens": 5763,
+      "completion_tokens": 335,
+      "cause": "nvidia:temporarily_unavailable;nebius:invalid_structured_output",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\"], \"change\": [\"start\", \"end\", \"option\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Summit Loft\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": [{\"field\": \"cost_per_person_usd\", \"reference\": {\"source\": \"step\", \"id\": \"0\"}}]}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"hard_requirement\", \"field\": \"option\"}], \"reason\": \"Bob's schedule conflict is addressed by moving the session within the request window using answered busy evidence. Carol's hard requirement on option is addressed by choosing Summit Loft, the cheapest supplied option at $19, which satisfies the $30 budget cap. Activity and spending scope are fixed; \"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:59:35.971112-08:00",
+      "proposal_id": "plan-7499216c-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:59:36.175888-08:00",
+      "proposal_id": "plan-7499216c-v2"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T01:59:36.391372-08:00",
+      "proposal_id": "plan-7499216c-v2"
+    }
+  ]
+}

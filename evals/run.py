@@ -32,7 +32,10 @@ def main():
     parser.add_argument("--workers", type=int, default=3, help="planning runs at once")
     parser.add_argument("--nebius-first", action="store_true",
                         help="route to Nebius first, for sections run beside another that is using the NIM rate limit")
+    parser.add_argument("--run", help="named case set and results folder, such as v2; earlier runs stay in place")
     args = parser.parse_args()
+    if args.run:
+        os.environ["EVAL_RUN"] = args.run
     sections = args.sections.split(",")
     unknown = set(sections) - set(SECTIONS)
     if unknown:

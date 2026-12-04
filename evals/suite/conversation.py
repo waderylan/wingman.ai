@@ -120,11 +120,13 @@ def intake_case(running, case, monday):
     client = running.client("alice")
     before = running.snapshot("alice")
     groups_before = group_count(running)
-    draft_id, result, turns = None, None, []
+    # The app names a new draft before its first message, so a repeated failed turn continues the same draft.
+    draft_id, result, turns = uuid.uuid4().hex, None, []
     for turn in case["turns"]:
-        body = {"message": spoken(turn["message"], monday), "operation_id": uuid.uuid4().hex, "web_search": False}
+        body = {"message": spoken(turn["message"], monday), "operation_id": uuid.uuid4().hex, "web_search": False,
+                "draft_id": draft_id}
         if result:
-            body.update(draft_id=draft_id, request=result["request"], date_only=result["date_only"])
+            body.update(request=result["request"], date_only=result["date_only"])
         answered, seconds, failures = post(client, "/api/intake", body)
         turns.append({"message": body["message"], "operation_id": body["operation_id"], "seconds": seconds,
                       "failures": failures, **({k: answered.get(k) for k in (

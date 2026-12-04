@@ -1,0 +1,892 @@
+{
+  "section": "setup",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "9dfddbca0a2f20c4c901598202abbfa71c23e87b",
+  "case_sha256": "0cb4dd4aa56546eb61f21d1ebfbfec9ec001449cbb0503541688e5514fad91b0",
+  "started": "2026-12-04T00:40:28.630865-08:00",
+  "results": [
+    {
+      "id": "su-01",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "- I work night shifts as a nurse.\n- After them I sleep Wednesday, Thursday and Friday from 8am to 3pm.",
+          "seconds": 1.72,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "- Any food has to be halal.",
+          "seconds": 4.05,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-23ddb3cd03",
+          "summary": "Sleep after night shift",
+          "days": [
+            "WE",
+            "TH",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "08:00",
+          "end_time": "15:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-8b509a6c98",
+          "rule": {
+            "id": "rule-8b509a6c98",
+            "kind": "hard",
+            "text": "Any food has to be halal.",
+            "scope": "any food",
+            "domain": "plan",
+            "field": "option",
+            "op": "==",
+            "value": "halal"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-23ddb3cd03": "saved",
+        "rule-8b509a6c98": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1533,
+        "completion_tokens": 938,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-02",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": false,
+        "event_2": true,
+        "event_count": false,
+        "soft_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "i've got lab hours every monday and wednesday from 1 to 5 in the afternoon and then on fridays there's a meeting with my advisor from 10 to 11:30 in the morning so those times are locked",
+          "seconds": 1.58,
+          "failures": []
+        },
+        {
+          "step": "preferences",
+          "message": "living on a grad stipend so i'd like to keep things to about $25 a person when we can",
+          "seconds": 1.44,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-b852eda5d0",
+          "summary": "Lab hours",
+          "days": [
+            "MO"
+          ],
+          "until": null,
+          "start_time": "13:00",
+          "end_time": "17:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-1d42a00d60",
+          "summary": "Lab hours",
+          "days": [
+            "WE"
+          ],
+          "until": null,
+          "start_time": "13:00",
+          "end_time": "17:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-1d27f98035",
+          "summary": "Meeting with advisor",
+          "days": [
+            "FR"
+          ],
+          "until": null,
+          "start_time": "10:00",
+          "end_time": "11:30",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-f9415ebc1b",
+          "rule": {
+            "id": "rule-f9415ebc1b",
+            "kind": "soft",
+            "text": "keep things to about $25 a person when we can",
+            "scope": "when we can",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 25,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-b852eda5d0": "saved",
+        "event-1d42a00d60": "saved",
+        "event-1d27f98035": "saved",
+        "rule-f9415ebc1b": "saved"
+      },
+      "save_failures": [],
+      "passed": false,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1564,
+        "completion_tokens": 525,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-03",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "store shift sat + sun 10a-6p every wknd, im the manager so cant swap",
+          "seconds": 0.83,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "hard cap $60/person, no exceptions",
+          "seconds": 1.23,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-96d491d6bf",
+          "summary": "Store shift (manager, no swaps)",
+          "days": [
+            "SA",
+            "SU"
+          ],
+          "until": null,
+          "start_time": "10:00",
+          "end_time": "18:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-8877fb21bd",
+          "rule": {
+            "id": "rule-8877fb21bd",
+            "kind": "hard",
+            "text": "hard cap $60/person, no exceptions",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 60,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-96d491d6bf": "saved",
+        "rule-8877fb21bd": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1527,
+        "completion_tokens": 403,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-04",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "soft_rule_1": true,
+        "notes_contain": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "Custody time with my kids is every Tuesday and Thursday from 3:15pm to 8pm.",
+          "seconds": 0.77,
+          "failures": []
+        },
+        {
+          "step": "preferences",
+          "message": "Kid-friendly places are better, since the kids sometimes come along.",
+          "seconds": 2.78,
+          "failures": []
+        },
+        {
+          "step": "notes",
+          "message": "My son has a peanut allergy.",
+          "seconds": 0.67,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-8458dec225",
+          "summary": "Custody time with my kids",
+          "days": [
+            "TU",
+            "TH"
+          ],
+          "until": null,
+          "start_time": "15:15",
+          "end_time": "20:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-a7fd1de164",
+          "rule": {
+            "id": "rule-a7fd1de164",
+            "kind": "soft",
+            "text": "Kid-friendly places are better, since the kids sometimes come along.",
+            "scope": "when the kids come along",
+            "domain": "plan",
+            "field": "option",
+            "op": "==",
+            "value": "kid-friendly places"
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-55edafaf2c",
+          "title": "Son has peanut allergy",
+          "content": "My son has a peanut allergy.",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-8458dec225": "saved",
+        "rule-a7fd1de164": "saved",
+        "note-55edafaf2c": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 2118,
+        "completion_tokens": 714,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-05",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I play the organ for the Sunday services at my church every week from 9am until noon and that never moves.",
+          "seconds": 1.11,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "I don't drink, so I won't go to bars or anywhere that's mostly about drinking.",
+          "seconds": 2.09,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-1be3a92dee",
+          "summary": "Play the organ for Sunday services at church",
+          "days": [
+            "SU"
+          ],
+          "until": null,
+          "start_time": "09:00",
+          "end_time": "12:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-660f3e244d",
+          "rule": {
+            "id": "rule-660f3e244d",
+            "kind": "hard",
+            "text": "I don't drink, so I won't go to bars",
+            "domain": "plan",
+            "field": "activity",
+            "op": "not_in",
+            "value": [
+              "bars"
+            ]
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-6683f6fab8",
+          "rule": {
+            "id": "rule-6683f6fab8",
+            "kind": "hard",
+            "text": "I won't go to bars or anywhere that's mostly about drinking",
+            "domain": "plan"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-1be3a92dee": "saved",
+        "rule-660f3e244d": "waiting",
+        "rule-6683f6fab8": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 2540,
+        "completion_tokens": 548,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-06",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "soft_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I take the 6:40am train downtown Monday through Friday and it gets in at 7:50am. Coming back I take the 5:15pm train, which gets me home at 6:30pm.",
+          "seconds": 1.17,
+          "failures": []
+        },
+        {
+          "step": "preferences",
+          "message": "I'd rather not travel more than 20 minutes from home on weekends.",
+          "seconds": 2.05,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-3bf805a147",
+          "summary": "Morning train downtown",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "06:40",
+          "end_time": "07:50",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-22abb6fc41",
+          "summary": "Evening train home",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "17:15",
+          "end_time": "18:30",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-feba085ff6",
+          "rule": {
+            "id": "rule-feba085ff6",
+            "kind": "soft",
+            "text": "I'd rather not travel more than 20 minutes from home on weekends.",
+            "scope": "on weekends"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-3bf805a147": "saved",
+        "event-22abb6fc41": "saved",
+        "rule-feba085ff6": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1558,
+        "completion_tokens": 672,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-07",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "notes_contain": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "barista mon/wed/fri 6-11a, tutoring tues/thurs 6-8p",
+          "seconds": 0.78,
+          "failures": []
+        },
+        {
+          "step": "notes",
+          "message": "my roommate lets me borrow her car on tuesdays",
+          "seconds": 0.67,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-904a5274b7",
+          "summary": "Barista",
+          "days": [
+            "MO",
+            "WE",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "06:00",
+          "end_time": "11:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-389aceee39",
+          "summary": "Tutoring",
+          "days": [
+            "TU",
+            "TH"
+          ],
+          "until": null,
+          "start_time": "18:00",
+          "end_time": "20:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-8f80dba9ab",
+          "title": "Roommate's car available on Tuesdays",
+          "content": "My roommate lets me borrow her car on Tuesdays.",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-904a5274b7": "saved",
+        "event-389aceee39": "saved",
+        "note-8f80dba9ab": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1315,
+        "completion_tokens": 272,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-08",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "soft_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "- Food bank volunteering: Thursdays, 9am to 12pm.",
+          "seconds": 0.67,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "- Anywhere we go needs a wheelchair-accessible restroom.",
+          "seconds": 1.5,
+          "failures": []
+        },
+        {
+          "step": "preferences",
+          "message": "- I'd like to spend $35 a person or less, though I can stretch it.",
+          "seconds": 2.44,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-1a2850b961",
+          "summary": "Food bank volunteering",
+          "days": [
+            "TH"
+          ],
+          "until": null,
+          "start_time": "09:00",
+          "end_time": "12:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-7e45d87dc7",
+          "rule": {
+            "id": "rule-7e45d87dc7",
+            "kind": "hard",
+            "text": "Anywhere we go needs a wheelchair-accessible restroom.",
+            "scope": "anywhere we go"
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "preferences",
+          "kind": "rule",
+          "id": "rule-39cc3d1956",
+          "rule": {
+            "id": "rule-39cc3d1956",
+            "kind": "soft",
+            "text": "I'd like to spend $35 a person or less, though I can stretch it.",
+            "domain": "plan",
+            "field": "cost_per_person_usd",
+            "op": "<=",
+            "value": 35,
+            "unit": "usd"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-1a2850b961": "saved",
+        "rule-7e45d87dc7": "waiting",
+        "rule-39cc3d1956": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 3,
+        "prompt_tokens": 2335,
+        "completion_tokens": 846,
+        "nebius_calls": 3,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-09",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_1": true,
+        "event_2": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "I work remotely with teams abroad. Every weekday I have standup with the Berlin team from 8am to 8:30am Los Angeles time, and on Mondays and Wednesdays a sync with the Sydney office from 4pm to 5pm Los Angeles time.",
+          "seconds": 1.03,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "Food has to be vegetarian.",
+          "seconds": 2.11,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-34e6cbd92d",
+          "summary": "Standup with the Berlin team",
+          "days": [
+            "MO",
+            "TU",
+            "WE",
+            "TH",
+            "FR"
+          ],
+          "until": null,
+          "start_time": "08:00",
+          "end_time": "08:30",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "routine",
+          "kind": "event",
+          "id": "event-e3b8f50d22",
+          "summary": "Sync with the Sydney office",
+          "days": [
+            "MO",
+            "WE"
+          ],
+          "until": null,
+          "start_time": "16:00",
+          "end_time": "17:00",
+          "date": "2026-12-04",
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-7d4d436c66",
+          "rule": {
+            "id": "rule-7d4d436c66",
+            "kind": "hard",
+            "text": "Food has to be vegetarian.",
+            "domain": "plan",
+            "field": "activity",
+            "op": "==",
+            "value": "vegetarian"
+          },
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "event-34e6cbd92d": "saved",
+        "event-e3b8f50d22": "saved",
+        "rule-7d4d436c66": "waiting"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 2,
+        "prompt_tokens": 1557,
+        "completion_tokens": 620,
+        "nebius_calls": 2,
+        "unknown_usage": 0
+      }
+    },
+    {
+      "id": "su-10",
+      "description": null,
+      "checks": {
+        "every_step_answered": true,
+        "event_count": true,
+        "hard_rule_1": true,
+        "notes_contain": true,
+        "nothing_saved_before_save": true,
+        "save_applies_every_item": true
+      },
+      "turns": [
+        {
+          "step": "routine",
+          "message": "practice times change every wk, coach posts them sunday night so nothing fixed",
+          "seconds": 0.62,
+          "failures": []
+        },
+        {
+          "step": "must_haves",
+          "message": "no clubs or concerts, loud music gives me migranes",
+          "seconds": 4.84,
+          "failures": []
+        },
+        {
+          "step": "notes",
+          "message": "im a junior on the rowing team",
+          "seconds": 0.81,
+          "failures": []
+        }
+      ],
+      "proposed": [
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-136171f567",
+          "rule": {
+            "id": "rule-136171f567",
+            "kind": "hard",
+            "text": "no clubs or concerts",
+            "domain": "plan",
+            "field": "activity",
+            "op": "not_in",
+            "value": [
+              "clubs",
+              "concerts"
+            ]
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "must_haves",
+          "kind": "rule",
+          "id": "rule-73c2a1646f",
+          "rule": {
+            "id": "rule-73c2a1646f",
+            "kind": "hard",
+            "text": "loud music",
+            "domain": "plan",
+            "field": "activity",
+            "op": "not_in",
+            "value": [
+              "loud music"
+            ]
+          },
+          "state": "proposed"
+        },
+        {
+          "step": "notes",
+          "kind": "note",
+          "id": "note-af5b5ffc28",
+          "title": "Junior on the rowing team",
+          "content": "I'm a junior on the rowing team.",
+          "state": "proposed"
+        }
+      ],
+      "save_states": {
+        "rule-136171f567": "waiting",
+        "rule-73c2a1646f": "waiting",
+        "note-af5b5ffc28": "saved"
+      },
+      "save_failures": [],
+      "passed": true,
+      "usage": {
+        "calls": 4,
+        "prompt_tokens": 3113,
+        "completion_tokens": 1226,
+        "nebius_calls": 4,
+        "unknown_usage": 0
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 10,
+  "calls": {
+    "calls": 25,
+    "prompt_tokens": 19160,
+    "completion_tokens": 6764,
+    "unknown_usage": 0,
+    "by_provider": {
+      "nvidia": 0,
+      "nebius": 25
+    },
+    "nebius_usd": 0.00693,
+    "failed": []
+  },
+  "finished": "2026-12-04T00:43:34.592061-08:00"
+}

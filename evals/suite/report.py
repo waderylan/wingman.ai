@@ -102,7 +102,8 @@ def planning(name="planning"):
 
 
 def baselines():
-    report, product = result("baselines"), result("planning")
+    # The baselines run Nebius first, so the product is compared under the same route order when that run exists.
+    report, product = result("baselines"), result("planning-nebius-first") or result("planning")
     if not report or not product:
         return None
     families = {c["id"]: set(c["families"]) for c in stack.load(stack.CASES / "planning.json")["cases"]}
@@ -120,7 +121,8 @@ def baselines():
     rows = [r for r in product["results"] if r["case_id"] in shared]
     valid = [r for r in rows if (r.get("predicates") or {}).get("expected_state")
              and (r["predicates"].get("request_and_private_terms", True))]
-    table["product"] = {"succeeded": len(valid), "runs": len(rows), "seconds": spread(r.get("seconds") for r in rows),
+    table["product"] = {"condition": "planning-nebius-first" if result("planning-nebius-first") else "planning",
+                        "succeeded": len(valid), "runs": len(rows), "seconds": spread(r.get("seconds") for r in rows),
                         "per_case": {c: sum(r["case_id"] == c for r in valid) for c in sorted(shared)}}
     return {"shared_cases": len(shared), "excluded_cases": sorted(set(families) - shared), "methods": table}
 

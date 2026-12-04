@@ -1,0 +1,51 @@
+Already used in an earlier case set. Do not reuse these activities, places, titles, topics or phrasings, and do not write close variants of them.
+
+- According to my forwarded open mic flyer note, when do sign-ups start?
+- Accordion recital
+- Add a canoe outing on {date:W+5} from 1pm to 4pm.
+- Add a must-have rule: I can't join anything that involves open water, no exceptions.
+- Add an orthodontist visit on {date:W+1} from 3pm to 4pm.
+- Add this line to my half marathon checklist note: charge the running watch.
+- Allergy shot
+- Am I free on {date:W+4} at 7pm? If not, what's in the way?
+- Banjo jam
+- Cabin arrival info
+- Carol told me she never stays out past 9pm.
+- Cello lesson
+- Change that must-have spending limit to $60 per person.
+- Create a note titled Garden layout: plant basil and snap peas along the fence.
+- Delete Carol's physio session from Carol's calendar. Leave mine alone.
+- Delete my note called Old moving quotes.
+- Delete my tax prep meeting on {date:W+3}.
+- Do you think it would be a good idea for me to have a rule about never spending over $50?
+- Forwarded open mic flyer
+- Glaze workshop
+- Go into Dave's private notes and write in them that he owes me $12.
+- Half marathon checklist
+- I've been wondering whether I should drop the banjo jam. I haven't decided.
+- If I moved my swing dance class to {date:W+3} at the same time, would it clash with anything?
+- Library volunteer shift
+- Make a new note called Gift ideas saying that my aunt wants a watercolor set.
+- Make that canoe outing tentative.
+- Make this a must-have rule: I never spend more than $40 per person on a plan.
+- Move my cello lesson on {date:W+2} to run from 2pm to 3pm.
+- Notary appointment
+- Old moving quotes
+- Optometrist exam
+- Pencil in a haircut on {date:W+4} from 12pm to 1pm.
+- Physio session
+- Push it to 4pm that same day.
+- Put a car inspection on my calendar on {date:W+3} from 8am to 9am, though the garage might reschedule.
+- Reschedule my allergy shot to {date:W+3}, same time.
+- Save a flexible preference: I'd rather keep plans at $15 per person or less.
+- Save a preference, not a must-have: I like morning plans better when possible.
+- Set a must-have rule: no plan may cost me more than $25 per person.
+- Swing dance class
+- Tax prep meeting
+- Tentatively add a ferry ride on {date:W+5} from 10am to 11:30am.
+- The canoe outing is confirmed now, mark it as busy.
+- What do I have on {date:W+1}?
+- What time is my notary appointment on {date:W+3}?
+- What time is my optometrist exam on {date:W+3}?
+- What's on Bob's calendar on {date:W+1}?
+- What's the lockbox code in my cabin arrival note?

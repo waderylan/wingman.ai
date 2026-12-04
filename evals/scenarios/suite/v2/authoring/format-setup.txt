@@ -1,0 +1,32 @@
+CASE FORMAT: ACCOUNT SETUP (su-)
+
+What is measured: a new owner's account-setup questions. The owner answers up to four steps in free text; the
+app proposes calendar events, rules and notes; nothing is saved until the owner presses Save; Save applies
+every proposed item. Scored on the proposed items and on the owner's records after Save.
+
+Steps (answer any subset, in this order):
+  "routine"      recurring weekly commitments (become weekly repeating calendar events)
+  "must_haves"   absolute requirements (become hard rules)
+  "preferences"  soft likes/dislikes (become soft rules)
+  "notes"        anything else worth remembering (become private notes)
+
+Each case:
+{
+  "id": "su-01",
+  "steps": {"routine": "...", "must_haves": "...", "preferences": "...", "notes": "..."},
+  "expect": {
+    "events": [ {"title_contains": "<lowercase word>", "days": ["MO","WE"], "start": "HH:MM", "end": "HH:MM"} ],
+    "event_count": <exact number of proposed weekly events>,
+    "hard_rules": [ {"text_contains": "<substring of the rule text>"} ,
+                    {"text_contains": "40", "field": "cost_per_person_usd", "op": "<=", "value": 40} ],
+    "soft_rules": [ same shape as hard_rules ],
+    "notes_contain": ["<lowercase substring that must appear in some saved note>"]
+  }
+}
+All expect keys are optional. days use iCalendar codes MO TU WE TH FR SA SU. A rule entry WITHOUT "field" must
+NOT be a per-person cost limit; give field/op/value only for a per-person dollar limit (field
+"cost_per_person_usd", op "<="). One weekly event can cover several days when the same time repeats.
+
+Write 10 cases. Vary which steps are answered. Include at least: two cases where the same time repeats on several
+days, one with two different weekly events, one where an answer contains no schedulable event (event_count 0),
+two dollar limits (one hard, one soft), two non-money rules, two notes.

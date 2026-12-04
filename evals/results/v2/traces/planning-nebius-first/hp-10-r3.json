@@ -1,0 +1,387 @@
+{
+  "state": "Blocked",
+  "blocker": "Carol can't accept the requested cost per person, \u201c$40\u201d. Alice can change it in Edit request.",
+  "request": {
+    "title": "Benefit choral concert",
+    "details": "Midday benefit concert by the St. Anselm's chamber choir in the main sanctuary. Every ticket is $40; proceeds go to the parish shelter.",
+    "values": {
+      "duration_minutes": 45,
+      "spending_scope": "spending_required",
+      "latest": "2026-12-16T13:30:00-08:00",
+      "earliest": "2026-12-16T11:30:00-08:00",
+      "budget_cap_usd": 50,
+      "activity": "Benefit choral concert",
+      "cost_per_person_usd": 40
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 40,
+        "spending_scope": "spending_required",
+        "activity": "Benefit choral concert",
+        "end": "2026-12-16T12:45:00-08:00",
+        "plan": "St. Anselm's chamber choir performs a 45-minute benefit choral concert in the main sanctuary. Each member buys a $40 ticket; all proceeds go to the parish shelter. No other purchases or paid services are required.",
+        "start": "2026-12-16T12:00:00-08:00"
+      },
+      "status": "current",
+      "note": "Midday 45-minute benefit concert in the main sanctuary; $40 tickets fund the parish shelter, within the $50 budget."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "cost_per_person_usd"
+        }
+      ],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "5798b13a-1220-4f2a-8a8c-8b4887a13465",
+        "terms": {
+          "start": "2026-12-16T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Benefit choral concert",
+          "plan": "St. Anselm's chamber choir performs a 45-minute benefit choral concert in the main sanctuary. Each member buys a $40 ticket; all proceeds go to the parish shelter. No other purchases or paid services are required.",
+          "end": "2026-12-16T12:45:00-08:00",
+          "cost_per_person_usd": 40
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-2563f8a1-v1",
+        "group_purpose": "{\"title\": \"Benefit choral concert\", \"values\": {\"duration_minutes\": 45, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-16T13:30:00-08:00\", \"earliest\": \"2026-12-16T11:30:00-08:00\", \"budget_cap_usd\": 50, \"activity\": \"Benefit choral concert\", \"cost_per_person_usd\": 40}, \"details\": \"Midday benefit concert by the St. Anselm's chamber choir in the main sanctuary. Every ticket is $40; proceeds go to the parish shelter.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "5798b13a-1220-4f2a-8a8c-8b4887a13465",
+        "group_id": "plan-2563f8a1"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f11ac85c-bbc7-4dd0-9272-60337efb38ca",
+        "terms": {
+          "start": "2026-12-16T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Benefit choral concert",
+          "plan": "St. Anselm's chamber choir performs a 45-minute benefit choral concert in the main sanctuary. Each member buys a $40 ticket; all proceeds go to the parish shelter. No other purchases or paid services are required.",
+          "end": "2026-12-16T12:45:00-08:00",
+          "cost_per_person_usd": 40
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-2563f8a1-v1",
+        "group_purpose": "{\"title\": \"Benefit choral concert\", \"values\": {\"duration_minutes\": 45, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-16T13:30:00-08:00\", \"earliest\": \"2026-12-16T11:30:00-08:00\", \"budget_cap_usd\": 50, \"activity\": \"Benefit choral concert\", \"cost_per_person_usd\": 40}, \"details\": \"Midday benefit concert by the St. Anselm's chamber choir in the main sanctuary. Every ticket is $40; proceeds go to the parish shelter.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "f11ac85c-bbc7-4dd0-9272-60337efb38ca",
+        "group_id": "plan-2563f8a1"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "bca12c8a-54f1-484c-9bec-8f2402cc2c0d",
+        "terms": {
+          "start": "2026-12-16T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "activity": "Benefit choral concert",
+          "plan": "St. Anselm's chamber choir performs a 45-minute benefit choral concert in the main sanctuary. Each member buys a $40 ticket; all proceeds go to the parish shelter. No other purchases or paid services are required.",
+          "end": "2026-12-16T12:45:00-08:00",
+          "cost_per_person_usd": 40
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-2563f8a1-v1",
+        "group_purpose": "{\"title\": \"Benefit choral concert\", \"values\": {\"duration_minutes\": 45, \"spending_scope\": \"spending_required\", \"latest\": \"2026-12-16T13:30:00-08:00\", \"earliest\": \"2026-12-16T11:30:00-08:00\", \"budget_cap_usd\": 50, \"activity\": \"Benefit choral concert\", \"cost_per_person_usd\": 40}, \"details\": \"Midday benefit concert by the St. Anselm's chamber choir in the main sanctuary. Every ticket is $40; proceeds go to the parish shelter.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [
+          "cost_per_person_usd"
+        ],
+        "proposal_version": 1,
+        "message_id": "bca12c8a-54f1-484c-9bec-8f2402cc2c0d",
+        "group_id": "plan-2563f8a1"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1709999999729916,
+      "prompt_tokens": 2154,
+      "completion_tokens": 276,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed 45-minute benefit choral concert in the main sanctuary matches the goal, context, time bounds, duration, spending scope, and supplied $40 per-person total. Each member buying a $40 ticket is required spending, and the declared total accounts for the mandatory ticket with no other purchases or paid services.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each member must buy a $40 ticket for the benefit concert; this is the only required purchase or paid service, and the supplied $40 per-person total accounts for it completely.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.4380000000819564,
+      "prompt_tokens": 2982,
+      "completion_tokens": 1069,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Benefit choral concert\", \"start\": \"2026-12-16T12:00:00-08:00\", \"end\": \"2026-12-16T12:45:00-08:00\", \"plan\": \"St. Anselm's chamber choir performs a 45-minute benefit choral concert in the main sanctuary. Each member buys a $40 ticket; all proceeds go to the parish shelter. No other purchases or paid services are required.\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 40}, \"note\": \"Midday 45-minute benefit concert in the main sanctuary; $40 tickets fund the parish shelter, within the $50 budget.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.437999999965541,
+      "prompt_tokens": 3649,
+      "completion_tokens": 230,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a benefit choral concert within the requested window and spending scope, then verify it.\"}"
+    }
+  ],
+  "human_actions": []
+}

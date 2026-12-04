@@ -1,0 +1,1766 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Introductory ASL class",
+    "details": "Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "ASL Basics at the Northside Deaf Community Center",
+          "price": 15
+        },
+        {
+          "value": "ASL Basics at Brightwater Adult School",
+          "price": 25
+        }
+      ],
+      "earliest": "2026-12-15T18:30:00-08:00",
+      "budget_cap_usd": 30,
+      "activity": "Introductory ASL class",
+      "latest": "2026-12-15T22:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 15,
+        "spending_scope": "spending_required",
+        "option": "ASL Basics at the Northside Deaf Community Center",
+        "activity": "Introductory ASL class",
+        "end": "2026-12-15T20:00:00-08:00",
+        "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+        "start": "2026-12-15T18:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Northside ASL Basics drop-in at $15 per person including the printed handout, within the $30 per-person budget."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 15,
+        "spending_scope": "spending_required",
+        "option": "ASL Basics at the Northside Deaf Community Center",
+        "activity": "Introductory ASL class",
+        "end": "2026-12-15T21:30:00-08:00",
+        "plan": "Join the 90-minute drop-in ASL Basics session at the Northside Deaf Community Center. The $15 per-person drop-in fee covers the printed handout; no additional purchases or paid services are needed.",
+        "start": "2026-12-15T20:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the Northside ASL Basics class later to resolve Dave's schedule conflict while keeping the $15 drop-in option."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 15,
+        "spending_scope": "spending_required",
+        "option": "ASL Basics at the Northside Deaf Community Center",
+        "activity": "Introductory ASL class",
+        "end": "2026-12-15T21:00:00-08:00",
+        "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+        "start": "2026-12-15T19:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Moves the Northside $15 ASL class earlier to clear Alice's conflict, keeping the same option, price, and 90-minute\u2026"
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    },
+    {
+      "owner_id": "dave",
+      "decision": "approve",
+      "proposal_version": 3,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-16T06:00:00+00:00",
+          "start": "2026-12-16T05:15:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f610c765-6566-4089-a946-21a6b8869068",
+        "terms": {
+          "start": "2026-12-15T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T20:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v1",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "f610c765-6566-4089-a946-21a6b8869068",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7e07b5cd-3131-47ba-afb1-7d35e24790ab",
+        "terms": {
+          "start": "2026-12-15T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T20:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v1",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "7e07b5cd-3131-47ba-afb1-7d35e24790ab",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "93553eda-5ec2-4f94-b20d-c9d350ab0470",
+        "terms": {
+          "start": "2026-12-15T18:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T20:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v1",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "93553eda-5ec2-4f94-b20d-c9d350ab0470",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c2c06500-7ce6-4968-92fa-13095e689ece",
+        "terms": {
+          "start": "2026-12-15T20:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Join the 90-minute drop-in ASL Basics session at the Northside Deaf Community Center. The $15 per-person drop-in fee covers the printed handout; no additional purchases or paid services are needed.",
+          "end": "2026-12-15T21:30:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v2",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "c2c06500-7ce6-4968-92fa-13095e689ece",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c024c140-3f3c-49f8-a8cb-72955b0d394c",
+        "terms": {
+          "start": "2026-12-15T20:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Join the 90-minute drop-in ASL Basics session at the Northside Deaf Community Center. The $15 per-person drop-in fee covers the printed handout; no additional purchases or paid services are needed.",
+          "end": "2026-12-15T21:30:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v2",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "c024c140-3f3c-49f8-a8cb-72955b0d394c",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e331f284-17ad-4a66-bcca-e4c928ae0d30",
+        "terms": {
+          "start": "2026-12-15T20:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Join the 90-minute drop-in ASL Basics session at the Northside Deaf Community Center. The $15 per-person drop-in fee covers the printed handout; no additional purchases or paid services are needed.",
+          "end": "2026-12-15T21:30:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v2",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "e331f284-17ad-4a66-bcca-e4c928ae0d30",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "83b303b2-415c-4956-bfd0-c798f8660393",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "message_id": "83b303b2-415c-4956-bfd0-c798f8660393",
+        "proposal_id": "plan-616f7a45-v3",
+        "type": "PlanAgreed",
+        "title": "Introductory ASL class",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "b25c4bde-f27c-46b6-839d-4c4c9835035c",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "message_id": "b25c4bde-f27c-46b6-839d-4c4c9835035c",
+        "proposal_id": "plan-616f7a45-v3",
+        "type": "PlanAgreed",
+        "title": "Introductory ASL class",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "12091087-912b-4d7c-82bd-86e566dcc60e",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "message_id": "12091087-912b-4d7c-82bd-86e566dcc60e",
+        "proposal_id": "plan-616f7a45-v3",
+        "type": "PlanAgreed",
+        "title": "Introductory ASL class",
+        "proposal_version": 3,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "78ba8384-ccc6-4bb3-97c0-791d808718d2",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "78ba8384-ccc6-4bb3-97c0-791d808718d2",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c74f304f-7abd-4ca0-8969-ef14bd7778fc",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "c74f304f-7abd-4ca0-8969-ef14bd7778fc",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "4e77935e-6835-4d3e-b29b-4bae7b90dfe7",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "4e77935e-6835-4d3e-b29b-4bae7b90dfe7",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "0b55a903-d616-4b59-afd2-e84571db95ce",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "0b55a903-d616-4b59-afd2-e84571db95ce",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "150a3e33-0c75-4a1f-8bf8-aec130e6a9dd",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "150a3e33-0c75-4a1f-8bf8-aec130e6a9dd",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-dave",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "d7e7ae59-5c8f-439a-8de0-1ae29407e43b",
+        "terms": {
+          "start": "2026-12-15T19:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "ASL Basics at the Northside Deaf Community Center",
+          "activity": "Introductory ASL class",
+          "plan": "Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.",
+          "end": "2026-12-15T21:00:00-08:00",
+          "cost_per_person_usd": 15
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-616f7a45-v3",
+        "group_purpose": "{\"title\": \"Introductory ASL class\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"ASL Basics at the Northside Deaf Community Center\", \"price\": 15}, {\"value\": \"ASL Basics at Brightwater Adult School\", \"price\": 25}], \"earliest\": \"2026-12-15T18:30:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Introductory ASL class\", \"latest\": \"2026-12-15T22:00:00-08:00\"}, \"details\": \"Each price is the drop-in fee for one evening class including the printed handout. Both venues run drop-in sessions throughout the evening.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "d7e7ae59-5c8f-439a-8de0-1ae29407e43b",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "e1e67a44-2913-49cf-8779-289561070b4f",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-15T22:00:00-08:00",
+        "window_start": "2026-12-15T18:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "e1e67a44-2913-49cf-8779-289561070b4f",
+        "group_id": "plan-616f7a45"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.9219999999040738,
+      "prompt_tokens": 1327,
+      "completion_tokens": 121,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed $15 drop-in fee matches the selected option and is within the $30 budget cap.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay the $15 drop-in fee for the ASL Basics class.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 18.35999999998603,
+      "prompt_tokens": 3505,
+      "completion_tokens": 1547,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Introductory ASL class\", \"start\": \"2026-12-15T19:30:00-08:00\", \"end\": \"2026-12-15T21:00:00-08:00\", \"plan\": \"Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.\", \"option\": \"ASL Basics at the Northside Deaf Community Center\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Moves the Northside $15 ASL class earlier to clear Alice's conflict, keeping the same option, price, and 90-minute length.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 19.18799999996554,
+      "prompt_tokens": 2926,
+      "completion_tokens": 2009,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Introductory ASL class\", \"start\": \"2026-12-15T20:00:00-08:00\", \"end\": \"2026-12-15T21:30:00-08:00\", \"plan\": \"Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.\", \"option\": \"ASL Basics at the Northside Deaf Community Center\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Shifts the Northside ASL Basics class later to clear Dave's schedule conflict while keeping the $15 drop-in fee.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.6099999999860302,
+      "prompt_tokens": 1327,
+      "completion_tokens": 122,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed terms match the goal, time bounds, duration, chosen option, spending scope, and per-person cost, with no required spending outside the scope.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The $15 per-person drop-in fee including the printed handout is the complete required spending per person.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 5.375,
+      "prompt_tokens": 3273,
+      "completion_tokens": 721,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Introductory ASL class\", \"start\": \"2026-12-15T20:00:00-08:00\", \"end\": \"2026-12-15T21:30:00-08:00\", \"plan\": \"Join the 90-minute drop-in ASL Basics session at the Northside Deaf Community Center. The $15 per-person drop-in fee covers the printed handout; no additional purchases or paid services are needed.\", \"option\": \"ASL Basics at the Northside Deaf Community Center\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Moves the Northside ASL Basics class later to resolve Dave's schedule conflict while keeping the $15 drop-in option.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.547000000020489,
+      "prompt_tokens": 3647,
+      "completion_tokens": 242,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"option\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objects to the current 20:00-21:30 time due to a schedule conflict. Shift the class earlier within the owner's 18:30-22:00 window while keeping the same $15 Northside option and 90-minute duration.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 3.062999999965541,
+      "prompt_tokens": 2936,
+      "completion_tokens": 242,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"option\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"dave\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Dave objects to the proposed 18:30-20:00 time due to a schedule conflict. Shift the class later within the owner's 18:30-22:00 window while keeping the same $15 Northside option and 90-minute duration.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.672000000020489,
+      "prompt_tokens": 2211,
+      "completion_tokens": 148,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy is propose then verify with no asks.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.827999999979511,
+      "prompt_tokens": 1326,
+      "completion_tokens": 133,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed $15 drop-in fee matches the selected option, falls within the $30 budget cap, and the 90-minute session fits within the requested time window.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"The $15 per-person drop-in fee is a required purchase for each participant and covers the printed handout with no additional mandatory spending.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 18.68700000003446,
+      "prompt_tokens": 2524,
+      "completion_tokens": 2352,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Introductory ASL class\", \"start\": \"2026-12-15T18:30:00-08:00\", \"end\": \"2026-12-15T20:00:00-08:00\", \"plan\": \"Attend the 90-minute drop-in ASL Basics class at the Northside Deaf Community Center. The $15 per-person drop-in fee includes the printed handout; no other purchases or paid services are required.\", \"option\": \"ASL Basics at the Northside Deaf Community Center\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 15}, \"note\": \"Northside ASL Basics drop-in at $15 per person including the printed handout, within the $30 per-person budget.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:32:21.270659-08:00",
+      "proposal_id": "plan-616f7a45-v3"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:32:21.475661-08:00",
+      "proposal_id": "plan-616f7a45-v3"
+    },
+    {
+      "owner": "dave",
+      "kind": "approve",
+      "at": "2026-12-04T01:32:21.638922-08:00",
+      "proposal_id": "plan-616f7a45-v3"
+    }
+  ]
+}

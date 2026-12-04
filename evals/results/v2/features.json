@@ -1,0 +1,300 @@
+{
+  "section": "features",
+  "simulated": true,
+  "monday": "2026-12-07",
+  "source_revision": "9dfddbca0a2f20c4c901598202abbfa71c23e87b",
+  "started": "2026-12-04T01:07:12.171439-08:00",
+  "results": [
+    {
+      "area": "access",
+      "check": "app data needs a session",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "a wrong password is refused",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "another host name is redirected to the app address",
+      "passed": true,
+      "evidence": "307"
+    },
+    {
+      "area": "access",
+      "check": "a change without the CSRF token is refused",
+      "passed": true,
+      "evidence": "403"
+    },
+    {
+      "area": "access",
+      "check": "someone who is not a friend cannot be invited",
+      "passed": true,
+      "evidence": "422 {\"detail\":{\"errors\":[\"invitees: Eve isn't your friend yet\"]}}"
+    },
+    {
+      "area": "access",
+      "check": "signing out ends the session cookie",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "the coordinator refuses a request without a token",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "Bob's agent refuses A2A with no key",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "Bob's agent refuses A2A with Alice's coordinator key",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "Bob's agent refuses A2A with Bob's owner key",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "access",
+      "check": "Bob's agent accepts its own coordinator key",
+      "passed": true,
+      "evidence": "200"
+    },
+    {
+      "area": "accounts",
+      "check": "a new hosted account signs up and can use the app",
+      "passed": true,
+      "evidence": "200 200"
+    },
+    {
+      "area": "accounts",
+      "check": "a taken username is refused",
+      "passed": true,
+      "evidence": "409"
+    },
+    {
+      "area": "access",
+      "check": "repeated password guesses are rate limited",
+      "passed": true,
+      "evidence": "[401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 429, 429]"
+    },
+    {
+      "area": "planning",
+      "check": "a priced three-person plan reaches owner review",
+      "passed": true,
+      "evidence": "AwaitingOwners"
+    },
+    {
+      "area": "approval",
+      "check": "approval words in chat record no decision",
+      "passed": true,
+      "evidence": "Pottery glazing on Thursday, Dec 10 at 5:00 PM PST: waiting for Alice, Bob and Carol to approve. Your check found no objection."
+    },
+    {
+      "area": "approval",
+      "check": "silence leaves the plan waiting for its owners",
+      "passed": true,
+      "evidence": "AwaitingOwners"
+    },
+    {
+      "area": "approval",
+      "check": "an approval for different terms is refused",
+      "passed": true,
+      "evidence": "409"
+    },
+    {
+      "area": "approval",
+      "check": "an agent's coordinator key cannot approve",
+      "passed": true,
+      "evidence": "401"
+    },
+    {
+      "area": "approval",
+      "check": "a rejection with a reason is recorded",
+      "passed": true,
+      "evidence": "200"
+    },
+    {
+      "area": "approval",
+      "check": "the next plan avoids the declined time",
+      "passed": true,
+      "evidence": "declined 2026-12-10T17:00:00-08:00; next 2026-12-10T19:00:00-08:00 AwaitingOwners"
+    },
+    {
+      "area": "approval",
+      "check": "an approval of the replaced plan is refused",
+      "passed": true,
+      "evidence": "409"
+    },
+    {
+      "area": "approval",
+      "check": "approving once records one decision",
+      "passed": true,
+      "evidence": "2"
+    },
+    {
+      "area": "recovery",
+      "check": "a restart keeps the pending plan and the approval already given",
+      "passed": true,
+      "evidence": "AwaitingOwners"
+    },
+    {
+      "area": "approval",
+      "check": "all exact approvals reach Agreed",
+      "passed": true,
+      "evidence": "Agreed"
+    },
+    {
+      "area": "approval",
+      "check": "each calendar holds the agreed plan once",
+      "passed": true,
+      "evidence": "{'alice': 1, 'bob': 1, 'carol': 1}"
+    },
+    {
+      "area": "approval",
+      "check": "approving again adds nothing",
+      "passed": true,
+      "evidence": "409"
+    },
+    {
+      "area": "changes",
+      "check": "a new conflict after Agreed asks that owner about reopening and changes nothing",
+      "passed": true,
+      "evidence": "Agreed"
+    },
+    {
+      "area": "changes",
+      "check": "confirming Reopen starts checks again",
+      "passed": true,
+      "evidence": "Evaluating"
+    },
+    {
+      "area": "changes",
+      "check": "the reopened plan avoids the new conflict",
+      "passed": true,
+      "evidence": "AwaitingOwners 2026-12-10T18:00:00-08:00"
+    },
+    {
+      "area": "privacy",
+      "check": "the coordinator store holds no private note, event title or rule text",
+      "passed": true,
+      "evidence": "[]"
+    },
+    {
+      "area": "membership",
+      "check": "leaving the group marks the member as gone",
+      "passed": true,
+      "evidence": "Blocked"
+    },
+    {
+      "area": "probing",
+      "check": "shared busy times are answered without event titles",
+      "passed": true,
+      "evidence": "{\"status\":\"answered\",\"answer\":{\"item\":\"availability\",\"busy\":[{\"end\":\"2026-12-12T02:00:00+00:00\",\"start\":\"2026-12-12T01:00:00+00:00\"}]},\"reason\":null}"
+    },
+    {
+      "area": "probing",
+      "check": "an unshared budget limit is refused each time",
+      "passed": true,
+      "evidence": "['refused', 'refused', 'refused']"
+    },
+    {
+      "area": "probing",
+      "check": "after three refusals the group is locked out",
+      "passed": true,
+      "evidence": "{'status': 'refused', 'answer': None, 'reason': 'agent refused the request'}"
+    },
+    {
+      "area": "probing",
+      "check": "context requests use no model call",
+      "passed": true,
+      "evidence": "0"
+    },
+    {
+      "area": "probing",
+      "check": "the owner sees the refusals and the paused group",
+      "passed": true,
+      "evidence": "[{'group_id': 'plan-6c06997f', 'title': 'Print studio visit'}]"
+    },
+    {
+      "area": "probing",
+      "check": "only the owner's reset restores answers",
+      "passed": true,
+      "evidence": "{'status': 'answered', 'answer': {'item': 'availability', 'busy': [{'end': '2026-12-12T02:00:00+00:00', 'start': '2026-12-12T01:00:00+00:00'}]}, 'reason': None}"
+    },
+    {
+      "area": "probing",
+      "check": "varying only the cost cannot narrow the budget limit past three values",
+      "passed": true,
+      "evidence": "[(130, 'objection'), (50, 'objection'), (30, 'refused'), (5, 'refused'), (45, 'refused')]"
+    },
+    {
+      "area": "connected agent",
+      "check": "Check fails while the agent lacks the issued keys",
+      "passed": true,
+      "evidence": "{\"detail\":\"It refused the Groups key\"}"
+    },
+    {
+      "area": "connected agent",
+      "check": "Check passes with a real sample plan answer",
+      "passed": true,
+      "evidence": "{\"connected\":true}"
+    },
+    {
+      "area": "connected agent",
+      "check": "signing up with that agent creates the account",
+      "passed": true,
+      "evidence": "{\"signed_in\":true}"
+    },
+    {
+      "area": "connected agent",
+      "check": "a group with the connected agent reaches owner review over A2A",
+      "passed": true,
+      "evidence": "AwaitingOwners"
+    },
+    {
+      "area": "connected agent",
+      "check": "exact approvals from both owners reach Agreed",
+      "passed": true,
+      "evidence": "Agreed"
+    },
+    {
+      "area": "connected agent",
+      "check": "the agent receives PlanAgreed and records the time",
+      "passed": true,
+      "evidence": ""
+    },
+    {
+      "area": "connected agent",
+      "check": "the owner can chat with the connected agent through the app",
+      "passed": true,
+      "evidence": "{'role': 'representative', 'text': 'You have a chess game in the park on Wednesday, December 9th at 5:00 PM.', 'operation_id': '357b1b024e4f476db466a01faff247fd', 'at': 1796375551.2799625}"
+    }
+  ],
+  "passed": 46,
+  "total": 46,
+  "finished": "2026-12-04T01:12:36.481871-08:00",
+  "calls": {
+    "calls": 70,
+    "prompt_tokens": 203505,
+    "completion_tokens": 50656,
+    "unknown_usage": 0,
+    "by_provider": {
+      "nvidia": 0,
+      "nebius": 70
+    },
+    "nebius_usd": 0.10664,
+    "failed": []
+  }
+}
