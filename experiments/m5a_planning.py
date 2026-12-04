@@ -926,7 +926,7 @@ def usage_summary(manifest, raw):
     unique = {}
     for index, attempt in enumerate(attempts):
         unique[attempt.get("attempt_id", attempt.get("id", f"unidentified-{index}"))] = attempt
-    known_input = known_output = unknown = 0
+    known_input = known_output = unknown = missing_input = missing_output = 0
     models = set()
     for attempt in unique.values():
         usage = attempt.get("usage") or attempt
@@ -934,8 +934,13 @@ def usage_summary(manifest, raw):
         output_tokens = usage.get("completion_tokens", usage.get("output_tokens"))
         if input_tokens is None or output_tokens is None:
             unknown += 1
+        if input_tokens is None:
+            missing_input += 1
         else:
             known_input += input_tokens
+        if output_tokens is None:
+            missing_output += 1
+        else:
             known_output += output_tokens
         if attempt.get("model"):
             models.add(attempt["model"])
@@ -945,7 +950,8 @@ def usage_summary(manifest, raw):
     adk_outcomes = {a["evaluation_id"]: a for a in adk if a.get("event") == "adk_outcome"}
     return {"physical_attempts": len(unique), "coordinator_ledger_records": coordinator_count,
         "known_input_tokens": known_input, "known_output_tokens": known_output,
-        "unknown_usage_attempts": unknown, "models": sorted(models), "exact_cost_available": False,
+        "unknown_usage_attempts": unknown, "missing_input_usage_attempts": missing_input,
+        "missing_output_usage_attempts": missing_output, "models": sorted(models), "exact_cost_available": False,
         "adk_evaluations": len({a["evaluation_id"] for a in adk if a.get("evaluation_id")}),
         "adk_observed_usage_events": len(adk_usage),
         "adk_known_input_tokens": sum(a.get("prompt_tokens") or 0 for a in adk_usage),

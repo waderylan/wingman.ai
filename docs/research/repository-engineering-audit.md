@@ -35,16 +35,6 @@
 
   **Fix:** share quota admission by provider credential across roles and processes. Queue or reroute work within the remaining allowance rather than letting each client independently spend the entire account quota.
 
-- **5. Evaluation totals discard known partial usage.**
-
-  [Usage aggregation](../../experiments/m5a_planning.py#L763) adds input and output tokens only when both counts are present. If either count is missing, it increments the unknown-attempt count but discards the other known count.
-
-  An isolated aggregation reproduction supplies 1,000 known input tokens and unknown output usage. The result reports zero known input tokens.
-
-  **Cost and impact:** incomplete responses understate measurable consumption. Marking an attempt unknown does not justify dropping the part of its usage that is known.
-
-  **Fix:** sum known input and output counts independently. Record missing components separately and preserve the distinction between measured usage, conservative reservations, and unknown consumption.
-
 - **6. Monetary validation accepts negation, incomplete totals, and unrelated units.**
 
   [Total-price evidence validation](../../schemas/requests.py#L182) accepts a matching amount without reliably preserving the meaning of the whole statement. Isolated calls accept "The cost is not $50 per person" as evidence for a $50 total. They also accept "Tickets cost $50 per person, but mandatory equipment rental is extra and unknown" and "Dinner costs $50 per person before tax and tip." The [shared correction guard](../../coordinator/app/conversation.py#L71) returns no price errors for these candidate totals.

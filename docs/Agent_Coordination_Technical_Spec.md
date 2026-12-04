@@ -496,7 +496,7 @@ Run at least eight held-out cases three times for each compared method, alternat
 | Cost | All measured physical input/output/cached/reasoning tokens and Tavily usage, including failed/stale/retried work; report unknown usage and reservations separately, per started run and valid agreement |
 | Latency | Start-to-Agreed/Blocked wall time, active planning time, owner wait, queue/retry delay and unfinished/timeouts; median and p95 include slow failures |
 
-Evaluation collects metadata-only usage from each controlled simulated owner's local ledger, never private traces into coordinator storage. Underlying ADK/provider attempts without observable usage remain unmeasured. Record configured models, rates, dates, source hashes, environment, repetitions and all exclusions. Credit/free-rate assumptions are explicit; estimates are not provider invoices. Weekly deployed cost and broader project baselines remain M6 evidence.
+Evaluation collects metadata-only usage from each controlled simulated owner's local ledger, never private traces into coordinator storage. Usage totals sum each known input and output count independently and report missing components and unknown attempts; reservations remain separate. Underlying ADK/provider attempts without observable usage remain unmeasured. Record configured models, rates, dates, source hashes, environment, repetitions and all exclusions. Credit/free-rate assumptions are explicit; estimates are not provider invoices. Weekly deployed cost and broader project baselines remain M6 evidence.
 
 ## 16. Integration and evaluation contracts
 

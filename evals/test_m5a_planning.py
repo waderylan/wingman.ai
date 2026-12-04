@@ -14,6 +14,45 @@ from experiments import m5a_planning as runner
 
 
 class StartedFailureAccounting(unittest.TestCase):
+    def test_partial_usage_keeps_each_known_component_and_counts_missing_ones(self):
+        calls = [
+            {"prompt_tokens": 1000, "completion_tokens": None},
+            {"prompt_tokens": None, "completion_tokens": 90},
+            {"prompt_tokens": 40, "completion_tokens": 5},
+            {"prompt_tokens": 0, "completion_tokens": 0},
+            {},
+        ]
+        raw = {f"model_calls/{index}": {"group_id": "g", "usage": call,
+                    "reservation_tokens": 99999} for index, call in enumerate(calls)}
+        raw["model_calls/unrelated"] = {"group_id": "other", "usage": {"prompt_tokens": 5000}}
+        usage = runner.usage_summary({"group_id": "g", "owners": {}}, raw)
+        self.assertEqual(usage["physical_attempts"], 5)
+        self.assertEqual(usage["known_input_tokens"], 1040)
+        self.assertEqual(usage["known_output_tokens"], 95)
+        self.assertEqual(usage["unknown_usage_attempts"], 3)
+        self.assertEqual(usage["missing_input_usage_attempts"], 2)
+        self.assertEqual(usage["missing_output_usage_attempts"], 2)
+        alternate = runner.usage_summary({"group_id": "g", "owners": {}}, {
+            "model_calls/alternate": {"group_id": "g", "usage": {"input_tokens": 1000}}})
+        self.assertEqual(alternate["known_input_tokens"], 1000)
+        self.assertEqual(alternate["known_output_tokens"], 0)
+        self.assertEqual(alternate["missing_output_usage_attempts"], 1)
+
+        from evals.suite.report import tokens
+        summary = tokens(calls)
+        self.assertEqual(summary["prompt_tokens"], 1040)
+        self.assertEqual(summary["completion_tokens"], 95)
+        self.assertEqual(summary["unknown_usage"], 3)
+        self.assertEqual(summary["missing_input_usage"], 2)
+        self.assertEqual(summary["missing_output_usage"], 2)
+        from evals.suite.planning import calls_summary
+        planning_usage = calls_summary(calls)
+        self.assertEqual(planning_usage["prompt_tokens"], 1040)
+        self.assertEqual(planning_usage["completion_tokens"], 95)
+        self.assertEqual(planning_usage["unknown_usage"], 3)
+        self.assertEqual(planning_usage["missing_input_usage"], 2)
+        self.assertEqual(planning_usage["missing_output_usage"], 2)
+
     def test_current_singleton_priority_has_no_independent_executable_effect(self):
         group = {"proposal_fields": [{"name": "option", "type": "enum", "values": ["in_person", "video_call"]}],
             "request_fields": [{"name": "options", "type": "list", "choices_for": "option"}],

@@ -48,7 +48,9 @@ def list_price(calls):
 def tokens(calls):
     return {"calls": len(calls), "prompt_tokens": sum(c.get("prompt_tokens") or 0 for c in calls),
             "completion_tokens": sum(c.get("completion_tokens") or 0 for c in calls),
-            "unknown_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "unknown_usage": sum(c.get("prompt_tokens") is None or c.get("completion_tokens") is None for c in calls),
+            "missing_input_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "missing_output_usage": sum(c.get("completion_tokens") is None for c in calls),
             "nebius_calls": sum(c.get("provider") == "nebius" for c in calls),
             "nebius_usd_spent": round(sum(map(stack.call_cost, calls)), 4),
             "nebius_list_price_usd": round(list_price(calls), 4)}

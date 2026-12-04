@@ -68,7 +68,9 @@ def calls_summary(calls):
     return {"calls": len(calls),
             "prompt_tokens": sum(c.get("prompt_tokens") or 0 for c in calls),
             "completion_tokens": sum(c.get("completion_tokens") or 0 for c in calls),
-            "unknown_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "unknown_usage": sum(c.get("prompt_tokens") is None or c.get("completion_tokens") is None for c in calls),
+            "missing_input_usage": sum(c.get("prompt_tokens") is None for c in calls),
+            "missing_output_usage": sum(c.get("completion_tokens") is None for c in calls),
             "by_provider": {p: sum(c.get("provider") == p for c in calls) for p in ("nvidia", "nebius")},
             "nebius_usd": round(sum(map(stack.call_cost, calls)), 5),
             "failed": sorted({f"{c.get('provider')}:{c.get('cause')}" for c in calls
