@@ -1,13 +1,17 @@
 """Create missing declared Firestore indexes before deploying the coordinator."""
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
 
 def ensure():
+    executable = shutil.which("gcloud")
+    if executable is None:
+        raise RuntimeError("gcloud is not installed or is absent from PATH")
     definitions = json.loads(Path(__file__).with_name("firestore.indexes.json").read_text(encoding="utf-8"))["indexes"]
-    result = subprocess.run(["gcloud", "firestore", "indexes", "composite", "list",
+    result = subprocess.run([executable, "firestore", "indexes", "composite", "list",
                              "--database=(default)", "--format=json", "--quiet"],
                             check=True, capture_output=True, text=True)
     existing = json.loads(result.stdout)
@@ -18,9 +22,12 @@ def ensure():
             return (collection == definition["collectionGroup"]
                     and index["queryScope"] == definition["queryScope"] and fields == definition["fields"])
 
-        if any(matches(index) for index in existing):
+        found = next((index for index in existing if matches(index)), None)
+        if found:
+            if found["state"] != "READY":
+                raise RuntimeError(f"The {definition['collectionGroup']} index is {found['state']}; wait for READY before deploying")
             continue
-        command = ["gcloud", "firestore", "indexes", "composite", "create", "--database=(default)",
+        command = [executable, "firestore", "indexes", "composite", "create", "--database=(default)",
                    "--collection-group=" + definition["collectionGroup"],
                    "--query-scope=" + definition["queryScope"].lower().replace("_", "-"), "--quiet"]
         for field in definition["fields"]:
