@@ -278,17 +278,10 @@ The representative service, the two connected agents and Nextcloud run on the ow
 
 ## Next steps
 
-Failures 1 to 11 have code changes on branch `eval-fixes` ([failures](../evals/results/failures.md)); none is measured against live models yet. The cases above are no longer held out, because the fixes were made against them.
-
-| Step | What | Why | Cost |
-| --- | --- | --- | --- |
-| 1. Decide | Whether search calls carry a typed local flag so code refuses a local search without an area; whether research runs with reasoning off | Both are open parts of failure 10; deciding first means the run measures the final code once | None |
-| 2. Prepare | Restart the local stack with `infra/local/up.ps1` (not `docker compose up`, which erases the in-memory stores) | The application store and Nextcloud are stopped; the runner needs Nextcloud | None |
-| 3. Confirm | Rerun only the cases that failed: hp-05, hp-09, hp-16; in-08, in-23, in-24; ch-06, ch-19, ch-24; ws-06, ws-11; the flexible firmness cases | Shows each fix works with real models; reported as exposed confirmation, not a held-out rate | Low |
-| 4. New cases | An isolated subagent given only the brief and specification writes new cases for every section; their hashes are committed before any run | Restores a held-out measurement | Low |
-| 5. Measure | Run the full suite on the new cases with Nebius first, the order the cloud deployment uses | Gives the before-and-after numbers without the NIM rate limit | About $5 to $7 of Nebius credit; the runner stops at $10 |
-
-A full rerun on the current cases is not planned: it costs as much as step 5 and its result is not held out. Owner browser acceptance and the cloud deployment follow; the cloud invoice then replaces the cost estimate.
+1. Fix the timezone fault, the budget charge for refused calls and the repeated invalid strategy.
+2. Complete the 48 Nebius-first planning runs, to measure planning without the rate-limit effect (about $2 at the partial run's cost per run).
+3. Measure again on new frozen cases; these are no longer held out.
+4. Complete the owner's browser acceptance and the cloud deployment, then replace the cost estimate with an invoice.
 
 ## Targeted acceptance evidence
 
