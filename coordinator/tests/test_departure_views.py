@@ -9,7 +9,7 @@ import pytest
 from fastapi import HTTPException
 
 from coordinator.app import views
-from coordinator.app.membership import departure_snapshot
+from coordinator.app.membership import save_departure
 
 
 class Records:
@@ -76,15 +76,27 @@ def test_missing_departure_snapshot_refuses_group_and_keeps_other_home_entries(m
     asyncio.run(scenario())
 
 
-def test_departure_snapshot_copies_mutable_metadata():
+def test_departure_history_uses_separate_documents_and_copies_mutable_metadata():
     original = group()
-    proposals = [{"id": "v1", "status": "current", "terms": {"plan": "At departure"}}]
+    proposals = [SimpleNamespace(id=f"v{i}", to_dict=lambda: {"status": "current", "text": "x" * 600_000}) for i in range(2)]
     delivery = {"purpose": "evaluate", "status": "pending", "attempts": 1, "private": "excluded"}
     pending = [SimpleNamespace(id="op1", to_dict=lambda: copy.deepcopy(delivery))]
-    frozen = departure_snapshot(original, proposals, pending)
+    writes = {}
+
+    def set_record(ref, value):
+        writes[ref.path] = copy.deepcopy(value)
+
+    lifecycle = SimpleNamespace(group_ref=lambda name: Records({}, f"groups/{name}"))
+    tx = SimpleNamespace(set=set_record)
+    save_departure(lifecycle, tx, original, "alice", {"proposals": proposals}, pending)
     original["members"].append({"owner_id": "bob"})
-    proposals[0]["status"] = "superseded"
     delivery["attempts"] = 3
+    frozen = writes["groups/g/departures/alice"]
     assert len(frozen["members"]) == 1
-    assert frozen["departure_proposals"][0]["status"] == "current"
-    assert frozen["departure_outbox"] == [{"id": "op1", "purpose": "evaluate", "status": "pending", "attempts": 1}]
+    assert frozen["departure_records"]
+    assert "departure_proposals" not in frozen and "departure_outbox" not in frozen
+    assert len(str(frozen)) < 1_000
+    assert len(writes["groups/g/departures/alice/proposals/v0"]["text"]) == 600_000
+    assert len(writes["groups/g/departures/alice/proposals/v1"]["text"]) == 600_000
+    assert writes["groups/g/departures/alice/outbox/op1"] == {
+        "purpose": "evaluate", "status": "pending", "attempts": 1}

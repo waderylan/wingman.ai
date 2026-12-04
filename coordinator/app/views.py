@@ -65,6 +65,13 @@ async def departure_group(db: AsyncClient, group_id: str, owner_id: str) -> dict
     return group
 
 
+def history_ref(group_ref, group):
+    """Mutable history comes from the departed owner's atomically frozen documents."""
+    if group.get("departure_records"):
+        return group_ref.collection("departures").document(group["departure_owner_id"])
+    return group_ref
+
+
 async def read(query) -> list:
     """The documents of a query, or none when there is no query to run."""
     return [] if query is None else await query.get()
@@ -82,21 +89,23 @@ async def group_view(db: AsyncClient, group_id: str, owner: dict, group: dict, *
     field lists keep private records and model inputs out of this response.
     """
     group_ref = db.collection("groups").document(group_id)
+    records_ref = history_ref(group_ref, group)
+    legacy_departure = "departure_proposals" in group and not group.get("departure_records")
     left_at = next(m for m in group["members"] if m["owner_id"] == owner["id"]).get("withdrawn_at")
     names = {m["agent_id"]: m["name"] for m in group["members"]} | {m["owner_id"]: m["name"] for m in group["members"]}
     owners = {m["agent_id"]: m["owner_id"] for m in group["members"]}
     (proposal_snaps, evaluation_snaps, decision_snaps, outbox_snaps, event_snaps, answer_snaps, request_snaps,
      strategy_snaps, step_snaps, conversation_snaps) = await asyncio.gather(  # independent reads, made together
-        read(None if "departure_proposals" in group else group_ref.collection("proposals").order_by("version")),
-        read(group_ref.collection("evaluations")),
-        read(group_ref.collection("decisions")),
-        read(None if "departure_outbox" in group else
-             db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id))),
+        read(None if "departure_proposals" in group else records_ref.collection("proposals").order_by("version")),
+        read(None if legacy_departure else records_ref.collection("evaluations")),
+        read(None if legacy_departure else records_ref.collection("decisions")),
+        read(None if "departure_outbox" in group else records_ref.collection("outbox")
+             if group.get("departure_records") else db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id))),
         read(group_ref.collection("events").order_by("seq")),
-        read(group_ref.collection("planner_context")),
-        read(group_ref.collection("context_requests")),
-        read(group_ref.collection("strategies")),
-        read(group_ref.collection("planning_steps")),
+        read(None if legacy_departure else records_ref.collection("planner_context")),
+        read(None if legacy_departure else records_ref.collection("context_requests")),
+        read(None if legacy_departure else records_ref.collection("strategies")),
+        read(None if legacy_departure else records_ref.collection("planning_steps")),
         read(group_ref.collection("conversation").order_by("at")))
     proposals = {}
     proposal_records = (group["departure_proposals"] if "departure_proposals" in group else
@@ -237,21 +246,23 @@ async def owner_home(db: AsyncClient, owner: dict) -> dict:
 async def current_proposal(group_ref, group: dict, pid: str | None) -> dict | None:
     if "departure_proposals" in group:
         return next((p for p in group["departure_proposals"] if p["id"] == pid), None)
-    return await read_document(group_ref.collection("proposals").document(pid) if pid else None)
+    return await read_document(history_ref(group_ref, group).collection("proposals").document(pid) if pid else None)
 
 
 async def home_entry(db: AsyncClient, owner: dict, group: dict) -> dict:
     """One group's row on Home, with its invitation, reopen question and the proposal waiting for the owner, if any."""
     member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
-    if (member.get("withdrawn") or member.get("removed")) and "departure_proposals" not in group:
+    if (member.get("withdrawn") or member.get("removed")) and "departure_proposals" not in group and not group.get("departure_records"):
         group = await departure_group(db, group["id"], owner["id"])
         member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
     group_ref = db.collection("groups").document(group["id"])
     pid = group.get("current_proposal_id")
+    records_ref = history_ref(group_ref, group)
+    legacy_departure = "departure_proposals" in group and not group.get("departure_records")
     current, evaluation_snaps, decision_snaps = await asyncio.gather(
         current_proposal(group_ref, group, pid),
-        read(group_ref.collection("evaluations").where(filter=FieldFilter("proposal_id", "==", pid)) if pid else None),
-        read(group_ref.collection("decisions").where(filter=FieldFilter("proposal_id", "==", pid)) if pid else None))
+        read(records_ref.collection("evaluations").where(filter=FieldFilter("proposal_id", "==", pid)) if pid and not legacy_departure else None),
+        read(records_ref.collection("decisions").where(filter=FieldFilter("proposal_id", "==", pid)) if pid and not legacy_departure else None))
     current_evaluations = [s.to_dict() for s in evaluation_snaps]
     current_decisions = [s.to_dict() for s in decision_snaps]
     names = {m["agent_id"]: m for m in group["members"] if m["required"] and not m.get("withdrawn")}
@@ -289,7 +300,8 @@ async def home_entry(db: AsyncClient, owner: dict, group: dict) -> dict:
     if group["state"] != "Closed" and not member["joined"] and not member.get("withdrawn"):
         entry["invitation"] = {"group_id": group["id"], "title": group["title"], "domain": group["domain"],
                                "fields": [f["name"] for f in group["proposal_fields"]]}
-    if group["state"] == "Agreed" and group.get("reopen_requests", {}).get(owner["id"]) == pid:
+    if (not member.get("withdrawn") and group["state"] == "Agreed"
+            and group.get("reopen_requests", {}).get(owner["id"]) == pid):
         entry["reopen"] = {"group_id": group["id"], "group_title": group["title"], "version": group["current_version"],
                            "fields": group["proposal_fields"], "terms": current["terms"]}
     if group["state"] != "AwaitingOwners" or group.get("rechecking") or not member["required"] or member.get("withdrawn"):
