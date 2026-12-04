@@ -540,7 +540,7 @@ The [evaluation report](EVALUATION.md) owns execution evidence and measured limi
 - Fixtures in `evals/scenarios/` keep earlier behavior covered as later milestones land.
 
 - Core advanced features: A2A collaboration, cross-session persistent memory, and consequential human approval.
-- The fourth-feature execution and evaluation contract is in §11 and §15. M5a is under implementation verification before Cloud deployment and M6/M7; measured outcomes and remaining gates live in [Evaluation](EVALUATION.md). M5, M5a and Accounts and setup owner browser acceptance remain pending.
+- The fourth-feature execution and evaluation contract is in §11 and §15. M5a is under implementation verification before Cloud deployment and M6/M7; measured outcomes and remaining gates live in [Evaluation](EVALUATION.md). The owner has accepted M5 in the browser; M5a and Accounts and setup owner browser acceptance remain pending.
 - Build a new application, not an Assignment 3 continuation; demonstrate at least equivalent complexity.
 - README includes setup/deployment and a Capability-to-Code Map for features, guardrails, evaluation, and persistence.
 - Demo: 5–10 minutes, actual end-to-end behavior, every claimed feature, and at least one guardrail engaging.
