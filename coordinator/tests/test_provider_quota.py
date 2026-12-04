@@ -8,6 +8,7 @@ import subprocess
 import sys
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -146,6 +147,49 @@ def test_isolated_run_retains_the_common_authority_before_overriding_its_coordin
     assert env["COORDINATOR_URL"] == "http://isolated-coordinator.invalid"
     assert env["MODEL_QUOTA_COORDINATOR_URL"] == "http://common-authority.invalid"
     assert env["GCP_PROJECT_ID"] == "isolated-project" and env["FIRESTORE_EMULATOR_HOST"] == "127.0.0.1:8086"
+
+
+def test_quota_keeps_submillisecond_commits_for_the_complete_window_and_migrates_rounded_history(monkeypatch):
+    from coordinator.app import provider_quota
+    monkeypatch.setattr(provider_quota, "async_transactional", lambda operation: operation)
+    base = datetime(2030, 1, 7, tzinfo=timezone.utc)
+
+    async def reserve(saved, committed_at, read_at):
+        writes = []
+        snapshot = SimpleNamespace(exists=True, update_time=committed_at, read_time=read_at, to_dict=lambda: saved)
+
+        class Ref:
+            async def get(self, **kwargs):
+                return snapshot
+
+        ref = Ref()
+        tx = SimpleNamespace(set=lambda target, value: writes.append(value))
+        db = SimpleNamespace(collection=lambda name: SimpleNamespace(document=lambda identity: ref), transaction=lambda: tx)
+        return await ProviderQuota(db).reserve("nvidia", "simulated-identity"), writes
+
+    async def scenario():
+        read_at = base + timedelta(seconds=60, microseconds=500)
+        # Forty commits within one millisecond remain in use after the rounded millisecond expires.
+        exact = {"sent": [base + timedelta(microseconds=600)] * 39}
+        allowed, writes = await reserve(exact, base + timedelta(microseconds=900), read_at)
+        assert not allowed and writes == []
+        allowed, _ = await reserve(exact, base + timedelta(microseconds=900), base + timedelta(seconds=60, milliseconds=2))
+        assert allowed
+
+        # Historical rounded times are upper-bounded once; the last commit comes from document metadata.
+        legacy = {"sent": [base] * 39, "latest": base + timedelta(milliseconds=100)}
+        allowed, writes = await reserve(legacy, base + timedelta(milliseconds=100, microseconds=900), read_at)
+        assert not allowed and writes == []
+        legacy["sent"].pop()
+        allowed, [migrated] = await reserve(legacy, base + timedelta(milliseconds=100, microseconds=900), read_at)
+        assert allowed and "latest" not in migrated
+        assert migrated["sent"][:38] == [base + timedelta(milliseconds=1)] * 38
+        assert migrated["sent"][-1] == base + timedelta(milliseconds=100, microseconds=900)
+        # A later reservation does not repeatedly add a millisecond to the migrated history.
+        allowed, [next_record] = await reserve(migrated, read_at + timedelta(microseconds=50),
+                                               base + timedelta(seconds=60, milliseconds=2))
+        assert allowed and len(next_record["sent"]) == 2
+    asyncio.run(scenario())
 
 
 @NEEDS_STORE

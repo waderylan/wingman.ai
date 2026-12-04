@@ -3,7 +3,7 @@
 from datetime import timedelta
 import os
 
-from google.cloud.firestore import SERVER_TIMESTAMP, async_transactional
+from google.cloud.firestore import async_transactional
 
 from shared.models.catalog import PROVIDERS
 from shared.models.quota import RemoteQuota, quota_identity
@@ -36,11 +36,17 @@ class ProviderQuota:
             snapshot = await ref.get(transaction=tx)
             current = snapshot.read_time
             saved = snapshot.to_dict() or {}
-            previous = [*saved.get("sent", []), *([saved["latest"]] if saved.get("latest") else [])]
-            window = [at for at in previous if at > current - timedelta(seconds=60)]
+            previous = saved.get("sent", [])
+            if "latest" in saved:
+                # Legacy request-time values round down to milliseconds; retain an upper bound once.
+                previous = [at + timedelta(milliseconds=1) for at in previous]
+            if snapshot.exists:
+                previous = [*previous, snapshot.update_time]
+            window = [at for at in previous if at >= current - timedelta(seconds=60)]
             if len(window) >= limit:
                 return False
-            tx.set(ref, {"provider": provider, "sent": window, "latest": SERVER_TIMESTAMP})
+            # This document's update_time represents the new reservation after its commit.
+            tx.set(ref, {"provider": provider, "sent": window})
             return True
 
         return await run(self.db.transaction())
