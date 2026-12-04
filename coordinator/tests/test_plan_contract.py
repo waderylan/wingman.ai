@@ -111,12 +111,14 @@ def test_public_check_receives_authoritative_membership_and_binds_its_proof():
 @pytest.mark.parametrize("proposed,assessment,field", [
     (terms(plan="Each person orders and pays for their own meal; no shared purchase or paid reservation."),
      {"scope": "spending_required", "complete_total": False, "reason": "Individual meal purchases are required."}, "spending_scope"),
-    (terms(plan="Use a paid service; mandatory supplies remain unpriced.", spending_scope="spending_required", cost_per_person_usd=15),
+    (terms(plan="Use a paid service; mandatory supplies remain unpriced.", spending_scope="spending_required",
+           cost_per_person_usd=15, option="Paid service"),
      {"scope": "spending_required", "complete_total": False, "reason": "Mandatory supplies have no complete price."}, "cost_per_person_usd"),
 ])
 def test_independent_spending_assessment_overrides_a_consistent_model_verdict(proposed, assessment, field):
     from coordinator.app.consistency import allows_proposal, check_public_plan
-    draft = request(cost_per_person_usd=15) if proposed["cost_per_person_usd"] is not None else request()
+    # An option estimate is not an organizer total, so it cannot settle completeness.
+    draft = request(options=[{"value": "Paid service", "price": 15}]) if proposed["cost_per_person_usd"] is not None else request()
     calls = []
     async def judge(messages, schema, attempt):
         calls.append(attempt)
@@ -126,6 +128,46 @@ def test_independent_spending_assessment_overrides_a_consistent_model_verdict(pr
     check = asyncio.run(check_public_plan(PLAN, draft, proposed, judge))
     assert calls == [0] and check["status"] == "conflict" and check["field"] == field
     assert not allows_proposal(check, PLAN["proposal_fields"], proposed)
+
+
+async def _unconfirmed_fee_judge(messages, schema, attempt):
+    return {"status": "uncertain", "field": "cost_per_person_usd", "requirement_ids": ["context"],
+            "term_fields": ["cost_per_person_usd"], "reason": "The door fee is unconfirmed.",
+            "question": "What is the door fee?", "spending_assessment": {
+                "scope": "spending_required", "complete_total": False, "reason": "A door fee is unconfirmed."}}
+
+
+STALE_FEE = "Each person pays a fee at the door; the amount has not been confirmed yet."
+
+
+def test_supplied_total_takes_precedence_over_stale_details_calling_it_unconfirmed():
+    from coordinator.app.consistency import allows_proposal, check_public_plan
+    draft = {**request(spending_scope="spending_required", cost_per_person_usd=18, budget_cap_usd=30), "details": STALE_FEE}
+    proposed = terms(spending_scope="spending_required", cost_per_person_usd=18)
+    check = asyncio.run(check_public_plan(PLAN, draft, proposed, _unconfirmed_fee_judge))
+    assert check["status"] == "consistent" and check["supplied_amounts"] == ["cost_per_person_usd"]
+    assert allows_proposal(check, PLAN["proposal_fields"], proposed)
+    assert unresolved_fields(PLAN["proposal_fields"], proposed) == []
+
+
+def test_unconfirmed_details_without_a_supplied_total_still_block_approval():
+    from coordinator.app.consistency import allows_proposal, check_public_plan
+    draft = {**request(spending_scope="spending_required", budget_cap_usd=30), "details": STALE_FEE}
+    proposed = terms(spending_scope="spending_required")
+    check = asyncio.run(check_public_plan(PLAN, draft, proposed, _unconfirmed_fee_judge))
+    assert check["status"] == "uncertain" and check["supplied_amounts"] == []
+    assert unresolved_fields(PLAN["proposal_fields"], proposed) == ["cost_per_person_usd"]
+    # A saved check from a request that supplied no total cannot vouch for an amount.
+    assert not allows_proposal(check, PLAN["proposal_fields"], terms(spending_scope="spending_required", cost_per_person_usd=18))
+
+
+def test_supplied_total_does_not_override_a_conflicting_cap():
+    from coordinator.app.consistency import check_public_plan
+    draft = {**request(spending_scope="spending_required", cost_per_person_usd=40, budget_cap_usd=30), "details": STALE_FEE}
+    assert request_errors(PLAN, draft)
+    with pytest.raises(ValueError, match="cost_per_person_usd"):
+        asyncio.run(check_public_plan(PLAN, draft, terms(spending_scope="spending_required", cost_per_person_usd=40),
+                                      _unconfirmed_fee_judge))
 
 
 def test_partial_required_spending_remains_unapprovable_and_legacy_checks_cannot_bypass_assessment():
