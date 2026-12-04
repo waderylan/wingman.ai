@@ -17,16 +17,6 @@
 
   **Fix:** share quota admission by provider credential across roles and processes. Queue or reroute work within the remaining allowance rather than letting each client independently spend the entire account quota.
 
-- **6. Monetary validation accepts negation, incomplete totals, and unrelated units.**
-
-  [Total-price evidence validation](../../schemas/requests.py#L182) accepts a matching amount without reliably preserving the meaning of the whole statement. Isolated calls accept "The cost is not $50 per person" as evidence for a $50 total. They also accept "Tickets cost $50 per person, but mandatory equipment rental is extra and unknown" and "Dinner costs $50 per person before tax and tip." The [shared correction guard](../../coordinator/app/conversation.py#L71) returns no price errors for these candidate totals.
-
-  [Budget parsing](../../representative/agent/intake_updates.py#L34) has a separate currency/unit problem. Calling the actual draft-update function with an empty model patch changes an existing USD budget of 100 to 50 for either "The budget is CAD 50 each" or "My budget is 50 minutes." The deterministic parser writes that amount even though the model proposes no numeric change.
-
-  **Cost and impact:** incorrect monetary facts can enter reviewed drafts and subsequent planning, causing unnecessary revisions or unreliable affordability checks. Later semantic judgments and owner review remain additional checks; these probes do not establish that an invalid agreement reaches Agreed.
-
-  **Fix:** validate negation, currency, units, and total completeness before accepting an amount. Preserve mandatory-extra and unknown-total qualifiers across clause boundaries. Ambiguous or foreign-currency statements must not silently supply a USD total or cap. Apply the same evidence rules to setup and shared corrections.
-
 - **7. Acceptance scoring misses contradictory descriptive commitments.**
 
   [Term scoring](../../experiments/m5a_planning.py#L521) checks that descriptive plan text is nonempty. The [acceptance inspection](../../experiments/m5a_planning.py#L944) relies on that check without executing all frozen descriptive expectations in `final_outcome.terms`, `checks`, and `oracles`.
