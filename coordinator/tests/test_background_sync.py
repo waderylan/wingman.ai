@@ -1,6 +1,7 @@
 """Background synchronization reads changes without traversing historical proposals."""
 
 import os
+from datetime import timedelta
 
 import pytest
 from google.cloud.firestore import SERVER_TIMESTAMP
@@ -75,4 +76,76 @@ def test_background_sync_never_reads_proposal_history_and_includes_writes_during
         assert first["groups"][0]["title"] == "Changed during sync"
         next_read = await owner_sync(db, {"id": "a"}, first["cursor"])
         assert next_read["groups"][0]["title"] == "Changed during sync"
+    client.portal.call(scenario)
+
+
+def test_departure_delta_is_emitted_once_and_later_group_changes_are_hidden(client, monkeypatch):
+    group_id = client.post("/api/groups", headers=as_("a"), json=request()).json()["id"]
+    initial = client.get("/api/owner/sync", headers=as_("b")).json()
+    lifecycle = client.app.state.lifecycle
+    server_now = lifecycle._now()
+    monkeypatch.setattr(lifecycle, "_now", lambda: server_now - timedelta(days=1))
+    assert client.post(f"/api/groups/{group_id}/withdraw", headers=as_("b")).status_code == 200
+    departed = client.get("/api/owner/sync", headers=as_("b"), params={"since": initial["cursor"]}).json()
+    assert departed["groups"] == [{"id": group_id, "left": True}]
+    assert client.get("/api/owner/sync", headers=as_("b"), params={"since": departed["cursor"]}).json()["groups"] == []
+    assert client.post(f"/api/groups/{group_id}/close", headers=as_("a")).status_code == 200
+    hidden = client.get("/api/owner/sync", headers=as_("b"), params={"since": departed["cursor"]}).json()
+    assert hidden["groups"] == hidden["invitations"] == []
+
+
+def test_departure_commit_timestamp_tie_and_nanosecond_boundary(client):
+    async def scenario():
+        from google.protobuf.timestamp_pb2 import Timestamp
+        lifecycle = client.app.state.lifecycle
+        from coordinator.tests.groups import created
+        group_id, _ = await created(lifecycle)
+        await lifecycle.withdraw(group_id, "b")
+        snap = await lifecycle.group_ref(group_id).collection("departures").document("b").get()
+        at = snap.update_time
+        assert (await owner_sync(client.app.state.db, {"id": "b"}, at.rfc3339()))["groups"] == []
+        before = Timestamp()
+        before.FromNanoseconds(at.timestamp_pb().ToNanoseconds() - 1)
+        delta = await owner_sync(client.app.state.db, {"id": "b"}, before.ToJsonString())
+        assert delta["groups"] == [{"id": group_id, "left": True}]
+    client.portal.call(scenario)
+
+
+def test_departure_committing_during_checkpoint_is_not_missed(client, monkeypatch):
+    async def scenario():
+        from google.cloud.firestore_v1.async_document import AsyncDocumentReference
+        from coordinator.tests.groups import created
+        lifecycle = client.app.state.lifecycle
+        group_id, _ = await created(lifecycle)
+        initial = await owner_sync(client.app.state.db, {"id": "b"})
+        original_get = AsyncDocumentReference.get
+        changed = False
+
+        async def get(ref, *args, **kwargs):
+            nonlocal changed
+            snap = await original_get(ref, *args, **kwargs)
+            if ref.path == "owners/b" and not changed:
+                changed = True
+                await lifecycle.withdraw(group_id, "b")
+            return snap
+
+        monkeypatch.setattr(AsyncDocumentReference, "get", get)
+        raced = await owner_sync(client.app.state.db, {"id": "b"}, initial["cursor"])
+        assert raced["groups"] == [{"id": group_id, "left": True}]
+        retried = await owner_sync(client.app.state.db, {"id": "b"}, raced["cursor"])
+        assert retried["groups"] == [{"id": group_id, "left": True}]
+        assert (await owner_sync(client.app.state.db, {"id": "b"}, retried["cursor"]))["groups"] == []
+    client.portal.call(scenario)
+
+
+def test_missing_legacy_departure_snapshot_does_not_report_later_activity(client):
+    async def scenario():
+        db = client.app.state.db
+        ref = db.collection("groups").document("legacy-departure")
+        await ref.set({"id": ref.id, "member_owner_ids": ["b"],
+                       "members": [{"owner_id": "b", "withdrawn": True}], "sync_updated_at": SERVER_TIMESTAMP})
+        initial = await owner_sync(db, {"id": "b"})
+        assert initial["groups"] == [{"id": ref.id, "left": True}]
+        await ref.update({"title": "Activity after departure", "sync_updated_at": SERVER_TIMESTAMP})
+        assert (await owner_sync(db, {"id": "b"}, initial["cursor"]))["groups"] == []
     client.portal.call(scenario)

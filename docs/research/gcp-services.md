@@ -138,3 +138,5 @@ Scope: pricing, free tiers, behavior, limits, client APIs, local emulation, and 
 - [google-cloud-firestore on PyPI](https://pypi.org/project/google-cloud-firestore/)
 
 - Background membership queries require the `groups` collection index on `member_owner_ids` (array contains) and `sync_updated_at` (ascending). `infra/cloud/firestore.indexes.json` declares it; deployment creates missing indexes with the [gcloud composite-index command](https://cloud.google.com/sdk/gcloud/reference/firestore/indexes/composite/create). The deployment helper resolves the installed CLI executable and refuses a non-READY existing index. Cloud index creation is not validated by the Firestore emulator.
+
+- Firestore `REQUEST_TIME` server-value transforms have millisecond precision; every such field in one transaction receives the same value. Synchronization queries include the cursor's boundary millisecond; departure filtering uses the document commit timestamp at full precision. Source: [Firestore Write server values](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/Write#ServerValue).

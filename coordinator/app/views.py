@@ -4,8 +4,10 @@ import asyncio
 from datetime import datetime
 
 from fastapi import HTTPException
+from google.api_core.datetime_helpers import DatetimeWithNanoseconds
 from google.cloud.firestore import AsyncClient
 from google.cloud.firestore_v1 import FieldFilter
+from google.protobuf.timestamp_pb2 import Timestamp
 
 from coordinator.app import planner
 from coordinator.app.lifecycle_rules import open_suggestion
@@ -18,9 +20,9 @@ GROUPS_AT_ONCE = 8
 async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> dict:
     """Changed membership and agreement identifiers, without reading proposal history.
 
-    The checkpoint precedes the query. Server-assigned commit timestamps retain writes
-    that commit during either read, including transactions that start before the checkpoint.
-    The first read also includes legacy groups without a synchronization timestamp.
+    The checkpoint precedes the query, whose lower bound includes the full server-timestamp
+    boundary millisecond. Departed owners receive only departure commits newer than their
+    checkpoint; later group activity produces no marker. The first read includes legacy groups.
     """
     checkpoint = await db.collection("owners").document(owner["id"]).get()
     query = db.collection("groups").where(filter=FieldFilter("member_owner_ids", "array_contains", owner["id"]))
@@ -29,14 +31,27 @@ async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> 
             cursor = datetime.fromisoformat(since)
             if cursor.tzinfo is None:
                 raise ValueError
+            stamp = Timestamp()
+            try:
+                stamp.FromJsonString(since)
+            except ValueError:
+                stamp.FromDatetime(cursor)
+            cursor = DatetimeWithNanoseconds.from_timestamp_pb(stamp)
         except ValueError:
             raise HTTPException(422, "since: use a timezone-aware timestamp") from None
-        query = query.where(filter=FieldFilter("sync_updated_at", ">=", cursor))
+        # SERVER_TIMESTAMP has millisecond precision; include its whole boundary millisecond.
+        stamp.FromNanoseconds(stamp.ToNanoseconds() // 1_000_000 * 1_000_000)
+        query = query.where(filter=FieldFilter("sync_updated_at", ">=", DatetimeWithNanoseconds.from_timestamp_pb(stamp)))
     groups, invitations = [], []
     for snap in await query.get():
         group = snap.to_dict()
         member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
-        if member.get("withdrawn"):
+        if member.get("withdrawn") or member.get("removed"):
+            if since:
+                departure = await db.collection("groups").document(group["id"]).collection("departures").document(owner["id"]).get()
+                if (not departure.exists or departure.update_time.timestamp_pb().ToNanoseconds()
+                        <= cursor.timestamp_pb().ToNanoseconds()):
+                    continue
             groups.append({"id": group["id"], "left": True})
             continue
         groups.append({**{k: group.get(k) for k in ("id", "title", "domain_title", "state", "current_proposal_id")},
@@ -45,7 +60,7 @@ async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> 
         if group["state"] != "Closed" and not member["joined"]:
             invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
                                 "fields": [f["name"] for f in group["proposal_fields"]]})
-    return {"groups": groups, "invitations": invitations, "cursor": checkpoint.read_time.isoformat()}
+    return {"groups": groups, "invitations": invitations, "cursor": checkpoint.read_time.rfc3339()}
 
 
 async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
