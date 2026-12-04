@@ -22,7 +22,7 @@ def rules_tools(turn: OwnerToolTurn) -> list[Tool]:
             raise ToolInputError("revision from get_rules is required")
         if args.get("subject") != "owner":
             raise ToolInputError("Only the owner's own rules are stored. Nothing was saved; tell the owner that in one sentence.")
-        rule ={k: args[k] for k in ("id", "kind", "text", "scope", "domain", "field", "op", "value", "unit") if k in args}
+        rule = {k: args[k] for k in ("id", "kind", "text", "scope", "domain", "field", "op", "value", "unit") if k in args}
         if "field" in rule:
             rule["domain"] = "plan"
         pending = turn.task.get("pending_rule")

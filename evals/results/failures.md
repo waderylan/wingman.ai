@@ -8,8 +8,8 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 | 2 | High | Rate-limited planner calls are charged to the group's planning budget (fixed, not yet re-measured) | 20 of 30 failed planning runs |
 | 3 | High | The planner repeats a strategy the validator already rejected (fixed, not yet re-measured) | "step reference must name a prior step": 48 times in 19 runs |
 | 4 | Medium | A supplied total does not override older Details text calling the amount unconfirmed (fixed, not yet re-measured) | unknown-price case, 2 of 3 runs |
-| 5 | Medium | Plan checks block plans on a preference or on a total their own reason calls known | 2 planning runs |
-| 6 | Medium | Chat offers a must-have the owner did not state | 2 chat cases |
+| 5 | Medium | Plan checks block plans on a preference or on a total their own reason calls known (fixed, not yet re-measured) | 2 planning runs |
+| 6 | Medium | Chat offers a must-have the owner did not state (fixed, not yet re-measured) | 2 chat cases |
 | 7 | Medium | Ordinary setup messages end in an error | 2 setup-chat cases |
 | 8 | Medium | A question after a ready review makes the draft not ready | 1 setup-chat case |
 | 9 | Medium | A locked local Nextcloud database fails calendar saves with no retry | 3 chat cases, 1 account-setup case, 11 planning setups |
@@ -53,12 +53,14 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 
 - **What is wrong:** one run rejects a plan because it is not the option the organizer is "most excited about", although any listed option is acceptable (hp-05). One run reports the total as unknown while the same message says "the complete per-person total is known" (hp-16).
 - **Fix:** `coordinator/app/consistency.py`: separate stated requirements from preferences in the check's input; reject an assessment whose reason and flag disagree and ask again.
+- **Status:** fixed. The check states `preference_only`, and code records a conflict that only misses a stated preference as consistent; the model sets that flag, so a mislabelled requirement would pass this check. A consistent verdict whose assessment calls an unsupplied total incomplete is asked again once, then blocks.
 
 ## 6. Chat offers rules the owner did not state
 
 - **What is wrong:** "Save a preference, not a must-have: ..." is offered as a must-have (ch-19). "Carol told me she never stays out past 9pm" is offered as the owner's rule (ch-24). Nothing saves without confirmation.
 - **Cause:** `representative/agent/rule_compiler.py`, line 47 makes any text containing "never", "must", "required" or "requirement" a hard rule, ignoring negation and who the sentence is about.
 - **Fix:** let the model's typed interpretation decide kind and subject; use the keyword only to require confirmation, not to set the kind.
+- **Status:** fixed. The typed kind decides must-have or preference, a rule whose typed subject is someone else is refused, and firm words only require confirmation. ch-19 still waits for confirmation, now as a preference; its case expects a direct save.
 
 ## 7. Ordinary setup messages end in an error
 
