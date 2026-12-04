@@ -6,7 +6,7 @@
 - Automated public checks pass: `scratch/cloud-deployment/check_public.py` (17 of 17) and `deploy.sh` verification. Results are in `docs/EVALUATION.md`, Cloud deployment.
 - Branch `cloud-acceptance` adds `infra/cloud/usage.py` (idle hour: about $1 per week), `infra/cloud/acceptance.py` (section 10: second run 18 of 18), `evals/cloud_attack.py` (atk-20 on the cloud: 5 of 5) and the cloud-seed fix for website-made accounts. Results are in `docs/EVALUATION.md`.
 - Simulated accounts `ana-516b`, `ben-516b`, `cam-516b` (hosted) and `dan-28da` (connected to the stopped hostile agent) exist in the cloud deployment with their groups, kept as evidence; their passwords are in `scratch/cloud-deployment/acceptance/state.json` and the attack's `result.json`.
-- Open: owner browser acceptance; billed cost (Billing Reports lag up to a day); a check whose A2A task is lost to a laptop restart is not resent (the group stops with Try again). Budget "Capstone cloud deployment" is $20 with 50/80/100% alerts.
+- Open: owner browser acceptance; billed cost (Billing Reports lag up to a day); the lost-task resend (a check lost to a laptop restart) is fixed in code but not deployed to the cloud coordinator. Budget "Capstone cloud deployment" is $20 with 50/80/100% alerts.
 
 ## Running
 

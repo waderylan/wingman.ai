@@ -24,7 +24,8 @@ from coordinator.app.a2a_client import (
 )
 from coordinator.app import planner
 from coordinator.app.lifecycle import Lifecycle, now
-from coordinator.app.lifecycle_rules import LIMITS, PLANNING_LIMITS, TERMINAL_STATES, Conflict
+from coordinator.app.lifecycle_rules import (LIMITS, MISSING_TASK_RESEND_SECONDS, MISSING_TASK_RESENDS, PLANNING_LIMITS,
+                                             TERMINAL_STATES, Conflict)
 from coordinator.app.model_client import CoordinatorModel
 from schemas.validation import schema, validation_errors
 from schemas.json_text import last_json_object
@@ -292,7 +293,8 @@ class Dispatcher:
             else:
                 task = await self.a2a.get_task(agent, op["task_id"])
         except TaskNotFound:
-            await self._notice_failed(op_id, op, "agent task not found", permanent=False, changes={"task_id": None})
+            await self._notice_failed(op_id, op, "agent task not found", permanent=False, changes={"task_id": None},
+                                      missing_task=True)
             return
         except AgentUnavailable:
             await self._notice_failed(op_id, op, "agent unavailable", permanent=False)
@@ -308,9 +310,16 @@ class Dispatcher:
         else:
             await self._notice_failed(op_id, op, "agent could not answer", permanent=False, changes={"task_id": None})
 
-    async def _notice_failed(self, op_id: str, op: dict, error: str, permanent: bool, changes: dict | None = None):
+    async def _notice_failed(self, op_id: str, op: dict, error: str, permanent: bool, changes: dict | None = None,
+                             missing_task: bool = False):
         """Records a failed PlanAgreed on its outbox record only, with a fixed reason, and retries within the
-        delivery limit with the same message."""
+        delivery limit with the same message. The first missing task uses no attempt, as for a check."""
+        resends = op.get("missing_task_resends", 0)
+        if missing_task and resends < MISSING_TASK_RESENDS:
+            if await self._update_op(op_id, op, {"status": "pending", "polls": 0, "lease_until": None, "last_error": error,
+                                                 "missing_task_resends": resends + 1, **(changes or {})}):
+                await self.enqueue(op_id, MISSING_TASK_RESEND_SECONDS)
+            return
         attempts = op["attempts"] + 1
         gave_up = permanent or attempts >= LIMITS["max_delivery_attempts"]
         log.warning("notice %s failed: %s", op_id, error)
@@ -408,7 +417,8 @@ class Dispatcher:
                 if not await self._update_op(op_id, op, {"task_id": task.id, "context_id": task.context_id}):
                     return
         except AgentUnavailable as exc:
-            if op["attempts"] + 1 < group["limits"]["max_delivery_attempts"]:
+            resend = isinstance(exc, TaskNotFound) and op.get("missing_task_resends", 0) < MISSING_TASK_RESENDS
+            if resend or op["attempts"] + 1 < group["limits"]["max_delivery_attempts"]:
                 await self._failed(op_id, "agent task not found" if isinstance(exc, TaskNotFound) else "agent unavailable",
                                    permanent=False, op=op, missing_task=isinstance(exc, TaskNotFound))
                 return

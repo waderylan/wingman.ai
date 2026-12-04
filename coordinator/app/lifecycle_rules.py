@@ -22,6 +22,10 @@ MAX_CONTEXT_REQUESTS_PER_HOUR = 10
 
 LIMITS = {"max_revision_rounds": 5, "max_delivery_attempts": 3, "max_request_retries": 3,
           "join_timeout_seconds": 300}
+# A participant that answers "task not found" is reachable again and lost the task (a restart); its saved
+# message is resent this many times per dispatch without using a delivery attempt.
+MISSING_TASK_RESENDS = 1
+MISSING_TASK_RESEND_SECONDS = 2.0
 
 
 PLANNING_LIMITS = {"attempts": 48, "tokens": 500000, "active_seconds": 1800, "replacements": 5}

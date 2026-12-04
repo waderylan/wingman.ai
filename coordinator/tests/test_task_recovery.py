@@ -81,15 +81,40 @@ def test_lost_evaluation_task_retries_exact_saved_payload_with_backoff():
         scheduled.clear()
         await worker.run(op_id)
         missing = (await db.collection("outbox").document(op_id).get()).to_dict()
-        assert missing["attempts"] == 1 and missing["task_id"] is None and missing["context_id"] is None
+        assert missing["attempts"] == 0 and missing["missing_task_resends"] == 1
+        assert missing["task_id"] is None and missing["context_id"] is None
         assert missing["outbound_message"] == original["outbound_message"]
-        assert scheduled == [(op_id, 10.0)]
+        assert scheduled == [(op_id, 2.0)]
         await worker.run(op_id)
         finished = (await db.collection("outbox").document(op_id).get()).to_dict()
-        assert finished["status"] == "done" and finished["attempts"] == 1
+        assert finished["status"] == "done" and finished["attempts"] == 0
         assert participant.sent == [original["outbound_message"], original["outbound_message"]]
         assert participant.polled == [original["task_id"]]
         assert len(await lifecycle.group_ref(gid).collection("evaluations").get()) == 1
+    asyncio.run(run())
+
+
+class RestartingParticipant(LostTaskParticipant):
+    """Answers twice as unreachable while it restarts, then reports the task it lost before the restart."""
+
+    async def get_task(self, agent, task_id):
+        self.polled.append(task_id)
+        raise (AgentUnavailable if len(self.polled) <= 2 else TaskNotFound)("simulated participant restart")
+
+
+@emulator
+def test_check_lost_to_a_participant_restart_is_resent_after_earlier_failures():
+    async def run():
+        lifecycle, db = await new_store()
+        gid, [op_id, _] = await evaluating(lifecycle)
+        participant = RestartingParticipant()
+        worker, _ = await dispatcher(db, lifecycle, a2a=participant)
+        for _ in range(5):
+            await worker.run(op_id)
+        saved = (await db.collection("outbox").document(op_id).get()).to_dict()
+        assert saved["status"] == "done" and saved["attempts"] == 2 and saved["missing_task_resends"] == 1
+        assert participant.sent == [saved["outbound_message"]] * 2
+        assert (await group(lifecycle, gid))["state"] != "Blocked"
     asyncio.run(run())
 
 
@@ -113,7 +138,7 @@ def test_unknown_transport_keeps_task_id_and_stops_after_three_failures():
 
 
 @emulator
-def test_missing_task_recovery_is_fenced_and_cannot_reset_delivery_limit():
+def test_missing_task_recovery_is_fenced_and_resends_once_beyond_the_delivery_limit():
     async def run():
         lifecycle, db = await new_store()
         gid, [op_id, _] = await evaluating(lifecycle)
@@ -128,6 +153,10 @@ def test_missing_task_recovery_is_fenced_and_cannot_reset_delivery_limit():
         saved = (await db.collection("outbox").document(op_id).get()).to_dict()
         assert saved["attempts"] == 0 and saved["task_id"] == "task-1"
         await db.collection("outbox").document(op_id).update({"attempts": 2})
+        assert await lifecycle.record_delivery_failure(op_id, "lost", False, current["claim_generation"],
+                                                       missing_task=True) == 2.0
+        saved = (await db.collection("outbox").document(op_id).get()).to_dict()
+        assert saved["attempts"] == 2 and saved["status"] == "pending" and saved["missing_task_resends"] == 1
         assert await lifecycle.record_delivery_failure(op_id, "lost", False, current["claim_generation"],
                                                        missing_task=True) is None
         saved = (await db.collection("outbox").document(op_id).get()).to_dict()
@@ -162,12 +191,12 @@ def test_lost_context_task_retries_saved_message_without_another_ask(exhausted):
         await worker.run(ask_id)
         await worker.run(ask_id)
         saved = (await db.collection("outbox").document(ask_id).get()).to_dict()
-        assert saved["attempts"] == 1 and saved["task_id"] is None
-        for _ in range(4 if exhausted else 1):
+        assert saved["attempts"] == 0 and saved["missing_task_resends"] == 1 and saved["task_id"] is None
+        for _ in range(6 if exhausted else 1):
             await worker.run(ask_id)
-        assert len(participant.sent) == (3 if exhausted else 2)
+        assert len(participant.sent) == (4 if exhausted else 2)
         assert all(p == participant.sent[0] for p in participant.sent)
-        assert participant.polled == ["lost-context"] * (3 if exhausted else 1)
+        assert participant.polled == ["lost-context"] * (4 if exhausted else 1)
         answers = [s.to_dict() for s in await lifecycle.group_ref(gid).collection("planner_context").get()]
         assert len(answers) == 1 and answers[0]["status"] == ("unavailable" if exhausted else "answered")
         assert answers[0]["request_message_id"] == participant.sent[0]["message_id"]

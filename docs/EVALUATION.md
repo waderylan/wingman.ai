@@ -268,7 +268,7 @@ final state   AwaitingOwners, version 1, waiting for decisions from Ana, Ben and
 | Locked calendar store | Concurrent writes to local Nextcloud | Sign-up or a delete fails | Writes retried with readback; failure reported | Partly fixed (v2 failure 5) |
 | Supplied total called missing | A member's check after the organizer supplies a price | Group Blocks | Supplied amounts sent to every check | Partly fixed (v2 failure 4) |
 | Paid research option declared free | Group research with paid admission | Blocked with internal wording | Public check blocks it | Open (v2 failure 11) |
-| Check lost to a restart | The laptop restarts while a round's checks are in flight | "agent task not found"; group stops with Try again | Person can retry; nothing is agreed | Open (Cloud acceptance) |
+| Check lost to a restart | The laptop restarts while a round's checks are in flight | "agent task not found"; check resent once without using a delivery attempt | Group continues | Fixed in code; not yet deployed (Cloud acceptance) |
 | Timezone handling | Event stored in UTC | Wrong time saved | Reads convert to the owner's zone | Fixed |
 | Over-blocking plan check | Stale Details, a preference, a self-contradicting assessment | Valid plans Blocked | `preference_only`; supplied totals; one re-ask | Fixed |
 | Rule over-capture | "never" in a preference or about a friend | A must-have offered that was not meant | Typed kind and subject | Fixed |
@@ -340,7 +340,7 @@ Deployed 2026-12-04 from commit a9e214c to project gen-lang-client-0023778155, u
 The first run (`run1-*`) found three problems:
 
 - **Tunnel repair refused signed-up accounts.** `seed.py --mode cloud` stopped when the cloud state held accounts made through the website, so the repair left the website pointing at a dead tunnel. Cloud seeding now refreshes the hosted address of each signed-up account and leaves its records alone (`infra/local/seed.py`, `refresh_signed_up`). The second run passes with the fix.
-- **A check interrupted by a restart is not resent.** Ben's note saved during an open round re-checks the plan, as designed (version 2; earlier approvals no longer count). Those checks were in flight when the laptop restarted: two attempts found the agent unavailable, and the third, after the restart, got "agent task not found" from both representatives. The coordinator treats that as final and the group stops with "Couldn't get Ana's check. Try again." A person can retry, but the system does not recover on its own; the representative's in-progress A2A tasks do not survive its restart. Open.
+- **A check interrupted by a restart is not resent.** Ben's note saved during an open round re-checks the plan, as designed (version 2; earlier approvals no longer count). Those checks were in flight when the laptop restarted: two attempts found the agent unavailable, and the third, after the restart, got "agent task not found" from both representatives. The group stopped with "Couldn't get Ana's check. Try again." because the "task not found" answer counted as the last of three delivery attempts. The coordinator now resends the saved check once when a participant answers "task not found", without using a delivery attempt (`coordinator/app/decisions.py`, `record_delivery_failure`; the same rule covers asks and agreed-plan notices in `coordinator/app/outbox.py`). `coordinator/tests/test_task_recovery.py` covers two unreachable answers followed by "task not found". The fix is not yet deployed to the cloud coordinator.
 - Two test errors: the calendar check ran the instant the group agreed, before the representatives wrote their records (they appeared within seconds); the A2A refusal check omitted the endpoint's trailing slash and received a redirect. Both are fixed in the script.
 
 The second run (restart, isolation and tunnel phases, after the fixes) passes 18 of 18. The simulated accounts and their groups remain as evidence.
@@ -356,7 +356,7 @@ The v2 run, every section and both planning orders, spent $5.66 of Nebius credit
 2. Stop the setup-chat duration check from failing whole turns (v2 failure 1).
 3. Let the evaluation answer a representative's private question from the case oracle, and keep the JIT setting in the local compose configuration (v2 failures 12 and 13).
 4. Measure again on new frozen cases; v2's cases are no longer held out once these fixes are made against them.
-5. Resend a check whose A2A task was lost to a representative restart instead of stopping the group (Cloud acceptance).
+5. Deploy the lost-task resend to the cloud coordinator and repeat the restart during an open round (Cloud acceptance).
 6. Complete the owner's browser acceptance of the cloud deployment and replace the cost estimate with observed billing.
 
 ## Repository engineering verification
