@@ -1,6 +1,7 @@
 """Allow-listed shared records for the group and Home APIs; these functions never mutate state."""
 
 import asyncio
+from datetime import datetime
 
 from fastapi import HTTPException
 from google.cloud.firestore import AsyncClient
@@ -14,14 +15,53 @@ from schemas.research import public_sources
 GROUPS_AT_ONCE = 8
 
 
+async def owner_sync(db: AsyncClient, owner: dict, since: str | None = None) -> dict:
+    """Changed membership and agreement identifiers, without reading proposal history.
+
+    The checkpoint precedes the query. Server-assigned commit timestamps retain writes
+    that commit during either read, including transactions that start before the checkpoint.
+    The first read also includes legacy groups without a synchronization timestamp.
+    """
+    checkpoint = await db.collection("owners").document(owner["id"]).get()
+    query = db.collection("groups").where(filter=FieldFilter("member_owner_ids", "array_contains", owner["id"]))
+    if since:
+        try:
+            cursor = datetime.fromisoformat(since)
+            if cursor.tzinfo is None:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(422, "since: use a timezone-aware timestamp") from None
+        query = query.where(filter=FieldFilter("sync_updated_at", ">=", cursor))
+    groups, invitations = [], []
+    for snap in await query.get():
+        group = snap.to_dict()
+        member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
+        if member.get("withdrawn"):
+            groups.append({"id": group["id"], "left": True})
+            continue
+        groups.append({**{k: group.get(k) for k in ("id", "title", "state", "current_proposal_id")}, "left": False})
+        if group["state"] != "Closed" and not member["joined"]:
+            invitations.append({"group_id": group["id"], "title": group["title"], "domain": group["domain"],
+                                "fields": [f["name"] for f in group["proposal_fields"]]})
+    return {"groups": groups, "invitations": invitations, "cursor": checkpoint.read_time.isoformat()}
+
+
 async def member_view(db: AsyncClient, group_id: str, owner_id: str) -> dict:
     snap = await db.collection("groups").document(group_id).get()
     if not snap.exists or owner_id not in snap.get("member_owner_ids"):
         raise HTTPException(403, "You're not in this group")
     group = snap.to_dict()
     member = next(m for m in group["members"] if m["owner_id"] == owner_id)
-    if member.get("removed"):
-        return (await db.collection("groups").document(group_id).collection("departures").document(owner_id).get()).to_dict() or group
+    if member.get("withdrawn") or member.get("removed"):
+        return await departure_group(db, group_id, owner_id)
+    return group
+
+
+async def departure_group(db: AsyncClient, group_id: str, owner_id: str) -> dict:
+    """Departed owners read their saved projection; missing history never exposes live state."""
+    group = (await db.collection("groups").document(group_id).collection("departures").document(owner_id).get()).to_dict()
+    if group is None:
+        raise HTTPException(409, "Your saved group history is unavailable")
     return group
 
 
@@ -174,9 +214,19 @@ async def owner_home(db: AsyncClient, owner: dict) -> dict:
 
     async def read_group(snap) -> dict:
         async with slots:
-            return await home_entry(db, owner, snap.to_dict())
+            group = snap.to_dict()
+            member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
+            if member.get("withdrawn") or member.get("removed"):
+                try:
+                    group = await departure_group(db, group["id"], owner["id"])
+                except HTTPException as exc:
+                    if exc.status_code == 409:
+                        return None
+                    raise
+            return await home_entry(db, owner, group)
 
     entries = await asyncio.gather(*(read_group(snap) for snap in snaps))
+    entries = [entry for entry in entries if entry is not None]
     groups = [e["group"] for e in entries]
     groups.sort(key=lambda g: g["updated_at"], reverse=True)
     return {"groups": groups, "pending": [e["pending"] for e in entries if e["pending"]],
@@ -193,9 +243,9 @@ async def current_proposal(group_ref, group: dict, pid: str | None) -> dict | No
 async def home_entry(db: AsyncClient, owner: dict, group: dict) -> dict:
     """One group's row on Home, with its invitation, reopen question and the proposal waiting for the owner, if any."""
     member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
-    if member.get("removed"):
-        group = (await db.collection("groups").document(group["id"]).collection("departures")
-                 .document(owner["id"]).get()).to_dict() or group
+    if (member.get("withdrawn") or member.get("removed")) and "departure_proposals" not in group:
+        group = await departure_group(db, group["id"], owner["id"])
+        member = next(m for m in group["members"] if m["owner_id"] == owner["id"])
     group_ref = db.collection("groups").document(group["id"])
     pid = group.get("current_proposal_id")
     current, evaluation_snaps, decision_snaps = await asyncio.gather(

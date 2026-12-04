@@ -17,6 +17,19 @@ from coordinator.app.lifecycle_rules import (
 )
 
 
+def departure_snapshot(group: dict, proposals: list[dict], pending: list) -> dict:
+    """Freeze the shared group and mutable proposal/delivery metadata at departure."""
+    snapshot = copy.deepcopy(group)
+    snapshot["departure_proposals"] = copy.deepcopy(proposals)
+    delivery_keys = ("group_id", "agent_id", "name", "purpose", "status", "attempts", "last_error",
+                     "created_at", "message_id", "task_id", "context_id", "proposal_id", "ask", "id")
+    snapshot["departure_outbox"] = [
+        {k: copy.deepcopy(v) for k, v in record.items() if k in delivery_keys}
+        for record in ({**s.to_dict(), "id": s.id} for s in pending)
+        if record["purpose"] in ("evaluate", "recheck", "ask")]
+    return snapshot
+
+
 async def change_member(lifecycle, group_id, owner_id, action, target_id, operation_id):
     """Apply an authenticated member's invitation or the organizer's removal, once per chat operation."""
     from coordinator.app.friends import friendship_id
@@ -83,14 +96,8 @@ async def change_member(lifecycle, group_id, owner_id, action, target_id, operat
             text = f"{actor['name']} added {target['name']}. Waiting for them to join and check the plan."
         else:
             target.update(required=False, withdrawn=True, removed=True, withdrawn_at=lifecycle._now(), joined=False, shares=[])
-            snapshot = {k: copy.deepcopy(v) for k, v in group.items() if k != "members"}
-            snapshot["members"] = copy.deepcopy(group["members"])
-            snapshot["departure_proposals"] = departing_proposals
-            delivery_keys = ("group_id", "agent_id", "name", "purpose", "status", "attempts", "last_error",
-                             "created_at", "message_id", "task_id", "context_id", "proposal_id", "ask")
-            snapshot["departure_outbox"] = [{k: v for k, v in record.items() if k in (*delivery_keys, "id")}
-                for record in ({**s.to_dict(), "id": s.id} for s in pending) if record["purpose"] in ("evaluate", "recheck", "ask")]
-            tx.set(lifecycle.group_ref(group_id).collection("departures").document(target_id), snapshot)
+            tx.set(lifecycle.group_ref(group_id).collection("departures").document(target_id),
+                   departure_snapshot(group, departing_proposals, pending))
             text = f"{actor['name']} removed {target['name']}. Everyone else's approvals still stand."
         group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != target_id}
         group["membership_revision"] = group.get("membership_revision", 0) + 1
@@ -177,7 +184,10 @@ async def withdraw(lifecycle, group_id: str, owner_id: str):
         if member.get("withdrawn"):
             return
         pending = await lifecycle.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
+        proposals = [s.to_dict() for s in await lifecycle.group_ref(group_id).collection("proposals").get(transaction=tx)]
         member.update(withdrawn=True, withdrawn_at=lifecycle._now(), joined=False, shares=[])
+        tx.set(lifecycle.group_ref(group_id).collection("departures").document(owner_id),
+               departure_snapshot(group, proposals, pending))
         group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != owner_id}
         if group["state"] not in ("Agreed", "Closed"):
             lifecycle._invalidate_planning(tx, group, {"type": "withdrawal", "member": owner_id})

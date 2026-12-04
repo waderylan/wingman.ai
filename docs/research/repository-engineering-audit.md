@@ -103,16 +103,6 @@
 
   **Fix:** reuse the existing date-to-local-midnight conversion in [calendar logic](../../representative/tools/calendar.py), preserving exclusive end dates and the owner's timezone.
 
-- **11. Voluntary departure does not freeze the former member's view.**
-
-  [Group view selection](../../coordinator/app/views.py#L23) and [Home assembly](../../coordinator/app/views.py#L196) load frozen departure records only for members marked removed. [Voluntary withdrawal](../../coordinator/app/membership.py#L180) marks the member withdrawn without saving the equivalent snapshot.
-
-  An isolated invocation of the actual view functions returns a planted member name added after the viewing owner withdraws. Existing timestamp filters hide some later conversation records but do not freeze the current member list and group state.
-
-  **Cost and impact:** a departed owner can learn later membership changes and current group state. This implementation disagrees with the technical specification's frozen departure behavior. The probe uses simulated records and changes no real group.
-
-  **Fix:** save the same departure projection for voluntary withdrawal and removal, and use it in both Group and Home reads. Preserve access to the history the person is authorized to retain without adding subsequent information.
-
 - **12. An interrupted representative switch can prevent sign-in after restart.**
 
   [Hosted provisioning](../../representative/provisioning.py#L245) changes coordinator enrollment and replaces `credentials.json` before [the service changes the account's representative kind](../../representative/service.py#L159). A process exit between these writes leaves a connected account with hosted credentials. Rollback closures exist only in memory.

@@ -112,6 +112,32 @@ def test_only_organizer_removes_and_stale_recheck_cannot_apply_after_removal():
     asyncio.run(scenario())
 
 
+def test_voluntary_departure_freezes_group_and_home_across_later_membership_changes():
+    from coordinator.app.views import group_view, member_view, owner_home
+
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g = await agreed(lifecycle)
+            await lifecycle.withdraw(g, "b")
+            frozen = await member_view(db, g, "b")
+            assert "departure_proposals" in frozen
+            assert next(m for m in frozen["members"] if m["owner_id"] == "b")["withdrawn"]
+            await add_friend(lifecycle, actor="a")
+            await lifecycle.change_member(g, "a", "add", "c", "post-departure-invite")
+            await lifecycle.close(g, "a")
+            assert await member_view(db, g, "b") == frozen
+            visible = await group_view(db, g, {"id": "b"}, frozen, inspect=False)
+            home = await owner_home(db, {"id": "b"})
+            assert {m["owner_id"] for m in visible["group"]["members"]} == {"a", "b"}
+            assert {m["owner_id"] for m in home["groups"][0]["members"]} == {"a", "b"}
+            assert visible["group"]["state"] == home["groups"][0]["state"] == frozen["state"]
+            assert "post-departure-invite" not in str(visible)
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
 def test_changed_membership_public_conflict_uses_normal_revision_and_closed_groups_refuse_changes():
     async def scenario():
         lifecycle, db = await new_store()
