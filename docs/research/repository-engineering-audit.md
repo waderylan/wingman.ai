@@ -47,14 +47,6 @@
 
   **Fix:** freeze explicit, machine-checkable predicates for required descriptive commitments and execute them independently of the application's own validators and semantic judgments. Retain each failed predicate with the started run.
 
-- **8. Group polling repeatedly transfers and parses calendar data.**
-
-  The group page polls approximately every two seconds. [Hosted group extras](../../representative/chat/hosted_routes.py#L144) call [private evaluation rendering](../../representative/a2a_adapter/worker.py#L139), which recomputes fingerprints using current notes and calendar records. [Calendar access](../../representative/tools/personal_context.py#L88) reads and parses the calendar without persistent revision-based reuse on this path.
-
-  **Cost and impact:** an open group tab can cause approximately 30 evidence refreshes per minute. Transfer, parsing, and response latency grow with calendar size and concurrent tabs. This path reads saved evaluation evidence and makes no model calls; its overhead is Nextcloud traffic and CPU work.
-
-  **Fix:** reuse calendar contents while their authoritative revision remains unchanged, coalesce concurrent source reads, and avoid rebuilding unchanged evidence for every UI poll. Preserve freshness checks when source revisions change.
-
 - **12. An interrupted representative switch can prevent sign-in after restart.**
 
   [Hosted provisioning](../../representative/provisioning.py#L245) changes coordinator enrollment and replaces `credentials.json` before [the service changes the account's representative kind](../../representative/service.py#L159). A process exit between these writes leaves a connected account with hosted credentials. Rollback closures exist only in memory.

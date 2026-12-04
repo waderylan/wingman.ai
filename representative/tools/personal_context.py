@@ -6,6 +6,8 @@ coordination worker does not depend on which source is active. It holds no write
 
 import hashlib
 import json
+import threading
+from collections import OrderedDict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -43,6 +45,10 @@ class NextcloudContext:
         self._commitments = commitments
         self.judgment_revision = None
         self._note_cache = {}
+        self._calendar_lock = threading.Lock()
+        self._calendar_tag = None
+        self._calendar_value = None
+        self._event_cache = OrderedDict()
 
     def set_commitments(self, reader):
         self._commitments = reader
@@ -88,11 +94,34 @@ class NextcloudContext:
         return [note for _, note in notes]
 
     def events_between(self, start: datetime, end: datetime) -> list[dict]:
-        events = calendar.events_between(self._once("calendar", self._calendar.calendar), start, end,
-                                         ZoneInfo(self._profile["timezone"]))
+        events = self._calendar_events(start, end)
         if self._commitments:
             # A saved agreement is busy immediately, including while its calendar write is retried.
             linked = self._commitments.events_between(start, end)
             groups = self._commitments.group_ids()
             events = [e for e in events if e.get("group_id") not in groups] + linked
         return sorted(events, key=lambda e: (e["start"], e.get("uid", "")))
+
+    def _calendar_events(self, start: datetime, end: datetime) -> list[dict]:
+        """Reuse records and bounded expansions only while the authoritative calendar tag agrees.
+
+        One thread refreshes a changed source. A change during download invalidates the
+        read rather than assigning new records to an old revision. Missing tags disable reuse.
+        """
+        with self._calendar_lock:
+            tag = self._once("ctag", self._calendar.ctag)
+            if not tag or tag != self._calendar_tag or self._calendar_value is None:
+                self._calendar_tag, self._calendar_value = None, None
+                self._event_cache.clear()
+                value = self._once("calendar", self._calendar.calendar)
+                if tag and self._calendar.ctag() != tag:
+                    raise RuntimeError("The calendar changed while it was read; check it again")
+                self._calendar_tag, self._calendar_value = tag, value
+            key = (start, end)
+            if key not in self._event_cache:
+                self._event_cache[key] = calendar.events_between(self._calendar_value, start, end,
+                                                                 ZoneInfo(self._profile["timezone"]))
+                if len(self._event_cache) > 16:
+                    self._event_cache.popitem(last=False)
+            self._event_cache.move_to_end(key)
+            return [dict(event) for event in self._event_cache[key]]
