@@ -154,7 +154,7 @@ deploy_coordinator() {
     --set-env-vars="$env" \
     --set-secrets="NEBIUS_API_KEY=planner-nebius-key:${nebius},NVIDIA_API_KEY=planner-nvidia-key:${nvidia},TAVILY_API_KEY=tavily-key:${tavily},ENROLLMENT_TOKEN=enrollment-token:${enrollment}" \
     >/dev/null
-  gc run services describe "$COORDINATOR" --region="$REGION" --format='value(status.urls)' | grep -q "$COORDINATOR_URL" \
+  gc run services describe "$COORDINATOR" --region="$REGION" --format='value(metadata.annotations."run.googleapis.com/urls")' | grep -q "$COORDINATOR_URL" \
     || fail "$COORDINATOR_URL is not one of the service's addresses"
   gc run services add-iam-policy-binding "$COORDINATOR" --region="$REGION" --member="serviceAccount:$TASKS_SA" \
     --role=roles/run.invoker >/dev/null
@@ -222,7 +222,7 @@ deploy_web() {
     --cpu=1 --memory=512Mi --concurrency=40 --min-instances=0 --max-instances=1 --timeout=150 \
     --set-env-vars="^|^PUBLIC_APP_URL=${WEB_URL}|OWNER_API_URL=${upstream}" \
     --set-secrets="APP_PROXY_TOKEN=app-proxy-token:${token}" >/dev/null
-  gc run services describe "$WEB" --region="$REGION" --format='value(status.urls)' | grep -q "$WEB_URL" \
+  gc run services describe "$WEB" --region="$REGION" --format='value(metadata.annotations."run.googleapis.com/urls")' | grep -q "$WEB_URL" \
     || fail "$WEB_URL is not one of the service's addresses"
   verify_web "$image"
   record web_url "$WEB_URL"
