@@ -12,9 +12,9 @@ Failures from the latest evaluation run (2026-12-02 and 2026-12-03, Los Angeles 
 | 6 | Medium | Chat offers a must-have the owner did not state (fixed, not yet re-measured) | 2 chat cases |
 | 7 | Medium | Ordinary setup messages end in an error (fixed, not yet re-measured) | 2 setup-chat cases |
 | 8 | Medium | A question after a ready review makes the draft not ready (fixed, not yet re-measured) | 1 setup-chat case |
-| 9 | Medium | A locked local Nextcloud database fails calendar saves with no retry | 3 chat cases, 1 account-setup case, 11 planning setups |
-| 10 | Medium | Web search turns end in an error instead of a question or partial result | 2 search cases, plus 2 in the first search run |
-| 11 | Medium | Mild private preferences are read as no objection | 17 of 60 judgments |
+| 9 | Medium | A locked local Nextcloud database fails calendar saves with no retry (fixed, not yet re-measured) | 3 chat cases, 1 account-setup case, 11 planning setups |
+| 10 | Medium | Web search turns end in an error instead of a question or partial result (partly fixed) | 2 search cases, plus 2 in the first search run |
+| 11 | Medium | Mild private preferences are read as no objection (instructions changed, not yet re-measured) | 17 of 60 judgments |
 | 12 | Low | Every deploy adds secret versions and keeps the old ones | `infra/cloud/deploy.sh` |
 
 ## 1. Chat reschedule changes the time
