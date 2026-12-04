@@ -23,4 +23,3 @@
 
 - `docs/EVALUATION.md` reports v2 and the repository engineering verification; `evals/results/v2/failures.md` lists v2 failures. v2 failures 1 to 3 (setup-chat duration check, note-only time limits, repeated objected option) are the largest open items.
 - `evals/scenarios/planning/commitments.json` defines no v2 cases, so a new v2 planning run does not pass its descriptive check.
-- `docs/EVALUATION_RERUN.md` is not one of the allowed docs; it awaits the owner's decision to remove it.
