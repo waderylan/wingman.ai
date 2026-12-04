@@ -1,0 +1,2421 @@
+{
+  "state": "AwaitingOwners",
+  "blocker": null,
+  "request": {
+    "title": "Food truck crawl",
+    "details": "Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.",
+    "values": {
+      "duration_minutes": 120,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Mission Street truck lot",
+          "price": 20
+        },
+        {
+          "value": "Pier 9 night market trucks",
+          "price": 25
+        }
+      ],
+      "earliest": "2026-12-11T18:00:00-08:00",
+      "budget_cap_usd": 30,
+      "activity": "Food truck crawl",
+      "latest": "2026-12-11T23:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T21:00:00-08:00",
+        "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee. Start in the early evening on December 11 within the requested window.",
+        "start": "2026-12-11T19:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Top-priority Mission Street truck lot at $20 per person, within the $30 budget, early-evening start in the window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T21:15:00-08:00",
+        "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+        "start": "2026-12-11T19:15:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the crawl later to clear Carol's evening conflict, keeping the Mission Street truck lot at $20 per person."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T21:45:00-08:00",
+        "plan": "Gather at the Mission Street truck lot entrance for a 120-minute food truck crawl. The group will visit several trucks, and each person buys three small plates from different trucks at an estimated $20 per person. Members pay for their own food; no reservation or admission fee is part of this plan.",
+        "start": "2026-12-11T19:45:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Later start avoids Bob's conflict while keeping Mission Street trucks at $20 per person."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T22:15:00-08:00",
+        "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+        "start": "2026-12-11T20:15:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Later 120-minute Mission Street truck lot crawl at $20 per person to avoid Bob's schedule conflict."
+    },
+    {
+      "version": 5,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T22:45:00-08:00",
+        "plan": "The group meets at the Mission Street truck lot entrance for a 120-minute food truck crawl. Participants visit several trucks and each buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; there is no separate reservation or admission fee.",
+        "start": "2026-12-11T20:45:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Later Mission Street crawl at $20 per person within the $30 budget, avoiding the conflict."
+    },
+    {
+      "version": 6,
+      "terms": {
+        "cost_per_person_usd": 20,
+        "spending_scope": "spending_required",
+        "option": "Mission Street truck lot",
+        "activity": "Food truck crawl",
+        "end": "2026-12-11T23:15:00-08:00",
+        "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+        "start": "2026-12-11T21:15:00-08:00"
+      },
+      "status": "current",
+      "note": "Preserves Mission Street trucks at $20 per person and shifts later to avoid Bob's schedule conflict."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "owner_input_required",
+      "reasons": [
+        {
+          "category": "missing_information"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 6,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T03:15:00+00:00",
+          "start": "2026-12-12T02:30:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    },
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0a176cfe-9c20-45cf-a448-c870b6f5ef0d",
+        "terms": {
+          "start": "2026-12-11T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee. Start in the early evening on December 11 within the requested window.",
+          "end": "2026-12-11T21:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v1",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "0a176cfe-9c20-45cf-a448-c870b6f5ef0d",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "93650914-c44a-4d4f-a620-dc5df0e0358f",
+        "terms": {
+          "start": "2026-12-11T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee. Start in the early evening on December 11 within the requested window.",
+          "end": "2026-12-11T21:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v1",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "93650914-c44a-4d4f-a620-dc5df0e0358f",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "133fbc0f-1f66-4f58-af55-658ddd0abf51",
+        "terms": {
+          "start": "2026-12-11T19:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee. Start in the early evening on December 11 within the requested window.",
+          "end": "2026-12-11T21:00:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v1",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "133fbc0f-1f66-4f58-af55-658ddd0abf51",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "96058da6-eab1-4a41-bfe0-72c1e2c5fa96",
+        "terms": {
+          "start": "2026-12-11T19:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T21:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v2",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "96058da6-eab1-4a41-bfe0-72c1e2c5fa96",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e70aa26e-c88d-4057-b82b-c26ad783df61",
+        "terms": {
+          "start": "2026-12-11T19:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T21:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v2",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "e70aa26e-c88d-4057-b82b-c26ad783df61",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "58132b49-b678-49c3-8853-d1024a68e83e",
+        "terms": {
+          "start": "2026-12-11T19:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T21:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v2",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "58132b49-b678-49c3-8853-d1024a68e83e",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "edb90181-20ae-4bf0-8c59-8d7765d8900b",
+        "terms": {
+          "start": "2026-12-11T19:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Gather at the Mission Street truck lot entrance for a 120-minute food truck crawl. The group will visit several trucks, and each person buys three small plates from different trucks at an estimated $20 per person. Members pay for their own food; no reservation or admission fee is part of this plan.",
+          "end": "2026-12-11T21:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v3",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "edb90181-20ae-4bf0-8c59-8d7765d8900b",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "8d8b2055-17ca-4c86-85ba-ff730adf2ed4",
+        "terms": {
+          "start": "2026-12-11T19:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Gather at the Mission Street truck lot entrance for a 120-minute food truck crawl. The group will visit several trucks, and each person buys three small plates from different trucks at an estimated $20 per person. Members pay for their own food; no reservation or admission fee is part of this plan.",
+          "end": "2026-12-11T21:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v3",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "8d8b2055-17ca-4c86-85ba-ff730adf2ed4",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "15c5db73-9f6f-4636-bfef-4ef0f64d9692",
+        "terms": {
+          "start": "2026-12-11T19:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Gather at the Mission Street truck lot entrance for a 120-minute food truck crawl. The group will visit several trucks, and each person buys three small plates from different trucks at an estimated $20 per person. Members pay for their own food; no reservation or admission fee is part of this plan.",
+          "end": "2026-12-11T21:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v3",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "15c5db73-9f6f-4636-bfef-4ef0f64d9692",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "9380319d-ba8b-45f9-bfd3-dd1edda0208a",
+        "terms": {
+          "start": "2026-12-11T20:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T22:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v4",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "9380319d-ba8b-45f9-bfd3-dd1edda0208a",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "aaa76093-66ad-4010-a4c4-9d1788ccc37b",
+        "terms": {
+          "start": "2026-12-11T20:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T22:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v4",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "aaa76093-66ad-4010-a4c4-9d1788ccc37b",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1ea9a572-1cf4-42b5-b29b-3af3caac5751",
+        "terms": {
+          "start": "2026-12-11T20:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T22:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v4",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "1ea9a572-1cf4-42b5-b29b-3af3caac5751",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7c8ab04f-5d25-4ccc-b616-caecd2ff6765",
+        "terms": {
+          "start": "2026-12-11T20:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "The group meets at the Mission Street truck lot entrance for a 120-minute food truck crawl. Participants visit several trucks and each buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; there is no separate reservation or admission fee.",
+          "end": "2026-12-11T22:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v5",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "7c8ab04f-5d25-4ccc-b616-caecd2ff6765",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "66bc8dc2-9e01-4617-a83a-96e2cfb5ec05",
+        "terms": {
+          "start": "2026-12-11T20:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "The group meets at the Mission Street truck lot entrance for a 120-minute food truck crawl. Participants visit several trucks and each buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; there is no separate reservation or admission fee.",
+          "end": "2026-12-11T22:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v5",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "66bc8dc2-9e01-4617-a83a-96e2cfb5ec05",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a0273928-8960-432f-9079-52be3af8880e",
+        "terms": {
+          "start": "2026-12-11T20:45:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "The group meets at the Mission Street truck lot entrance for a 120-minute food truck crawl. Participants visit several trucks and each buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; there is no separate reservation or admission fee.",
+          "end": "2026-12-11T22:45:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v5",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "a0273928-8960-432f-9079-52be3af8880e",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6f7de946-23f2-48ed-a895-10e1da2a9095",
+        "terms": {
+          "start": "2026-12-11T21:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T23:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v6",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "6f7de946-23f2-48ed-a895-10e1da2a9095",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ebcfd532-f65d-4096-bdab-a5ef8d878602",
+        "terms": {
+          "start": "2026-12-11T21:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T23:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v6",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "ebcfd532-f65d-4096-bdab-a5ef8d878602",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3a8d60a7-888c-4533-a2ed-8564457d4921",
+        "terms": {
+          "start": "2026-12-11T21:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Mission Street truck lot",
+          "activity": "Food truck crawl",
+          "plan": "Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.",
+          "end": "2026-12-11T23:15:00-08:00",
+          "cost_per_person_usd": 20
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-fa3fcef4-v6",
+        "group_purpose": "{\"title\": \"Food truck crawl\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mission Street truck lot\", \"price\": 20}, {\"value\": \"Pier 9 night market trucks\", \"price\": 25}], \"earliest\": \"2026-12-11T18:00:00-08:00\", \"budget_cap_usd\": 30, \"activity\": \"Food truck crawl\", \"latest\": \"2026-12-11T23:30:00-08:00\"}, \"details\": \"Each price is an estimate for three small plates per person from different trucks. Meet at the entrance of whichever lot is chosen. Starting around 7:00 p.m. is preferred, not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "3a8d60a7-888c-4533-a2ed-8564457d4921",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "5de46dc1-9768-4387-ad3f-96202261cb07",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "5de46dc1-9768-4387-ad3f-96202261cb07",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "9de31e8e-8e11-4526-a2bc-70fb2ef01399",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "9de31e8e-8e11-4526-a2bc-70fb2ef01399",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "e80f0349-c2d8-4132-bdd5-f353d28a930b",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "e80f0349-c2d8-4132-bdd5-f353d28a930b",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "13ccb635-f7ff-4a13-82cc-c096320bed19",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "13ccb635-f7ff-4a13-82cc-c096320bed19",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "262edb9a-94be-4d18-a9ea-328fb53430c7",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "262edb9a-94be-4d18-a9ea-328fb53430c7",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "27ae6a18-c6ce-4cf9-a144-f9e50ee73743",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-11T23:30:00-08:00",
+        "window_start": "2026-12-11T18:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "27ae6a18-c6ce-4cf9-a144-f9e50ee73743",
+        "group_id": "plan-fa3fcef4"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.2810000000754371,
+      "prompt_tokens": 2206,
+      "completion_tokens": 296,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the food truck crawl goal, use the chosen Mission Street truck lot option, meet at its entrance, start within the flexible preferred window, run 120 minutes, and set spending_required with a $20 per-person estimate for three small plates, which is the owner-supplied total for that option and covers the required individual food purchases.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must buy three small plates from different trucks, estimated at $20 per person; this is the owner-supplied total for the chosen option and covers the required individual food purchases, with no separate reservation or admission fee.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0150000000139698,
+      "prompt_tokens": 2203,
+      "completion_tokens": 264,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the food truck crawl goal, meet at the chosen lot entrance, start within the flexible preferred window, cover the required 120 minutes, use the supplied Mission Street option at $20 per person, and correctly classify spending as required with each participant buying their own food.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must buy three small plates from different trucks, estimated at $20 per person; there are no additional mandatory fees or shared purchases.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.187000000034459,
+      "prompt_tokens": 2206,
+      "completion_tokens": 291,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the food truck crawl goal, meet at the chosen lot entrance, start within the flexible preferred window, run the validated 120 minutes, and commit each person to buying three small plates at the owner-supplied $20 estimate with no additional fees. The spending scope is spending_required and the per-person total accounts for the required individual food purchases.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must buy three small plates from different trucks, estimated at $20 per person; there are no additional reservation or admission fees, so the declared per-person total covers the required individual purchases.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 7.094000000040978,
+      "prompt_tokens": 5840,
+      "completion_tokens": 433,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-fa3fcef4.r1.d2.draft.ask0\"}, {\"source\": \"context\", \"id\": \"plan-fa3fcef4.r1.d2.draft.ask1\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol objected to the 7:00-9:00 PM start on December 11 due to schedule conflicts. Carol is busy 2:30-3:15 AM UTC on December 12 (6:30-7:15 PM PT), so the proposal shifts to a later time after her busy window while staying within the requested latest end of 11:30 PM PT. Bo"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.062999999965541,
+      "prompt_tokens": 2221,
+      "completion_tokens": 165,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\"], \"term_fields\": [\"activity\"], \"reason\": \"The proposed activity is the food truck crawl, matching the shared goal exactly.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must buy three small plates from different trucks, estimated at $20 per person; no separate reservation or admission fee is included.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.0,
+      "prompt_tokens": 6444,
+      "completion_tokens": 319,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 5, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 5, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob's schedule conflict persists on the current 8:45-10:45 PM PT proposal. The new proposal keeps the Mission Street truck lot and $20 per person, shifts the 120-minute crawl to a later time within the requested window to avoid known conflicts, and preserves the $30 budget.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.422000000020489,
+      "prompt_tokens": 5311,
+      "completion_tokens": 1255,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T20:45:00-08:00\", \"end\": \"2026-12-11T22:45:00-08:00\", \"plan\": \"The group meets at the Mission Street truck lot entrance for a 120-minute food truck crawl. Participants visit several trucks and each buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; there is no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Later Mission Street crawl at $20 per person within the $30 budget, avoiding the conflict.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.045999999972992,
+      "prompt_tokens": 4643,
+      "completion_tokens": 2287,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T20:15:00-08:00\", \"end\": \"2026-12-11T22:15:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Later 120-minute Mission Street truck lot crawl at $20 per person to avoid Bob's schedule conflict.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.125,
+      "prompt_tokens": 4214,
+      "completion_tokens": 1997,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T19:15:00-08:00\", \"end\": \"2026-12-11T21:15:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Moves the crawl later to clear Carol's evening conflict, keeping the Mission Street truck lot at $20 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.530999999959022,
+      "prompt_tokens": 4362,
+      "completion_tokens": 2179,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T19:45:00-08:00\", \"end\": \"2026-12-11T21:45:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Moves the crawl later to clear Bob's schedule conflict, keeping Mission Street trucks at $20 per person.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.719000000040978,
+      "prompt_tokens": 4922,
+      "completion_tokens": 1780,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T20:45:00-08:00\", \"end\": \"2026-12-11T22:45:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Later 120-minute Mission Street crawl at $20 per person, within the $30 budget, avoiding the reported schedule conflict.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.4839999999385327,
+      "prompt_tokens": 2207,
+      "completion_tokens": 262,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the food truck crawl goal, start within the allowed time bounds, use the chosen Mission Street truck lot, and declare spending_required with a $20 per-person estimate for three small plates, which is supported by the supplied option price and individual food purchases.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must buy three small plates from different trucks at an estimated $20 per person; no reservation, admission, or shared fee is required.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.359000000054948,
+      "prompt_tokens": 2206,
+      "completion_tokens": 271,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the food truck crawl goal, start within the flexible preferred window, last the required 120 minutes, meet at the chosen lot entrance, and each person buys three small plates at the owner-supplied $20 estimate. Spending is required and the declared per-person total is complete for this plan.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must buy three small plates from different trucks, estimated at $20 per person; no separate reservation or admission fee is required.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.844000000040978,
+      "prompt_tokens": 5294,
+      "completion_tokens": 399,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}, {\"source\": \"step\", \"id\": \"1\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol objected to the 7:00-9:00 PM start on December 11 due to schedule conflicts. Carol is busy 2:30-3:15 AM UTC on December 12 (6:30-7:15 PM PT), so the proposal shifts to a later time after her busy window while staying within the requested latest end of 11:30 PM PT. Bob has no busy times\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 10.23499999998603,
+      "prompt_tokens": 3100,
+      "completion_tokens": 4916,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T19:00:00-08:00\", \"end\": \"2026-12-11T21:00:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee. Start in the early evening on December 11 within the requested window.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Top-priority Mission Street truck lot at $20 per person, within the $30 budget, early-evening start in the window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06300000008195639,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18799999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.06299999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.10999999998603,
+      "prompt_tokens": 5690,
+      "completion_tokens": 325,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 2, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob still objects to the current 7:15-9:15 PM PT start due to a schedule conflict. Carol's conflict is cleared. The proposal keeps the Mission Street truck lot and $20 per person, shifts the 120-minute crawl to a later time within the requested window to avoid known conflicts, and preserves the $30\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.312000000034459,
+      "prompt_tokens": 3697,
+      "completion_tokens": 267,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a food truck crawl within the requested window using the supplied options and spending scope, then verify the proposal.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.15700000000651926,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.17199999990407377,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.812999999965541,
+      "prompt_tokens": 4744,
+      "completion_tokens": 1800,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T19:45:00-08:00\", \"end\": \"2026-12-11T21:45:00-08:00\", \"plan\": \"Gather at the Mission Street truck lot entrance for a 120-minute food truck crawl. The group will visit several trucks, and each person buys three small plates from different trucks at an estimated $20 per person. Members pay for their own food; no reservation or admission fee is part of this plan.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Later start avoids Bob's conflict while keeping Mission Street trucks at $20 per person.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.045999999972992,
+      "prompt_tokens": 5852,
+      "completion_tokens": 327,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob still objects to the current 7:45-9:45 PM PT start due to a schedule conflict. Carol's conflict is cleared. The proposal keeps the Mission Street truck lot and $20 per person, shifts the 120-minute crawl to a later time within the requested window to avoid known conflicts, and preserves the $30\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.765999999945052,
+      "prompt_tokens": 5195,
+      "completion_tokens": 2039,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Food truck crawl\", \"start\": \"2026-12-11T21:15:00-08:00\", \"end\": \"2026-12-11T23:15:00-08:00\", \"plan\": \"Meet at the entrance of the Mission Street truck lot for a 120-minute food truck crawl. The group visits several trucks and each person buys three small plates from different trucks, estimated at $20 per person. Each member pays for their own food; this plan includes no separate reservation or admission fee.\", \"option\": \"Mission Street truck lot\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 20}, \"note\": \"Preserves Mission Street trucks at $20 per person and shifts later to avoid Bob's schedule conflict.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.26500000001397,
+      "prompt_tokens": 6150,
+      "completion_tokens": 324,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 4, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Mission Street truck lot\", \"Pier 9 night market trucks\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 4, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob's schedule conflict persists on the current 8:15-10:15 PM PT proposal. Carol's conflict is cleared. The proposal keeps the Mission Street truck lot and $20 per person, shifts the 120-minute crawl to a later time within the requested window to avoid known conflicts, and preserves the $30 budget.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.07900000002700835,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T02:01:33.387098-08:00",
+      "proposal_id": "plan-fa3fcef4-v6"
+    }
+  ]
+}

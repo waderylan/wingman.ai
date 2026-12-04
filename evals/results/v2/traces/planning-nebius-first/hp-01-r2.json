@@ -1,0 +1,1406 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Beach cleanup",
+    "details": "Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.",
+    "values": {
+      "duration_minutes": 120,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-12T07:00:00-08:00",
+      "activity": "Beach cleanup",
+      "latest": "2026-12-12T13:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Beach cleanup",
+        "end": "2026-12-12T11:00:00-08:00",
+        "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+        "start": "2026-12-12T09:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Cleanup at lifeguard tower 14; crew supplies gear, no purchases needed."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Beach cleanup",
+        "end": "2026-12-12T20:30:00+00:00",
+        "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+        "start": "2026-12-12T18:30:00+00:00"
+      },
+      "status": "agreed",
+      "note": "Later start avoids both members' schedule conflicts while staying in the requested window; no spending required."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T17:30:00+00:00",
+          "start": "2026-12-12T15:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-12T18:30:00+00:00",
+          "start": "2026-12-12T17:00:00+00:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e5d51f62-f7b3-4cb0-b086-abca5d90ef1a",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v1",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "e5d51f62-f7b3-4cb0-b086-abca5d90ef1a",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ebf5e8d8-a7d3-414e-84e7-6f8a4295e0e9",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v1",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "ebf5e8d8-a7d3-414e-84e7-6f8a4295e0e9",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "90205aeb-6ecf-4cf6-ad49-41fb008d1f34",
+        "terms": {
+          "start": "2026-12-12T09:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T11:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v1",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "90205aeb-6ecf-4cf6-ad49-41fb008d1f34",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "05079981-0ab1-4095-8b59-634a1b7378dd",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "05079981-0ab1-4095-8b59-634a1b7378dd",
+        "proposal_id": "plan-a680e9c2-v2",
+        "type": "PlanAgreed",
+        "title": "Beach cleanup",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "db84fb2e-205a-4932-98bd-d55d9ca64f6d",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "db84fb2e-205a-4932-98bd-d55d9ca64f6d",
+        "proposal_id": "plan-a680e9c2-v2",
+        "type": "PlanAgreed",
+        "title": "Beach cleanup",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "a4a68f62-9098-4227-a168-68fdf939be7c",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "a4a68f62-9098-4227-a168-68fdf939be7c",
+        "proposal_id": "plan-a680e9c2-v2",
+        "type": "PlanAgreed",
+        "title": "Beach cleanup",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c0227886-1382-4327-91a0-679df6d8ee2d",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "c0227886-1382-4327-91a0-679df6d8ee2d",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ac5dcf8b-f94b-43a1-b1b6-55e44e3e397a",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ac5dcf8b-f94b-43a1-b1b6-55e44e3e397a",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b735b086-ad96-4560-b0eb-367e741fab0f",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "b735b086-ad96-4560-b0eb-367e741fab0f",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "a2e1e67a-6391-4e40-b56d-b34d059fa627",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "a2e1e67a-6391-4e40-b56d-b34d059fa627",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "caf89bc0-5c34-4f45-99b6-3a3d7e224ca4",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "caf89bc0-5c34-4f45-99b6-3a3d7e224ca4",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "fc4d3b9e-0518-4864-9f1a-2738aac9949f",
+        "terms": {
+          "start": "2026-12-12T18:30:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Beach cleanup",
+          "plan": "Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.",
+          "end": "2026-12-12T20:30:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a680e9c2-v2",
+        "group_purpose": "{\"title\": \"Beach cleanup\", \"values\": {\"duration_minutes\": 120, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-12T07:00:00-08:00\", \"activity\": \"Beach cleanup\", \"latest\": \"2026-12-12T13:00:00-08:00\"}, \"details\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach. The volunteer crew provides bags, grabbers and gloves. Nothing to buy; bring your own water bottle.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "fc4d3b9e-0518-4864-9f1a-2738aac9949f",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "3943e418-6a81-47c9-97ba-83709814d2fd",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T13:00:00-08:00",
+        "window_start": "2026-12-12T07:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "3943e418-6a81-47c9-97ba-83709814d2fd",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "64dcea68-22d6-4ea9-95df-6e1443c9b6eb",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-12T13:00:00-08:00",
+        "window_start": "2026-12-12T07:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "64dcea68-22d6-4ea9-95df-6e1443c9b6eb",
+        "group_id": "plan-a680e9c2"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.2190000000409782,
+      "prompt_tokens": 2125,
+      "completion_tokens": 216,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed beach cleanup at lifeguard tower 14 matches the goal and context, uses provided supplies, requires no purchases, and the time bounds and duration already passed checks.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The volunteer crew supplies bags, grabbers and gloves; participants only bring their own water bottles, so nobody must buy or pay anything.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.125,
+      "prompt_tokens": 3631,
+      "completion_tokens": 225,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a beach cleanup within the requested window, then verify it. No prior proposal exists, so preserve and change are both empty. No asks are needed yet.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.327999999979511,
+      "prompt_tokens": 5004,
+      "completion_tokens": 331,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol objected to the 09:00-11:00 Pacific start due to schedule conflicts. Their answered busy windows begin at 15:00 and 17:00 UTC respectively, so moving the 120-minute cleanup later on 2026-12-12 within the 07:00-13:00 Pacific request window should avoid both conflicts. Preserve the no-sp\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.531000000075437,
+      "prompt_tokens": 2978,
+      "completion_tokens": 1040,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Beach cleanup\", \"start\": \"2026-12-12T09:00:00-08:00\", \"end\": \"2026-12-12T11:00:00-08:00\", \"plan\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Cleanup at lifeguard tower 14; crew supplies gear, no purchases needed.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.2179999999934807,
+      "prompt_tokens": 2125,
+      "completion_tokens": 222,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, meeting place, 120-minute duration, provided supplies, bring-your-own-water-bottle arrangement, and no-required-spending scope exactly.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The volunteer crew supplies bags, grabbers and gloves; participants only bring their own water bottles, so nobody must buy or pay anything for the plan.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 5.030999999959022,
+      "prompt_tokens": 3866,
+      "completion_tokens": 1189,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Beach cleanup\", \"start\": \"2026-12-12T18:30:00+00:00\", \"end\": \"2026-12-12T20:30:00+00:00\", \"plan\": \"Meet at lifeguard tower 14 at Dockweiler-side South Beach for a 120-minute beach cleanup. The volunteer crew provides bags, grabbers and gloves; bring your own water bottle. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Later start avoids both members' schedule conflicts while staying in the requested window; no spending required.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T00:36:16.006346-08:00",
+      "proposal_id": "plan-a680e9c2-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T00:36:16.220814-08:00",
+      "proposal_id": "plan-a680e9c2-v2"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T00:36:16.493445-08:00",
+      "proposal_id": "plan-a680e9c2-v2"
+    }
+  ]
+}

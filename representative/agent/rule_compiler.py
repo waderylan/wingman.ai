@@ -6,6 +6,7 @@ from representative.tools import preferences
 
 NUMBER = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand))?(?!\w|\.\d)", re.I)
 CLOCK = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight)\b", re.I)
+FIRM = re.compile(r"\b(?:never|must|required|requirement)\b", re.I)
 
 
 def numeric_evidence(value, text: str, *, money: bool) -> bool:
@@ -44,6 +45,9 @@ def compile_rule(rule: dict, owner_text: str, domains: dict) -> dict:
     if not grounded:
         rule = {k: v for k, v in rule.items() if k not in ("field", "op", "value", "unit")}
         rule["text"] = owner_text.strip()
-    if re.search(r"\b(?:never|must|required|requirement)\b", owner_text, re.I):
-        rule["kind"] = "hard"
     return rule
+
+
+def firm_wording(owner_text: str) -> bool:
+    """Firm words make the owner confirm a rule; the rule's kind still comes from its typed interpretation."""
+    return FIRM.search(owner_text) is not None

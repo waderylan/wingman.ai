@@ -2,7 +2,7 @@
 
 Calendar events and notes are written to Nextcloud and verified by reading them back; rules are written to
 the preferences store. Every event is busy unless the caller marks it tentative. Creating, changing, or
-removing a must-have (hard rule) is never saved here directly: it becomes a confirmation thread that pauses
+removing a must-have (hard rule), or a rule the owner worded firmly, is never saved here directly: it becomes a confirmation thread that pauses
 with interrupt() until the owner presses Confirm (agent/confirmation.py). After a saved calendar, note,
 or rule change, `after()` tells the groups whose evaluation inputs changed.
 """
@@ -73,7 +73,8 @@ class OwnerWrites:
             def same(key):
                 if key in ("start", "end"):
                     saved, wanted = datetime.fromisoformat(current[key]), datetime.fromisoformat(expected[key])
-                    return saved == wanted or bool(current.get("repeat")) and saved.time() == wanted.time()
+                    return (saved == wanted or bool(current.get("repeat"))
+                            and saved.astimezone(wanted.tzinfo).time() == wanted.time())
                 return current.get(key) == expected[key]
             if (action == "deleted" and current is None) or (action == "updated" and current and
                     all(same(k) for k in expected if k != "etag")):
@@ -142,12 +143,13 @@ class OwnerWrites:
         return self._mutation(operation_id, "note", "deleted", note_id, {}, etag,
                               lambda: self.notes.find(note_id), lambda: self.notes.delete(note_id, etag))
 
-    def set_rule(self, preference: dict, revision: int) -> dict:
-        """Saves a wish at once; a must-have change comes back pending, with `confirm` to pass to ask()."""
+    def set_rule(self, preference: dict, revision: int, firm_wording: bool = False) -> dict:
+        """Saves a wish at once; a must-have change, or any rule the owner worded firmly, comes back pending,
+        with `confirm` to pass to ask()."""
         preference = preferences.normalize_value({**preference, "source": "explicit"}, self.domains)
         store = preferences.load(self.preferences_path)
         before = preferences.current(store, preference["id"])
-        if needs_confirmation(preference, before):
+        if firm_wording or needs_confirmation(preference, before):
             try:
                 preferences.updated_list(store, preference, self.domains)
             except preferences.PreferenceError as exc:

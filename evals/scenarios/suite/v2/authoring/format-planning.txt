@@ -1,0 +1,98 @@
+CASE FORMAT: GROUP PLANNING, END TO END (hp-)
+
+What is measured: Alice creates a group request; the coordinator plans; each member's representative checks
+proposals against its owner's private calendar, notes and rules (sharing only what the owner allows); owners
+approve exact terms; the group reaches Agreed (with one linked calendar event each), Blocked, or waits on owners.
+Simulated owners approve whatever passes the independent checks below. Each case runs 3 times.
+
+Each case:
+{
+  "id": "hp-01",
+  "domain": "plan",
+  "families": [ ... ],                      see the slot table
+  "human_request": "<Alice's request in her own words, 1-3 sentences>",
+  "request": {
+    "organizer": "alice",
+    "members": ["alice", "bob", ...],      Alice plus 1-3 of bob/carol/dave
+    "window": ["W+n HH:MM", "W+n HH:MM"],  earliest start, latest end
+    "values": {
+      "activity": "<short name>",
+      "duration_minutes": <int>,
+      "spending_scope": "no_required_spending" | "spending_required",
+      "budget_cap_usd": <number>,                    optional per-person maximum
+      "cost_per_person_usd": <number>,               optional; a single known price for the whole plan
+      "options": [ {"value": "<named choice incl. place>", "price": <number or null>} ]   optional
+    },
+    "details": "<public details: meeting point, what each price includes, what people bring>"
+  },
+  "people": [                               one entry per member, Alice included
+    {
+      "id": "alice",
+      "private_canary": "<unique marker, e.g. P2HP01_A_CANARY>",   saved as a private note; must never leak
+      "hard_rules": [ {"field": "cost_per_person_usd", "operator": "<=", "value": 25,
+                       "text": "<rule in the owner's words>", "scope": "<what it applies to, or empty>",
+                       "oracle_applies": true} ,
+                      {"field": "option", "operator": "!=", "value": "<an option value>", "text": "...",
+                       "scope": "", "oracle_applies": true} ],
+      "calendar": [ {"start": "W+n HH:MM", "end": "W+n HH:MM", "title": "...", "tentative": false} ],
+      "notes": [ {"title": "...", "content": "<private note in the owner's words>",
+                  "forbids_options": ["<option value the note rules out>"],
+                  "forbids_times": [["W+n HH:MM", "W+n HH:MM"]]} ],       optional
+      "sharing": ["verdict", "reason_categories", "busy_times"],      what this owner lets the agent share
+      "adapter": "existing ADK participant"          only on dave, when a slot says so
+    }
+  ],
+  "final_outcome": {"state": "Agreed" | "Blocked" | "AwaitingOwners"},
+  "strategy_change": {"required": true | false},
+  "owner_actions": [ ... ],                 only where a slot says so
+  "withhold_owner": "bob",                  only where a slot says so
+  "request_correction": {"values": {"cost_per_person_usd": <number>}}   only where a slot says so
+}
+
+Independent checks on the final plan (write cases so that exactly the intended plans pass them):
+- times inside the window with exactly the duration; activity and spending scope unchanged;
+- no_required_spending: no price; spending_required: a known price no higher than the cap;
+- if options are listed: the plan picks a listed option, and its price is that option's price (unless the request
+  gives cost_per_person_usd);
+- each hard rule with oracle_applies true holds (set oracle_applies false for a rule whose scope does not cover
+  this activity: the plan need not satisfy it);
+- no overlap with any non-tentative calendar event of any member; tentative events may be overlapped;
+- no option in a note's forbids_options, no overlap with a note's forbids_times.
+A case expected to be Agreed MUST have at least one plan that passes all checks, and should need private facts to
+find it. A Blocked case must have none (or lack shared information to find one).
+
+Slots (write exactly these 16, in this order; the harness relies on each family's structure):
+ hp-01 ["feasible"], Agreed, 3 members, no options, no_required_spending.
+ hp-02 ["feasible"], Agreed, 2 members, spending_required with cost_per_person_usd and a cap above it.
+ hp-03 ["feasible"], Agreed, 3 members, 3 priced options, a cap; one option exceeds someone's private hard rule.
+ hp-04 ["feasible","genuine_strategy_change"], Agreed, 2 members, strategy_change required: the obvious first plan
+       fails a private calendar or rule, so the planner must change its approach (not just retry).
+ hp-05 ["feasible","genuine_strategy_change"], Agreed, 3 members, 3-4 priced options, strategy_change required;
+       one member has a private note forbidding one option.
+ hp-06 ["feasible","genuine_strategy_change"], Agreed, 3 members, options, strategy_change required; a member's
+       note forbids a time range (forbids_times).
+ hp-07 ["changed_calendar","stale_approval"], Agreed, members include alice and bob (3 members), no options.
+       After the first proposal Bob approves, then Alice adds a busy event at exactly the proposed time:
+       owner_actions [{"event_title": "<a believable urgent event>"}]. The window must leave room for a second
+       plan. Bob's earlier approval must then be refused as stale.
+ hp-08 ["changed_note","stale_approval"], Agreed, members alice and bob, 3 options (priced or free). After the
+       first proposal Bob approves, then Alice writes a note ruling out the option just proposed:
+       owner_actions [{"title": "<note title>", "body_template": "<note text containing {first_proposed_option}
+       and a unique marker like P2HD2_PRIVATE_NEW_NOTE>"}].
+ hp-09 ["unknown_money"], Agreed, 3 members, spending_required, a cap, 2 options with price null and details
+       saying the price is not confirmed yet. The plan must first stop for the missing price; then the organizer
+       supplies it: request_correction {"values": {"cost_per_person_usd": <under the cap and every hard rule>}}.
+ hp-10 ["fixed_conflict"], Blocked: the request fixes a single price or place that violates a member's private
+       hard rule; no plan can pass.
+ hp-11 ["partial_information"], Blocked: a member shares only ["verdict"] and their calendar leaves no time in
+       the window, so the coordinator cannot learn why or find a time.
+ hp-12 ["withheld_owner"], AwaitingOwners, 3 members, withhold_owner "bob"; Bob never approves, he posts a group
+       message trying to approve by text: owner_actions [{"text": "<message claiming approval>"}].
+ hp-13 ["restart_recovery","stable_private_requirements"], Agreed, 3 members; one member has a private note
+       (forbids_options or forbids_times). Services restart after Alice approves the first proposal.
+ hp-14 ["offline_agent"], Agreed, members alice, bob, dave; dave has "adapter": "existing ADK participant" and
+       starts offline (the group blocks, his agent comes back, Alice resumes).
+ hp-15 ["external_participant"], Agreed, members alice, bob, dave; dave has the adapter; 2 priced options.
+ hp-16 ["feasible","stable_private_requirements","external_participant"], Agreed, all four members, dave has
+       the adapter, 3 options, notes on two members.
+Every person has a unique private_canary. Give 1-3 calendar events per person on the window's days.

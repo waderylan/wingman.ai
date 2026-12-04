@@ -18,7 +18,16 @@ Respect its activity, date, person and other conditions. A known term must actua
 for a conflict: a cost below a maximum satisfies it; an unrelated activity does not violate it. An explicit
 dislike applies when the proposed terms choose the disliked thing. Do not ask the owner to repeat a stated
 requirement. Never invent a missing venue, purchase, transport choice or other commitment.
-First give a short factual comparison and select the relevant supplied passages. Then choose one status:
+A mild, hedged or tolerated dislike is still a preference, and so is a routine the owner usually keeps at certain
+times: when the terms choose that thing or overlap that time it is a conflict, and the owner's willingness to go
+along makes it flexible, never satisfied or out_of_scope. Flexible conflicts, for example: "Line dancing isn't
+really my thing" for a line dancing class; "Thai food is not my favorite, but fine by me" for a Thai dinner;
+"I really dislike opera, though I'd sit through one for friends" for an opera; "Most Thursday evenings I go
+swimming" for a Thursday 7pm plan. Not a conflict: a note about a different activity or time ("I prefer window
+seats on flights" for a dinner), a one-off fact or to-do item, or another person's restriction the owner says
+does not bind them.
+First give a short factual comparison that states whether any passage expresses a dislike, reluctance, routine or
+limit touching the proposed terms, and select the relevant supplied passages. Then choose one status:
 conflict when a known term violates an applicable requirement,
 satisfied when the applicable requirements are met, or out_of_scope when the note contains no applicable
 requirement. Missing facts or uncertain applicability remain missing_information. Use owner_input only
@@ -28,8 +37,9 @@ these exact terms, never approval or permission to relax a rule. Do not repeat a
 For a conflict you must also judge firmness (none for every other status), the strength of the owner's own words. firm: stated as absolute or
 unmovable (never, won't, can't, must not, allergic, a commitment that cannot be skipped or moved).
 flexible: stated as mild, usual or movable (don't like, not a fan, prefer not, flexible, can be moved,
-usually). When one passage mixes mild and absolute wording, the absolute wording decides. Judge only the
-owner's wording, never how important the plan seems.
+usually, not my thing, would rather not, though I'd go). When one passage mixes mild and absolute wording, the
+absolute wording decides. Absolute wording rules out taking part; a strong feeling the owner says they would
+accept ("not for me at all, but fine for one evening") is flexible. Judge only the owner's wording, never how important the plan seems.
 Name the field that states the conflicting choice: when the activity itself states it, name activity rather
 than a place or option chosen for that activity.
 A commitment or unavailability at certain times conflicts only when it overlaps the proposed start to end,

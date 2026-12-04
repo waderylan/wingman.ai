@@ -1,0 +1,1498 @@
+{
+  "state": "Blocked",
+  "blocker": "No plan worked after 5 tries. Change the request to try again.",
+  "request": {
+    "title": "Coffee and Code meetup",
+    "details": "Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.",
+    "values": {
+      "duration_minutes": 60,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-10T06:30:00-08:00",
+      "activity": "Coffee and Code meetup",
+      "latest": "2026-12-10T08:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T07:30:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T06:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Free coffee and open coding at Hollis Street co-working space within the requested window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T08:00:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T07:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moved the free coffee-and-code hour later within the requested morning window to avoid the prior conflict."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T08:30:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T07:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Move to the remaining slot in the requested window, keeping the free co-working coding hour."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T07:45:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T06:45:00-08:00"
+      },
+      "status": "superseded",
+      "note": "New 60-minute slot within the requested window; same free coffee and code plan."
+    },
+    {
+      "version": 5,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T08:15:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T07:15:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Same free coffee-and-code plan, moved to a different slot inside the requested window."
+    },
+    {
+      "version": 6,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Coffee and Code meetup",
+        "end": "2026-12-10T07:35:00-08:00",
+        "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+        "start": "2026-12-10T06:35:00-08:00"
+      },
+      "status": "current",
+      "note": "New 60-minute slot within the requested window; free coffee, no required spending, bring your own laptop."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 5,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 6,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [],
+  "context_answers": [],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1504669d-dfdb-4190-8665-30dc27566a63",
+        "terms": {
+          "start": "2026-12-10T06:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v1",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "1504669d-dfdb-4190-8665-30dc27566a63",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d939018a-2161-4274-b259-58e2896abddc",
+        "terms": {
+          "start": "2026-12-10T06:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v1",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "d939018a-2161-4274-b259-58e2896abddc",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ea4991de-11f0-4053-b207-7c87e9291f74",
+        "terms": {
+          "start": "2026-12-10T07:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v2",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ea4991de-11f0-4053-b207-7c87e9291f74",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "3beed0a2-ecba-4be2-9f56-42648d7d7eee",
+        "terms": {
+          "start": "2026-12-10T07:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v2",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "3beed0a2-ecba-4be2-9f56-42648d7d7eee",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "9f54874c-ec41-48f6-b6e8-3750e5326f84",
+        "terms": {
+          "start": "2026-12-10T07:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v3",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "9f54874c-ec41-48f6-b6e8-3750e5326f84",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "47835e56-7832-4fe3-844d-60118a76e214",
+        "terms": {
+          "start": "2026-12-10T07:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v3",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "47835e56-7832-4fe3-844d-60118a76e214",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "54173663-a589-4c7d-aa3e-ed7b568af906",
+        "terms": {
+          "start": "2026-12-10T06:45:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:45:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v4",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "54173663-a589-4c7d-aa3e-ed7b568af906",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "701727c8-21cb-452f-b2e6-a86dcee41094",
+        "terms": {
+          "start": "2026-12-10T06:45:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:45:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v4",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "701727c8-21cb-452f-b2e6-a86dcee41094",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "96e37c1f-6425-4804-b673-910ee7b28f06",
+        "terms": {
+          "start": "2026-12-10T07:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v5",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "96e37c1f-6425-4804-b673-910ee7b28f06",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d6f94b82-5ef9-4e2d-abd6-bde157677ead",
+        "terms": {
+          "start": "2026-12-10T07:15:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T08:15:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v5",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 5,
+        "message_id": "d6f94b82-5ef9-4e2d-abd6-bde157677ead",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d4c5f669-af96-4474-94c7-e5149c153261",
+        "terms": {
+          "start": "2026-12-10T06:35:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:35:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v6",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "d4c5f669-af96-4474-94c7-e5149c153261",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "7ab05627-e03d-47e2-abe6-1aa73a7dbe48",
+        "terms": {
+          "start": "2026-12-10T06:35:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Coffee and Code meetup",
+          "plan": "Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.",
+          "end": "2026-12-10T07:35:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-e0b015ab-v6",
+        "group_purpose": "{\"title\": \"Coffee and Code meetup\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T06:30:00-08:00\", \"activity\": \"Coffee and Code meetup\", \"latest\": \"2026-12-10T08:30:00-08:00\"}, \"details\": \"Open coding hour at the Hollis Street co-working space; coffee is provided free by the host. Bring a laptop.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 6,
+        "message_id": "7ab05627-e03d-47e2-abe6-1aa73a7dbe48",
+        "group_id": "plan-e0b015ab"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.797000000020489,
+      "prompt_tokens": 3414,
+      "completion_tokens": 1486,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T07:30:00-08:00\", \"end\": \"2026-12-10T08:30:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Move to the remaining slot in the requested window, keeping the free co-working coding hour.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.375,
+      "prompt_tokens": 4029,
+      "completion_tokens": 2695,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T06:35:00-08:00\", \"end\": \"2026-12-10T07:35:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"New 60-minute slot within the requested window; free coffee, no required spending, bring your own laptop.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.672000000020489,
+      "prompt_tokens": 3593,
+      "completion_tokens": 243,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a no-required-spending Coffee and Code meetup within the requested 2026-12-10 window, then verify it.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.64000000001397,
+      "prompt_tokens": 3824,
+      "completion_tokens": 1984,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T07:15:00-08:00\", \"end\": \"2026-12-10T08:15:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Same free coffee-and-code plan, moved to a different slot inside the requested window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.89000000001397,
+      "prompt_tokens": 4234,
+      "completion_tokens": 253,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob objected to version 1 with no recorded reasons or targets. Continue the same no-required-spending Coffee and Code policy with fresh terms: keep activity, plan, spending scope, and zero cost; shift start and end within the requested 2026-12-10 window to address the unknown cause of the mismatch, \"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 6.297000000020489,
+      "prompt_tokens": 3619,
+      "completion_tokens": 2056,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T06:45:00-08:00\", \"end\": \"2026-12-10T07:45:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"New 60-minute slot within the requested window; same free coffee and code plan.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1719999999040738,
+      "prompt_tokens": 2071,
+      "completion_tokens": 241,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical activity, time bounds, duration, free coffee, bring-your-own-laptop, no purchases or paid services, no_required_spending scope, and zero per-person cost.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid admission, rentals, or other monetary commitments are required; coffee is free and laptops are brought by participants.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.202999999979511,
+      "prompt_tokens": 3210,
+      "completion_tokens": 1122,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T07:00:00-08:00\", \"end\": \"2026-12-10T08:00:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moved the free coffee-and-code hour later within the requested morning window to avoid the prior conflict.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.030999999959022,
+      "prompt_tokens": 5111,
+      "completion_tokens": 251,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 5, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob objected to version 5 with no recorded reasons or targets. Continue the same no-required-spending Coffee and Code policy with fresh terms: keep activity, plan, spending scope, and zero cost; shift start and end within the requested 2026-12-10 window to address the unknown cause of the mismatch.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1099999999860302,
+      "prompt_tokens": 2071,
+      "completion_tokens": 260,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical activity, time bounds, one-hour duration, free coffee, bring-your-own-laptop, no purchases or paid services, no_required_spending scope, and zero per-person cost. All deterministic checks passed.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, paid admission, rentals, or other monetary commitments; coffee is free and participants bring their own laptops, so the complete required total per person is 0.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.937999999965541,
+      "prompt_tokens": 4497,
+      "completion_tokens": 249,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 2, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob objected to version 2 with no recorded reasons or targets. Continue the same no-required-spending Coffee and Code policy with fresh terms: keep activity, plan, spending scope, and zero cost; shift start and end within the requested 2026-12-10 window to address the unknown cause of the mismatch.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1410000000614673,
+      "prompt_tokens": 2071,
+      "completion_tokens": 253,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, and no-required-spending scope; coffee is free, the venue is the shared co-working space, and participants bring their own laptops, so no one must buy or pay anything.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, paid admission, rentals, or other monetary commitments are required; coffee is free and laptops are brought by participants.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.547000000020489,
+      "prompt_tokens": 4701,
+      "completion_tokens": 249,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob objected to version 3 with no recorded reasons or targets. Continue the same no-required-spending Coffee and Code policy with fresh terms: keep activity, plan, spending scope, and zero cost; shift start and end within the requested 2026-12-10 window to address the unknown cause of the mismatch.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.032000000006519,
+      "prompt_tokens": 4906,
+      "completion_tokens": 251,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 4, \"preserve\": [\"activity\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Bob objected to version 4 with no recorded reasons or targets. Continue the same no-required-spending Coffee and Code policy with fresh terms: keep activity, plan, spending scope, and zero cost; shift start and end within the requested 2026-12-10 window to address the unknown cause of the mismatch.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.2969999999040738,
+      "prompt_tokens": 2071,
+      "completion_tokens": 286,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal and context: an open coding hour at the Hollis Street co-working space, free host-provided coffee, bring your own laptop, within the allowed time bounds and one-hour duration. No purchases, paid admission, rentals, or other monetary commitments are required, so the no_required_spending scope and $0 per-person cost are accurate.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, paid services, admission, rentals, or other monetary commitments; participants bring their own laptops and coffee is provided free by the host.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.094000000040978,
+      "prompt_tokens": 2948,
+      "completion_tokens": 1153,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Coffee and Code meetup\", \"start\": \"2026-12-10T06:30:00-08:00\", \"end\": \"2026-12-10T07:30:00-08:00\", \"plan\": \"Open coding hour at the Hollis Street co-working space; coffee provided free by the host; bring a laptop. No purchases or paid services.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free coffee and open coding at Hollis Street co-working space within the requested window.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0,
+      "prompt_tokens": 2071,
+      "completion_tokens": 237,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": null, \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, context, time bounds, duration, spending scope, and zero per-person cost. The plan requires no purchases or paid services; coffee is free and participants bring their own laptops.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy or pay for anything; coffee is provided free and laptops are brought by participants.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.202999999979511,
+      "prompt_tokens": 2071,
+      "completion_tokens": 253,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the canonical activity, time bounds, duration, free coffee, bring-your-own-laptop, no purchases or paid services, no_required_spending scope, and zero per-person cost.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, paid admission, rentals, or other monetary commitments; coffee is free and laptops are brought by participants, so the complete required total per person is 0.\"}}"
+    }
+  ],
+  "human_actions": []
+}

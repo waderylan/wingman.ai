@@ -1,0 +1,960 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Learn-to-row session",
+    "details": "Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.",
+    "values": {
+      "duration_minutes": 60,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-10T05:30:00-08:00",
+      "activity": "Learn-to-row session",
+      "latest": "2026-12-10T09:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Learn-to-row session",
+        "end": "2026-12-10T06:30:00-08:00",
+        "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+        "start": "2026-12-10T05:30:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Free community session at the Lake Calvert boathouse dock with club-provided boats, oars and life vests, within the\u2026"
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Learn-to-row session",
+        "end": "2026-12-10T16:15:00+00:00",
+        "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+        "start": "2026-12-10T15:15:00+00:00"
+      },
+      "status": "agreed",
+      "note": "Moved to the first clear 60-minute window after Bob's morning conflict, keeping the free session and activity unchanged."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T15:15:00+00:00",
+          "start": "2026-12-10T05:30:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "911033f0-e8dd-4d1c-8969-b9fb6085ec42",
+        "terms": {
+          "start": "2026-12-10T05:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T06:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d15f00a7-v1",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "911033f0-e8dd-4d1c-8969-b9fb6085ec42",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1784be87-c9d4-4b76-a2ff-9c0f1a287eb6",
+        "terms": {
+          "start": "2026-12-10T05:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T06:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d15f00a7-v1",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "1784be87-c9d4-4b76-a2ff-9c0f1a287eb6",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "b527295a-5ee3-44da-a3c0-588e793b2a1f",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "b527295a-5ee3-44da-a3c0-588e793b2a1f",
+        "proposal_id": "plan-d15f00a7-v2",
+        "type": "PlanAgreed",
+        "title": "Learn-to-row session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "4b655c89-5d5a-4a4f-9fb6-09779318723c",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "4b655c89-5d5a-4a4f-9fb6-09779318723c",
+        "proposal_id": "plan-d15f00a7-v2",
+        "type": "PlanAgreed",
+        "title": "Learn-to-row session",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "01a55367-6ebb-4e2c-94f3-dbb74da8c03f",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d15f00a7-v2",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "01a55367-6ebb-4e2c-94f3-dbb74da8c03f",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "6b0e56d5-6dae-4457-a19f-9a85e09e038e",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-d15f00a7-v2",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "6b0e56d5-6dae-4457-a19f-9a85e09e038e",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "680c583b-8636-4cb6-a16b-f7dbca56dbb8",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-d15f00a7-v2",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "680c583b-8636-4cb6-a16b-f7dbca56dbb8",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "680d708d-fa1e-42bb-a0fc-12dccc9a229e",
+        "terms": {
+          "start": "2026-12-10T15:15:00+00:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Learn-to-row session",
+          "plan": "Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.",
+          "end": "2026-12-10T16:15:00+00:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-d15f00a7-v2",
+        "group_purpose": "{\"title\": \"Learn-to-row session\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-10T05:30:00-08:00\", \"activity\": \"Learn-to-row session\", \"latest\": \"2026-12-10T09:30:00-08:00\"}, \"details\": \"Free community learn-to-row hour at the Lake Calvert boathouse; the club provides boats, oars and life vests. Meet at the boathouse dock. Starting right at 5:30 is preferred but not required.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "680d708d-fa1e-42bb-a0fc-12dccc9a229e",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "0ca83af1-bc52-4049-8e40-f8dc09904929",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T09:30:00-08:00",
+        "window_start": "2026-12-10T05:30:00-08:00",
+        "type": "RequestContext",
+        "message_id": "0ca83af1-bc52-4049-8e40-f8dc09904929",
+        "group_id": "plan-d15f00a7"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 2.280999999959022,
+      "prompt_tokens": 2963,
+      "completion_tokens": 957,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Learn-to-row session\", \"start\": \"2026-12-10T05:30:00-08:00\", \"end\": \"2026-12-10T06:30:00-08:00\", \"plan\": \"Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free community session at the Lake Calvert boathouse dock with club-provided boats, oars and life vests, within the requested morning window.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.984000000054948,
+      "prompt_tokens": 2095,
+      "completion_tokens": 201,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\"], \"term_fields\": [\"activity\"], \"reason\": \"The proposed activity matches the requested learn-to-row session, and the plan states the club provides boats, oars and life vests with no purchases or paid services, honoring the no-required-spending scope.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The club provides all equipment and the session is free; nobody must buy or pay anything, so the per-person total is 0.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.0,
+      "prompt_tokens": 2095,
+      "completion_tokens": 212,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed free club-provided learn-to-row hour at the boathouse dock matches the goal and context, with no required purchases or paid services.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The club provides boats, oars and life vests; the plan states no purchases or paid services are required, so nobody must spend anything.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.187999999965541,
+      "prompt_tokens": 3613,
+      "completion_tokens": 240,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a free learn-to-row session within the requested 2026-12-10 window, then verify it.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.1869999999180436,
+      "prompt_tokens": 3702,
+      "completion_tokens": 1353,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Learn-to-row session\", \"start\": \"2026-12-10T15:15:00+00:00\", \"end\": \"2026-12-10T16:15:00+00:00\", \"plan\": \"Meet at the Lake Calvert boathouse dock for a free community learn-to-row hour; the club provides boats, oars and life vests. No purchases or paid services are required.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moved to the first clear 60-minute window after Bob's morning conflict, keeping the free session and activity unchanged.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.702999999979511,
+      "prompt_tokens": 4706,
+      "completion_tokens": 311,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-d15f00a7.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob objected to the 5:30-6:30 AM slot due to a schedule conflict. His answered availability shows he is busy until 15:15 UTC (7:15 AM Pacific), so the proposal moves the session to a later time within the requested window while keeping the free, no-spending terms and activity unchanged.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T00:24:50.524566-08:00",
+      "proposal_id": "plan-d15f00a7-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T00:24:50.769108-08:00",
+      "proposal_id": "plan-d15f00a7-v2"
+    }
+  ]
+}

@@ -47,7 +47,7 @@ Rules:
 - List reasons only for requirements or preferences the proposal does not satisfy. Do not list satisfied ones.
 - Calendar events with "tentative": true are not hard conflicts; they are reported as "tentative_conflict" and do not make the verdict an objection.
 - Inferred preferences are tentative and never decide the verdict.
-- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. {spending_rule} Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
+- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. A field in supplied_amounts holds the organizer's total and is complete, whatever older group text says about it. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. {spending_rule} Required unknown amounts or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
 - Private notes are checked separately against the exact proposal. Evaluate the stored rules and calendar here; do not invent note-based reasons or citations.
 - Use "unknown" when the information needed is missing, and "owner_input_required" when only {name} can decide.
 - When only the owner can resolve a concrete uncertainty, supply owner_question and question_field with owner_input_required. Ask one specific question about these exact terms. Prior owner_answers resolve only their stated judgment for those terms; they cannot relax a rule, grant disclosure, or approve a plan. Do not repeat an answered question.
@@ -216,6 +216,7 @@ class CoordinationWorker:
                                             simulated=" (a simulated user)" if profile.get("simulated") else "")
         inputs = {"proposal_version": request["proposal_version"], "local_time": local_time(request, profile.get("timezone")),
                   "group_purpose": request["group_purpose"], "fields": request["fields"], "terms": request["terms"],
+                  "supplied_amounts": request.get("supplied_amounts", []),
                   "owner_answers": await asyncio.to_thread(self.owner_answers, request)}
         messages = [{"role": "system", "content": instructions}, {"role": "user", "content": json.dumps(inputs)}]
         key = None
@@ -487,7 +488,8 @@ class CoordinationWorker:
         notes = notes if notes is not None else self.source.notes()
         spending = answer.get("_spending_assessment") if answer.get("_spending_judgment_key") == judgment_key([], request) else None
         if "_spending_judgment_key" in answer:
-            unknown.update(error.split(":", 1)[0] for error in spending_assessment_errors(request["terms"], spending))
+            unknown.update(error.split(":", 1)[0] for error in spending_assessment_errors(
+                request["terms"], spending, request.get("supplied_amounts", [])))
         evidence, note_incomplete = note_check_state(request, notes, answer.get("_note_checks", []))
         if answer.get("_code_only"):
             # Code already found an objection; judgments that never ran are not missing information.

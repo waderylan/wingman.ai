@@ -26,7 +26,9 @@ from shared.models.tool_calls import ToolCall, normalize_tool_calls
 log = logging.getLogger(__name__)
 
 MAX_RETRY_AFTER_SECONDS = 10.0
+COOLDOWN_SECONDS = 60
 _USAGE_SCOPE: ContextVar[dict] = ContextVar("model_usage_scope", default={})
+_OWNER_TURN: ContextVar[dict | None] = ContextVar("owner_turn", default=None)
 
 
 @contextmanager
@@ -39,6 +41,17 @@ def usage_scope(*, group_id: str | None = None, message_id: str | None = None,
         yield
     finally:
         _USAGE_SCOPE.reset(token)
+
+
+@contextmanager
+def owner_turn(operation_id: str | None):
+    """Marks calls made for one owner-initiated turn. A later turn under the same operation ID is the owner's
+    retry, which may pass one cooling route once (ModelClient.complete)."""
+    token = _OWNER_TURN.set({"operation": operation_id, "turn": uuid.uuid4().hex} if operation_id else None)
+    try:
+        yield
+    finally:
+        _OWNER_TURN.reset(token)
 
 
 class ModelError(Exception):
@@ -99,7 +112,8 @@ class Pacer:
 
 class ModelClient:
     """Tries routes (model IDs) in order; each route gets one retry on a transient error, except a reply cut off
-    at the output cap, which moves straight to the next route."""
+    at the output cap, which moves straight to the next route. A provider that timed out is skipped for
+    COOLDOWN_SECONDS, except for one attempt by an owner's retry when every route is cooling."""
 
     def __init__(self, routes: list[str], ledger: Path | None = None,
                  transport: httpx.AsyncBaseTransport | None = None, *, purpose: str = "owner",
@@ -113,6 +127,7 @@ class ModelClient:
         self.owner_id: str | None = None
         self.pacer = Pacer()
         self._unavailable_until: dict[str, float] = {}
+        self._failed_owner_turns: dict[str, str] = {}  # operation ID -> the owner turn whose call failed
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=min(10.0, timeout_seconds)),
                                       transport=transport)
 
@@ -134,16 +149,28 @@ class ModelClient:
                     for model in self.routes]
         return hashlib.sha256(json.dumps({"purpose": self.purpose, "routes": settings}, sort_keys=True).encode()).hexdigest()
 
+    def _owner_retry(self) -> bool:
+        """True once for a later owner turn under an operation ID whose earlier turn failed."""
+        turn = _OWNER_TURN.get()
+        if not turn or self._failed_owner_turns.get(turn["operation"]) in (None, turn["turn"]):
+            return False
+        del self._failed_owner_turns[turn["operation"]]
+        return True
+
     async def complete(self, messages: list[dict], tools: list[dict]) -> Completion:
         causes: list[str] = []
         recoverable: list[str] = []  # providers that could answer a later call
+        def cooling(model):
+            return time.monotonic() < self._unavailable_until.get(MODELS[model]["provider"], 0)
+
+        passed = self.routes[0] if all(map(cooling, self.routes)) and self._owner_retry() else None
         for model in self.routes:
             provider = MODELS[model]["provider"]
-            if time.monotonic() < self._unavailable_until.get(provider, 0):
+            if model != passed and cooling(model):
                 causes.append(f"{provider}:temporarily_unavailable")
                 recoverable.append(provider)
                 continue
-            for attempt in range(2):
+            for attempt in range(1 if model == passed else 2):
                 if not self.pacer.allow(provider):
                     causes.append(f"{provider}:paced")
                     recoverable.append(provider)
@@ -162,7 +189,7 @@ class ModelClient:
                                  attempt_id=attempt_id, event="outcome", outcome="failed",
                                  dispatched=exc.cause != "not_configured")
                     if exc.cause in ("timeout", "transport"):
-                        self._unavailable_until[provider] = time.monotonic() + 60
+                        self._unavailable_until[provider] = time.monotonic() + COOLDOWN_SECONDS
                         break
                     if not exc.retryable or exc.cause == "finish_length":
                         break
@@ -180,6 +207,9 @@ class ModelClient:
                              attempt_id=attempt_id, event="outcome", outcome="completed", dispatched=True)
                 return completion
         free_at = min((self._unavailable_until.get(provider, 0) for provider in recoverable), default=0)
+        turn = _OWNER_TURN.get()
+        if turn:
+            self._failed_owner_turns[turn["operation"]] = turn["turn"]
         raise ModelError("all_routes_failed:" + ",".join(causes), retryable=bool(recoverable),
                          retry_after=max(0.0, free_at - time.monotonic()))
 

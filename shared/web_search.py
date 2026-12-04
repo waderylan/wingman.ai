@@ -184,7 +184,7 @@ class Tavily:
 async def discover_options(search, domain, request, complete_json, step=lambda label: None):
     """Find actual options using public criteria; extracted passages fence every proposed fact. `step` receives
     a short plain label as each stage starts."""
-    from schemas.research import grounded_options, research_criteria, research_schema, validate_result, quoted_usd_amounts, source_passages
+    from schemas.research import grounded_options, research_criteria, research_schema, validate_result, source_passages
     public = research_criteria(domain, request)
     if not public:
         return validate_result({"status": "complete", "choices": [], "sources": [], "question": "What would you like to plan?", "errors": []})
@@ -245,8 +245,7 @@ async def discover_options(search, domain, request, complete_json, step=lambda l
     properties = {"name": citation["candidate"], "passage_id": {"type": "string", "enum": list(passages)},
                   "price_passage_id": {"anyOf": [{"type": "string", "enum": list(passages)}, {"type": "null"}]}}
     properties["url"] = {**citation["url"], "enum": [s["url"] for s in sources]}
-    amounts = sorted({amount for source in sources for amount in quoted_usd_amounts(source.get("page_content", ""))})
-    properties["price"] = {**citation["price"], "enum": [None, *amounts]}
+    properties["price"] = citation["price"]
     schema = {"type": "object", "additionalProperties": False, "required": ["options", "question"],
               "properties": {"options": {"type": "array", "maxItems": 3, "items": {
                   "type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}},
@@ -269,8 +268,6 @@ async def discover_options(search, domain, request, complete_json, step=lambda l
         properties["url"]["enum"] = [s["url"] for s in selected]
         properties["passage_id"]["enum"] = list(passages)
         properties["price_passage_id"]["anyOf"][0]["enum"] = list(passages)
-        properties["price"]["enum"] = [None, *sorted({amount for p in passages.values() if p["source_kind"] == "page"
-                                                    for amount in quoted_usd_amounts(p["quote"])})]
         messages[1]["content"] = json.dumps({"criteria": criteria, "sources": selected}, ensure_ascii=False)
         if len(json.dumps({"messages": messages, "schema": schema}, ensure_ascii=False).encode()) <= 22000:
             break
@@ -290,16 +287,22 @@ async def discover_options(search, domain, request, complete_json, step=lambda l
             for option in output["options"]:
                 passage = passages.get(option["passage_id"])
                 price_passage = passages.get(option.get("price_passage_id"))
-                if not passage or passage["url"] != option["url"] or (price_passage and price_passage["url"] != option["url"]):
+                if not passage or passage["url"] != option["url"]:
                     unsupported = True
                     continue
+                priced = price_passage and price_passage["url"] == option["url"]
                 resolved.append({"name": option["name"], "url": option["url"], "quote": passage["quote"],
-                                 "price": option["price"], "price_quote": price_passage["quote"] if price_passage else ""})
+                                 "price": option["price"], "price_quote": price_passage["quote"] if priced else ""})
             choices, citations = [], []
             for option in resolved:
-                try:
-                    supported, evidence = grounded_options({"options": [option]}, sources)
-                except ValueError:
+                # An amount its passage does not support stays unknown; the option itself may still be grounded.
+                for candidate in (option, {**option, "price": None, "price_quote": ""}):
+                    try:
+                        supported, evidence = grounded_options({"options": [candidate]}, sources)
+                        break
+                    except ValueError:
+                        continue
+                else:
                     unsupported = True
                     continue
                 if supported[0]["value"].casefold() not in {c["value"].casefold() for c in choices}:

@@ -1,0 +1,1406 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Dim sum brunch",
+    "details": "Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Golden Lotus Tea House",
+          "price": 22
+        },
+        {
+          "value": "Jade Garden Dim Sum Hall",
+          "price": 16
+        },
+        {
+          "value": "Harbor Pearl Seafood Palace",
+          "price": 34
+        }
+      ],
+      "earliest": "2026-12-13T10:00:00-08:00",
+      "budget_cap_usd": 40,
+      "activity": "Dim sum brunch",
+      "latest": "2026-12-13T14:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 16,
+        "spending_scope": "spending_required",
+        "option": "Jade Garden Dim Sum Hall",
+        "activity": "Dim sum brunch",
+        "end": "2026-12-13T11:30:00-08:00",
+        "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+        "start": "2026-12-13T10:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Jade Garden Dim Sum Hall, $16/person (highest-priority option), under $40 cap, 90-minute brunch."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 16,
+        "spending_scope": "spending_required",
+        "option": "Jade Garden Dim Sum Hall",
+        "activity": "Dim sum brunch",
+        "end": "2026-12-13T12:00:00-08:00",
+        "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+        "start": "2026-12-13T10:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Moves the brunch later to clear Carol's schedule conflict, keeping Jade Garden at $16 per person within the $40 cap."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-13T18:30:00+00:00",
+          "start": "2026-12-13T10:00:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ee2b9c04-325b-4845-a638-02291b21eb1e",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v1",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "ee2b9c04-325b-4845-a638-02291b21eb1e",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "f5f2ca99-f6cb-4f4b-a124-26409d1ebf04",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v1",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "f5f2ca99-f6cb-4f4b-a124-26409d1ebf04",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ccfbce90-1196-4da3-b770-ff535f26cc9c",
+        "terms": {
+          "start": "2026-12-13T10:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T11:30:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v1",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "ccfbce90-1196-4da3-b770-ff535f26cc9c",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "d018aef5-89b9-45ae-90f0-2787d952ac10",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "message_id": "d018aef5-89b9-45ae-90f0-2787d952ac10",
+        "proposal_id": "plan-a0b5c852-v2",
+        "type": "PlanAgreed",
+        "title": "Dim sum brunch",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "b2c933c7-a7c8-4bc5-aeb8-5007f8832dd7",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "message_id": "b2c933c7-a7c8-4bc5-aeb8-5007f8832dd7",
+        "proposal_id": "plan-a0b5c852-v2",
+        "type": "PlanAgreed",
+        "title": "Dim sum brunch",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "e0bea584-c8c2-48f4-825d-9c295d3501c7",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "message_id": "e0bea584-c8c2-48f4-825d-9c295d3501c7",
+        "proposal_id": "plan-a0b5c852-v2",
+        "type": "PlanAgreed",
+        "title": "Dim sum brunch",
+        "proposal_version": 2,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "c3f30b60-0ea4-4768-8d04-8b6458bd411f",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "c3f30b60-0ea4-4768-8d04-8b6458bd411f",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "2852900a-e059-4694-8de5-2423a677af4a",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "2852900a-e059-4694-8de5-2423a677af4a",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e6a0b734-5c8c-4984-b476-b68c02c18a28",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "e6a0b734-5c8c-4984-b476-b68c02c18a28",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "ab8bbb8d-4746-41b5-8d8a-1a244c9f4f81",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "ab8bbb8d-4746-41b5-8d8a-1a244c9f4f81",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "7cd1a88f-c64b-4047-bf22-09a767f5ce1f",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "7cd1a88f-c64b-4047-bf22-09a767f5ce1f",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "4ae2e20a-6c8e-4388-a72e-8eaa161a57aa",
+        "terms": {
+          "start": "2026-12-13T10:30:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Jade Garden Dim Sum Hall",
+          "activity": "Dim sum brunch",
+          "plan": "Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.",
+          "end": "2026-12-13T12:00:00-08:00",
+          "cost_per_person_usd": 16
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-a0b5c852-v2",
+        "group_purpose": "{\"title\": \"Dim sum brunch\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Golden Lotus Tea House\", \"price\": 22}, {\"value\": \"Jade Garden Dim Sum Hall\", \"price\": 16}, {\"value\": \"Harbor Pearl Seafood Palace\", \"price\": 34}], \"earliest\": \"2026-12-13T10:00:00-08:00\", \"budget_cap_usd\": 40, \"activity\": \"Dim sum brunch\", \"latest\": \"2026-12-13T14:00:00-08:00\"}, \"details\": \"Each price is the restaurant's per-person average for a shared cart spread including tea and tip. We split the bill evenly.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "4ae2e20a-6c8e-4388-a72e-8eaa161a57aa",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "9ba16326-6e7a-480b-99a8-8298b548158b",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-13T14:00:00-08:00",
+        "window_start": "2026-12-13T10:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "9ba16326-6e7a-480b-99a8-8298b548158b",
+        "group_id": "plan-a0b5c852"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.202999999979511,
+      "prompt_tokens": 3120,
+      "completion_tokens": 1891,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Dim sum brunch\", \"start\": \"2026-12-13T10:00:00-08:00\", \"end\": \"2026-12-13T11:30:00-08:00\", \"plan\": \"Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.\", \"option\": \"Jade Garden Dim Sum Hall\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 16}, \"note\": \"Jade Garden Dim Sum Hall, $16/person (highest-priority option), under $40 cap, 90-minute brunch.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.092999999993481,
+      "prompt_tokens": 3708,
+      "completion_tokens": 277,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Jade Garden Dim Sum Hall\", \"Golden Lotus Tea House\", \"Harbor Pearl Seafood Palace\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a dim sum brunch within the requested window using the supplied options and spending scope, then verify the proposal.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.25,
+      "prompt_tokens": 2213,
+      "completion_tokens": 253,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time window, duration, selected option, spending scope, and per-person cost. The plan is concrete and the required spending is the shared bill at $16 per person, within the $40 cap.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay their share of the shared dim sum bill, including tea and tip, at $16 per person.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 11.202999999979511,
+      "prompt_tokens": 4024,
+      "completion_tokens": 5270,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Dim sum brunch\", \"start\": \"2026-12-13T10:30:00-08:00\", \"end\": \"2026-12-13T12:00:00-08:00\", \"plan\": \"Meet at Jade Garden Dim Sum Hall for a 90-minute dim sum brunch. The group shares a cart spread including tea and tip, and splits the bill evenly at $16 per person. This required spending is within the $40 per-person budget cap. Start and end times are within the requested window.\", \"option\": \"Jade Garden Dim Sum Hall\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 16}, \"note\": \"Moves the brunch later to clear Carol's schedule conflict, keeping Jade Garden at $16 per person within the $40 cap.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.1570000000065193,
+      "prompt_tokens": 2213,
+      "completion_tokens": 273,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time window, duration, selected option, required spending scope, and per-person cost. The plan names the restaurant, shared cart spread including tea and tip, even split, and 90-minute brunch. Required spending is the per-person restaurant bill; no other mandatory purchases or paid services are described.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each participant must pay their $16 per-person share of the restaurant bill, including tea and tip; this is the complete required spending per person.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.577999999979511,
+      "prompt_tokens": 5068,
+      "completion_tokens": 334,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-a0b5c852.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Carol objected to the 10:00-11:30 start because her availability shows she is busy from 10:00 to 18:30 UTC on 2026-12-13. The proposal keeps the activity, option, spending scope, cost, and plan terms, and changes only start and end to a time after Carol's busy period ends, using the answered busy as\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T00:38:20.965504-08:00",
+      "proposal_id": "plan-a0b5c852-v2"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T00:38:21.190362-08:00",
+      "proposal_id": "plan-a0b5c852-v2"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T00:38:21.470467-08:00",
+      "proposal_id": "plan-a0b5c852-v2"
+    }
+  ]
+}

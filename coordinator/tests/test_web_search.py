@@ -146,6 +146,29 @@ def test_extraction_failure_retains_search_evidence_and_explicit_partial_state()
     assert result["status"] == "partial" and result["sources"] and result["errors"][0]["tool"] == "tavily_extract"
 
 
+def test_an_unsupported_price_stays_unknown_without_discarding_the_grounded_option():
+    text = "Print and Play Games offers downloadable board games to print at home."
+    class Search:
+        async def search(self, query):
+            return {"retrieved_at": NOW, "sources": [{"url": "https://example.org/pnp", "title": "Print and Play Games", "content": text}]}
+        async def extract(self, urls, allowed, *, query=None):
+            return {"retrieved_at": NOW, "sources": [{"url": "https://example.org/pnp", "title": "Print and Play Games",
+                                                      "content": text, "source_kind": "page"}]}
+    calls = []
+    async def model(messages, schema):
+        if "query" in schema["properties"]:
+            return {"query": "print and play board games"}
+        calls.append(messages)
+        source = json.loads(messages[1]["content"])["sources"][0]
+        passage = source["passages"][-1]["id"]
+        return {"options": [{"name": "Print and Play Games", "url": source["url"], "passage_id": passage,
+                             "price": 0, "price_passage_id": passage}], "question": ""}
+    result = asyncio.run(discover_options(Search(), DOMAIN, {"values": {"activity": "Board game night at home"}}, model))
+    assert result["choices"] == [{"value": "Print and Play Games", "price": None}]
+    assert result["sources"][0]["price"] is None and result["sources"][0]["price_quote"] == ""
+    assert result["status"] == "complete" and len(calls) == 1
+
+
 def test_online_resources_need_no_area_and_use_the_real_research_client_with_mocked_mcp(monkeypatch):
     dispatched = []
     text = "Stats Guide provides online introductory statistics lessons."

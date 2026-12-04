@@ -14,7 +14,7 @@ DOMAINS = domains()
 @pytest.mark.parametrize("field,value", [("topic", "9 pm"), ("cost_per_person_usd", 2100), ("end", "21:00")])
 def test_unsupported_clock_condition_never_becomes_topic_or_money(field, value):
     said = "For study sessions, finishing by 9 pm is a must-have."
-    proposed = {"id": "study-end", "domain": "plan", "kind": "soft", "text": "model paraphrase",
+    proposed = {"id": "study-end", "domain": "plan", "kind": "hard", "text": "model paraphrase",
                 "field": field, "op": "==", "value": value}
     rule = compile_rule(proposed, said, DOMAINS)
     assert rule == {"id": "study-end", "domain": "plan", "kind": "hard", "text": said}

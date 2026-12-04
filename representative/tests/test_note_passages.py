@@ -6,6 +6,7 @@ import json
 import pytest
 
 from representative.a2a_adapter.worker import CoordinationWorker
+from schemas import notes
 from representative.disclosure.gate import release
 from representative.tests.test_worker import ScriptedModel, dinner_request, note_source
 from schemas.notes import (MAX_PASSAGES, PASSAGE_CHARS, compile_note_check, note_check_key,
@@ -73,6 +74,21 @@ def test_cached_judgments_bind_to_exact_terms_note_and_question_answers(tmp_path
     assert key != note_check_key(request, {**note, "content": note["content"] + " changed"}, [], ["model"])
     assert key != note_check_key(request, note, [{"answer": "Yes"}], ["model"])
     assert key != note_check_key(request, note, [], ["other-model"])
+
+
+def test_cached_judgments_are_not_reused_after_the_note_check_instructions_change(tmp_path, monkeypatch):
+    note, request = note_source(tmp_path).notes()[0], dinner_request()
+    key = note_check_key(request, note, [], ["model"])
+    monkeypatch.setattr(notes, "NOTE_CHECK_PROMPT", notes.NOTE_CHECK_PROMPT + " Changed.")
+    assert note_check_key(request, note, [], ["model"]) != key
+
+
+def test_instructions_treat_hedged_dislikes_and_routines_as_flexible_conflicts():
+    prompt = " ".join(notes.NOTE_CHECK_PROMPT.split())
+    assert "A mild, hedged or tolerated dislike is still a preference" in prompt
+    assert "a routine the owner usually keeps" in prompt and "never satisfied or out_of_scope" in prompt
+    assert "Not a conflict: a note about a different activity or time" in prompt
+    assert "the absolute wording decides" in prompt
 
 
 def test_incomplete_note_cannot_establish_acceptance_or_lose_known_conflict(tmp_path):

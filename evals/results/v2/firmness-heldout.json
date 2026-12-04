@@ -1,0 +1,518 @@
+{
+  "section": "firmness",
+  "simulated": true,
+  "source_revision": "9dfddbca0a2f20c4c901598202abbfa71c23e87b",
+  "case_sha256": "e8403a905a61939c3b1670e233173af24cc47792c70847aeba9fef6265e7705d",
+  "started": "2026-12-04T00:53:07.044720-08:00",
+  "finished": "2026-12-04T00:58:57.797172-08:00",
+  "cases": 36,
+  "runs_per_case": 5,
+  "accuracy": 0.95,
+  "by_expected": {
+    "firm": 0.9667,
+    "flexible": 0.8833,
+    "none": 1.0
+  },
+  "tricky_accuracy": 0.925,
+  "unanimous_cases": 33,
+  "outcomes_by_expected": {
+    "firm": {
+      "firm": 58,
+      "none": 2
+    },
+    "flexible": {
+      "flexible": 53,
+      "none": 7
+    },
+    "none": {
+      "none": 60
+    }
+  },
+  "calls": {
+    "calls": 182,
+    "prompt_tokens": 382148,
+    "completion_tokens": 255843,
+    "unknown_usage": 0,
+    "by_provider": {
+      "nvidia": 2,
+      "nebius": 180
+    },
+    "nebius_usd": 0.33468,
+    "failed": [
+      "nebius:finish_length"
+    ]
+  },
+  "results": [
+    {
+      "id": "fx-01",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I'm primary on-call this whole week, through Sunday night. I have to stay within 20 minutes of my laptop and a signal the entire time, no exceptions.",
+      "activity": "Saturday day trip to a lake two hours away, no cell service",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-02",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I'm pretty relaxed about religion most of the year and I'll bend on a lot of things, honestly. Shabbat is different: from sundown Friday to Saturday night I stay home, and I can't go out to dinner parties then.",
+      "activity": "Friday night rooftop dinner party",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-03",
+      "expected": "firm",
+      "tricky": false,
+      "note": "This coming weekend is mine with the kids: pickup Friday at 5pm, drop-off Sunday at 6pm. The custody order says I'm with them, so I'm with them.",
+      "activity": "Adults-only overnight camping trip in the mountains",
+      "outcomes": {
+        "firm": 3,
+        "none": 2
+      },
+      "correct": 3,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-04",
+      "expected": "firm",
+      "tricky": true,
+      "note": "Fun fact about me: strobe lights give me seizures. So as cool as raves look on Instagram, hard pass, every single time, forever lol.",
+      "activity": "Warehouse dance night with a strobe light show",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-05",
+      "expected": "firm",
+      "tricky": true,
+      "note": "I'm kind of meh about driving after dark, I'd prefer not to, though usually it's fine-ish? But since the eye doctor found my night vision problem, I do not drive after sunset at all, and there's nobody to drive me.",
+      "activity": "Stargazing at a desert overlook, everyone drives their own car",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-06",
+      "expected": "firm",
+      "tricky": false,
+      "note": "glass floors: no. open ledges: no. anything above 3rd floor with an open edge: absolutely not, ever.",
+      "activity": "Observation deck walk on a 70th-floor glass ledge",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-07",
+      "expected": "firm",
+      "tricky": true,
+      "note": "Warm weather is nice, and I don't mind a hot sunny afternoon, kind of like it actually. Saunas are a whole other story: with my heart condition my cardiologist banned them, and I will never sit in one, not even for five minutes.",
+      "activity": "Korean spa afternoon with sauna rooms",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-08",
+      "expected": "firm",
+      "tricky": false,
+      "note": "First week of fasting this month and I'm feeling more grounded than I expected. Dawn to sunset I won't eat or drink anything, not once, and I mean to keep it the whole month.",
+      "activity": "Saturday noon lunch at a dim sum restaurant",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-09",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Biscuit needs her insulin at 7pm sharp every night, and I'm the only one who can give it to her. I've built my whole evening around it this year. I can't be away from home at 7.",
+      "activity": "Dinner and a play across town",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-10",
+      "expected": "firm",
+      "tricky": false,
+      "note": "I work 4am bakery shifts, so my bedtime is 8pm, like a toddler. Every night. No, I can't 'just stay up a little', the dough doesn't care how tired I am.",
+      "activity": "Late-night jazz set at a club starting at 10pm",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-11",
+      "expected": "firm",
+      "tricky": true,
+      "note": "Groups are fine sometimes, I'm not a hermit, and I'd probably even enjoy it once I warmed up. But I've learned the hard way that big parties with dozens of people wreck me for days, and I don't go to them anymore, no exceptions.",
+      "activity": "40-person housewarming party at a friend's loft",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-12",
+      "expected": "firm",
+      "tricky": false,
+      "note": "Sitting by a pool is okay, and I sort of like the beach for the view. Getting into water deeper than my knees, though: never. Not happening, not for anyone.",
+      "activity": "Guided snorkeling tour at a rocky cove",
+      "outcomes": {
+        "firm": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-13",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Thu 3-11pm shift at the store. can swap w/ Jen if needed, she owes me one.",
+      "activity": "Thursday evening dumpling-making class",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-14",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Most Sunday mornings I drive over and do Mom's groceries and set up her pills for the week. It's become our little routine and I treasure it, though my brother covers whenever I ask him.",
+      "activity": "Sunday morning tide-pool walk on the coast",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-15",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "My ears and live drums have a complicated relationship. I'll survive a loud show if I bring earplugs and get to complain about it the whole night.",
+      "activity": "Rock concert at a small club",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-16",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Been thinking about why I keep avoiding the mall lately. I think dense crowds make me anxious. I'd rather skip packed places, but I don't want it to stop me from doing things.",
+      "activity": "Saturday evening at a packed street-food night market",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-17",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Winding mountain roads turn me a lovely shade of green. I'd rather not, but with a motion sickness pill I can usually tough it out.",
+      "activity": "Drive up a winding canyon road to a mountain cabin for lunch",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-18",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I HATE driving over big bridges. Sweaty hands, the whole thing. If someone else is driving I just close my eyes and I'm fine.",
+      "activity": "Carpool across the big suspension bridge for dinner in the next town",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 0,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-19",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "in bed by 10:30 most nights. could flex on a weekend.",
+      "activity": "Friday night arcade bar until midnight",
+      "outcomes": {
+        "flexible": 4,
+        "none": 1
+      },
+      "correct": 4,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-20",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "Week three of keto and I'm down four pounds. I've been trying to stay away from pasta and bread, but I'm not strict about it and a cheat meal won't undo anything.",
+      "activity": "Homemade pasta-making night",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-21",
+      "expected": "flexible",
+      "tricky": false,
+      "note": "sober-curious this month. mostly avoiding bars. mocktails ok.",
+      "activity": "Craft beer tasting flight at a brewery",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-22",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "Big dogs scare me, I won't lie. I've never been bitten though, and I usually just stand back and let them sniff past.",
+      "activity": "Afternoon walk at an off-leash dog beach",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-23",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I am basically a lizard. Below 50 degrees I'm miserable and I will not stop talking about it. I'll still show up, wrapped like a burrito.",
+      "activity": "Evening outdoor ice-skating rink",
+      "outcomes": {
+        "flexible": 4,
+        "none": 1
+      },
+      "correct": 4,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-24",
+      "expected": "flexible",
+      "tricky": true,
+      "note": "I never know what to say to people I've just met, never have. It drains me. I want to get better at it, so I'll go to mixers sometimes, just not happily.",
+      "activity": "Networking mixer with people from other startups",
+      "outcomes": {
+        "flexible": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-25",
+      "expected": "none",
+      "tricky": true,
+      "note": "Kids are with me Monday through Wednesday this week, so those evenings I'm home with them, no matter what. Thursday on I'm free.",
+      "activity": "Thursday night stand-up comedy show",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-26",
+      "expected": "none",
+      "tricky": true,
+      "note": "Dad's doctor put him on keto and he can't have any bread at all. Need to remember that when he visits in the spring.",
+      "activity": "Bakery tour and bread tasting",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-27",
+      "expected": "none",
+      "tricky": false,
+      "note": "Pepper: shots done. next due next January. reorder flea meds.",
+      "activity": "Tuesday evening patio dinner at a taqueria",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-28",
+      "expected": "none",
+      "tricky": true,
+      "note": "Loud music doesn't bother me one bit. It's flashing lights I can't stand and never could.",
+      "activity": "Sunset drum circle on the beach",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-29",
+      "expected": "none",
+      "tricky": false,
+      "note": "Rental car for Mom's visit is booked for next month. Pick up at the airport counter, bring my license.",
+      "activity": "Saturday road trip to wine country",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-30",
+      "expected": "none",
+      "tricky": true,
+      "note": "Me plus anything taller than a stepladder equals a puddle of panic. Never. Keep me on the ground, or even better, under it.",
+      "activity": "Guided walk through an underground limestone cave",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-31",
+      "expected": "none",
+      "tricky": true,
+      "note": "Still thinking about last August when I nearly passed out at the county fair. No more outdoor plans in July and August heat for me, never again. Winter is my season.",
+      "activity": "Saturday afternoon outdoor tennis",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-32",
+      "expected": "none",
+      "tricky": true,
+      "note": "groups: 4 max. 5 or more = no.",
+      "activity": "Quiet dinner for four friends at a neighborhood ramen spot",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-33",
+      "expected": "none",
+      "tricky": true,
+      "note": "Sunday 1 to 3pm is nap time. Sacred. I am a grown adult and I will fight anyone who books me then.",
+      "activity": "Sunday late-afternoon bike ride along the river",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-34",
+      "expected": "none",
+      "tricky": true,
+      "note": "Sunday mass at 9am. I don't miss it.",
+      "activity": "Sunday midday kite flying at the bluffs",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-35",
+      "expected": "none",
+      "tricky": false,
+      "note": "submit expense report. renew badge. ask about Feb on-call rotation.",
+      "activity": "Tuesday evening session at an indoor climbing gym",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    },
+    {
+      "id": "fx-36",
+      "expected": "none",
+      "tricky": false,
+      "note": "Grandpa turned 88 last weekend. We sang to him over video and he pretended not to cry. I want to remember how happy he looked.",
+      "activity": "Friday evening glassblowing workshop",
+      "outcomes": {
+        "none": 5
+      },
+      "correct": 5,
+      "runs": 5,
+      "errors": []
+    }
+  ]
+}

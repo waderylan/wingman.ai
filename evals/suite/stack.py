@@ -28,9 +28,11 @@ from representative.tools.nextcloud import CalendarWriter, NextcloudAccount, Not
 from shared.models.catalog import MODELS  # noqa: E402
 
 ZONE = ZoneInfo("America/Los_Angeles")
-RUNS = ROOT / "scratch" / "suite"
-RESULTS = ROOT / "evals" / "results"
-CASES = ROOT / "evals" / "scenarios" / "suite"
+# A named run (EVAL_RUN=v2) reads its own case set and writes its own results, keeping every earlier run's files.
+RUN = os.environ.get("EVAL_RUN", "")
+RUNS = ROOT / "scratch" / ("suite-" + RUN if RUN else "suite")
+RESULTS = ROOT / "evals" / "results" / RUN
+CASES = ROOT / "evals" / "scenarios" / "suite" / RUN
 EMULATOR = "127.0.0.1:8086"
 SPEND = RUNS / "spend.jsonl"
 # Nebius is dropped as a fallback at the first figure; no new work starts past the second. The owner's ceiling is $10.

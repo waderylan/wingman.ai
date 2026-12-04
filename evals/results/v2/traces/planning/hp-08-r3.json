@@ -1,0 +1,845 @@
+{
+  "state": "Blocked",
+  "blocker": "Alice can't accept the requested activity, \u201cLanguage exchange table\u201d. Alice can change it in Edit request.",
+  "request": {
+    "title": "Language exchange table",
+    "details": "Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.",
+    "values": {
+      "duration_minutes": 60,
+      "spending_scope": "spending_required",
+      "options": [
+        {
+          "value": "Mandarin-English table at Lantern Cafe",
+          "price": 8
+        },
+        {
+          "value": "Japanese-English table at Kibo Tea Room",
+          "price": 10
+        },
+        {
+          "value": "Korean-English table at the Hanbit community room",
+          "price": 5
+        }
+      ],
+      "earliest": "2026-12-08T11:45:00-08:00",
+      "budget_cap_usd": 12,
+      "activity": "Language exchange table",
+      "latest": "2026-12-08T14:00:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Korean-English table at the Hanbit community room",
+        "activity": "Language exchange table",
+        "end": "2026-12-08T13:00:00-08:00",
+        "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+        "start": "2026-12-08T12:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Highest-priority option within budget; 60-minute table inside the requested window."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Korean-English table at the Hanbit community room",
+        "activity": "Language exchange table",
+        "end": "2026-12-08T13:15:00-08:00",
+        "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+        "start": "2026-12-08T12:15:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Moves the Korean-English table after Bob's busy period, keeping the $5 Hanbit option within the request window."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 5,
+        "spending_scope": "spending_required",
+        "option": "Korean-English table at the Hanbit community room",
+        "activity": "Language exchange table",
+        "end": "2026-12-08T13:15:00-08:00",
+        "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+        "start": "2026-12-08T12:15:00-08:00"
+      },
+      "status": "current",
+      "note": "Moves the Korean-English table after Bob's busy period, keeping the $5 Hanbit option within the request window."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "hard_requirement",
+          "field": "activity"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-08T20:15:00+00:00",
+          "start": "2026-12-08T11:45:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "0265f6fa-6732-4beb-8657-3bf4a4766cb7",
+        "terms": {
+          "start": "2026-12-08T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:00:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v1",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "0265f6fa-6732-4beb-8657-3bf4a4766cb7",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "654afb37-a5e0-4f31-ab33-e037409935db",
+        "terms": {
+          "start": "2026-12-08T12:00:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:00:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v1",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "654afb37-a5e0-4f31-ab33-e037409935db",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "583b2220-c36d-4f33-b1e5-46a6db3f86d2",
+        "terms": {
+          "start": "2026-12-08T12:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:15:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v2",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "583b2220-c36d-4f33-b1e5-46a6db3f86d2",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "a3e124da-0e61-4d8c-bba3-67b7f467c67f",
+        "terms": {
+          "start": "2026-12-08T12:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:15:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v2",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "a3e124da-0e61-4d8c-bba3-67b7f467c67f",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "09b05c65-a291-4847-a75a-1e692e201ee3",
+        "terms": {
+          "start": "2026-12-08T12:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:15:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v3",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "09b05c65-a291-4847-a75a-1e692e201ee3",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "e185ef2e-82c0-4f52-bd1a-6b4be571d1a2",
+        "terms": {
+          "start": "2026-12-08T12:15:00-08:00",
+          "spending_scope": "spending_required",
+          "option": "Korean-English table at the Hanbit community room",
+          "activity": "Language exchange table",
+          "plan": "Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.",
+          "end": "2026-12-08T13:15:00-08:00",
+          "cost_per_person_usd": 5
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-99f5bf85-v3",
+        "group_purpose": "{\"title\": \"Language exchange table\", \"values\": {\"duration_minutes\": 60, \"spending_scope\": \"spending_required\", \"options\": [{\"value\": \"Mandarin-English table at Lantern Cafe\", \"price\": 8}, {\"value\": \"Japanese-English table at Kibo Tea Room\", \"price\": 10}, {\"value\": \"Korean-English table at the Hanbit community room\", \"price\": 5}], \"earliest\": \"2026-12-08T11:45:00-08:00\", \"budget_cap_usd\": 12, \"activity\": \"Language exchange table\", \"latest\": \"2026-12-08T14:00:00-08:00\"}, \"details\": \"Each price is the table's per-person fee: a required drink at Lantern Cafe and Kibo Tea Room, a snack donation at Hanbit. Half the hour in each language.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "e185ef2e-82c0-4f52-bd1a-6b4be571d1a2",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "89d2c117-6099-4c63-b26a-d0a067938f3a",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-08T14:00:00-08:00",
+        "window_start": "2026-12-08T11:45:00-08:00",
+        "type": "RequestContext",
+        "message_id": "89d2c117-6099-4c63-b26a-d0a067938f3a",
+        "group_id": "plan-99f5bf85"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.922000000020489,
+      "prompt_tokens": 4834,
+      "completion_tokens": 300,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"step\", \"id\": \"0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob objected to the 12:00-13:00 start due to a schedule conflict. His answered availability shows he is busy until 20:15 UTC (12:15 Pacific), so the proposal shifts the start to after his busy period while staying within the request window and preserving the Korean-English option, spending scope, $5\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.030999999959022,
+      "prompt_tokens": 3145,
+      "completion_tokens": 983,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Language exchange table\", \"start\": \"2026-12-08T12:00:00-08:00\", \"end\": \"2026-12-08T13:00:00-08:00\", \"plan\": \"Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.\", \"option\": \"Korean-English table at the Hanbit community room\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Highest-priority option within budget; 60-minute table inside the requested window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.0940000000409782,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 1.109000000054948,
+      "prompt_tokens": 2178,
+      "completion_tokens": 271,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The terms match the goal and context: a 60-minute Korean-English table at Hanbit, half in each language, within the time bounds, with the required $5 per-person snack donation as the table fee. The spending scope is spending_required and the supplied total of $5 is the complete required per-person cost.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must bring a $5 snack donation as the required table fee; this is the only required monetary commitment and the supplied total accounts for it.\"}}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 0.9530000000959262,
+      "prompt_tokens": 2178,
+      "completion_tokens": 245,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"status\": \"consistent\", \"field\": \"plan\", \"requirement_ids\": [\"goal\", \"context\", \"value:spending_scope\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"option\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the goal, time bounds, duration, selected option, spending scope, and per-person cost. The required $5 snack donation is the only required spending, and the total is complete.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"spending_required\", \"complete_total\": true, \"reason\": \"Each person must bring a $5 snack donation as the table fee; this is the only required spending and the $5 total accounts for it.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.452999999979511,
+      "prompt_tokens": 5183,
+      "completion_tokens": 322,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"option\", \"spending_scope\", \"cost_per_person_usd\", \"plan\"], \"change\": [\"start\", \"end\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"answered_busy\", \"references\": [{\"source\": \"context\", \"id\": \"plan-99f5bf85.r1.d2.draft.ask0\"}]}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob objected to the 12:00-13:00 start due to a schedule conflict. His answered availability shows he is busy until 20:15 UTC (12:15 Pacific), so the proposal shifts the start to after his busy period while staying within the request window and preserving the Korean-English option, spending scope, $5\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 3.469000000040978,
+      "prompt_tokens": 3787,
+      "completion_tokens": 1368,
+      "cause": "nvidia:temporarily_unavailable",
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Language exchange table\", \"start\": \"2026-12-08T12:15:00-08:00\", \"end\": \"2026-12-08T13:15:00-08:00\", \"plan\": \"Meet at the Hanbit community room for a Korean-English language exchange table. Spend half the hour speaking Korean and half speaking English. Each person brings a $5 snack donation as the table fee.\", \"option\": \"Korean-English table at the Hanbit community room\", \"spending_scope\": \"spending_required\", \"cost_per_person_usd\": 5}, \"note\": \"Moves the Korean-English table after Bob's busy period, keeping the $5 Hanbit option within the request window.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/Nemotron-3.5-Super-VL",
+      "status": "completed",
+      "seconds": 4.984000000054948,
+      "prompt_tokens": 3711,
+      "completion_tokens": 289,
+      "cause": "nvidia:http_429;nvidia:http_429",
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [{\"field\": \"option\", \"values\": [\"Korean-English table at the Hanbit community room\", \"Mandarin-English table at Lantern Cafe\", \"Japanese-English table at Kibo Tea Room\"]}, {\"field\": \"spending_scope\", \"values\": [\"spending_required\"]}], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"Initial strategy: propose a language-exchange table within the requested window, honoring the spending scope and budget cap, then verify the proposal.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "failed",
+      "seconds": 0.18799999996554106,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "cause": "http_429",
+      "output": ""
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T02:01:08.435633-08:00",
+      "proposal_id": "plan-99f5bf85-v2"
+    },
+    {
+      "owner": "alice",
+      "kind": "note_create",
+      "at": "2026-12-04T02:01:08.965512-08:00"
+    }
+  ]
+}

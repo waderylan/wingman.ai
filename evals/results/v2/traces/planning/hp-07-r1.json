@@ -1,0 +1,2144 @@
+{
+  "state": "Agreed",
+  "blocker": null,
+  "request": {
+    "title": "Comedy open mic",
+    "details": "Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.",
+    "values": {
+      "duration_minutes": 90,
+      "spending_scope": "no_required_spending",
+      "earliest": "2026-12-09T19:00:00-08:00",
+      "activity": "Comedy open mic",
+      "latest": "2026-12-10T00:30:00-08:00"
+    },
+    "timezone": "America/Los_Angeles"
+  },
+  "proposals": [
+    {
+      "version": 1,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Comedy open mic",
+        "end": "2026-12-09T20:30:00-08:00",
+        "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.",
+        "start": "2026-12-09T19:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Free comedy open mic at the Rusty Anchor back room; watching only, no cover or drink minimum."
+    },
+    {
+      "version": 2,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Comedy open mic",
+        "end": "2026-12-09T21:30:00-08:00",
+        "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+        "start": "2026-12-09T20:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Picks the first open clear window after the shared busy periods, keeping the free open mic and 90-minute length."
+    },
+    {
+      "version": 3,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Comedy open mic",
+        "end": "2026-12-09T21:30:00-08:00",
+        "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+        "start": "2026-12-09T20:00:00-08:00"
+      },
+      "status": "superseded",
+      "note": "Picks the first open clear window after the shared busy periods, keeping the free open mic and 90-minute length."
+    },
+    {
+      "version": 4,
+      "terms": {
+        "cost_per_person_usd": 0,
+        "spending_scope": "no_required_spending",
+        "activity": "Comedy open mic",
+        "end": "2026-12-09T23:00:00-08:00",
+        "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+        "start": "2026-12-09T21:30:00-08:00"
+      },
+      "status": "agreed",
+      "note": "Shifts to the first open 90-minute window after the conflict, keeping the event free."
+    }
+  ],
+  "evaluations": [
+    {
+      "version": 1,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 1,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [
+        {
+          "category": "tentative_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 2,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "objection",
+      "reasons": [
+        {
+          "category": "schedule_conflict"
+        }
+      ],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 3,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    },
+    {
+      "version": 4,
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "verdict": "acceptable",
+      "reasons": [],
+      "late": false
+    }
+  ],
+  "decisions": [
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 2,
+      "reason": null
+    },
+    {
+      "owner_id": "alice",
+      "decision": "approve",
+      "proposal_version": 4,
+      "reason": null
+    },
+    {
+      "owner_id": "bob",
+      "decision": "approve",
+      "proposal_version": 4,
+      "reason": null
+    },
+    {
+      "owner_id": "carol",
+      "decision": "approve",
+      "proposal_version": 4,
+      "reason": null
+    }
+  ],
+  "context_answers": [
+    {
+      "member": "bob",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T04:00:00+00:00",
+          "start": "2026-12-10T03:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "carol",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-10T03:30:00+00:00",
+          "start": "2026-12-10T03:00:00+00:00"
+        }
+      ],
+      "limits": null
+    },
+    {
+      "member": "alice",
+      "item": "availability",
+      "field": null,
+      "status": "answered",
+      "busy": [
+        {
+          "end": "2026-12-09T21:30:00-08:00",
+          "start": "2026-12-09T20:00:00-08:00"
+        }
+      ],
+      "limits": null
+    }
+  ],
+  "conversation": [],
+  "messages_to_agents": [
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "ff7b7035-ccdc-4fa4-8d4c-c3e7bcab1bb3",
+        "terms": {
+          "start": "2026-12-09T19:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T20:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v1",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "ff7b7035-ccdc-4fa4-8d4c-c3e7bcab1bb3",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "1c98d593-d3d2-4666-bee3-c13b8b0e687b",
+        "terms": {
+          "start": "2026-12-09T19:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T20:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v1",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "1c98d593-d3d2-4666-bee3-c13b8b0e687b",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "02ccc24b-97bc-4c6d-9b5b-fe25026fd47f",
+        "terms": {
+          "start": "2026-12-09T19:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T20:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v1",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 1,
+        "message_id": "02ccc24b-97bc-4c6d-9b5b-fe25026fd47f",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "773d7dba-451a-48a0-95d1-8c930ae3e524",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v2",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "773d7dba-451a-48a0-95d1-8c930ae3e524",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b86daec9-fe56-4b4e-9408-e11b01fd2fe6",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v2",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "b86daec9-fe56-4b4e-9408-e11b01fd2fe6",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "d5835655-aa93-4515-ad0e-2b9693e4feac",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v2",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 2,
+        "message_id": "d5835655-aa93-4515-ad0e-2b9693e4feac",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "b540b40f-95fe-4251-90ae-24bb39d6a5ce",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v3",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "b540b40f-95fe-4251-90ae-24bb39d6a5ce",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "fbc2ee3b-2040-418e-8dfa-9e7b9ccbabea",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v3",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "fbc2ee3b-2040-418e-8dfa-9e7b9ccbabea",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "89233e1b-46a7-4959-ba43-6414b455d474",
+        "terms": {
+          "start": "2026-12-09T20:00:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.",
+          "end": "2026-12-09T21:30:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v3",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 3,
+        "message_id": "89233e1b-46a7-4959-ba43-6414b455d474",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "fcf4f422-0984-4fcd-9a9f-8dc0bda69e0a",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "fcf4f422-0984-4fcd-9a9f-8dc0bda69e0a",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "type": "PlanAgreed",
+        "title": "Comedy open mic",
+        "proposal_version": 4,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "31608442-3183-4f2f-ae17-13cce61b32f5",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "31608442-3183-4f2f-ae17-13cce61b32f5",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "type": "PlanAgreed",
+        "title": "Comedy open mic",
+        "proposal_version": 4,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "agreed",
+      "status": "done",
+      "message": {
+        "correlation_id": "6ee6274e-3807-4b97-adcd-f143f5701c79",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "message_id": "6ee6274e-3807-4b97-adcd-f143f5701c79",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "type": "PlanAgreed",
+        "title": "Comedy open mic",
+        "proposal_version": 4,
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "eeb575d1-bbb5-4573-bf94-0b1698a4593b",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "eeb575d1-bbb5-4573-bf94-0b1698a4593b",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "84bc7948-ed3c-4c01-88be-86543107da43",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "84bc7948-ed3c-4c01-88be-86543107da43",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "evaluate",
+      "status": "done",
+      "message": {
+        "correlation_id": "11e2831a-f629-4d57-b4de-0cfc21f981cb",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "evaluate",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "11e2831a-f629-4d57-b4de-0cfc21f981cb",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "65cef5bd-19ce-448b-8524-5bcd51577ddd",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "65cef5bd-19ce-448b-8524-5bcd51577ddd",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "234f5895-38c2-4d0c-9b34-d4913c109a69",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "234f5895-38c2-4d0c-9b34-d4913c109a69",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "recheck",
+      "status": "done",
+      "message": {
+        "correlation_id": "3ea6b084-1958-4808-baa4-8bb05d21c66f",
+        "terms": {
+          "start": "2026-12-09T21:30:00-08:00",
+          "spending_scope": "no_required_spending",
+          "activity": "Comedy open mic",
+          "plan": "Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.",
+          "end": "2026-12-09T23:00:00-08:00",
+          "cost_per_person_usd": 0
+        },
+        "schema_version": "1",
+        "fields": [
+          {
+            "name": "activity",
+            "description": "The group's goal in ordinary language",
+            "label": "Activity",
+            "type": "string"
+          },
+          {
+            "name": "start",
+            "role": "window_start",
+            "description": "The exact proposed start, with timezone offset",
+            "label": "Start time",
+            "type": "datetime"
+          },
+          {
+            "name": "end",
+            "role": "window_end",
+            "description": "The exact proposed end, with timezone offset",
+            "label": "End time",
+            "type": "datetime"
+          },
+          {
+            "name": "plan",
+            "description": "Concrete actions, meeting place when relevant, resources and other exact commitments. Reason from the shared goal and requirements. Distinguish proposals from verified external facts. No purchases or paid services outside the spending scope.",
+            "generated": true,
+            "maxLength": 2000,
+            "label": "Plan",
+            "type": "string"
+          },
+          {
+            "name": "option",
+            "required": false,
+            "description": "A supplied or researched option, when the request includes named alternatives",
+            "label": "Option",
+            "type": "string"
+          },
+          {
+            "name": "spending_scope",
+            "unresolved_values": [
+              "unresolved"
+            ],
+            "description": "spending_required when anyone must buy or pay for anything, even at an unknown price; paid plans are allowed. no_required_spending only when nobody must: no purchases, paid admission, rentals or other monetary commitments, and no claim about market prices. Bringing or using things people already have is not spending. unresolved when unsure.",
+            "values": [
+              "no_required_spending",
+              "spending_required",
+              "unresolved"
+            ],
+            "label": "Spending",
+            "type": "enum"
+          },
+          {
+            "name": "cost_per_person_usd",
+            "minimum": 0,
+            "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+            "applicable_when": {
+              "field": "spending_scope",
+              "values": [
+                "spending_required",
+                "unresolved"
+              ]
+            },
+            "unit": "usd",
+            "label": "Cost per person",
+            "type": "number"
+          }
+        ],
+        "purpose": "recheck",
+        "proposal_id": "plan-12ee2a3b-v4",
+        "group_purpose": "{\"title\": \"Comedy open mic\", \"values\": {\"duration_minutes\": 90, \"spending_scope\": \"no_required_spending\", \"earliest\": \"2026-12-09T19:00:00-08:00\", \"activity\": \"Comedy open mic\", \"latest\": \"2026-12-10T00:30:00-08:00\"}, \"details\": \"Open mic in the back room of the Rusty Anchor; sets run continuously from 7 p.m. to 12:30 a.m. Free entry with no drink minimum. Watching only, nobody has to sign up to perform.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"carol\", \"name\": \"Carol\"}]}",
+        "type": "EvaluateProposal",
+        "domain": "plan",
+        "supplied_amounts": [],
+        "proposal_version": 4,
+        "message_id": "3ea6b084-1958-4808-baa4-8bb05d21c66f",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-bob",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "9d29af5f-55ba-4c4d-85a2-8b39160af60d",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T00:30:00-08:00",
+        "window_start": "2026-12-09T19:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "9d29af5f-55ba-4c4d-85a2-8b39160af60d",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-carol",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "b39cb997-239d-441e-accd-3cc4fe5d79d3",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T00:30:00-08:00",
+        "window_start": "2026-12-09T19:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "b39cb997-239d-441e-accd-3cc4fe5d79d3",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    },
+    {
+      "agent": "rep-alice",
+      "purpose": "ask",
+      "status": "done",
+      "message": {
+        "correlation_id": "a9a55628-49e9-4552-89fd-cc0dbfdd182f",
+        "item": "availability",
+        "schema_version": "1",
+        "window_end": "2026-12-10T00:30:00-08:00",
+        "window_start": "2026-12-09T19:00:00-08:00",
+        "type": "RequestContext",
+        "message_id": "a9a55628-49e9-4552-89fd-cc0dbfdd182f",
+        "group_id": "plan-12ee2a3b"
+      },
+      "error": null
+    }
+  ],
+  "planner_calls": [
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.75,
+      "prompt_tokens": 1263,
+      "completion_tokens": 124,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [], \"reason\": \"The proposed terms match the free open mic scope: no cover, no drink minimum, no sign-up, and no purchases or paid services are required.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, admission, rentals, or other monetary commitments; cost per person is 0.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.875,
+      "prompt_tokens": 4124,
+      "completion_tokens": 270,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 3, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 3, \"member\": \"alice\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Alice objected to the current 8:00-9:30 PM slot on Dec 9 due to a schedule conflict. Her answered busy period runs exactly 8:00-9:30 PM, so the proposal shifts to the clear window starting at 9:30 PM within the requested Dec 9 7 PM to Dec 10 12:30 AM window, keeping the free no-spending activity and\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 6.717999999993481,
+      "prompt_tokens": 4075,
+      "completion_tokens": 875,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Comedy open mic\", \"start\": \"2026-12-09T21:30:00-08:00\", \"end\": \"2026-12-09T23:00:00-08:00\", \"plan\": \"Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves to the first open 90-minute window after Alice's busy period, keeping the event free.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 10.03200000000652,
+      "prompt_tokens": 2486,
+      "completion_tokens": 1371,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Comedy open mic\", \"start\": \"2026-12-09T19:00:00-08:00\", \"end\": \"2026-12-09T20:30:00-08:00\", \"plan\": \"Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Free comedy open mic at the Rusty Anchor back room; watching only, no cover or drink minimum.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 24.68799999996554,
+      "prompt_tokens": 3678,
+      "completion_tokens": 2968,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Comedy open mic\", \"start\": \"2026-12-09T20:00:00-08:00\", \"end\": \"2026-12-09T21:30:00-08:00\", \"plan\": \"Meet in the back room of the Rusty Anchor for the free comedy open mic and watch sets run continuously. No sign-up is needed to watch; there is no cover charge and no drink minimum.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Moves to a clear later slot after the shared busy periods, keeping the free open mic and 90-minute length.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.8119999999180436,
+      "prompt_tokens": 1263,
+      "completion_tokens": 126,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed terms match the free open mic with no cover or drink minimum, so nobody must pay anything.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"The plan requires no purchases, admission, rentals, or other monetary commitments; watching only is free.\"}}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 7.421999999904074,
+      "prompt_tokens": 3982,
+      "completion_tokens": 974,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Comedy open mic\", \"start\": \"2026-12-09T20:00:00-08:00\", \"end\": \"2026-12-09T21:30:00-08:00\", \"plan\": \"Gather in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. No sign-up is required to watch; there is no cover charge and no drink minimum.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Picks the first open clear window after the shared busy periods, keeping the free open mic and 90-minute length.\"}"
+    },
+    {
+      "purpose": "binding",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 11.73499999998603,
+      "prompt_tokens": 4379,
+      "completion_tokens": 988,
+      "cause": null,
+      "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Comedy open mic\", \"start\": \"2026-12-09T21:30:00-08:00\", \"end\": \"2026-12-09T23:00:00-08:00\", \"plan\": \"Meet in the back room of the Rusty Anchor for the free comedy open mic and watch the continuous sets. Watching only\u2014no sign-up required to perform; no cover charge and no drink minimum.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Shifts to the first open 90-minute window after the conflict, keeping the event free.\"}"
+    },
+    {
+      "purpose": "public_consistency",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 1.765999999945052,
+      "prompt_tokens": 1262,
+      "completion_tokens": 141,
+      "cause": null,
+      "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"value:spending_scope\"], \"term_fields\": [\"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed free open mic with no cover charge or drink minimum matches the no-required-spending scope and zero cost per person.\", \"question\": \"\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, admission, rentals, or other monetary commitments are required; watching is free and no sign-up is needed.\"}}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 3.109000000054948,
+      "prompt_tokens": 3642,
+      "completion_tokens": 281,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": 1, \"preserve\": [\"activity\", \"spending_scope\", \"cost_per_person_usd\"], \"change\": [\"start\", \"end\", \"plan\"], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [{\"version\": 1, \"member\": \"bob\", \"category\": \"schedule_conflict\", \"field\": null}, {\"version\": 1, \"member\": \"carol\", \"category\": \"schedule_conflict\", \"field\": null}], \"reason\": \"Bob and Carol objected to the 7:00-8:30 PM slot on Dec 9 due to schedule conflicts. The proposal moves to a clear window after their answered busy periods end, within the requested Dec 9 7 PM to Dec 10 12:30 AM window, keeping the free no-spending activity and 90-minute length.\"}"
+    },
+    {
+      "purpose": "synthesis",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "status": "completed",
+      "seconds": 2.0630000000819564,
+      "prompt_tokens": 2173,
+      "completion_tokens": 148,
+      "cause": null,
+      "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists; initial strategy is propose then verify with no asks.\"}"
+    }
+  ],
+  "human_actions": [
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:21:48.448879-08:00",
+      "proposal_id": "plan-12ee2a3b-v2"
+    },
+    {
+      "owner": "alice",
+      "kind": "calendar_create",
+      "at": "2026-12-04T01:21:48.788485-08:00"
+    },
+    {
+      "owner": "bob",
+      "kind": "stale_approval_probe",
+      "at": "2026-12-04T01:22:42.797798-08:00",
+      "status": 409
+    },
+    {
+      "owner": "alice",
+      "kind": "approve",
+      "at": "2026-12-04T01:22:42.992082-08:00",
+      "proposal_id": "plan-12ee2a3b-v4"
+    },
+    {
+      "owner": "bob",
+      "kind": "approve",
+      "at": "2026-12-04T01:22:43.175399-08:00",
+      "proposal_id": "plan-12ee2a3b-v4"
+    },
+    {
+      "owner": "carol",
+      "kind": "approve",
+      "at": "2026-12-04T01:22:43.429390-08:00",
+      "proposal_id": "plan-12ee2a3b-v4"
+    }
+  ]
+}
