@@ -4,6 +4,7 @@ import asyncio
 import os
 
 import pytest
+from google.cloud.firestore_v1 import FieldFilter
 
 from coordinator.app.friends import friendship, friendship_id
 from coordinator.app.lifecycle_rules import Conflict
@@ -107,6 +108,84 @@ def test_only_organizer_removes_and_stale_recheck_cannot_apply_after_removal():
             with pytest.raises(Conflict, match="cannot rejoin"):
                 await lifecycle.change_member(g, "a", "add", "b", "readd-b")
             assert len(await lifecycle.group_ref(g).collection("decisions").get()) == 2
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_a_participant_leaving_cancels_their_work_and_planning_continues_without_them():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g, _ = await evaluating(lifecycle)
+            [check] = await lifecycle.withdraw(g, "b")
+            saved = await group(lifecycle, g)
+            left = next(m for m in saved["members"] if m["owner_id"] == "b")
+            assert saved["state"] == "Revising" and saved["blocker"] is None and saved["membership_check_pending"]
+            assert left["withdrawn"] and not left["required"] and not left.get("removed")
+            events = [e.to_dict()["text"] for e in await lifecycle.group_ref(g).collection("events").get()]
+            assert "B left the group. Everyone else's approvals still stand." in events
+            assert (await lifecycle.group_ref(g).collection("departures").document("b").get()).exists
+            pending = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", g)).get()
+            assert {s.id for s in pending if s.to_dict()["status"] == "pending" and s.to_dict()["purpose"] != "deadline"} == {check}
+            with pytest.raises(Conflict):
+                await lifecycle.join(g, "b", SHARES)
+            assert await lifecycle.withdraw(g, "b") == []
+            [evaluate] = await checked_membership(lifecycle, check)
+            assert evaluate == f"{g}-v1.evaluate.rep-a"
+            op = evaluate
+            await lifecycle.record_evaluation(op, evaluation(op), "task", "context")
+            state = await group(lifecycle, g)
+            assert (state["state"], state["current_version"]) == ("AwaitingOwners", 1)
+            assert await decide(lifecycle, g, "a", 1) == [f"{g}-v1.recheck.rep-a"]
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_a_participant_leaving_after_the_others_approved_keeps_their_approvals():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g, _ = await evaluating(lifecycle)
+            await all_evaluate(lifecycle, g, 1)
+            await decide(lifecycle, g, "a", 1)
+            [check] = await lifecycle.withdraw(g, "b")
+            [recheck] = await checked_membership(lifecycle, check)
+            assert recheck == f"{g}-v1.recheck.rep-a"
+            await lifecycle.record_evaluation(recheck, evaluation(recheck), "fresh", "fresh")
+            assert (await group(lifecycle, g))["state"] == "Agreed"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_the_organizer_leaving_stops_planning():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g, _ = await evaluating(lifecycle)
+            assert await lifecycle.withdraw(g, "a") == []
+            state = await group(lifecycle, g)
+            assert state["state"] == "Blocked" and state["blocker_kind"] == "withdrawal"
+        finally:
+            db.close()
+    asyncio.run(scenario())
+
+
+def test_an_owner_can_approve_a_plan_their_own_check_could_not_confirm():
+    async def scenario():
+        lifecycle, db = await new_store()
+        try:
+            g, _ = await evaluating(lifecycle)
+            await all_evaluate(lifecycle, g, 1, ("acceptable", "unknown"))
+            assert (await group(lifecycle, g))["state"] == "AwaitingOwners"
+            await decide(lifecycle, g, "a", 1)
+            rechecks = await decide(lifecycle, g, "b", 1)
+            for op in rechecks:
+                await lifecycle.record_evaluation(op, evaluation(op, "unknown" if op.endswith("rep-b") else "acceptable"),
+                                                  "fresh", "fresh")
+            assert (await group(lifecycle, g))["state"] == "Agreed"
         finally:
             db.close()
     asyncio.run(scenario())

@@ -333,7 +333,7 @@ async def home_entry(db: AsyncClient, owner: dict, group: dict) -> dict:
     previous, evaluation = await asyncio.gather(
         read_document(group_ref.collection("proposals").document(previous_id) if previous_id else None),
         read_document(group_ref.collection("evaluations").document(f"{pid}.evaluate.{member['agent_id']}")))
-    if evaluation["verdict"] != "acceptable":
+    if evaluation["verdict"] not in ("acceptable", "unknown"):
         return entry
     entry["pending"] = {"group_id": group["id"], "group_title": group["title"], "proposal_id": pid,
                         "proposal_version": current["version"], "terms": current["terms"],
