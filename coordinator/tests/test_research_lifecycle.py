@@ -41,7 +41,7 @@ def test_research_completion_survives_restart_is_idempotent_and_rejects_withdraw
     asyncio.run(run())
 
 
-def test_missing_local_area_stops_with_a_fixed_blocker_without_mcp_or_retries_and_reviewed_update_continues(monkeypatch):
+def test_missing_local_area_plans_from_the_request_once_and_a_reviewed_update_searches(monkeypatch):
     import json
     from types import SimpleNamespace
 
@@ -96,23 +96,69 @@ def test_missing_local_area_stops_with_a_fixed_blocker_without_mcp_or_retries_an
 
         dispatcher.enqueue = enqueue
         await dispatcher.run(draft_id)
-        stopped = await group(lifecycle, gid)
-        assert stopped["state"] == "Blocked" and question not in stopped["blocker"]
-        assert stopped["blocker"] == "Couldn't find options for Review. Change the request to try again."
-        assert (await db.collection("outbox").document(draft_id).get()).get("status") == "done"
-        assert not stopped.get("research_keys") and queued == []
-        assert dispatched == [] and model.purposes == ["research"]
-        assert await lifecycle.group_ref(gid).collection("research").get() == []
-        await dispatcher.run(draft_id)
-        assert model.purposes == ["research"] and dispatched == []
+        planned = await group(lifecycle, gid)
+        assert planned["state"] == "Revising" and not planned["blocker"] and queued
+        assert model.purposes == ["research", "synthesis"] and dispatched == []
+        assert len(planned["research_keys"]) == 1
+        assert planned["request"]["values"]["options"] == []
+        lines = [e.to_dict()["text"] for e in await lifecycle.group_ref(gid).collection("events").get()]
+        assert f"Couldn't find options online for {planned['title']}. Planning from the request." in lines
+        assert question not in "".join(lines)
+        assert await lifecycle.group_ref(gid).collection("research").get() != []
+        assert await dispatcher._research(draft_id, planned, (await db.collection("outbox").document(draft_id).get()).to_dict()) == planned
+        assert model.purposes == ["research", "synthesis"]
 
         corrected = {**rq, "values": {**rq["values"], "area": "Pasadena"}}
-        [retry] = await lifecycle.retry(gid, "a", corrected, stopped["request_revision"], stopped.get("research_revision", 0))
+        [retry] = await lifecycle.retry(gid, "a", corrected, planned["request_revision"], planned.get("research_revision", 0))
         await dispatcher.run(retry)
         continued = await group(lifecycle, gid)
         assert continued["state"] == "Revising" and continued["request_revision"] == 2
         assert continued["request"]["values"]["options"] == [{"value": "North Commons", "price": None}]
-        assert dispatched == ["tavily_search", "tavily_extract"] and queued
+        assert dispatched == ["tavily_search", "tavily_extract"]
+
+    asyncio.run(run())
+
+
+def test_a_failing_search_retries_then_plans_without_options(monkeypatch):
+    from coordinator.app import planning_work
+    from shared.web_search import SearchUnavailable
+
+    async def run():
+        lifecycle, db = await new_store()
+        rq = request(options=[], cost_per_person_usd=None)
+        rq.update(web_search=True, research={"sources": []})
+        gid, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, rq,
+            domains()["plan"], [{"id": "b", "name": "B", "agent_id": "rep-b"}])
+        await lifecycle.join(gid, "a", SHARES)
+        [op_id] = await lifecycle.join(gid, "b", SHARES)
+
+        async def unavailable(*args):
+            raise SearchUnavailable("down")
+
+        monkeypatch.setattr(planning_work, "discover_options", unavailable)
+        dispatcher = Dispatcher(db, lifecycle, None, None)
+        drafted = []
+        async def enqueue(op, delay):
+            pass
+
+        dispatcher.enqueue = enqueue
+
+        async def strategy_draft(op_id, op, group):
+            drafted.append(group)
+
+        dispatcher._strategy_draft = strategy_draft
+        limit = (await group(lifecycle, gid))["limits"]["max_delivery_attempts"]
+        for attempts in range(limit - 1):
+            await db.collection("outbox").document(op_id).update({"attempts": attempts})
+            op = (await db.collection("outbox").document(op_id).get()).to_dict()
+            await dispatcher._draft(op_id, await group(lifecycle, gid), op)
+            assert drafted == []
+        await db.collection("outbox").document(op_id).update({"attempts": limit - 1})
+        op = (await db.collection("outbox").document(op_id).get()).to_dict()
+        await dispatcher._draft(op_id, await group(lifecycle, gid), op)
+        assert len(drafted) == 1 and drafted[0]["research_keys"]
+        lines = [e.to_dict()["text"] for e in await lifecycle.group_ref(gid).collection("events").get()]
+        assert any(line.startswith("Couldn't find options online for") for line in lines)
 
     asyncio.run(run())
 

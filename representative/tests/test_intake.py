@@ -8,7 +8,7 @@ import pytest
 
 from representative.agent import intake as intake_module
 from representative.agent.intake import Intake, relative_day, request_problems
-from representative.agent.intake_updates import _spending_cap
+from representative.agent.intake_updates import _date_bounds, _spending_cap
 from representative.agent import intake_research
 from representative.agent.owner_chat import plain
 from representative.models.client import Completion, ToolCall
@@ -407,6 +407,19 @@ def test_relative_day_uses_a_future_weekday_and_preserves_explicit_dates(text, e
     now = datetime(2026, 11, 25, 11, 0, tzinfo=ZoneInfo(PROFILE["timezone"]))
     result = relative_day(text, now)
     assert (result.isoformat() if result else None) == expected
+
+
+@pytest.mark.parametrize("text,today,expected", [
+    ("golf this weekend", "2026-11-25", ("2026-11-28", "2026-11-29")),
+    ("golf this weekend", "2026-11-27", ("2026-11-28", "2026-11-29")),
+    ("golf this weekend", "2026-11-28", ("2026-11-28", "2026-11-29")),
+    ("golf this weekend", "2026-11-29", ("2026-11-29", "2026-11-29")),
+    ("golf over the weekend", "2026-11-29", ("2026-11-29", "2026-11-29")),
+    ("golf next weekend", "2026-11-25", ("2026-12-05", "2026-12-06")),
+    ("golf next weekend", "2026-11-29", ("2026-12-05", "2026-12-06"))])
+def test_a_weekend_is_saturday_and_sunday_and_the_one_under_way_still_counts(text, today, expected):
+    now = datetime.fromisoformat(today + "T11:00:00").replace(tzinfo=ZoneInfo(PROFILE["timezone"]))
+    assert tuple(d.isoformat() for d in _date_bounds(text, now)) == expected
 
 
 def test_relative_weekday_uses_the_owners_current_local_date():

@@ -96,7 +96,7 @@ async def record_decision(lifecycle, group_id: str, owner_id: str, body: dict) -
             raise Conflict("The cost needs another look. The organizer can fix it with Edit request.")
         if body["decision"] == "approve" and unresolved_fields(group["proposal_fields"], proposal.get("terms", {})):
             raise Conflict("The cost isn't known yet. The organizer needs to add it before anyone approves.")
-        if body["decision"] == "approve" and evaluation and evaluation["verdict"] != "acceptable":
+        if body["decision"] == "approve" and evaluation and evaluation["verdict"] not in ("acceptable", "unknown"):
             raise Conflict("This plan still needs more information before anyone can approve it.")
         if (group["state"] != "AwaitingOwners" or group.get("rechecking")
                 or body["proposal_id"] != group.get("current_proposal_id")
@@ -229,7 +229,7 @@ async def record_context_change(lifecycle, group_id: str, owner_id: str, body: d
             lifecycle._save_group(tx, group)
             return ops, "Planning now uses the updated information."
         own = rechecks.get(member["agent_id"]) or evaluations.get(member["agent_id"])
-        may_recheck = group["state"] in REEVALUATED_STATES or (group["state"] == "Blocked" and group.get("blocker_kind") == "check")
+        may_recheck = group["state"] in REEVALUATED_STATES
         if (not may_recheck or body["proposal_id"] != group.get("current_proposal_id")
                 or own is None or own["context_revision"] == body["context_revision"]):
             return [], "Nothing about the current plan is affected."
@@ -277,7 +277,7 @@ async def resume(lifecycle, group_id: str, owner_id: str) -> list[str]:
         if any(m.get("withdrawn") and m["required"] for m in group["members"]):
             raise Conflict("Someone left the group, so planning can't continue.")
         cause = f"{member['name']} tried again"
-        if group.get("blocker_kind") in ("offline", "check") and group.get("current_proposal_id"):
+        if group.get("blocker_kind") == "offline" and group.get("current_proposal_id"):
             proposal = (await lifecycle.group_ref(group_id).collection("proposals")
                         .document(group["current_proposal_id"]).get(transaction=tx)).to_dict()
             plan = Plan(transitions=[("Blocked", "Evaluating", f"{cause}; version {group['current_version'] + 1} "

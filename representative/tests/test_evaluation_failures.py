@@ -42,10 +42,10 @@ class FailureModel:
                                           ("primary", "provider"), ("primary", "invalid_result")])
 def test_failed_model_work_releases_no_semantic_answer_or_owner_question(tmp_path, phase, failure):
     source = note_source(tmp_path)
+    source.preferences = lambda: [{"id": "fee-preference", "kind": "soft", "source": "explicit",
+        "text": "Prefer under $50", "field": "cost_per_person_usd", "op": "<=", "value": 50}]
     if phase == "primary":
         source.notes = lambda: []
-        source.preferences = lambda: [{"id": "fee-preference", "kind": "soft", "source": "explicit",
-            "text": "Prefer under $50", "field": "cost_per_person_usd", "op": "<=", "value": 50}]
     evidence_path = tmp_path / "private.sqlite"
     worker = CoordinationWorker(source, FailureModel(phase, failure), evidence_path)
     grant_path = tmp_path / "grants.json"
@@ -93,7 +93,10 @@ class StepModel:
 
 
 def noted_source(tmp_path, count):
+    """A source with one rule, so the main evaluation runs, and `count` notes."""
     source = note_source(tmp_path)
+    (tmp_path / "preferences.json").write_text(json.dumps([{"id": "cap", "kind": "soft", "source": "explicit",
+        "text": "Prefer under $40", "field": "cost_per_person_usd", "op": "<=", "value": 40}]))
     for index in range(1, count):
         (tmp_path / "notes" / f"note-{index}.md").write_text(f"Unrelated reminder {index}.", encoding="utf-8")
     return source
@@ -157,7 +160,7 @@ def test_a_completed_missing_information_judgment_is_semantic_uncertainty(tmp_pa
 
 @pytest.mark.parametrize("condition,expected", [("empty", "acceptable"), ("busy", "objection"),
                                               ("hard_cost", "objection"), ("unknown_cost", "acceptable")])
-def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possible(tmp_path, condition, expected):
+def test_an_owner_without_rules_gets_no_model_spending_assessment(tmp_path, condition, expected):
     source, request = note_source(tmp_path), dinner_request()
     source.notes = lambda: []
     if condition == "busy":
@@ -168,18 +171,14 @@ def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possibl
             "text": "Never over $5", "field": "cost_per_person_usd", "op": "<=", "value": 5}]))
     elif condition == "unknown_cost":
         request["terms"]["cost_per_person_usd"] = None
-    class SpendingModel:
+    class NoModel:
         calls = 0
         async def complete(self, messages, tools):
-            assert condition in ("empty", "unknown_cost")
             self.calls += 1
-            return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
-                tool_calls=[ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
-                    "spending_assessment": {"scope": "spending_required", "complete_total": True,
-                                            "reason": "The fixture supplies the complete required total."}})])
-    model = SpendingModel()
-    assert asyncio.run(CoordinationWorker(source, model).evaluate(request))["verdict"] == expected
-    assert model.calls == (1 if condition in ("empty", "unknown_cost") else 0)
+    model = NoModel()
+    result = asyncio.run(CoordinationWorker(source, model).evaluate(request))
+    assert result["verdict"] == expected and model.calls == 0
+    assert not any(r["category"] == "missing_information" for r in result["reasons"])
 
 
 def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
@@ -188,15 +187,11 @@ def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
         calls = 0
         async def complete(self, messages, tools):
             self.calls += 1
-            if [t["function"]["name"] for t in tools] != ["submit_note_check"]:
-                return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
-                    tool_calls=[ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
-                        "spending_assessment": {"scope": "spending_required", "complete_total": True,
-                                                "reason": "The fixture supplies the complete required total."}})])
+            assert [t["function"]["name"] for t in tools] == ["submit_note_check"]
             return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
                 tool_calls=[ToolCall("note", "submit_note_check", {"comparison": "The proposed meal chooses the explicitly disliked cuisine.",
                     "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": "", "status": "conflict", "firmness": "firm"})])
     model = NoteOnly()
     result = asyncio.run(CoordinationWorker(source, model).evaluate(dinner_request()))
-    assert model.calls == 2 and result["verdict"] == "objection"
+    assert model.calls == 1 and result["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "option"} in result["reasons"]

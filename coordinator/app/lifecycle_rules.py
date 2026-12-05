@@ -83,7 +83,9 @@ def _categories(evaluations: dict, members: list[dict]) -> str:
 
 
 def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -> Plan | None:
-    """Decides the next step from the inputs recorded for the current proposal; None means keep waiting."""
+    """Decides the next step from the inputs recorded for the current proposal; None means keep waiting.
+    Only an objection or an unanswered owner question holds a plan back: a representative that answers
+    "unknown" leaves the decision to its owner."""
     required = [m for m in group["members"] if m["required"]]
     state, version = group["state"], group["current_version"]
     withdrawn = [m for m in required if m.get("withdrawn")]
@@ -103,10 +105,6 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
                                       f"version {version}: waiting for {_names(asking)} to answer a question")])
         if group.get("unknown_fields"):
             return missing_information(group, state)
-        unresolved = [m for m in required if evaluations[m["agent_id"]]["verdict"] == "unknown"]
-        if unresolved:
-            text = f"Still need information from {_names(unresolved)}. Try again when it's available."
-            return Plan(transitions=[(state, "Blocked", text)], blocker=("check", text))
         return Plan(transitions=[(state, "AwaitingOwners",
                                   f"version {version}: checks complete; "
                                   f"waiting for decisions from {_names(required)}")])
@@ -126,10 +124,6 @@ def plan_next(group: dict, evaluations: dict, rechecks: dict, decisions: dict) -
         if objecting:
             return revise(group, state, f"version {version}: freshness check found an objection from "
                                         f"{_names(objecting)} ({_categories(rechecks, objecting)})")
-        unresolved = [m for m in required if rechecks[m["agent_id"]]["verdict"] != "acceptable"]
-        if unresolved:
-            text = f"Still need information from {_names(unresolved)} before this can be agreed."
-            return Plan(transitions=[(state, "Blocked", text)], blocker=("check", text))
         return Plan(transitions=[(state, "Agreed", f"version {version}: approved by {_names(required)}; "
                                                    "freshness checks found no objection")], agreed=True)
     return None

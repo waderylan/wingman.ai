@@ -184,21 +184,19 @@ def test_legacy_public_check_without_spending_assessment_cannot_approve_or_agree
     asyncio.run(scenario())
 
 
-def test_withdrawal_cancels_unfinished_work_and_prevents_rejoining():
+def test_the_organizer_leaving_stops_planning_and_cancels_unfinished_work():
     async def scenario():
         lifecycle, db = await new_store()
         group_id, _ = await evaluating(lifecycle)
-        await lifecycle.withdraw(group_id, "b")
+        assert await lifecycle.withdraw(group_id, "a") == []
         saved = await group(lifecycle, group_id)
         assert saved["state"] == "Blocked" and saved["blocker_kind"] == "withdrawal"
-        assert next(m for m in saved["members"] if m["owner_id"] == "b")["withdrawn"]
+        assert next(m for m in saved["members"] if m["owner_id"] == "a")["withdrawn"]
         pending = await db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get()
         assert all(s.to_dict()["status"] in ("done", "failed", "superseded") for s in pending)
         with pytest.raises(Conflict):
-            await lifecycle.join(group_id, "b", SHARES)
-        with pytest.raises(Conflict):
-            await lifecycle.resume(group_id, "a")
-        await lifecycle.withdraw(group_id, "b")
+            await lifecycle.resume(group_id, "b")
+        await lifecycle.withdraw(group_id, "a")
         assert (await group(lifecycle, group_id))["state"] == "Blocked"
     asyncio.run(scenario())
 

@@ -39,7 +39,10 @@ def spending_assessment_errors(terms: dict, assessment: dict | None, supplied=()
         return []
     if not isinstance(assessment, dict) or assessment.get("scope") not in SPENDING_ASSESSMENT_SCHEMA["properties"]["scope"]["enum"] or type(assessment.get("complete_total")) is not bool:
         return ["spending_scope: An independent spending assessment is required."]
-    if assessment["scope"] != terms["spending_scope"]:
+    # An assessment that cannot tell whether spending is required does not contradict required spending at an unknown price.
+    unsure = (assessment["scope"] == "unresolved" and terms["spending_scope"] == "spending_required"
+              and terms.get("cost_per_person_usd") is None)
+    if assessment["scope"] != terms["spending_scope"] and not unsure:
         return ["spending_scope: The declared scope must include all required participant purchases and paid services, regardless of who pays."]
     if assessment["scope"] != "no_required_spending" and terms.get("cost_per_person_usd") is not None \
             and not assessment["complete_total"] and "cost_per_person_usd" not in supplied:

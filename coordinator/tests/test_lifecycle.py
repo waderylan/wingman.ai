@@ -67,11 +67,15 @@ def test_fresh_check_objection_or_decline_returns_to_revision():
     assert declined.transitions[0][:2] == ("AwaitingOwners", "Revising") and declined.draft
 
 
+def test_an_unknown_check_leaves_the_decision_to_the_owners():
+    plan = plan_next(group(), {"rep-a": ev("acceptable"), "rep-b": ev("unknown", "missing_information")}, {}, {})
+    assert plan.transitions[0][:2] == ("Evaluating", "AwaitingOwners") and not plan.blocker
+
+
 @pytest.mark.parametrize("verdict", ["unknown", "owner_input_required"])
-def test_unresolved_freshness_cannot_establish_agreement(verdict):
+def test_an_unsure_freshness_check_does_not_stop_agreement(verdict):
     evaluations = {"rep-a": ev("acceptable"), "rep-b": ev("acceptable")}
     decisions = {"a": {"decision": "approve"}, "b": {"decision": "approve"}}
     plan = plan_next(group("AwaitingOwners", rechecking=True), evaluations,
                      {"rep-a": ev("acceptable"), "rep-b": ev(verdict)}, decisions)
-    assert not plan.agreed and plan.transitions[-1][1] == "Blocked"
-    assert plan.blocker[0] == "check"
+    assert plan.agreed and plan.transitions[-1][1] == "Agreed" and not plan.blocker

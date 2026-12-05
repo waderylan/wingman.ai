@@ -9,7 +9,8 @@ import recurring_ical_events
 
 def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime, zone: ZoneInfo,
                    shift: timedelta = timedelta(0)) -> list[dict]:
-    """Events overlapping [start, end), moved by `shift`. Every event is busy unless it is tentative.
+    """Events overlapping [start, end), moved by `shift`, that can block time. Events marked free are left out;
+    a tentative event and an all-day event not marked busy are reported as `tentative`, the rest are busy.
 
     Floating and all-day times are read in `zone`, the owner's timezone.
     """
@@ -17,7 +18,7 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
     occurrences = recurring_ical_events.of(calendar).between(start - shift - margin, end - shift + margin)
     events = []
     for event in occurrences:
-        if str(event.get("STATUS", "")).upper() == "CANCELLED":
+        if str(event.get("STATUS", "")).upper() == "CANCELLED" or is_free(event):
             continue
         ev_start = as_datetime(event.start, zone) + shift
         ev_end = as_datetime(event.end, zone) + shift
@@ -27,7 +28,7 @@ def events_between(calendar: icalendar.Calendar, start: datetime, end: datetime,
                 "summary": str(event.get("SUMMARY", "")),
                 "start": ev_start.isoformat(),
                 "end": ev_end.isoformat(),
-                "tentative": is_tentative(event),
+                "tentative": is_tentative(event) or is_unmarked_all_day(event),
                 **group_metadata(event),
             })
     return sorted(events, key=lambda e: e["start"])
@@ -81,6 +82,16 @@ def group_uid(group_id: str) -> str:
 def is_tentative(event) -> bool:
     """Only the explicit calendar status makes an event tentative."""
     return str(event.get("STATUS", "")).upper() == "TENTATIVE"
+
+
+def is_free(event) -> bool:
+    """An event marked free (TRANSP:TRANSPARENT) that is not tentative never blocks time."""
+    return str(event.get("TRANSP", "")).upper() == "TRANSPARENT" and not is_tentative(event)
+
+
+def is_unmarked_all_day(event) -> bool:
+    """A reminder, birthday or holiday: an all-day event the owner has not marked busy (TRANSP:OPAQUE)."""
+    return not isinstance(event.start, datetime) and str(event.get("TRANSP", "")).upper() != "OPAQUE"
 
 
 def as_datetime(value, zone: ZoneInfo) -> datetime:

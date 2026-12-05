@@ -45,6 +45,44 @@ def save_departure(lifecycle, tx, group, owner_id, records, pending):
                    {k: copy.deepcopy(v) for k, v in record.items() if k in delivery_keys})
 
 
+def restart_membership_check(lifecycle, tx, group, proposal, pending, rechecks, member_id, action, text):
+    """After people were added or removed: cancel unfinished work, drop pending asks and the freshness check, and
+    plan again with the current members. Exact terms and approvals stay when the public check still passes."""
+    # A replacement with the same operation id starts above every prior worker's claim generation.
+    group["operation_generation"] = max([group.get("operation_generation", 0),
+        *(s.to_dict().get("claim_generation", 0) for s in pending)]) + 1
+    for snap in pending:
+        record = snap.to_dict()
+        if record["status"] not in ("done", "failed", "superseded"):
+            tx.update(snap.reference, {"status": "superseded", "lease_until": None})
+    for agent_id in rechecks:
+        tx.update(lifecycle.group_ref(group["id"]).collection("evaluations").document(
+            f"{group['current_proposal_id']}.recheck.{agent_id}"), {"late": True})
+    group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != member_id}
+    group["membership_revision"] = group.get("membership_revision", 0) + 1
+    group["planning_revision"] = group.get("planning_revision", 0) + 1
+    group["active_strategy_id"] = None
+    group["previous_strategy_id"] = None
+    group["active_step"] = None
+    group["planning_trigger"] = {"type": "membership_change", "member": member_id, "action": action}
+    group["pending_asks"] = []
+    group["pending_request_draft"] = None
+    group["membership_check_pending"] = True
+    if group.get("planning_active_since"):
+        budget = group.setdefault("planning_budget", {"attempts": 0, "reserved_tokens": 0,
+                                                     "charged_tokens": 0, "active_seconds": 0})
+        budget["active_seconds"] += max(0, (lifecycle._now() - group["planning_active_since"]).total_seconds())
+        group["planning_active_since"] = None
+        group["planning_deadline_id"] = None
+    group["rechecking"] = False
+    group["blocker"] = group["blocker_kind"] = None
+    if lifecycle._membership_proposal_current(group, proposal):
+        tx.update(lifecycle.group_ref(group["id"]).collection("proposals").document(group["current_proposal_id"]),
+                  {"status": "current"})
+    lifecycle._event(tx, group, text, "membership")
+    return lifecycle._membership_work(tx, group, proposal)
+
+
 async def change_member(lifecycle, group_id, owner_id, action, target_id, operation_id, conversation_generation=None):
     """Apply an authenticated member's invitation or the organizer's removal, once per chat operation."""
     from coordinator.app.friends import friendship_id
@@ -59,7 +97,6 @@ async def change_member(lifecycle, group_id, owner_id, action, target_id, operat
             raise Conflict("This group is closed")
         proposal = ((await lifecycle.group_ref(group_id).collection("proposals").document(group["current_proposal_id"])
                      .get(transaction=tx)).to_dict()) if group.get("current_proposal_id") else None
-        reusable = lifecycle._membership_proposal_current(group, proposal)
         receipt_ref = lifecycle.group_ref(group_id).collection("membership_changes").document(operation_id)
         receipt = (await receipt_ref.get(transaction=tx)).to_dict()
         identity = {"owner_id": owner_id, "action": action, "target": target_id}
@@ -97,16 +134,6 @@ async def change_member(lifecycle, group_id, owner_id, action, target_id, operat
             raise Conflict("Unknown membership change")
         pending = await lifecycle.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
         departing_records = await departure_records(lifecycle, tx, group_id) if action == "remove" else {}
-        # A replacement with the same operation id starts above every prior worker's claim generation.
-        group["operation_generation"] = max([group.get("operation_generation", 0),
-            *(s.to_dict().get("claim_generation", 0) for s in pending)]) + 1
-        for snap in pending:
-            record = snap.to_dict()
-            if record["status"] not in ("done", "failed", "superseded"):
-                tx.update(snap.reference, {"status": "superseded", "lease_until": None})
-        for agent_id in rechecks:
-            tx.update(lifecycle.group_ref(group_id).collection("evaluations").document(
-                f"{group['current_proposal_id']}.recheck.{agent_id}"), {"late": True})
         if action == "add":
             group["members"].append(target)
             group["member_owner_ids"].append(target_id)
@@ -115,28 +142,7 @@ async def change_member(lifecycle, group_id, owner_id, action, target_id, operat
             target.update(required=False, withdrawn=True, removed=True, withdrawn_at=lifecycle._now(), joined=False, shares=[])
             save_departure(lifecycle, tx, group, target_id, departing_records, pending)
             text = f"{actor['name']} removed {target['name']}. Everyone else's approvals still stand."
-        group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != target_id}
-        group["membership_revision"] = group.get("membership_revision", 0) + 1
-        group["planning_revision"] = group.get("planning_revision", 0) + 1
-        group["active_strategy_id"] = None
-        group["previous_strategy_id"] = None
-        group["active_step"] = None
-        group["planning_trigger"] = {"type": "membership_change", "member": target_id, "action": action}
-        group["pending_asks"] = []
-        group["pending_request_draft"] = None
-        group["membership_check_pending"] = True
-        if group.get("planning_active_since"):
-            budget = group.setdefault("planning_budget", {"attempts": 0, "reserved_tokens": 0,
-                                                         "charged_tokens": 0, "active_seconds": 0})
-            budget["active_seconds"] += max(0, (lifecycle._now() - group["planning_active_since"]).total_seconds())
-            group["planning_active_since"] = None
-            group["planning_deadline_id"] = None
-        group["rechecking"] = False
-        group["blocker"] = group["blocker_kind"] = None
-        if reusable:
-            tx.update(lifecycle.group_ref(group_id).collection("proposals").document(group["current_proposal_id"]), {"status": "current"})
-        lifecycle._event(tx, group, text, "membership")
-        ops = lifecycle._membership_work(tx, group, proposal)
+        ops = restart_membership_check(lifecycle, tx, group, proposal, pending, rechecks, target_id, action, text)
         tx.set(receipt_ref, {**identity, "text": text, "at": lifecycle._now()})
         lifecycle._save_group(tx, group)
         return ops, text
@@ -190,19 +196,30 @@ async def record_membership_check(lifecycle, op_id, claim_generation, check):
     return await run(lifecycle.db.transaction())
 
 
-async def withdraw(lifecycle, group_id: str, owner_id: str):
+async def withdraw(lifecycle, group_id: str, owner_id: str) -> list[str]:
+    """A member leaves. Before agreement, a participant's departure is handled like an organizer's removal: planning
+    continues with the others. The organizer leaving stops planning; after agreement the plan stands."""
     @async_transactional
     async def run(tx: AsyncTransaction):
-        group, *_ = await lifecycle._load(tx, group_id)
+        group, _, rechecks, _ = await lifecycle._load(tx, group_id)
         member = next((m for m in group["members"] if m["owner_id"] == owner_id), None)
         if member is None:
             raise Conflict("You're not in this group")
         if member.get("withdrawn"):
-            return
+            return []
         pending = await lifecycle.db.collection("outbox").where(filter=FieldFilter("group_id", "==", group_id)).get(transaction=tx)
         records = await departure_records(lifecycle, tx, group_id)
+        continuing = member["role"] != "organizer" and group["state"] not in ("Agreed", "Closed")
+        proposal = ((await lifecycle.group_ref(group_id).collection("proposals").document(group["current_proposal_id"])
+                     .get(transaction=tx)).to_dict()) if continuing and group.get("current_proposal_id") else None
         member.update(withdrawn=True, withdrawn_at=lifecycle._now(), joined=False, shares=[])
         save_departure(lifecycle, tx, group, owner_id, records, pending)
+        if continuing:
+            member["required"] = False
+            text = f"{member['name']} left the group. Everyone else's approvals still stand."
+            ops = restart_membership_check(lifecycle, tx, group, proposal, pending, rechecks, owner_id, "leave", text)
+            lifecycle._save_group(tx, group)
+            return ops
         group["reopen_requests"] = {k: v for k, v in group.get("reopen_requests", {}).items() if k != owner_id}
         if group["state"] not in ("Agreed", "Closed"):
             lifecycle._invalidate_planning(tx, group, {"type": "withdrawal", "member": owner_id})
@@ -219,7 +236,8 @@ async def withdraw(lifecycle, group_id: str, owner_id: str):
             text = f"{member['name']} left the group" + (". The agreed plan stands." if group["state"] == "Agreed" else "")
             lifecycle._event(tx, group, text, "withdrawal")
         lifecycle._save_group(tx, group)
-    await run(lifecycle.db.transaction())
+        return []
+    return await run(lifecycle.db.transaction())
 
 
 async def create(lifecycle, organizer: dict, request: dict, domain: dict, invitees: list[dict],

@@ -1,5 +1,6 @@
 import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import icalendar
@@ -11,7 +12,7 @@ from representative.agent.owner_chat import OwnerChat
 from representative.agent.owner_writes import OwnerWrites
 from representative.agent.context_changes import ContextChanges
 from representative.agent.loop import ToolInputError
-from representative.disclosure.gate import release
+from representative.disclosure.gate import _busy, release
 from representative.disclosure.probing import RequestLedger
 from representative.models.client import Completion, ModelError, ToolCall
 from representative.tools.persona_files import PersonaFiles
@@ -93,8 +94,7 @@ def test_coordination_path_offers_only_read_tools():
     ("spending_required", 15, "cost_per_person_usd"),
 ])
 def test_participant_spending_cannot_be_waived_by_acceptable_verdict_or_individual_payment(tmp_path, scope, amount, field):
-    source = note_source(tmp_path)
-    source.notes = lambda: []
+    source = source_with_a_rule(tmp_path)
     req = dinner_request()
     req["terms"].update(plan="Each participant orders and pays individually; there is no shared booking.",
                         spending_scope=scope, cost_per_person_usd=amount)
@@ -106,8 +106,7 @@ def test_participant_spending_cannot_be_waived_by_acceptable_verdict_or_individu
 
 
 def test_an_organizer_supplied_total_is_not_missing_despite_an_incomplete_assessment(tmp_path):
-    source = note_source(tmp_path)
-    source.notes = lambda: []
+    source = source_with_a_rule(tmp_path)
     req = dinner_request()
     req["terms"].update(spending_scope="spending_required", cost_per_person_usd=18)
     req["supplied_amounts"] = ["cost_per_person_usd"]
@@ -222,6 +221,15 @@ def dinner_request():
             "terms": {"activity": "Dinner", "option": "Tacos", "plan": "Dinner at Tacos with Mexican food.",
                       "spending_scope": "spending_required", "start": "2030-01-11T18:00:00+00:00",
                       "end": "2030-01-11T19:00:00+00:00", "cost_per_person_usd": 15}}
+
+
+def source_with_a_rule(tmp_path):
+    """No notes and one soft rule, so the model's evaluation runs."""
+    source = note_source(tmp_path)
+    source.notes = lambda: []
+    (tmp_path / "preferences.json").write_text(json.dumps([{"id": "cap", "kind": "soft", "source": "explicit",
+        "text": "Prefer under $50", "field": "cost_per_person_usd", "op": "<=", "value": 50}]))
+    return source
 
 
 def test_note_conflict_blocks_the_proposal_without_saving_or_disclosing_the_note(tmp_path):
@@ -361,8 +369,7 @@ def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(t
     assert result["verdict"] == "objection"
     assert result["note_evidence"] == [{"note_id": "food", "passage_id": note_passages(source.notes()[0])[0][0]["id"], "quote": quote, "field": "option",
                                          "firmness": "firm"}]
-    assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == [
-        "submit_evaluation", "submit_note_check"]
+    assert [t for entry in result["trace"] for t in entry.get("tool_calls", [])] == ["submit_note_check"]
 
 
 @pytest.mark.parametrize("status", ["satisfied", "out_of_scope", "unrelated"])
@@ -787,3 +794,22 @@ def test_a_note_change_is_checked_in_the_background_and_reaches_the_group_after_
 
     messages = asyncio.run(scenario())
     assert [m["type"] for m in messages] == ["ContextChanged"] and "tacos" not in json.dumps(messages)
+
+
+@pytest.mark.parametrize("lines,verdict,reasons", [
+    (["DTSTART:20300111T180000Z", "DTEND:20300111T190000Z"], "objection", [{"category": "schedule_conflict"}]),
+    (["DTSTART:20300111T180000Z", "DTEND:20300111T190000Z", "TRANSP:TRANSPARENT"], "acceptable", []),
+    (["DTSTART;VALUE=DATE:20300111", "DTEND;VALUE=DATE:20300112"], "acceptable", [{"category": "tentative_conflict"}]),
+    (["DTSTART;VALUE=DATE:20300111", "DTEND;VALUE=DATE:20300112", "TRANSP:TRANSPARENT"], "acceptable", []),
+    (["DTSTART;VALUE=DATE:20300111", "DTEND;VALUE=DATE:20300112", "TRANSP:OPAQUE"], "objection",
+     [{"category": "schedule_conflict"}]),
+])
+def test_free_and_unmarked_all_day_events_never_object(tmp_path, lines, verdict, reasons):
+    source = note_source(tmp_path)
+    source.notes = lambda: []
+    (tmp_path / "calendar.ics").write_text("\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT",
+        "UID:e@personas.example", "SUMMARY:Event", *lines, "END:VEVENT", "END:VCALENDAR", ""]), newline="")
+    draft = asyncio.run(CoordinationWorker(source, None).evaluate(dinner_request()))
+    assert draft["verdict"] == verdict and draft["reasons"] == reasons
+    assert bool(_busy(source.events_between(datetime(2030, 1, 11, tzinfo=timezone.utc),
+                                            datetime(2030, 1, 12, tzinfo=timezone.utc)))) == (verdict == "objection")

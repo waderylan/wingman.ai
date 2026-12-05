@@ -169,3 +169,25 @@ def test_a_plan_with_an_estimated_price_reaches_agreement_and_sends_the_agreed_p
             await d.run(op)
         assert [n["terms"]["estimates"] for n in participant.notices] == [v1["terms"]["estimates"]] * 2
     asyncio.run(run())
+
+
+@emulator
+def test_a_draft_unsure_whether_spending_is_required_becomes_required_spending_at_an_unknown_price():
+    """Live failure: unresolved spending scope could never be approved and stalled the plan at Needs details."""
+    async def run():
+        unsure = {k: v for k, v in estimated(spending_scope="unresolved", cost_per_person_usd=40).items() if k != "estimates"}
+        lifecycle, _, g, model = await started(paid_request(), {"action": "propose", "terms": unsure, "note": ""})
+        assert (await group(lifecycle, g))["state"] == "Evaluating"
+        v1 = await proposal(lifecycle, g, 1)
+        assert (v1["terms"]["spending_scope"], v1["terms"]["cost_per_person_usd"]) == ("spending_required", None)
+        assert unresolved_fields(PLAN["proposal_fields"], v1["terms"]) == []
+        assert [t["spending_scope"] for t in model.checked] == ["spending_required"]
+    asyncio.run(run())
+
+
+def test_a_scope_the_request_fixes_is_never_normalized():
+    from coordinator.app.consistency import settled_spending_terms
+    unsure = estimated(spending_scope="unresolved")
+    assert settled_spending_terms(PLAN, paid_request(), unsure)["spending_scope"] == "spending_required"
+    assert settled_spending_terms(PLAN, paid_request(spending_scope="spending_required"), unsure) is None
+    assert settled_spending_terms(PLAN, paid_request(), estimated()) is None

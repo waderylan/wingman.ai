@@ -15,7 +15,8 @@ from coordinator.app.lifecycle import Lifecycle, now
 from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.outbox import Dispatcher
 from coordinator.app.a2a_client import AgentUnavailable
-from coordinator.tests.groups import SHARES, created, evaluation, group, new_store, request, spending_assessment, terms
+from coordinator.tests.groups import (SHARES, created, evaluation, group, new_store, proposal, request,
+                                      spending_assessment, terms)
 from coordinator.tests.test_planning import strategy
 
 pytestmark = pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs Firestore emulator")
@@ -310,23 +311,26 @@ CHECK_PROSE = ("The declared scope must include all required participant purchas
                "who pays. No complete supported total is established.")
 
 
-@pytest.mark.parametrize("status", ["conflict", "uncertain"])
-def test_public_check_stop_shows_a_templated_blocker_without_model_prose(status):
+def scripted_check(model, status):
+    """Make the public check answer with the given status about the plan."""
+    async def complete_json(messages, schema, purpose):
+        if purpose["purpose"] != "public_consistency":
+            return await ScriptedModel.complete_json(model, messages, schema, purpose)
+        return SimpleNamespace(text=json.dumps({
+            "status": status, "field": "plan", "requirement_ids": ["goal"],
+            "term_fields": ["plan"], "reason": CHECK_PROSE,
+            "question": CHECK_PROSE if status == "uncertain" else "", "preference_only": False,
+            "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
+    model.complete_json = complete_json
+
+
+def test_public_check_conflict_stops_with_a_templated_blocker_without_model_prose():
     async def run():
         from coordinator.app.views import group_view
         lifecycle, db, gid, draft, dispatcher, model, queued = await setup([
             strategy(), {"action": "propose", "terms": terms(), "note": ""},
             {"action": "propose", "terms": terms(), "note": ""}])
-
-        async def complete_json(messages, schema, purpose):
-            if purpose["purpose"] != "public_consistency":
-                return await ScriptedModel.complete_json(model, messages, schema, purpose)
-            return SimpleNamespace(text=json.dumps({
-                "status": status, "field": "plan", "requirement_ids": ["goal"],
-                "term_fields": ["plan"], "reason": CHECK_PROSE,
-                "question": CHECK_PROSE if status == "uncertain" else "", "preference_only": False,
-                "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
-        model.complete_json = complete_json
+        scripted_check(model, "conflict")
         await dispatcher.run(draft)
         await dispatcher.run(queued.pop())
         stopped = await group(lifecycle, gid)
@@ -335,6 +339,20 @@ def test_public_check_stop_shows_a_templated_blocker_without_model_prose(status)
         view = await group_view(db, gid, {"id": "b"}, stopped, inspect=False)
         assert view["events"][-1]["text"] == text
         assert "declared scope" not in json.dumps(view, default=str)
+    asyncio.run(run())
+
+
+def test_an_uncertain_public_check_does_not_stop_the_plan_and_keeps_its_reason():
+    async def run():
+        lifecycle, db, gid, draft, dispatcher, model, queued = await setup([
+            strategy(), {"action": "propose", "terms": terms(), "note": ""}])
+        scripted_check(model, "uncertain")
+        await dispatcher.run(draft)
+        await dispatcher.run(queued.pop())
+        assert (await group(lifecycle, gid))["state"] == "Evaluating"
+        assert (await proposal(lifecycle, gid, 1))["terms"]["plan"] == terms()["plan"]
+        [saved] = await lifecycle.group_ref(gid).collection("public_checks").get()
+        assert saved.to_dict()["status"] == "uncertain" and saved.to_dict()["question"] == CHECK_PROSE
     asyncio.run(run())
 
 

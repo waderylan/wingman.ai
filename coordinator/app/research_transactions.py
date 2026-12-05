@@ -72,12 +72,14 @@ async def record_research(lifecycle, op_id, generation, key, result):
         research["sources"] = (research.get("sources", []) + result["sources"])[-30:]
         research["status"] = result["status"]
         validate_research(research)
-        if result["status"] == "complete" or (result["choices"] and result["sources"]):
+        no_options = bool(config["choices_field"]) and not result["choices"]
+        if no_options or result["status"] == "complete" or (result["choices"] and result["sources"]):
             group["research_keys"] = (group.get("research_keys", []) + [key])[-30:]
         tx.set(lifecycle.group_ref(group["id"]).collection("research").document(key), {**result, "at": lifecycle._now(),
                "request_revision": group["request_revision"], "op_id": op_id})
-        lifecycle._event(tx, group, "Checked public sources" if result["sources"] else "Didn't find any options", "research",
-                    sources=public_sources(result["sources"]))
+        text = (f"Couldn't find options online for {group['title']}. Planning from the request." if no_options
+                else "Checked public sources" if result["sources"] else "Didn't find any options")
+        lifecycle._event(tx, group, text, "research", sources=public_sources(result["sources"]))
         lifecycle._save_group(tx, group)
         return group
     saved = await run(lifecycle.db.transaction())
