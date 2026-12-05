@@ -1,6 +1,6 @@
 # Deployment technical specification
 
-Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud deployment). Section 10's plan, replacement, restart, isolation and tunnel-recreation checks pass through infra/cloud/acceptance.py; a check interrupted by a laptop restart is resent once in code, not yet deployed. The owner's browser acceptance and billed cost remain open.
+Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud deployment). Section 10's plan, replacement, restart, isolation and tunnel-recreation checks pass through infra/cloud/acceptance.py; a check whose A2A task is lost to a laptop restart is resent once (deployed; the resend has run in tests, not yet live). The owner's browser acceptance and billed cost remain open.
 
 ## 1. Authority and status
 

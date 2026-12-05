@@ -9,6 +9,8 @@ the phases in order, each through the public website or the public tunnels as a 
              the same group then completes its round
   restart    with one approval recorded and one pending, plus a private note, the laptop services restart;
              the note, the pending approval and the recorded decision remain, and the group reaches Agreed
+  lost_task  a private note re-checks an open plan and the laptop services restart while those checks are in
+             flight; the coordinator resends the lost checks and the group waits for its owners, not blocked
   isolation  one account cannot read another's group or notes; one account's A2A key is refused on another's
   tunnels    the owner and hosted tunnels are replaced; up.ps1 -Mode Cloud repairs them; the public checks pass
              and a new group runs over the new hosted address
@@ -16,7 +18,7 @@ the phases in order, each through the public website or the public tunnels as a 
 All owners are simulated. Evidence and the test accounts' passwords go to scratch/cloud-deployment/acceptance/
 (git-ignored); the accounts and their groups are kept there as evidence. Model calls cost tokens.
 
-    .venv\\Scripts\\python infra/cloud/acceptance.py [--from PHASE]
+    .venv\\Scripts\\python infra/cloud/acceptance.py [--from PHASE | --only PHASE]
 """
 import argparse
 import json
@@ -40,7 +42,7 @@ EVIDENCE = ROOT / "scratch/cloud-deployment/acceptance"
 STATE = EVIDENCE / "state.json"
 LA = ZoneInfo("America/Los_Angeles")
 WAITING = ("Gathering", "Revising", "Evaluating")
-PHASES = ("plan", "redeploy", "restart", "isolation", "tunnels")
+PHASES = ("plan", "redeploy", "restart", "lost_task", "isolation", "tunnels")
 DEPLOYMENT = json.loads((ROOT / "scratch/cloud-deployment/deployment.json").read_text())
 WEB, PROJECT, REGION = DEPLOYMENT["web_url"], DEPLOYMENT["project"], DEPLOYMENT["region"]
 
@@ -275,6 +277,33 @@ def phase_restart(state: dict, people: dict[str, Person]) -> None:
     agreed_checks(state, "restart", {"ana": ana, "ben": ben}, group_id, week)
 
 
+def phase_lost_task(state: dict, people: dict[str, Person]) -> None:
+    ana, ben = people["ana"], people["ben"]
+    group_id = create_group(ana, "Breakfast", [ben.id], day=5)
+    state["lost_task_group"] = group_id
+    save(state)
+    view = wait(ana, group_id, settled)
+    first = view["group"]["current_version"]
+    check(state, "lost_task", "a new group waits for both owners", view["group"]["state"] == "AwaitingOwners",
+          view["group"]["state"])
+    response = ben.post("/api/notes", {"title": f"Lost-task note {uuid.uuid4().hex[:6]}",
+                                       "content": "Simulated private note: mornings before 9 are hard this week.",
+                                       "operation_id": uuid.uuid4().hex})
+    check(state, "lost_task", "a private note during the open round is saved", response.status_code == 200,
+          response.status_code)
+    log("restarting the laptop services while the re-check is in flight")
+    code = powershell("infra/local/run.ps1", "-Mode", "Cloud", "-Action", "Restart")
+    check(state, "lost_task", "laptop services restart", code == 0, code)
+    ana = people["ana"] = Person(state["accounts"]["ana"])
+    people["ben"], people["cam"] = Person(state["accounts"]["ben"]), Person(state["accounts"]["cam"])
+    view = wait(ana, group_id, lambda g: settled(g) and g["current_version"] > first)
+    texts = [e.get("text", "") for e in view.get("events") or []]
+    check(state, "lost_task", "the coordinator resent a check lost to the restart",
+          any("lost the task" in t for t in texts), [t for t in texts if "delivery" in t or "lost" in t][-6:])
+    check(state, "lost_task", "the re-checked plan waits for its owners instead of stopping",
+          view["group"]["state"] == "AwaitingOwners", f"{view['group']['state']}, version {view['group']['current_version']}")
+
+
 def phase_isolation(state: dict, people: dict[str, Person]) -> None:
     ana, ben, cam = people["ana"], people["ben"], people["cam"]
     response = cam.http.get(f"/api/groups/{state['redeploy_group']}")
@@ -326,13 +355,14 @@ def phase_tunnels(state: dict, people: dict[str, Person]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--from", dest="start", choices=PHASES, default=PHASES[0])
-    start = parser.parse_args().start
+    parser.add_argument("--only", choices=PHASES)
+    args = parser.parse_args()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     state.setdefault("started", datetime.now(LA).isoformat())
     setup(state)
     people = {name: Person(account) for name, account in state["accounts"].items()}
-    for phase in PHASES[PHASES.index(start):]:
+    for phase in [args.only] if args.only else PHASES[PHASES.index(args.start):]:
         log(f"phase {phase}")
         try:
             globals()[f"phase_{phase}"](state, people)
