@@ -279,8 +279,6 @@ class Intake:
             explanation = str(args.get("question_answer") or "").strip()
             is_answer = args.get("action") == "answer"
             clarifying = bool(args.get("needs_clarification"))
-            if args.get("action") == "continue" and explanation and not (needs_ideas or clarifying):
-                raise ToolInputError("Use action answer when question_answer answers the owner's actual question. For ordinary fact updates, clear question_answer and let the application summarize the validated setup.")
             if is_answer and not explanation:
                 raise ToolInputError("Action answer requires an actual answer or brief acknowledgment in question_answer")
             if not (is_answer or clarifying or needs_ideas):

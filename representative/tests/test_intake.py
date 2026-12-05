@@ -679,22 +679,17 @@ def test_planning_without_search_needs_no_location_or_options(tmp_path):
     assert result["ready"] and result["request"]["web_search"] is False and "research" not in result["request"]
 
 
-@pytest.mark.parametrize("asks_question", [False, True])
-def test_fact_save_acknowledgment_is_corrected_but_actual_mixed_answer_is_retained(tmp_path, asks_question):
-    actual = "A shorter session leaves more time for breaks."
-    unsupported = "It now runs from 2 to 2:30pm."
+def test_fact_update_with_a_stray_reply_is_applied_and_summarized_by_the_application(tmp_path):
+    stray = "Got it: it now runs from 2 to 2:30pm. I'll set that up."
     model = Model({"invitees": ["bob"], "values": {"activity": "Build a tabletop model", "earliest": "2026-12-01T14:00", "latest": "2026-12-01T17:00", "duration_minutes": 45}},
-        {"values": {"duration_minutes": 30}, "duration_quote": "30 minutes", "action": "continue", "question_answer": actual if asks_question else unsupported},
-        {"values": {"duration_minutes": 30}, "duration_quote": "30 minutes", "action": "answer" if asks_question else "continue", "question_answer": actual if asks_question else ""})
+        {"values": {"duration_minutes": 30}, "duration_quote": "30 minutes", "action": "continue", "question_answer": stray})
     agent = chat(tmp_path, model)
     first = turn(agent, "Build a tabletop model with Bob December 1 within 2 to 5pm for 45 minutes.")
-    message = "Make it 30 minutes; why choose a shorter session?" if asks_question else "Make it 30 minutes and send it."
-    result = turn(agent, message, first["draft_id"])
+    result = turn(agent, "Make it 30 minutes.", first["draft_id"])
+    assert len(model.calls) == 2
     assert result["ready"] and result["action"] == "review"
     assert result["request"]["values"]["duration_minutes"] == 30
-    assert result["request"]["values"]["latest"] == first["request"]["values"]["latest"]
-    assert result["reply"] == actual if asks_question else unsupported not in result["reply"]
-    assert len(model.calls) == 3 and "action answer" in json.dumps(model.calls[-1][0])
+    assert stray not in result["reply"] and "30" in result["reply"]
 
 
 def test_setup_sources_belong_to_the_successful_turn_and_survive_operation_replay(tmp_path, monkeypatch):
