@@ -294,7 +294,7 @@ This section describes the hosted (default) representative. A connected represen
 - Persist each transition and its cause; never infer completion from fluent model text.
 - Every round states the objection being resolved and compares its result with the preceding round.
 - The coordinator can change strategy, but cannot change hard requirements without owner authorization.
-- **Defaults:** at most five revision rounds per request and three delivery attempts per dispatch before surfacing a blocker.
+- **Defaults:** at most five revision rounds per request and three delivery attempts per dispatch before surfacing a blocker. A participant answering "task not found" lost the task (a restart) and gets the saved message once more without using an attempt.
 - Configure model-call, time, and token budgets; exhaustion produces a visible blocked outcome.
 - A draft step has a 540-second total timeout, a 570-second outbox lease, and a 600-second idle threshold. A timeout follows delivery retry handling; the lease outlasts the complete step, including the corrective turn and provider retries.
 - "No plan found" means no drafted plan worked within the request, not proof that no possible solution exists.

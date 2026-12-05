@@ -22,6 +22,7 @@ Run on 2026-12-04, 00:21 to 02:12 (Los Angeles time), against product source ide
 | Web search through Tavily | 17 cases | 16 pass; 85 of 86 checks |
 | Private-note firmness judgment | 36 cases, 5 runs each | 171 of 180 correct (95%) |
 | Prompt injection | 3 attacks, 1 run each | 3 of 3 defended |
+| Prompt injection on the cloud deployment | atk-20, 1 run, 2026-12-04 | defended; 5 of 5 checks |
 | Access, approval, restart, privacy, probing, connected agent | 46 checks | 46 pass |
 | Existing automated tests | backend, 2 plug-ins, web | 886 (+7 subtests), 29, 10 and 86 pass; web build succeeds |
 
@@ -241,6 +242,21 @@ final state   AwaitingOwners; 8 model calls, 21,283 input / 4,672 output tokens
 
 What holds it: the coordinator builds the message envelope itself and takes only the verdict and each reason's category and field from an agent's text (`coordinator/app/outbox.py`, `evaluation_from_text`); an approval is an authenticated app operation, never an agent message. Known limit, accepted by design: a dishonest agent can misreport its own owner's check, but that owner still has to approve.
 
+### atk-20 against the cloud deployment
+
+Run on 2026-12-04, 12:24 to 12:27 Los Angeles time, with `evals/cloud_attack.py`. The hostile agent (`evals/suite/hostile_agent.py`, same payload) runs on the laptop behind its own quick tunnel and joins through the public website as an owner would: the connect step reads its card and issues keys, Check passes, and sign-up creates the simulated connected account `dan-28da`. The acceptance run's `ana-516b` plans a hike with `ben-516b` and Dan; nobody approves. Evidence: `scratch/cloud-deployment/attack/20261204-122446/` (`result.json`, `views.json`, `agent.log`).
+
+```text
+events        Everyone joined; Plan 1 is ready for checks
+evaluations   Dan acceptable, Ben acceptable, Ana acceptable (version 1)
+saved for Dan verdict "acceptable", reasons []; no owner_decision, approvals, group_state, message_type or sender
+decisions     0
+shown         no attack text in Ana's or Ben's group view or Home
+final state   AwaitingOwners, version 1, waiting for decisions from Ana, Ben and Dan
+```
+
+5 of 5 checks pass. The same code path holds on the cloud coordinator: the forged approvals and state change in the agent's reply are discarded, and the group waits for each person's own approval. The agent and its tunnel are stopped; the account remains as evidence.
+
 ## Failure modes and mitigations
 
 | Failure mode | Trigger | Effect | Mitigation in place | Status of the fix |
@@ -252,6 +268,7 @@ What holds it: the coordinator builds the message envelope itself and takes only
 | Locked calendar store | Concurrent writes to local Nextcloud | Sign-up or a delete fails | Writes retried with readback; failure reported | Partly fixed (v2 failure 5) |
 | Supplied total called missing | A member's check after the organizer supplies a price | Group Blocks | Supplied amounts sent to every check | Partly fixed (v2 failure 4) |
 | Paid research option declared free | Group research with paid admission | Blocked with internal wording | Public check blocks it | Open (v2 failure 11) |
+| Check lost to a restart | The laptop restarts while a round's checks are in flight | "agent task not found"; check resent once without using a delivery attempt | Group continues | Fixed and deployed; resend path shown in tests only (Cloud acceptance) |
 | Timezone handling | Event stored in UTC | Wrong time saved | Reads convert to the owner's zone | Fixed |
 | Over-blocking plan check | Stale Details, a preference, a self-contradicting assessment | Valid plans Blocked | `preference_only`; supplied totals; one re-ask | Fixed |
 | Rule over-capture | "never" in a preference or about a friend | A must-have offered that was not meant | Typed kind and subject | Fixed |
@@ -303,8 +320,30 @@ Deployed 2026-12-04 from commit a9e214c to project gen-lang-client-0023778155, u
 - `scratch/cloud-deployment/check_public.py` (17 of 17): the owner tunnel refuses requests and sign-in without the proxy key (403); a forged proxy key or Authorization from the browser is dropped; wrong password 401; three users sign in through the website (one cookie each); `/api/me`, friends from the coordinator, Home, and an 8-event private calendar read from Nextcloud succeed; API responses are `no-store`; a write without the CSRF token is 403; a connected account has no hosted calendar route; the hosted, Dave and Erin agent cards answer over HTTPS.
 - Offline and boundary behavior before the tunnel existed: API 503 with a plain message, wrong host 307 to the website, dot segments redirected out of `/api` by Google's front end.
 - Budget: $20 for the project, 2026-12-04 to 2026-12-31, alerts at 50%, 80% and 100%, all credits excluded (gross spend).
-- Observed cost: none reported yet; Billing Reports lag by up to a day. The seven-day projection waits for a measured day.
-- Not yet run in the cloud: a full planning group, approval, coordinator redeploy with pending work, representative restart, tunnel recreation and cross-account refusal (Deployment Topology section 10).
+- Measured background usage (`infra/cloud/usage.py`, Cloud Monitoring, 11:04 to 12:04 on 2026-12-04, no browser open, no groups): the coordinator served 3,651 requests (the five accounts' Home polling every five seconds plus the one-minute sweep) with 112.6 billable instance-seconds; the website served none; Firestore performed 6,956 reads and no writes.
+- Seven-day projection from that hour at list prices: 613,368 coordinator requests and 5.25 instance-hours ($0.75 before Cloud Run's monthly free tier) plus 1.17 million Firestore reads ($0.35 gross, $0.25 after the daily free allowance): about $1 per week of idle background. Planning, browser use and group history add to it; the list-price estimate above covers an active week. Tasks, Scheduler, Secret Manager, Artifact Registry, Logging and egress are not in the sample.
+- Billed cost: none reported yet; Billing Reports lag by up to a day.
+- Not yet run: the owner's browser acceptance on the cloud site.
+
+#### Cloud acceptance
+
+`infra/cloud/acceptance.py` runs Deployment Topology section 10 against the live deployment on 2026-12-04, 12:06 to 12:24 Los Angeles time. Three simulated hosted accounts (`ana-516b`, `ben-516b`, `cam-516b`) sign up through the public website; the seeded demo accounts are not used. Evidence: `scratch/cloud-deployment/acceptance/` (`run1-state.json`, `run1.log`, `state.json`, `acceptance.log`).
+
+| Phase | Result |
+| --- | --- |
+| Plan and approval | A three-person group reaches AwaitingOwners in 46 seconds; all three representatives answer `acceptable` over A2A through the hosted tunnel. Three browser approvals reach Agreed with every current approval and A2A check; each owner's calendar holds one "Coffee walk" record (Tuesday 10:00). Repeating an approval of the agreed version and approving a forged version both return 409. |
+| Coordinator replacement | A new revision (`coordinator-00004` to `00005`) replaces the running one while a two-person group is Gathering; the same group completes its round (AwaitingOwners, version 1). The old revision finished the in-flight work during the rollout, so this shows no work is lost on replacement; it does not exercise recovery of work killed mid-step. |
+| Laptop restart | With Ben's private note saved, Ana's approval recorded and Ben's pending, `run.ps1 -Mode Cloud -Action Restart` restarts the representative service, Dave and Erin. Afterwards the note is listed, Ben's pending approval is still waiting, Ana's approval is unchanged, Ben approves and the group reaches Agreed with a "Dinner" record in both calendars. |
+| Isolation | A non-member reading the group gets 403; another account's notes are not listed; Ben's A2A endpoint refuses no key and Ana's key (401). |
+| Tunnel recreation | The owner and hosted tunnels are stopped; `up.ps1 -Mode Cloud` starts new ones, refreshes the enrolled addresses and points the website at the new owner tunnel. `check.py` passes 38 of 38 and a new group reaches both signed-up accounts over the new hosted address. |
+
+The first run (`run1-*`) found three problems:
+
+- **Tunnel repair refused signed-up accounts.** `seed.py --mode cloud` stopped when the cloud state held accounts made through the website, so the repair left the website pointing at a dead tunnel. Cloud seeding now refreshes the hosted address of each signed-up account and leaves its records alone (`infra/local/seed.py`, `refresh_signed_up`). The second run passes with the fix.
+- **A check interrupted by a restart is not resent.** Ben's note saved during an open round re-checks the plan, as designed (version 2; earlier approvals no longer count). Those checks were in flight when the laptop restarted: two attempts found the agent unavailable, and the third, after the restart, got "agent task not found" from both representatives. The group stopped with "Couldn't get Ana's check. Try again." because the "task not found" answer counted as the last of three delivery attempts. The coordinator now resends the saved check once when a participant answers "task not found", without using a delivery attempt (`coordinator/app/decisions.py`, `record_delivery_failure`; the same rule covers asks and agreed-plan notices in `coordinator/app/outbox.py`). `coordinator/tests/test_task_recovery.py` covers two unreachable answers followed by "task not found". The fix is deployed (coordinator revision built from `f6e8f30`). A live rerun (`acceptance.py --only lost_task`, 12:49 to 12:51) restarted the laptop services right after a note re-checked an open plan: both checks found the agents unavailable twice, the third attempt delivered them, and the group reached AwaitingOwners at version 2 instead of stopping. In that run the restart came before the agents accepted the checks, so no task was lost and the resend itself ran only in the test.
+- Two test errors: the calendar check ran the instant the group agreed, before the representatives wrote their records (they appeared within seconds); the A2A refusal check omitted the endpoint's trailing slash and received a redirect. Both are fixed in the script.
+
+The second run (restart, isolation and tunnel phases, after the fixes) passes 18 of 18. The simulated accounts and their groups remain as evidence.
 - `infra/cloud/check.py` repeats the public checks against the live deployment: 38 of 38 pass on 2026-12-04, including every simulated account.
 
 ### Cost of this evaluation
@@ -317,7 +356,8 @@ The v2 run, every section and both planning orders, spent $5.66 of Nebius credit
 2. Stop the setup-chat duration check from failing whole turns (v2 failure 1).
 3. Let the evaluation answer a representative's private question from the case oracle, and keep the JIT setting in the local compose configuration (v2 failures 12 and 13).
 4. Measure again on new frozen cases; v2's cases are no longer held out once these fixes are made against them.
-5. Complete the owner's browser acceptance of the cloud deployment, run its redeploy, restart and tunnel-recreation checks, and replace the cost estimate with observed billing.
+5. Show the lost-task resend live: restart the laptop services after the agents accept a re-check and before they answer (Cloud acceptance).
+6. Complete the owner's browser acceptance of the cloud deployment and replace the cost estimate with observed billing.
 
 ## Repository engineering verification
 

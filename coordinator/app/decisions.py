@@ -7,8 +7,8 @@ External model and network calls remain outside these transactions.
 from google.cloud.firestore import AsyncTransaction, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
-from coordinator.app.lifecycle_rules import (REEVALUATED_STATES, REPLY_TEXT_KEPT, Conflict, Plan, plan_next,
-                                             revise)
+from coordinator.app.lifecycle_rules import (MISSING_TASK_RESEND_SECONDS, MISSING_TASK_RESENDS, REEVALUATED_STATES,
+                                             REPLY_TEXT_KEPT, Conflict, Plan, plan_next, revise)
 
 
 async def record_evaluation(lifecycle, op_id: str, evaluation: dict, task_id: str, context_id: str,
@@ -161,7 +161,9 @@ async def record_delivery_failure(lifecycle, op_id: str, error: str, permanent: 
                                   claim_generation: int | None = None,
                                   missing_task: bool = False, new_request: bool = False) -> float | None:
     """Returns the retry delay in seconds, or None when the dispatch gave up. A missing task is sent again with
-    the same message; `new_request` (an unreadable answer) asks again with a new message."""
+    the same message; the first such resend per dispatch uses no delivery attempt, so a participant restart
+    that also made earlier attempts fail does not block the group. `new_request` (an unreadable answer) asks
+    again with a new message."""
     @async_transactional
     async def run(tx: AsyncTransaction):
         op_ref = lifecycle.db.collection("outbox").document(op_id)
@@ -169,6 +171,14 @@ async def record_delivery_failure(lifecycle, op_id: str, error: str, permanent: 
         if not lifecycle._fenced(op, claim_generation):
             return None
         group, *_ = await lifecycle._load(tx, op["group_id"])
+        resends = op.get("missing_task_resends", 0)
+        if missing_task and op.get("outbound_message") and resends < MISSING_TASK_RESENDS:
+            tx.update(op_ref, {"status": "pending", "polls": 0, "lease_until": None, "last_error": error,
+                               "task_id": None, "context_id": None, "missing_task_resends": resends + 1})
+            target = "the planner" if op["purpose"] == "draft" else f"{op['name']}"
+            lifecycle._event(tx, group, f"{target}'s agent lost the task; sending it again", "delivery")
+            lifecycle._save_group(tx, group)
+            return MISSING_TASK_RESEND_SECONDS
         attempts = op["attempts"] + 1
         limit = group["limits"]["max_delivery_attempts"]
         gave_up = permanent or attempts >= limit

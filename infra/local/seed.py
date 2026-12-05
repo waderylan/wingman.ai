@@ -279,6 +279,16 @@ def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: 
     provisioner.create(profile, password, populate=load_records)
 
 
+def refresh_signed_up(owner_id: str, provisioner: Provisioner, check):
+    """Points the coordinator at the current hosted address of an account signed up through the website. A
+    connected account's address is its own agent's, so it is left alone."""
+    if provisioner.accounts.representative(owner_id) != "hosted":
+        return
+    credentials = load(provisioner.state_root / owner_id / "credentials.json")
+    check(owner_id, credentials)
+    provisioner.coordinator.replace_agent(owner_id, provisioner.agent_url(owner_id), credentials["coordinator_token"])
+
+
 def seed(mode: str = "local"):
     cloud = mode == "cloud"
     if cloud:
@@ -306,9 +316,7 @@ def seed(mode: str = "local"):
     prepare_nextcloud(compose)
     state_root.mkdir(parents=True, exist_ok=True)
     accounts = Accounts(state_root / "accounts.sqlite")
-    unexpected = sorted(set(accounts.usernames()) - set(personas))
-    if cloud and unexpected:
-        raise SystemExit(f"{state_root} holds accounts that are not simulated personas ({', '.join(unexpected)}); nothing changed")
+    signed_up = sorted(set(accounts.usernames()) - set(personas))
     provisioner = Provisioner.from_environment(state_root, config["a2a"]["public_url"], config["coordinator_url"], accounts)
     if cloud:
         db, coordinator = None, CloudCoordinator(config["coordinator_url"])
@@ -337,6 +345,8 @@ def seed(mode: str = "local"):
                       + ("password: DEMO_PASSWORD_" + persona_id.upper() + " in .env.cloud" if cloud else f"password: {persona_id}")
                       + ("  (connected)" if plugin else ""))
     if cloud:
+        for owner_id in signed_up:  # accounts made through the website keep their records; only their address moves
+            refresh_signed_up(owner_id, provisioner, check)
         coordinator.befriend({persona_id: load(state_root / persona_id / "credentials.json")["owner_token"]
                               for persona_id in personas})
     else:

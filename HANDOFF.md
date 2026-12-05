@@ -4,7 +4,9 @@
 
 - Cloud deployment per `docs/Deployment_Topology.md` is deployed on `main` (commit a9e214c plus the cloudflared default-path fix and docs). Website `https://web-50928469041.us-central1.run.app`, coordinator `https://coordinator-50928469041.us-central1.run.app`, project gen-lang-client-0023778155, us-central1, production Firestore. Not pushed.
 - Automated public checks pass: `scratch/cloud-deployment/check_public.py` (17 of 17) and `deploy.sh` verification. Results are in `docs/EVALUATION.md`, Cloud deployment.
-- Open: owner browser acceptance; a full cloud planning group and approval; section 10 redeploy, representative restart and tunnel recreation rows; measured cost and the seven-day projection (Billing Reports lag up to a day). Budget "Capstone cloud deployment" is $20 with 50/80/100% alerts.
+- Branch `cloud-acceptance` adds `infra/cloud/usage.py` (idle hour: about $1 per week), `infra/cloud/acceptance.py` (section 10: second run 18 of 18), `evals/cloud_attack.py` (atk-20 on the cloud: 5 of 5) and the cloud-seed fix for website-made accounts. Results are in `docs/EVALUATION.md`.
+- Simulated accounts `ana-516b`, `ben-516b`, `cam-516b` (hosted) and `dan-28da` (connected to the stopped hostile agent) exist in the cloud deployment with their groups, kept as evidence; their passwords are in `scratch/cloud-deployment/acceptance/state.json` and the attack's `result.json`.
+- Open: owner browser acceptance; billed cost (Billing Reports lag up to a day); the lost-task resend is deployed; a live restart reproduced the group recovering but not the lost task itself. Budget "Capstone cloud deployment" is $20 with 50/80/100% alerts.
 
 ## Running
 
