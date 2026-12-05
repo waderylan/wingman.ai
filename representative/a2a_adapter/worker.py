@@ -349,7 +349,7 @@ class CoordinationWorker:
             if self.evidence:
                 self.evidence.settle_choices(request["group_id"])
             return {**result, "trace": trace}
-        if preferences or ("spending_scope" in request["terms"] and not unresolved_fields(request["fields"], request["terms"])):
+        if preferences:
             # The main evaluation and the note checks do not depend on each other, so they run together.
             outcomes = await asyncio.gather(self._main_evaluation(request, profile),
                                             self._verify_note_evidence(request, answer, notes), return_exceptions=True)
