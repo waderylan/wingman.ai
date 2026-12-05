@@ -102,7 +102,7 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
         "No required spending excludes all such commitments; only a plan with that scope records its cost as 0, meaning nobody must pay for it, which is not a claim about market prices. A paid plan is allowed unless the request excludes spending. A paid or ambiguous service cannot evade a budget through that scope. "
         "Known fees with unknown mandatory components do not establish a complete required total. Owner-supplied estimates remain estimates, not guaranteed external facts, yet a supplied total counts as complete for its amount. "
         "Details need not be exact. An estimate in estimates, or a detail the plan states as an estimate such as a likely length, is acceptable when sources or reasoning support it: it is neither a conflict, missing information nor a claim of a complete total. Code compares caps with an estimate's high end. "
-        "An unknown price, with or without an estimate, is valid; people decide with the plan's description. Unresolved spending scope is a valid partial term that code blocks until resolved. "
+        "An unknown price, with or without an estimate, is valid; people decide with the plan's description. When unsure whether the plan needs spending, spending_required with an unknown price is the right scope. "
         "Return conflict for a definite contradiction or a false claim of a complete total, uncertain when the terms cannot reliably express a consequential requirement, or consistent when these exact terms honor the public request. "
         "A stated preference, favorite or ranking is not a requirement when the request accepts other choices: set preference_only when it is all the terms miss. "
         "Select existing requirement IDs and term fields; code attaches their original values. Give one short factual reason and a specific question only for uncertainty. "
@@ -120,18 +120,33 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
                          {"role": "user", "content": str(exc) + ". Correct the check without changing the proposed terms."}]
 
 
-def required_spending_terms(definition, request, terms, check):
-    """The terms corrected to the check's independent assessment that spending is required, or None.
-
-    The draft's amounts become unknown, since the draft priced nothing; a request-fixed scope is never changed."""
+def with_required_spending(definition, request, terms):
+    """The terms declaring required spending with every amount that scope governs unknown, or None when the request
+    fixes the scope or the corrected terms no longer hold. The draft priced nothing, so its amounts become unknown."""
     from coordinator.app.proposals import bound_errors
-    if (check.get("spending_assessment") or {}).get("scope") != "spending_required" \
-            or terms.get("spending_scope") in (None, "spending_required") or "spending_scope" in request["values"]:
+    if "spending_scope" in request["values"]:
         return None
     corrected = {**terms, "spending_scope": "spending_required"}
     corrected.update({f["name"]: None for f in definition["proposal_fields"]
                       if f.get("unit") == "usd" and (f.get("applicable_when") or {}).get("field") == "spending_scope"})
     return None if bound_errors(definition, request, corrected) else corrected
+
+
+def required_spending_terms(definition, request, terms, check):
+    """The terms corrected to the check's independent assessment that spending is required, or None."""
+    if (check.get("spending_assessment") or {}).get("scope") != "spending_required" \
+            or terms.get("spending_scope") in (None, "spending_required"):
+        return None
+    return with_required_spending(definition, request, terms)
+
+
+def settled_spending_terms(definition, request, terms):
+    """Terms that leave spending unresolved become required spending at an unknown price: not knowing what a plan
+    costs is the planner's uncertainty, never missing input from an owner, and people decide with the plan's description."""
+    spec = next((f for f in definition["proposal_fields"] if f["name"] == "spending_scope"), {})
+    if terms.get("spending_scope") not in spec.get("unresolved_values", []):
+        return None
+    return with_required_spending(definition, request, terms)
 
 
 def doubted_prices(check, fields):
@@ -158,13 +173,12 @@ def without_doubted_prices(check, fields, terms):
 
 
 def allows_proposal(check, fields, terms):
-    """Explicitly represented uncertainty permits checks, while code still blocks owner approval. A dispute about an
-    estimable price that the terms already leave unknown does not stop a plan."""
-    from schemas.proposals import unresolved_fields
+    """A plan may be installed unless the check found a definite conflict. An uncertain check is no reason to withhold
+    a plan: members check it and owners decide with its description. A dispute about an estimable price that the
+    terms already leave unknown is not a conflict."""
     if spending_assessment_errors(terms, check.get("spending_assessment"), check.get("supplied_amounts", [])):
         return False
     doubted = doubted_prices(check, fields)
     if doubted and not any(terms.get(name) is not None or estimate(fields, terms, name) for name in doubted):
         return True
-    return check["status"] == "consistent" or (
-        check["status"] == "uncertain" and check.get("field") in unresolved_fields(fields, terms))
+    return check["status"] != "conflict"

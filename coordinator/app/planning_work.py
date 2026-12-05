@@ -179,8 +179,11 @@ async def _strategy_draft(dispatcher, op_id, op, group):
             return
         output, errors = planner.parse(answer.text)
         if purpose == "binding" and not errors and isinstance(output.get("terms"), dict):
+            from coordinator.app.consistency import settled_spending_terms
             output["terms"] = with_free_costs(group["proposal_fields"],
                                               without_empty_estimates(group["proposal_fields"], output["terms"]))
+            output["terms"] = settled_spending_terms(domains()[group["domain"]], group["request"],
+                                                     output["terms"]) or output["terms"]
         errors = errors or validate(output)
         if not errors and purpose == "binding":
             from coordinator.app.consistency import (allows_proposal, check_public_plan, required_spending_terms,
@@ -206,14 +209,8 @@ async def _strategy_draft(dispatcher, op_id, op, group):
                 check = await check_public_plan(definition, group["request"], unpriced, complete_check,
                                                 members=group["members"])
             await dispatcher.lifecycle.record_public_check(op_id, generation, output["terms"], check)
-            if check["status"] == "uncertain" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
-                from schemas.proposals import unresolved_fields
-                await dispatcher._record_rejection(op_id, purpose, correction_turn, [
-                    "Public requirements uncertain: " + json.dumps(check, ensure_ascii=False)])
-                await finish({"action": "stop", "reason": planner.unconfirmed_blocker(group, check["field"]),
-                              "unknown_fields": unresolved_fields(group["proposal_fields"], output["terms"])})
-                return
-            elif check["status"] == "conflict" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
+            # Only a definite conflict stops a plan; when the check is unsure, members check it and owners decide.
+            if not allows_proposal(check, group["proposal_fields"], output["terms"]):
                 last_conflict = check
                 errors = ["Public requirements conflict: " + json.dumps(check, ensure_ascii=False)]
         if not errors:

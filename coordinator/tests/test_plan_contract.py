@@ -204,6 +204,14 @@ def test_unconfirmed_details_without_a_supplied_total_leave_the_price_unknown_an
     assert not allows_proposal(check, PLAN["proposal_fields"], terms(spending_scope="spending_required", cost_per_person_usd=18))
 
 
+def test_an_assessment_that_cannot_tell_does_not_contradict_required_spending_at_an_unknown_price():
+    from schemas.proposals import spending_assessment_errors
+    unsure = {"scope": "unresolved", "complete_total": False, "reason": "The rate is not stated."}
+    assert spending_assessment_errors(terms(spending_scope="spending_required", cost_per_person_usd=None), unsure) == []
+    assert spending_assessment_errors(terms(spending_scope="spending_required", cost_per_person_usd=30), unsure)
+    assert spending_assessment_errors(terms(spending_scope="no_required_spending", cost_per_person_usd=0), unsure)
+
+
 def test_supplied_total_does_not_override_a_conflicting_cap():
     from coordinator.app.consistency import check_public_plan
     draft = {**request(spending_scope="spending_required", cost_per_person_usd=40, budget_cap_usd=30), "details": STALE_FEE}
