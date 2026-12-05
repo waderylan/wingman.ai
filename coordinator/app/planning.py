@@ -572,7 +572,8 @@ def binding_errors(group, output, strategy, versions, context):
         errors += planner.declined_errors(group, versions, output["terms"], context)
         errors += planner.known_time_errors(group, versions, output["terms"], context)
     for choice in _proposal(strategy)["choice_priority"]:
-        if not choice["values"]:
+        # Whether a plan costs money is a fact the public check judges, not a choice the strategy can fix in advance.
+        if not choice["values"] or choice["field"] == "spending_scope":
             continue
         selected = output["terms"].get(choice["field"])
         if selected not in choice["values"]:

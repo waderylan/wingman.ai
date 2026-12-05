@@ -78,13 +78,13 @@ def test_a_cap_is_compared_with_the_high_end_of_an_estimate():
     assert (over["status"], over["value_basis"], within["status"]) == ("not_met", "estimate", "met")
 
 
-async def started(request, *answers, a2a=None):
+async def started(request, *answers, a2a=None, plan=None, model=None):
     lifecycle, db = await new_store()
     g, _ = await lifecycle.create({"id": "a", "name": "A", "agent_id": "rep-a"}, request, PLAN,
                                   [{"id": "b", "name": "B", "agent_id": "rep-b"}])
     await lifecycle.join(g, "a", SHARES)
     [draft] = await lifecycle.join(g, "b", SHARES)
-    model = Model(strategy(), *answers)
+    model = model or Model(plan or strategy(), *answers)
     d, scheduled = await dispatcher(db, lifecycle, a2a=a2a, model=model)
     await d.run(draft)
     await d.run(next(op for op, _ in scheduled if op.endswith(".s0")))
@@ -100,6 +100,48 @@ def test_a_draft_that_leaves_out_required_spending_is_corrected_not_blocked():
         assert state["state"] == "Evaluating"
         assert (v1["terms"]["spending_scope"], v1["terms"]["cost_per_person_usd"]) == ("spending_required", None)
         assert [t["spending_scope"] for t in model.checked] == ["no_required_spending", "spending_required"]
+    asyncio.run(run())
+
+
+@emulator
+def test_spending_found_after_the_strategy_said_free_is_corrected_not_blocked():
+    """Live failure: the strategy fixed spending_scope to no_required_spending before the green fee was seen."""
+    async def run():
+        free = {k: v for k, v in estimated(spending_scope="no_required_spending", cost_per_person_usd=0).items()
+                if k != "estimates"}
+        planned = strategy(priority=[{"field": "spending_scope", "values": ["no_required_spending"]}])
+        lifecycle, _, g, _ = await started(paid_request(), {"action": "propose", "terms": free, "note": ""}, plan=planned)
+        assert (await group(lifecycle, g))["state"] == "Evaluating"
+        v1 = await proposal(lifecycle, g, 1)
+        assert (v1["terms"]["spending_scope"], v1["terms"]["cost_per_person_usd"]) == ("spending_required", None)
+    asyncio.run(run())
+
+
+class DisputingModel(Model):
+    """The public check disputes any stated price or estimate and accepts the plan once the price is unknown."""
+
+    async def complete_json(self, messages, schema, purpose):
+        if purpose["purpose"] != "public_consistency":
+            return await super().complete_json(messages, schema, purpose)
+        terms = json.loads(messages[1]["content"])["proposed_terms"]
+        self.checked.append(terms)
+        answer = check_answer()
+        if terms.get("estimates"):
+            answer.update(status="uncertain", field="cost_per_person_usd", requirement_ids=["contract:cost_per_person_usd"],
+                          term_fields=["cost_per_person_usd"], reason="The cited rates are higher than the estimate.",
+                          question="What is the green fee?")
+        return Answer(text=json.dumps(answer), provider="test", model="test", seconds=0.0, usage={})
+
+
+@emulator
+def test_a_disputed_estimate_becomes_an_unknown_price_and_the_plan_goes_on():
+    """Live failure: a $35-65 estimate the sources contradicted stopped planning."""
+    async def run():
+        model = DisputingModel(strategy(), {"action": "propose", "terms": estimated(low=35, high=65), "note": ""})
+        lifecycle, _, g, _ = await started(paid_request(), model=model)
+        assert (await group(lifecycle, g))["state"] == "Evaluating"
+        v1 = await proposal(lifecycle, g, 1)
+        assert v1["terms"]["cost_per_person_usd"] is None and not v1["terms"].get("estimates")
     asyncio.run(run())
 
 
