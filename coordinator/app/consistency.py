@@ -33,7 +33,8 @@ def check_input(definition, request, terms, *, members=()):
                          if field["name"] in request["values"] and not field.get("role") and not field.get("constrains")
                          and not field.get("prices") and not field.get("unit") and field.get("sets") != "activity"})
     requirements.update({"contract:" + field["name"]: field["description"] for field in definition["proposal_fields"]
-                         if field.get("generated") or field.get("applicable_when") or field.get("unresolved_values")})
+                         if field.get("generated") or field.get("applicable_when") or field.get("unresolved_values")
+                         or field["type"] == "estimates"})
     for index, source in enumerate(request.get("research", {}).get("sources", [])[-3:]):
         requirements[f"source:{index}"] = {key: source.get(key) for key in ("candidate", "quote", "price", "price_quote")}
     supplied = {name: terms[name] for name in supplied_amounts(definition, request["values"], terms)}
@@ -99,7 +100,8 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
         "Independently fill spending_assessment from all concrete participant commitments before judging consistency. Every required purchase, consumable or paid service counts, including what each person orders or pays individually. " + SPENDING_RULE + " Absence of a shared purchase, deposit, booking or paid reservation does not remove individual required spending. Do not copy the declared spending scope as your assessment. "
         "No required spending excludes all such commitments; only a plan with that scope records its cost as 0, meaning nobody must pay for it, which is not a claim about market prices. A paid plan is allowed unless the request excludes spending. A paid or ambiguous service cannot evade a budget through that scope. "
         "Known fees with unknown mandatory components do not establish a complete required total. Owner-supplied estimates remain estimates, not guaranteed external facts, yet a supplied total counts as complete for its amount. "
-        "Explicitly unknown costs and unresolved spending scope are valid partial terms; code blocks approval until resolved. "
+        "Details need not be exact. An estimate in estimates, or a detail the plan states as an estimate such as a likely length, is acceptable when sources or reasoning support it: it is neither a conflict, missing information nor a claim of a complete total. Code compares caps with an estimate's high end. "
+        "Explicitly unknown costs without an estimate and unresolved spending scope are valid partial terms; code blocks approval until resolved. "
         "Return conflict for a definite contradiction or a false claim of a complete total, uncertain when the terms cannot reliably express a consequential requirement, or consistent when these exact terms honor the public request. "
         "A stated preference, favorite or ranking is not a requirement when the request accepts other choices: set preference_only when it is all the terms miss. "
         "Select existing requirement IDs and term fields; code attaches their original values. Give one short factual reason and a specific question only for uncertainty. "
@@ -115,6 +117,20 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
                 raise ValueError("The public plan check did not establish a reliable result") from None
             messages += [{"role": "assistant", "content": json.dumps(output)},
                          {"role": "user", "content": str(exc) + ". Correct the check without changing the proposed terms."}]
+
+
+def required_spending_terms(definition, request, terms, check):
+    """The terms corrected to the check's independent assessment that spending is required, or None.
+
+    The draft's amounts become unknown, since the draft priced nothing; a request-fixed scope is never changed."""
+    from coordinator.app.proposals import bound_errors
+    if (check.get("spending_assessment") or {}).get("scope") != "spending_required" \
+            or terms.get("spending_scope") in (None, "spending_required") or "spending_scope" in request["values"]:
+        return None
+    corrected = {**terms, "spending_scope": "spending_required"}
+    corrected.update({f["name"]: None for f in definition["proposal_fields"]
+                      if f.get("unit") == "usd" and (f.get("applicable_when") or {}).get("field") == "spending_scope"})
+    return None if bound_errors(definition, request, corrected) else corrected
 
 
 def allows_proposal(check, fields, terms):

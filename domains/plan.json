@@ -65,7 +65,15 @@
           "unresolved"
         ]
       },
-      "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending."
+      "estimable": true,
+      "description": "Supported total required spending per person, including mandatory components; null when the exact total is not established, with an estimate in estimates when sources or reasoning support one. It is 0 only for a plan declared no_required_spending."
+    },
+    {
+      "name": "estimates",
+      "label": "Estimates",
+      "type": "estimates",
+      "required": false,
+      "description": "Estimates for estimable fields whose exact value is not established: the field name mapped to {low, high} in that field's unit, low may equal high. Base each on cited sources or stated reasoning; the exact field stays null. An estimate is not a claim of an exact or complete value."
     }
   ],
   "request_fields": [

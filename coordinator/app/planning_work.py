@@ -13,7 +13,7 @@ from coordinator.app.conversation import when_text
 from coordinator.app.lifecycle import now
 from coordinator.app.model_client import ModelError
 from schemas.validation import schema
-from schemas.proposals import domains, with_free_costs
+from schemas.proposals import domains, with_free_costs, without_empty_estimates
 from schemas.research import research_criteria, prepare_research
 from shared.web_search import Tavily, SearchUnavailable, discover_options
 
@@ -179,17 +179,25 @@ async def _strategy_draft(dispatcher, op_id, op, group):
             return
         output, errors = planner.parse(answer.text)
         if purpose == "binding" and not errors and isinstance(output.get("terms"), dict):
-            output["terms"] = with_free_costs(group["proposal_fields"], output["terms"])
+            output["terms"] = with_free_costs(group["proposal_fields"],
+                                              without_empty_estimates(group["proposal_fields"], output["terms"]))
         errors = errors or validate(output)
         if not errors and purpose == "binding":
-            from coordinator.app.consistency import allows_proposal, check_public_plan
+            from coordinator.app.consistency import allows_proposal, check_public_plan, required_spending_terms
             async def complete_check(messages, schema, attempt):
                 checked = await dispatcher.model.complete_json(messages, schema,
                     {**dispatcher._model_purpose(op_id, op, group, "public_consistency"),
                      "binding_turn": correction_turn, "correction_turn": attempt})
                 return json.loads(checked.text)
-            check = await check_public_plan(domains()[group["domain"]], group["request"], output["terms"], complete_check,
+            definition = domains()[group["domain"]]
+            check = await check_public_plan(definition, group["request"], output["terms"], complete_check,
                                             members=group["members"])
+            # Required spending the draft left out is corrected in the terms and checked again, not a conflict.
+            corrected = required_spending_terms(definition, group["request"], output["terms"], check)
+            if corrected and not validate({**output, "terms": corrected}):
+                output["terms"] = corrected
+                check = await check_public_plan(definition, group["request"], corrected, complete_check,
+                                                members=group["members"])
             await dispatcher.lifecycle.record_public_check(op_id, generation, output["terms"], check)
             if check["status"] == "uncertain" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
                 from schemas.proposals import unresolved_fields

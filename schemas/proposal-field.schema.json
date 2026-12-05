@@ -8,7 +8,7 @@
   "required": ["name", "type", "description"],
   "properties": {
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
-    "type": { "enum": ["string", "number", "datetime", "enum", "list"], "description": "list is for request fields only: a list of choices for the proposal field named in choices_for" },
+    "type": { "enum": ["string", "number", "datetime", "enum", "list", "estimates"], "description": "list is for request fields only: a list of choices for the proposal field named in choices_for. estimates is for proposal fields only: estimable field names mapped to {low, high}" },
     "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Short name shown to people" },
     "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
     "values": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Allowed values for an enum field" },
@@ -16,6 +16,7 @@
     "maximum": { "type": "number" },
     "maxLength": { "type": "integer", "minimum": 1, "maximum": 2000 },
     "generated": { "type": "boolean", "description": "A descriptive proposal term the coordinator may reason about within the reviewed goal; never monetary authority" },
+    "estimable": { "type": "boolean", "description": "Proposal number fields: when the exact value is not established, the estimates field may give a {low, high} estimate in its place" },
     "unresolved_values": { "type": "array", "items": { "type": "string" }, "description": "Enum values that require clarification before approval" },
     "applicable_when": {
       "type": "object", "additionalProperties": false, "required": ["field", "values"],

@@ -105,7 +105,7 @@ def test_a_missing_amount_is_not_something_a_replacement_strategy_may_change_but
 
 def test_binding_provider_schema_requires_exact_terms_and_null_unused_decisions():
     validate = Draft202012Validator(planning.binding_schema(configured()))
-    assert list(validate.iter_errors(binding())) == []
+    assert list(validate.iter_errors(binding(estimates=None))) == []
     for value in ({**binding(), "asks": []}, {**binding(), "reason": "reason"}, {**binding(), "terms": None}):
         assert list(validate.iter_errors(value))
 

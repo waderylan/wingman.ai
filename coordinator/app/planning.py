@@ -11,7 +11,8 @@ from coordinator.app.proposals import amount_supplied, bound_errors
 from schemas.planning import (
     conflict_value, strategy_format_errors, strategy_schema as _strategy_schema, strategy_value,
 )
-from schemas.proposals import aware_time, free_fields, same_value, unresolved_fields, with_free_costs
+from schemas.proposals import (aware_time, bound_value, estimates_field, free_fields, same_value, unresolved_fields,
+                              with_free_costs)
 from schemas.requests import choice_sets, fixed_fields, fixed_values
 
 
@@ -534,7 +535,8 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
         errors += dependency_errors
         if not dependency_errors:
             record = _resolve(group, strategy, source["reference"], context)
-            if not all(_limit_matches(terms.get(source["field"]), rule) for rule in record["limits"]):
+            if not all(_limit_matches(bound_value(group["proposal_fields"], terms, source["field"], rule.get("op")), rule)
+                       for rule in record["limits"]):
                 errors.append(f"{source['field']}: violates the cited shared limit")
     return errors
 
@@ -550,8 +552,11 @@ def _with_choice_price(group, terms, field, value):
 
 
 def binding_errors(group, output, strategy, versions, context):
-    errors = [f"{'/'.join(map(str, e.path))}: {e.message}"
-              for e in Draft202012Validator(binding_schema(group)).iter_errors(output)]
+    schema = binding_schema(group)
+    # Code drops an empty estimate before validation (planning_work), so the terms need not carry one.
+    schema["properties"]["terms"]["required"] = [name for name in schema["properties"]["terms"]["required"]
+                                                 if name != estimates_field(group["proposal_fields"])]
+    errors = [f"{'/'.join(map(str, e.path))}: {e.message}" for e in Draft202012Validator(schema).iter_errors(output)]
     if errors:
         return errors
     if output.get("asks") is not None or output.get("reason") is not None:

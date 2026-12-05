@@ -64,8 +64,13 @@ export const windowOf = (fields) => {
 export const fieldApplies = (field, terms) => !field.applicable_when
   || field.applicable_when.values.includes(terms[field.applicable_when.field]);
 
+// "About $60–$75 (estimate)", or "About $65 (estimate)" when both ends agree.
+export const estimateText = (field, { low, high }) =>
+  `About ${low === high ? formatValue(field, low) : `${formatValue(field, low)}–${formatValue(field, high)}`} (estimate)`;
+
 // One row per field to show, with the time window's two fields joined into one "When" row.
 export function planRows(fields, terms, timeZone) {
+  const estimates = terms[(fields ?? []).find((f) => f.type === "estimates")?.name] ?? {};
   const window = windowOf(fields);
   const rows = window
     ? [{ key: "when", label: "When", value: formatWhen(terms[window[0].name], terms[window[1].name], timeZone) }]
@@ -74,11 +79,12 @@ export function planRows(fields, terms, timeZone) {
   const free = (fields ?? []).filter((f) => f.unit === "usd" && f.applicable_when
     && f.applicable_when.field in terms && !fieldApplies(f, terms));
   for (const field of fields ?? []) {
-    if (window?.includes(field) || free.some((f) => f.applicable_when.field === field.name)) continue;
+    if (window?.includes(field) || field.type === "estimates" || free.some((f) => f.applicable_when.field === field.name)) continue;
     const isFree = free.includes(field);
     if (!isFree && (!(field.name in terms) || !fieldApplies(field, terms))) continue;
+    const estimate = terms[field.name] == null ? estimates[field.name] : null;
     rows.push({ key: field.name, label: field.label ?? humanize(field.name),
-      value: isFree ? "Free" : formatValue(field, terms[field.name], timeZone) });
+      value: isFree ? "Free" : estimate ? estimateText(field, estimate) : formatValue(field, terms[field.name], timeZone) });
   }
   return rows;
 }

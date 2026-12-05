@@ -173,7 +173,8 @@ def test_output_schema_lists_every_field_and_limits_choices(domain_id):
          "request": {"values": {}, "timezone": "UTC", "title": "", "details": ""}}
     schema = planner.output_schema(g)
     terms_schema = schema["properties"]["terms"]["anyOf"][0]
-    assert terms_schema["required"] == [f["name"] for f in domain["proposal_fields"] if f.get("required") is not False]
+    assert terms_schema["required"] == [f["name"] for f in domain["proposal_fields"]
+                                        if f.get("required") is not False or f["type"] == "estimates"]
 
 
 def test_a_long_planner_note_is_cut_between_sentences_or_words():

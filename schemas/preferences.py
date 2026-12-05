@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.proposals import free_fields
+from schemas.proposals import bound_value, free_fields
 
 OPS = {"<=": operator.le, "<": operator.lt, ">=": operator.ge, ">": operator.gt,
        "==": operator.eq, "!=": operator.ne,
@@ -75,6 +75,10 @@ def check_preferences(preferences: list[dict], terms: dict, fields: list[dict] =
         field = preference.get("field") or (assessment or {}).get("field") or default_field
         actual = terms.get(field)
         status, question, basis = "unknown", "", "proposal"
+        if actual is None and "field" in preference:
+            # An estimate is compared at the end that could break the limit.
+            actual = bound_value(fields, terms, field, preference["op"])
+            basis = "estimate" if actual is not None else basis
         # This is monetary exposure of the approved terms, not an invented market price.
         free = preference.get("field") in free_fields(fields, terms)
         if free:

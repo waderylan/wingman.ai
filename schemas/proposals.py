@@ -90,6 +90,82 @@ def with_free_costs(fields: list[dict], terms: dict) -> dict:
     return {**terms, **{name: 0 for name in free_fields(fields, terms)}}
 
 
+def estimates_field(fields: list[dict]) -> str | None:
+    return next((f["name"] for f in fields if f["type"] == "estimates"), None)
+
+
+def estimate(fields: list[dict], terms: dict, name: str) -> dict | None:
+    """The {low, high} estimate stated for an estimable field, if any."""
+    key = estimates_field(fields)
+    stated = terms.get(key) if key else None
+    found = stated.get(name) if isinstance(stated, dict) else None
+    return found if isinstance(found, dict) else None
+
+
+def without_empty_estimates(fields: list[dict], terms: dict) -> dict:
+    """Drop null estimate entries, and the estimates term when nothing is estimated."""
+    key = estimates_field(fields)
+    if not key or key not in terms or not (terms[key] is None or isinstance(terms[key], dict)):
+        return terms
+    kept = {name: value for name, value in (terms[key] or {}).items() if value is not None}
+    return {**{k: v for k, v in terms.items() if k != key}, **({key: kept} if kept else {})}
+
+
+def amount_key(fields: list[dict], terms: dict, name: str) -> tuple:
+    """A number field's exact value together with its estimate, so a changed estimate counts as a changed value."""
+    found = estimate(fields, terms, name)
+    return terms.get(name), found and (found.get("low"), found.get("high"))
+
+
+def without_amount(fields: list[dict], terms: dict, name: str, ignored=frozenset()) -> dict:
+    """The terms apart from one number field, its estimate and the `ignored` fields."""
+    key = estimates_field(fields)
+    rest = {k: v for k, v in terms.items() if k != name and k not in ignored and k != key}
+    stated = terms.get(key) if key else None
+    if isinstance(stated, dict) and {k: v for k, v in stated.items() if k != name}:
+        rest[key] = {k: v for k, v in stated.items() if k != name}
+    return rest
+
+
+def bound_value(fields: list[dict], terms: dict, name: str, op: str):
+    """The value a limit compares: the exact value, else the estimate's high end for an upper limit and its low end
+    for a lower limit. Other comparisons use an estimate only when its ends are equal."""
+    if terms.get(name) is not None:
+        return terms[name]
+    found = estimate(fields, terms, name)
+    if not found:
+        return None
+    if op in ("<=", "<"):
+        return found["high"]
+    if op in (">=", ">"):
+        return found["low"]
+    return found["low"] if found["low"] == found["high"] else None
+
+
+def estimate_errors(fields: list[dict], terms: dict, name: str) -> list[str]:
+    stated = terms.get(name)
+    if stated is None:
+        return []
+    if not isinstance(stated, dict):
+        return [f"{name}: must map estimable fields to {{low, high}}"]
+    by_name = {f["name"]: f for f in fields}
+    errors = []
+    for target, value in stated.items():
+        spec = by_name.get(target)
+        if value is None:
+            continue
+        if not spec or not spec.get("estimable") or spec["type"] != "number":
+            errors.append(f"{name}: {target} is not an estimable field")
+        elif not field_applies(spec, terms):
+            errors.append(f"{name}: {target} is outside the declared scope")
+        elif terms.get(target) is not None:
+            errors.append(f"{name}: {target} already has an exact value")
+        elif not (isinstance(value, dict) and set(value) == {"low", "high"} and is_number(value["low"], spec)
+                  and is_number(value["high"], spec) and value["low"] <= value["high"]):
+            errors.append(f"{name}: {target} needs low and high within its bounds, low not above high")
+    return errors
+
+
 def only_free_costs(reasons: list[dict], free: set[str]) -> bool:
     """Whether a model's only complaint is a missing amount on a free plan."""
     return bool(reasons) and all(r["category"] == "missing_information" and r.get("field") in free for r in reasons)
@@ -103,10 +179,11 @@ def shown_value(field: dict, value) -> str:
 
 
 def unresolved_fields(fields: list[dict], terms: dict) -> list[str]:
-    """Unknown required spending and unresolved applicability cannot establish agreement."""
+    """Unknown required spending and unresolved applicability cannot establish agreement; an estimate settles an
+    unknown amount."""
     return [f["name"] for f in fields if (
         f["type"] == "number" and f.get("unit") == "usd" and field_applies(f, terms)
-        and f["name"] in terms and terms[f["name"]] is None)
+        and f["name"] in terms and terms[f["name"]] is None and not estimate(fields, terms, f["name"]))
         or terms.get(f["name"]) in f.get("unresolved_values", [])]
 
 
@@ -120,11 +197,14 @@ def term_errors(fields: list[dict], terms: dict) -> list[str]:
         value = terms.get(name)
         if name not in terms and field.get("required") is False:
             continue
+        if kind == "estimates":
+            errors += estimate_errors(fields, terms, name)
+            continue
         if not field_applies(field, terms):
             if value is not None and not (field.get("unit") == "usd" and is_number(value, field) and value == 0):
                 errors.append(f"{name}: outside the declared scope")
             continue
-        if name in unknown:
+        if name in unknown or value is None and estimate(fields, terms, name):
             continue
         condition = field.get("applicable_when")
         if kind == "number" and field.get("unit") == "usd" and is_number(value, field) and value > 0 and condition and condition["field"] in unknown:

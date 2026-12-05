@@ -44,6 +44,15 @@ test("plan rows use local time and show a plan without required spending as free
   assert.equal(planRows(fields, { ...paid, cost_per_person_usd: 0 }, LA).find((row) => row.key === "cost_per_person_usd").value, "$0");
 });
 
+test("an estimated amount reads as an estimate and the estimates term gets no row of its own", () => {
+  const paid = { ...terms, spending_scope: "spending_required", estimates: { cost_per_person_usd: { low: 60, high: 75 } } };
+  const rows = planRows(fields, paid, LA);
+  assert.equal(rows.find((row) => row.key === "cost_per_person_usd").value, "About $60–$75 (estimate)");
+  assert.equal(rows.find((row) => row.key === "estimates"), undefined);
+  const single = { ...paid, estimates: { cost_per_person_usd: { low: 65, high: 65 } } };
+  assert.equal(planRows(fields, single, LA).find((row) => row.key === "cost_per_person_usd").value, "About $65 (estimate)");
+});
+
 test("changed rows keep the previous value only where it differs", () => {
   const previous = { ...terms, plan: "Reserve a workshop.", spending_scope: "spending_required", cost_per_person_usd: 30 };
   assert.deepEqual(changedRows(fields, previous, terms, LA).filter((r) => r.before).map((r) => [r.label, r.before, r.value]), [

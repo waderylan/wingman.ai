@@ -38,7 +38,7 @@ Rules:
 - Times: choose start and end inside the request's earliest and latest times. Honor a supplied length; otherwise propose a reasonable duration for the actual activity. Write ISO 8601 with the request timezone offset ({timezone}).
 - A window bounded by midnight can express flexible dates, not a requested midnight departure. Prefer reasonable daytime start/end times when the request does not specify a time of day, while respecting shared availability and duration.
 - Copy fixed values exactly. For generated descriptive terms, reason about a concrete useful plan from the goal, shared requirements and evidence. Unfamiliar activities need no template. Include relevant meeting arrangements, resources and commitments; do not invent verified external facts. When named options exist, choose from them with the selected option's price.
-- Respect the reviewed spending scope. Count every participant's required purchases, consumables and paid services regardless of who pays, including individual payments. No shared purchase, booking or paid reservation does not remove those commitments. {spending_rule} Never add things to buy or bring, supplies, food, equipment or fees that the goal, requirements and shared evidence do not call for. No required spending excludes all monetary commitments; such a plan is free, its cost is 0 and nothing about it is missing. A paid or ambiguous commitment needs a reviewed scope change. Required unknown amounts and unresolved applicability cannot establish affordability or approval. Never replace an unknown required cost with a cap, zero or an invented estimate.
+- Respect the reviewed spending scope. Count every participant's required purchases, consumables and paid services regardless of who pays, including individual payments. No shared purchase, booking or paid reservation does not remove those commitments. {spending_rule} Never add things to buy or bring, supplies, food, equipment or fees that the goal, requirements and shared evidence do not call for. No required spending excludes all monetary commitments; such a plan is free, its cost is 0 and nothing about it is missing. A paid or ambiguous commitment needs a reviewed scope change. Unresolved applicability cannot establish affordability or approval. When an estimable amount is not exactly established, keep it null and give a low-high estimate in estimates from shared sources or stated reasoning (low equals high for a single figure), and call it an estimate in the plan. Never replace an unknown required cost with a cap, zero or an unsupported estimate. Other details you can only estimate, such as a likely length, may be stated in the plan as estimates.
 - A member's decline reason in versions.declines binds the next plan: after "day" choose another date, after "time" a time clear of the declined one.
 - Never propose terms already tried. After an objection, change what the objection names: a busy member needs another time, a must-have on a field needs another value for that field.
 - With no versions yet, propose a plan; do not ask. After a schedule conflict, ask that member for availability if they share it (every round), then choose a time from open_times. Ask only after an objection, only for an item in that member's "askable" list ("availability", or "limit:<field>" asked as item "limit" with that field), and never twice for the same item. If nothing useful is shared, propose a different plan instead.
@@ -52,7 +52,7 @@ def planner_input(group: dict, versions: list[dict], context: list[dict], now: d
     """Everything the planner sees. Each key is copied from the group by name; nothing else is read."""
     request = group["request"]
     keep = ("name", "label", "type", "description", "values", "unit", "role", "sets", "choices_for", "prices", "constrains",
-            "required", "generated", "maxLength", "applicable_when", "unresolved_values")
+            "required", "generated", "maxLength", "applicable_when", "unresolved_values", "estimable")
     return {
         "now": now.isoformat(),
         "group_type": group["domain_title"],
@@ -83,7 +83,15 @@ def output_schema(group: dict) -> dict:
                for rf in group["request_fields"] if rf["type"] == "list"}
     terms = {}
     nullable = lambda s: {"anyOf": [s, {"type": "null"}]}
+    estimable = [f["name"] for f in group["proposal_fields"] if f.get("estimable")]
+    estimate = {"type": "object", "additionalProperties": False, "required": ["low", "high"],
+                "properties": {"low": {"type": "number"}, "high": {"type": "number"}}}
     for f in group["proposal_fields"]:
+        if f["type"] == "estimates":
+            if estimable:
+                terms[f["name"]] = nullable({"type": "object", "additionalProperties": False, "required": estimable,
+                                             "properties": {name: nullable(estimate) for name in estimable}})
+            continue
         if f.get("required") is False and not choices.get(f["name"]) and not any(
                 rf.get("sets") == f["name"] and rf["name"] in group["request"]["values"] for rf in group["request_fields"]):
             continue

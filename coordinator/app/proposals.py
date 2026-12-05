@@ -3,7 +3,8 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from schemas.proposals import aware_time as _aware, domains, field_applies, free_fields, term_errors
+from schemas.proposals import (aware_time as _aware, amount_key, bound_value, domains, field_applies, free_fields,
+                              term_errors, without_amount)
 from schemas.requests import choice_price, compare_bound, domain_errors, request_duration, request_errors, request_window
 
 
@@ -54,13 +55,15 @@ def bound_errors(domain: dict, request: dict, terms: dict) -> list[str]:
                 elif terms.get(rf["prices"]) != price:
                     errors.append(f"{rf['prices']}: must be {price} for {chosen}")
         cap = rf.get("constrains")
-        if cap and value is not None and terms.get(cap["field"]) is not None \
-                and not compare_bound(terms.get(cap["field"]), cap["op"], value):
-            errors.append(f"{cap['field']}: must be {cap['op']} {value}")
+        compared = bound_value(domain["proposal_fields"], terms, cap["field"], cap["op"]) if cap else None
+        if cap and value is not None and compared is not None and not compare_bound(compared, cap["op"], value):
+            errors.append(f"{cap['field']}: must be {cap['op']} {value}"
+                          + (" at the far end of its estimate" if terms.get(cap["field"]) is None else ""))
     for field in domain["proposal_fields"]:
         name = field["name"]
         supplied = amount_supplied(domain, values, name)
-        if field.get("required") is False and name in terms and not supplied and not field.get("generated"):
+        if field.get("required") is False and name in terms and not supplied and not field.get("generated") \
+                and field["type"] != "estimates":
             errors.append(f"{name}: not included in the request")
         if field.get("unit") == "usd" and terms.get(name) is not None and not supplied \
                 and name not in free_fields(domain["proposal_fields"], terms):
@@ -74,8 +77,8 @@ def numeric_variant_errors(fields: list[dict], tried: list[dict], terms: dict) -
     errors = []
     descriptive = {f["name"] for f in fields if f.get("generated")}
     for name in (f["name"] for f in fields if f["type"] == "number"):
-        others = {k: v for k, v in terms.items() if k != name and k not in descriptive}
-        seen = {t.get(name) for t in tried if {k: v for k, v in t.items() if k != name and k not in descriptive} == others}
-        if terms.get(name) not in seen and len(seen) >= 2:
+        others = without_amount(fields, terms, name, descriptive)
+        seen = {amount_key(fields, t, name) for t in tried if without_amount(fields, t, name, descriptive) == others}
+        if amount_key(fields, terms, name) not in seen and len(seen) >= 2:
             errors.append(f"{name}: two other values were already tried with otherwise identical terms")
     return errors

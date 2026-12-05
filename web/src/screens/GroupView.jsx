@@ -22,7 +22,7 @@ function SharingPanel({ group, me, onDone }) {
   useEffect(() => { panel.current?.scrollIntoView({ block: "nearest" }); }, []);
   const toggle = (op) => setOps((s) => { const n = new Set(s); n.has(op) ? n.delete(op) : n.add(op); return n; });
   const options = [["reason_categories", "Reasons"], ["availability", "Busy times"],
-    ...group.proposal_fields.filter((f) => f.type !== "datetime").map((f) => [`limit:${f.name}`, `Limit on ${f.label.toLowerCase()}`])];
+    ...group.proposal_fields.filter((f) => f.type !== "datetime" && f.type !== "estimates").map((f) => [`limit:${f.name}`, `Limit on ${f.label.toLowerCase()}`])];
   const save = async () => {
     await api(`/api/groups/${group.id}/sharing`, { method: "PUT", body: { operations: ["verdict", ...ops] } });
     onDone();
