@@ -640,11 +640,6 @@ def unconfirmed_blocker(group: dict, field: str | None) -> str:
     return f"Couldn't confirm the {label} for {group['title']}. Change the request to try again."
 
 
-def no_options_blocker(group: dict) -> str:
-    """The stop when public search found no options for the request."""
-    return f"Couldn't find options for {group['title']}. Change the request to try again."
-
-
 def reason_line(name: str, reason: dict, fields: list[dict]) -> str:
     label = next((f["label"] for f in fields if f["name"] == reason.get("field")), "plan")
     if reason["category"] == "hard_requirement" and not reason.get("field"):

@@ -77,10 +77,11 @@ def _date_bounds(text: str, now: datetime) -> tuple[date, date] | None:
         return None
     weekend = re.search(r"\b(?:(this|next)\s+weekend|(?:for|over|on)\s+(?:the\s+)?weekend)\b", text, re.I)
     if weekend:
-        friday = now.date() + timedelta(days=(4 - now.weekday()) % 7)
+        # A weekend is Saturday and Sunday. On either day, "this weekend" is the one already under way.
+        saturday = now.date() + timedelta(days=5 - now.weekday())
         if weekend.group(1) and weekend.group(1).lower() == "next":
-            friday += timedelta(days=7)
-        return friday, friday + timedelta(days=2)
+            saturday += timedelta(days=7)
+        return max(saturday, now.date()), saturday + timedelta(days=1)
     return None
 
 

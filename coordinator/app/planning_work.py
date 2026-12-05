@@ -18,6 +18,9 @@ from schemas.research import research_criteria, prepare_research
 from shared.web_search import Tavily, SearchUnavailable, discover_options
 
 
+NO_OPTIONS = {"status": "complete", "choices": [], "sources": [], "question": "", "errors": []}
+
+
 async def _draft(dispatcher, op_id: str, group: dict, op: dict | None = None):
     op = op or (await dispatcher.db.collection("outbox").document(op_id).get()).to_dict()
     if group["request"].get("web_search") and op.get("stage") not in ("binding", "membership"):
@@ -26,8 +29,6 @@ async def _draft(dispatcher, op_id: str, group: dict, op: dict | None = None):
         except (SearchUnavailable, ModelError, ValueError):
             await dispatcher._failed(op_id, "Public search could not complete; your request is saved", permanent=False, op=op)
             return
-        if group is None:
-            return
     await dispatcher._strategy_draft(op_id, op, group)
 
 
@@ -35,14 +36,14 @@ async def _research(dispatcher, op_id, group, op):
     domain = domains()[group["domain"]]
     request = prepare_research(domain, group["request"])
     criteria = research_criteria(domain, request)
-    if not criteria:
-        field = domain["research"]["choices_field"]
-        if field and request["values"].get(field):
-            return group
-        raise SearchUnavailable("The search needs an area or topic")
+    field = domain["research"]["choices_field"]
+    if not criteria and field and request["values"].get(field):
+        return group
     key = hashlib.sha256(json.dumps([group["request_revision"], criteria], sort_keys=True).encode()).hexdigest()[:24]
     if key in group.get("research_keys", []):
         return group
+    if not criteria:
+        return await dispatcher.lifecycle.record_research(op_id, op.get("claim_generation"), key, NO_OPTIONS)
     ref = dispatcher.lifecycle.group_ref(group["id"]).collection("research_calls")
     records = sorted((s.to_dict() for s in await ref.get()), key=lambda r: r["retrieved_at"])
     cached = {r["id"]: r for r in records}
@@ -57,15 +58,16 @@ async def _research(dispatcher, op_id, group, op):
         correction_turn += 1
         answer = await dispatcher.model.complete_json(messages, schema, purpose)
         return json.loads(answer.text)
-    result = await discover_options(search, domain, request, complete_json)
-    if domain["research"]["choices_field"] and not result["choices"]:
-        if result["question"]:
-            await dispatcher._record_rejection(op_id, "research", correction_turn - 1, ["No options: " + result["question"]])
-        await dispatcher.enqueue_all(await dispatcher.lifecycle.record_draft(op_id, {
-            "action": "stop", "reason": planner.no_options_blocker(group)}, op.get("claim_generation")))
-        return None
-    saved = await dispatcher.lifecycle.record_research(op_id, op.get("claim_generation"), key, result)
-    return saved
+    try:
+        result = await discover_options(search, domain, request, complete_json)
+    except (SearchUnavailable, ModelError, ValueError):
+        # Another delivery attempt follows until the last one; then planning goes on without options.
+        if op["attempts"] + 1 < group["limits"]["max_delivery_attempts"]:
+            raise
+        result = NO_OPTIONS
+    if field and not result["choices"] and result["question"]:
+        await dispatcher._record_rejection(op_id, "research", correction_turn - 1, ["No options: " + result["question"]])
+    return await dispatcher.lifecycle.record_research(op_id, op.get("claim_generation"), key, result)
 
 
 def _model_purpose(op_id, op, group, purpose):
