@@ -319,7 +319,7 @@ def test_note_writes_change_the_fingerprint_and_notify_the_existing_group(tmp_pa
     assert json.loads(grants_path.read_text()) == grant and json.loads(prefs.read_text())["preferences"] == []
 
 
-def test_unknown_price_is_reported_without_claiming_a_budget_failure_or_acceptance(tmp_path):
+def test_unknown_price_is_neither_a_budget_failure_nor_missing_information(tmp_path):
     req = dinner_request()
     req["terms"]["cost_per_person_usd"] = None
     source = note_source(tmp_path)
@@ -330,8 +330,11 @@ def test_unknown_price_is_reported_without_claiming_a_budget_failure_or_acceptan
     for verdict in ("acceptable", "objection"):
         draft = w._reconcile(req, {"verdict": verdict, "reasons": [
             {"category": "hard_requirement", "field": "cost_per_person_usd"}]})
-        assert draft["verdict"] == "unknown"
-        assert draft["reasons"] == [{"category": "missing_information", "field": "cost_per_person_usd"}]
+        assert draft["verdict"] == "acceptable" and draft["reasons"] == []
+    req["terms"]["cost_per_person_usd"] = 55  # a known price over the cap still objects
+    draft = w._reconcile(req, {"verdict": "acceptable", "reasons": []})
+    assert draft["verdict"] == "objection"
+    assert draft["reasons"] == [{"category": "hard_requirement", "field": "cost_per_person_usd"}]
 
 
 def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tmp_path):
@@ -343,7 +346,7 @@ def test_unknown_price_does_not_override_a_grounded_objection_to_a_known_term(tm
             "passage_ids": [note_passages(source.notes()[0])[0][0]["id"]], "field": "option", "owner_question": ""})]})
     assert draft["verdict"] == "objection"
     assert {"category": "hard_requirement", "field": "option"} in draft["reasons"]
-    assert {"category": "missing_information", "field": "cost_per_person_usd"} in draft["reasons"]
+    assert draft["reasons"] == [{"category": "hard_requirement", "field": "option"}]
 
 
 def test_independent_note_pass_finds_a_preference_the_initial_evaluation_omits(tmp_path):

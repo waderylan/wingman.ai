@@ -183,7 +183,8 @@ async def _strategy_draft(dispatcher, op_id, op, group):
                                               without_empty_estimates(group["proposal_fields"], output["terms"]))
         errors = errors or validate(output)
         if not errors and purpose == "binding":
-            from coordinator.app.consistency import allows_proposal, check_public_plan, required_spending_terms
+            from coordinator.app.consistency import (allows_proposal, check_public_plan, required_spending_terms,
+                                                     without_doubted_prices)
             async def complete_check(messages, schema, attempt):
                 checked = await dispatcher.model.complete_json(messages, schema,
                     {**dispatcher._model_purpose(op_id, op, group, "public_consistency"),
@@ -198,6 +199,12 @@ async def _strategy_draft(dispatcher, op_id, op, group):
                 output["terms"] = corrected
                 check = await check_public_plan(definition, group["request"], corrected, complete_check,
                                                 members=group["members"])
+            # A price the check disputes becomes unknown and the plan goes on, rather than stopping it.
+            unpriced = without_doubted_prices(check, group["proposal_fields"], output["terms"])
+            if unpriced and not validate({**output, "terms": unpriced}):
+                output["terms"] = unpriced
+                check = await check_public_plan(definition, group["request"], unpriced, complete_check,
+                                                members=group["members"])
             await dispatcher.lifecycle.record_public_check(op_id, generation, output["terms"], check)
             if check["status"] == "uncertain" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
                 from schemas.proposals import unresolved_fields
@@ -206,7 +213,7 @@ async def _strategy_draft(dispatcher, op_id, op, group):
                 await finish({"action": "stop", "reason": planner.unconfirmed_blocker(group, check["field"]),
                               "unknown_fields": unresolved_fields(group["proposal_fields"], output["terms"])})
                 return
-            elif check["status"] == "conflict":
+            elif check["status"] == "conflict" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
                 last_conflict = check
                 errors = ["Public requirements conflict: " + json.dumps(check, ensure_ascii=False)]
         if not errors:

@@ -59,7 +59,7 @@ def test_an_estimate_range_validates_passes_the_check_and_settles_the_amount():
     assert term_errors(PLAN["proposal_fields"], estimated(low=80, high=75))
     assert term_errors(PLAN["proposal_fields"], estimated(cost_per_person_usd=70))
     assert term_errors(PLAN["proposal_fields"], estimated(spending_scope="no_required_spending", cost_per_person_usd=0))
-    assert unresolved_fields(PLAN["proposal_fields"], {**terms, "estimates": {}}) == ["cost_per_person_usd"]
+    assert unresolved_fields(PLAN["proposal_fields"], {**terms, "estimates": {}}) == []  # an unknown price never blocks
 
     async def judge(messages, schema, attempt):
         return check_answer()

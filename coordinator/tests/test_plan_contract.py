@@ -40,8 +40,9 @@ def test_ordinary_plan_needs_no_options_or_fixed_duration_and_may_record_its_cos
     assert planner.open_times(group,[],[{"status":"answered","item":"availability","busy":[]}])==[]
 
 
-def test_required_unknown_and_unresolved_applicability_cannot_pass_approval():
-    assert "cost_per_person_usd" in unresolved_fields(PLAN["proposal_fields"],terms(spending_scope="spending_required"))
+def test_unknown_price_is_approvable_while_unresolved_applicability_is_not():
+    unpriced=terms(spending_scope="spending_required")
+    assert term_errors(PLAN["proposal_fields"],unpriced)==[] and unresolved_fields(PLAN["proposal_fields"],unpriced)==[]
     assert "spending_scope" in unresolved_fields(PLAN["proposal_fields"],terms(spending_scope="unresolved",cost_per_person_usd=35))
 
 
@@ -191,13 +192,14 @@ def test_supplied_total_takes_precedence_over_stale_details_calling_it_unconfirm
     assert unresolved_fields(PLAN["proposal_fields"], proposed) == []
 
 
-def test_unconfirmed_details_without_a_supplied_total_still_block_approval():
+def test_unconfirmed_details_without_a_supplied_total_leave_the_price_unknown_and_approvable():
     from coordinator.app.consistency import allows_proposal, check_public_plan
     draft = {**request(spending_scope="spending_required", budget_cap_usd=30), "details": STALE_FEE}
     proposed = terms(spending_scope="spending_required")
     check = asyncio.run(check_public_plan(PLAN, draft, proposed, _unconfirmed_fee_judge))
     assert check["status"] == "uncertain" and check["supplied_amounts"] == []
-    assert unresolved_fields(PLAN["proposal_fields"], proposed) == ["cost_per_person_usd"]
+    assert allows_proposal(check, PLAN["proposal_fields"], proposed)
+    assert unresolved_fields(PLAN["proposal_fields"], proposed) == []
     # A saved check from a request that supplied no total cannot vouch for an amount.
     assert not allows_proposal(check, PLAN["proposal_fields"], terms(spending_scope="spending_required", cost_per_person_usd=18))
 
@@ -211,13 +213,13 @@ def test_supplied_total_does_not_override_a_conflicting_cap():
                                       _unconfirmed_fee_judge))
 
 
-def test_partial_required_spending_remains_unapprovable_and_legacy_checks_cannot_bypass_assessment():
+def test_partial_required_spending_stays_unknown_and_approvable_and_legacy_checks_cannot_bypass_assessment():
     from coordinator.app.consistency import allows_proposal
     partial = terms(spending_scope="spending_required")
     check = {"status": "consistent", "spending_assessment": {
         "scope": "spending_required", "complete_total": False, "reason": "Required purchases have an unknown total."}}
     assert allows_proposal(check, PLAN["proposal_fields"], partial)
-    assert unresolved_fields(PLAN["proposal_fields"], partial) == ["cost_per_person_usd"]
+    assert unresolved_fields(PLAN["proposal_fields"], partial) == []
     assert not allows_proposal({"status": "consistent"}, PLAN["proposal_fields"], terms())
 
 

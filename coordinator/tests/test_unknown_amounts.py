@@ -1,4 +1,4 @@
-"""Unknown monetary amounts remain explicit through planning and cannot be approved."""
+"""Unknown prices remain explicit through planning, are never invented, and do not stop approval."""
 
 import asyncio
 import os
@@ -7,7 +7,6 @@ import pytest
 
 from coordinator.tests.groups import checked_draft
 from coordinator.app import planner
-from coordinator.app.lifecycle_rules import Conflict
 from coordinator.app.proposals import bound_errors, domains, request_errors
 from coordinator.tests.groups import (all_evaluate, decide, group, joined, new_store, proposal, request, terms)
 from coordinator.tests.test_planner import group as planner_group
@@ -18,7 +17,7 @@ def test_unknown_amount_is_distinct_from_an_omitted_or_invalid_term():
     fields = domains()["plan"]["proposal_fields"]
     pending = terms(cost_per_person_usd=None)
     assert proposal_errors("plan", fields, pending) == []
-    assert unresolved_fields(fields, pending) == ["cost_per_person_usd"]
+    assert unresolved_fields(fields, pending) == []
     assert proposal_errors("plan", fields, {k: v for k, v in pending.items() if k != "cost_per_person_usd"})
     assert proposal_errors("plan", fields, {**pending, "activity": None})
     assert proposal_errors("plan", fields, {**pending, "cost_per_person_usd": "unknown"})
@@ -59,27 +58,16 @@ def test_planner_copies_unknown_fixed_money_instead_of_inventing_a_quote():
 
 
 @pytest.mark.skipif(not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator")
-def test_unresolved_amount_blocks_even_acceptable_agents_and_cannot_be_approved_then_can_be_supplied():
+def test_unknown_price_with_acceptable_agents_awaits_owners_and_can_be_approved():
     async def scenario():
         lifecycle, db = await new_store()
         gid, draft = await joined(lifecycle)
         await lifecycle.group_ref(gid).update({"request": request(cost_per_person_usd=None, options=[])})
         await checked_draft(lifecycle, draft, {"action": "propose", "terms": {k: v for k, v in terms(cost_per_person_usd=None).items() if k != "option"}, "note": "Amount unknown"})
-        await all_evaluate(lifecycle, gid, 1)  # guard does not depend on model verdicts
+        await all_evaluate(lifecycle, gid, 1)
         g = await group(lifecycle, gid)
-        assert (g["state"], g["blocker_kind"]) == ("Blocked", "information")
-        assert "no cost per person yet" in g["blocker"]
-        # Even a stale/corrupt workflow cache cannot make unresolved terms approvable.
-        await lifecycle.group_ref(gid).update({"state": "AwaitingOwners", "unknown_fields": []})
-        with pytest.raises(Conflict, match="cost isn't known yet"):
-            await decide(lifecycle, gid, "a", 1)
-        assert await lifecycle.group_ref(gid).collection("decisions").get() == []
-        await lifecycle.group_ref(gid).update({"state": "Blocked"})
-        [next_draft] = await lifecycle.retry(gid, "a", request(cost_per_person_usd=10))
-        await checked_draft(lifecycle, next_draft, {"action": "propose", "terms": terms(cost_per_person_usd=10), "note": "Owner supplied amount"})
-        await all_evaluate(lifecycle, gid, 2)
-        assert (await group(lifecycle, gid))["state"] == "AwaitingOwners"
+        assert (g["state"], g["unknown_fields"]) == ("AwaitingOwners", [])
         assert (await proposal(lifecycle, gid, 1))["terms"]["cost_per_person_usd"] is None
-        await decide(lifecycle, gid, "a", 2)
-        assert len(await decide(lifecycle, gid, "b", 2)) == 2
+        await decide(lifecycle, gid, "a", 1)
+        assert len(await decide(lifecycle, gid, "b", 1)) == 2
     asyncio.run(scenario())

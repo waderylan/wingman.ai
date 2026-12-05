@@ -4,7 +4,8 @@ import hashlib
 import json
 
 from jsonschema import Draft202012Validator, ValidationError
-from schemas.proposals import SPENDING_ASSESSMENT_SCHEMA, SPENDING_RULE, spending_assessment_errors, supplied_amounts
+from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, SPENDING_RULE, estimate, estimates_field,
+                              spending_assessment_errors, supplied_amounts, without_empty_estimates)
 
 PREFERENCE_ONLY = {"type": "boolean", "description":
     "True only when everything the terms fail to honor is a stated preference, favorite, ranking or wish and the request "
@@ -101,7 +102,7 @@ async def check_public_plan(definition, request, terms, complete_json, *, member
         "No required spending excludes all such commitments; only a plan with that scope records its cost as 0, meaning nobody must pay for it, which is not a claim about market prices. A paid plan is allowed unless the request excludes spending. A paid or ambiguous service cannot evade a budget through that scope. "
         "Known fees with unknown mandatory components do not establish a complete required total. Owner-supplied estimates remain estimates, not guaranteed external facts, yet a supplied total counts as complete for its amount. "
         "Details need not be exact. An estimate in estimates, or a detail the plan states as an estimate such as a likely length, is acceptable when sources or reasoning support it: it is neither a conflict, missing information nor a claim of a complete total. Code compares caps with an estimate's high end. "
-        "Explicitly unknown costs without an estimate and unresolved spending scope are valid partial terms; code blocks approval until resolved. "
+        "An unknown price, with or without an estimate, is valid; people decide with the plan's description. Unresolved spending scope is a valid partial term that code blocks until resolved. "
         "Return conflict for a definite contradiction or a false claim of a complete total, uncertain when the terms cannot reliably express a consequential requirement, or consistent when these exact terms honor the public request. "
         "A stated preference, favorite or ranking is not a requirement when the request accepts other choices: set preference_only when it is all the terms miss. "
         "Select existing requirement IDs and term fields; code attaches their original values. Give one short factual reason and a specific question only for uncertainty. "
@@ -133,10 +134,37 @@ def required_spending_terms(definition, request, terms, check):
     return None if bound_errors(definition, request, corrected) else corrected
 
 
+def doubted_prices(check, fields):
+    """The estimable fields a non-consistent check disputes: the field itself, or every estimate it names."""
+    by_name = {f["name"]: f for f in fields}
+    field = check.get("field")
+    if check["status"] == "consistent" or not field:
+        return []
+    if field == estimates_field(fields):
+        return [name for name, spec in by_name.items() if spec.get("estimable")]
+    return [field] if by_name.get(field, {}).get("estimable") else []
+
+
+def without_doubted_prices(check, fields, terms):
+    """The terms with a disputed price or estimate made unknown, or None when nothing disputed is stated. A price
+    the sources cannot support never stops a plan; it stays unknown."""
+    doubted = [name for name in doubted_prices(check, fields)
+               if terms.get(name) is not None or estimate(fields, terms, name)]
+    if not doubted:
+        return None
+    key = estimates_field(fields)
+    kept = {name: value for name, value in (terms.get(key) or {}).items() if name not in doubted}
+    return without_empty_estimates(fields, {**terms, **{name: None for name in doubted}, **({key: kept} if key else {})})
+
+
 def allows_proposal(check, fields, terms):
-    """Explicitly represented uncertainty permits checks, while code still blocks owner approval."""
+    """Explicitly represented uncertainty permits checks, while code still blocks owner approval. A dispute about an
+    estimable price that the terms already leave unknown does not stop a plan."""
     from schemas.proposals import unresolved_fields
     if spending_assessment_errors(terms, check.get("spending_assessment"), check.get("supplied_amounts", [])):
         return False
+    doubted = doubted_prices(check, fields)
+    if doubted and not any(terms.get(name) is not None or estimate(fields, terms, name) for name in doubted):
+        return True
     return check["status"] == "consistent" or (
         check["status"] == "uncertain" and check.get("field") in unresolved_fields(fields, terms))

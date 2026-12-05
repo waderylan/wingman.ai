@@ -20,7 +20,7 @@ from representative.tools.persona_files import PersonaFiles
 from representative.tools.personal_context import NextcloudContext
 from representative.tools.calendar import group_uid
 from schemas.proposals import (SPENDING_ASSESSMENT_SCHEMA, SPENDING_RULE, free_fields, only_free_costs, shown_value,
-                               spending_assessment_errors, unresolved_fields)
+                               spending_assessment_errors, unknown_prices, unresolved_fields)
 from schemas.notes import (NOTE_CHECK_PROMPT, compile_note_check, note_check_key,
                            note_check_schema, note_check_state, note_evidence, note_passages, note_reasons,
                            question_answered)
@@ -47,7 +47,7 @@ Rules:
 - List reasons only for requirements or preferences the proposal does not satisfy. Do not list satisfied ones.
 - Calendar events with "tentative": true are not hard conflicts; they are reported as "tentative_conflict" and do not make the verdict an objection.
 - Inferred preferences are tentative and never decide the verdict.
-- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. A field in supplied_amounts holds the organizer's total and is complete, whatever older group text says about it. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. {spending_rule} An amount given as an estimate in estimates is known enough to check: code compares limits with the end of the estimate that could break them. Details the plan states as estimates are acceptable and are not missing information. Required unknown amounts without an estimate or unresolved applicability mean unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
+- Evaluate the concrete activity and all descriptive commitments against relevant owner context; unfamiliar activities need no template. Independently fill spending_assessment from all required participant purchases, consumables and paid services, including what each person orders or pays individually. No shared purchase, booking or paid reservation does not remove individual spending. Do not copy the declared scope as your assessment. A complete total accounts for every mandatory component; unknown individual purchases mean its total is unknown. A field in supplied_amounts holds the organizer's total and is complete, whatever older group text says about it. Code compares this assessment with the declared scope and amount, regardless of your verdict. No required spending excludes all monetary commitments: the plan is free, its cost of 0 is complete and no amount is missing. {spending_rule} An amount given as an estimate in estimates is known enough to check: code compares limits with the end of the estimate that could break them. Details the plan states as estimates are acceptable and are not missing information. An unknown price is not missing information: the owner decides with the plan's description. Unresolved applicability means unknown and missing_information unless a known term causes an objection. Apply the owner's broader relevant requirements; ask privately when their scope is uncertain. Never claim an unknown required cost meets a budget.
 - Private notes are checked separately against the exact proposal. Evaluate the stored rules and calendar here; do not invent note-based reasons or citations.
 - Use "unknown" when the information needed is missing, and "owner_input_required" when only {name} can decide.
 - When only the owner can resolve a concrete uncertainty, supply owner_question and question_field with owner_input_required. Ask one specific question about these exact terms. Prior owner_answers resolve only their stated judgment for those terms; they cannot relax a rule, grant disclosure, or approve a plan. Do not repeat an answered question.
@@ -476,7 +476,10 @@ class CoordinationWorker:
         preferences = [p for p in self.source.preferences() if applies(p, domain)]
         assessments = answer.get("_rule_assessments", []) if answer.get("_rule_judgment_key") == judgment_key(preferences, request) else []
         checks = check_preferences(preferences, request["terms"], domain, request["fields"], assessments)
-        rule_unknown = [c for c in checks if c["kind"] == "hard" and c["source"] == "explicit" and c["status"] == "unknown"]
+        # A price nobody knows yet never stops a plan: the owner decides with the plan's description at approval.
+        unpriced = set(unknown_prices(request["fields"], request["terms"]))
+        rule_unknown = [c for c in checks if c["kind"] == "hard" and c["source"] == "explicit" and c["status"] == "unknown"
+                        and c["field"] not in unpriced]
         unknown = set(unresolved_fields(request["fields"], request["terms"]))
         # An amount missing from the plan is the request's to supply; asking this owner cannot provide it.
         rule_question = next((c for c in rule_unknown if c["owner_question"] and c["field"] not in unknown), None)
@@ -515,11 +518,11 @@ class CoordinationWorker:
             if reason["category"] in ("schedule_conflict", "tentative_conflict"):
                 return window is not None
             if reason["category"] == "missing_information":
-                return reason.get("field") in free
+                return reason.get("field") in free | unpriced
             kind = {"hard_requirement": "hard", "soft_preference": "soft"}.get(reason["category"])
             if kind is None:
                 return False
-            if reason.get("field") in unknown:
+            if reason.get("field") in unknown | unpriced:
                 return True
             if kind == "hard" and reason.get("field") in note_fields:
                 return False
@@ -569,7 +572,7 @@ class CoordinationWorker:
         elif verdict == "objection" and all(r["category"] in ("soft_preference", "tentative_conflict")
                                             for r in reasons):
             verdict = "acceptable"
-        elif not reasons and only_free_costs(answer["reasons"], free):
+        elif not reasons and only_free_costs(answer["reasons"], free | unpriced):
             verdict = "acceptable"
         fingerprint = self._fingerprint(request, preferences, events, notes, self._answers(request, preferences, events, notes))
         reconciled = {**answer, "verdict": verdict, "reasons": reasons, "_inputs_fingerprint": fingerprint,

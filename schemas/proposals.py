@@ -179,18 +179,24 @@ def shown_value(field: dict, value) -> str:
 
 
 def unresolved_fields(fields: list[dict], terms: dict) -> list[str]:
-    """Unknown required spending and unresolved applicability cannot establish agreement; an estimate settles an
-    unknown amount."""
+    """Unknown required spending and unresolved applicability cannot establish agreement. An estimable amount, such
+    as a price, may stay unknown: people decide with the plan's description, and an estimate shows when there is one."""
     return [f["name"] for f in fields if (
-        f["type"] == "number" and f.get("unit") == "usd" and field_applies(f, terms)
-        and f["name"] in terms and terms[f["name"]] is None and not estimate(fields, terms, f["name"]))
+        f["type"] == "number" and f.get("unit") == "usd" and not f.get("estimable") and field_applies(f, terms)
+        and f["name"] in terms and terms[f["name"]] is None)
         or terms.get(f["name"]) in f.get("unresolved_values", [])]
+
+
+def unknown_prices(fields: list[dict], terms: dict) -> list[str]:
+    """Applicable estimable amounts the terms leave unknown without an estimate: valid, approvable, never missing."""
+    return [f["name"] for f in fields if f.get("estimable") and field_applies(f, terms)
+            and f["name"] in terms and terms[f["name"]] is None and not estimate(fields, terms, f["name"])]
 
 
 def term_errors(fields: list[dict], terms: dict) -> list[str]:
     errors = []
     names = {f["name"] for f in fields}
-    unknown = set(unresolved_fields(fields, terms))
+    unknown = set(unresolved_fields(fields, terms)) | set(unknown_prices(fields, terms))
     errors += [f"{key}: not a declared field" for key in terms if key not in names]
     for field in fields:
         name, kind = field["name"], field["type"]

@@ -156,7 +156,7 @@ def test_a_completed_missing_information_judgment_is_semantic_uncertainty(tmp_pa
 
 
 @pytest.mark.parametrize("condition,expected", [("empty", "acceptable"), ("busy", "objection"),
-                                              ("hard_cost", "objection"), ("unknown_cost", "unknown")])
+                                              ("hard_cost", "objection"), ("unknown_cost", "acceptable")])
 def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possible(tmp_path, condition, expected):
     source, request = note_source(tmp_path), dinner_request()
     source.notes = lambda: []
@@ -171,7 +171,7 @@ def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possibl
     class SpendingModel:
         calls = 0
         async def complete(self, messages, tools):
-            assert condition == "empty"
+            assert condition in ("empty", "unknown_cost")
             self.calls += 1
             return Completion(content="", finish_reason="tool_calls", provider="test", model="test", usage={}, seconds=0,
                 tool_calls=[ToolCall("finish", "submit_evaluation", {"verdict": "acceptable", "reasons": [],
@@ -179,7 +179,7 @@ def test_empty_rules_require_spending_assessment_only_when_acceptance_is_possibl
                                             "reason": "The fixture supplies the complete required total."}})])
     model = SpendingModel()
     assert asyncio.run(CoordinationWorker(source, model).evaluate(request))["verdict"] == expected
-    assert model.calls == (1 if condition == "empty" else 0)
+    assert model.calls == (1 if condition in ("empty", "unknown_cost") else 0)
 
 
 def test_empty_rules_still_run_the_mandatory_private_note_check(tmp_path):
