@@ -59,9 +59,10 @@ async def _research(dispatcher, op_id, group, op):
         return json.loads(answer.text)
     result = await discover_options(search, domain, request, complete_json)
     if domain["research"]["choices_field"] and not result["choices"]:
+        if result["question"]:
+            await dispatcher._record_rejection(op_id, "research", correction_turn - 1, ["No options: " + result["question"]])
         await dispatcher.enqueue_all(await dispatcher.lifecycle.record_draft(op_id, {
-            "action": "stop", "reason": result["question"] or "No options turned up. What should change about the search?"},
-            op.get("claim_generation")))
+            "action": "stop", "reason": planner.no_options_blocker(group)}, op.get("claim_generation")))
         return None
     saved = await dispatcher.lifecycle.record_research(op_id, op.get("claim_generation"), key, result)
     return saved
@@ -192,7 +193,9 @@ async def _strategy_draft(dispatcher, op_id, op, group):
             await dispatcher.lifecycle.record_public_check(op_id, generation, output["terms"], check)
             if check["status"] == "uncertain" and not allows_proposal(check, group["proposal_fields"], output["terms"]):
                 from schemas.proposals import unresolved_fields
-                await finish({"action": "stop", "reason": check["question"],
+                await dispatcher._record_rejection(op_id, purpose, correction_turn, [
+                    "Public requirements uncertain: " + json.dumps(check, ensure_ascii=False)])
+                await finish({"action": "stop", "reason": planner.unconfirmed_blocker(group, check["field"]),
                               "unknown_fields": unresolved_fields(group["proposal_fields"], output["terms"])})
                 return
             elif check["status"] == "conflict":
@@ -205,7 +208,7 @@ async def _strategy_draft(dispatcher, op_id, op, group):
                      "Rejected: " + "; ".join(errors[:6]) + ". Return one corrected JSON object."}]
         output = None
     if not output:
-        await finish({"action": "stop", "reason": last_conflict["reason"]} if last_conflict
+        await finish({"action": "stop", "reason": planner.unconfirmed_blocker(group, last_conflict["field"])} if last_conflict
                      else {"action": "invalid", "errors": errors})
     elif output["action"] == "stop":
         await _stop(dispatcher, group, versions, context, planner.unresolved_reason(group, versions), finish)

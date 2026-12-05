@@ -148,23 +148,23 @@ def missing_information(group: dict, state: str) -> Plan:
     return Plan(transitions=[(state, "Blocked", text)], blocker=("information", text))
 
 
-def _out_of_rounds(group: dict, from_state: str, cause: str) -> Plan | None:
+def _out_of_rounds(group: dict, from_state: str) -> Plan | None:
     if group["round"] < group["limits"]["max_revision_rounds"]:
         return None
     text = f"No plan worked after {group['limits']['max_revision_rounds']} tries. Change the request to try again."
-    return Plan(transitions=[(from_state, "Blocked", f"{cause}. {text}")], blocker=("no_plan", text))
+    return Plan(transitions=[(from_state, "Blocked", text)], blocker=("no_plan", text))
 
 
 def revise(group: dict, from_state: str, cause: str) -> Plan:
     """Hands the objection to the planner for a new draft, unless the round limit is reached."""
-    return _out_of_rounds(group, from_state, cause) or Plan(
+    return _out_of_rounds(group, from_state) or Plan(
         transitions=[(from_state, "Revising", f"{cause}; planning a revision")], draft=True)
 
 
 def reevaluate(group: dict, proposal: dict, cause: str) -> Plan:
     """A new version with the current terms, so earlier evaluations and approvals no longer count."""
     state, version = group["state"], group["current_version"]
-    return _out_of_rounds(group, state, cause) or Plan(
+    return _out_of_rounds(group, state) or Plan(
         transitions=[(state, "Revising", cause),
                      ("Revising", "Evaluating", f"version {version + 1} re-evaluates the terms of version "
                                                 f"{version}; decisions on version {version} no longer count")],

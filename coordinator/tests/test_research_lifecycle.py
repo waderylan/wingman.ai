@@ -41,7 +41,7 @@ def test_research_completion_survives_restart_is_idempotent_and_rejects_withdraw
     asyncio.run(run())
 
 
-def test_missing_local_area_stops_for_its_question_without_mcp_or_retries_and_reviewed_update_continues(monkeypatch):
+def test_missing_local_area_stops_with_a_fixed_blocker_without_mcp_or_retries_and_reviewed_update_continues(monkeypatch):
     import json
     from types import SimpleNamespace
 
@@ -97,7 +97,8 @@ def test_missing_local_area_stops_for_its_question_without_mcp_or_retries_and_re
         dispatcher.enqueue = enqueue
         await dispatcher.run(draft_id)
         stopped = await group(lifecycle, gid)
-        assert stopped["state"] == "Blocked" and stopped["blocker"] == question
+        assert stopped["state"] == "Blocked" and question not in stopped["blocker"]
+        assert stopped["blocker"] == "Couldn't find options for Review. Change the request to try again."
         assert (await db.collection("outbox").document(draft_id).get()).get("status") == "done"
         assert not stopped.get("research_keys") and queued == []
         assert dispatched == [] and model.purposes == ["research"]

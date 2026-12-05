@@ -625,10 +625,22 @@ def fixed_value_blocker(group: dict, name: str, field: str, value) -> str:
             f"{organizer} can change it in Edit request.")
 
 
+def unconfirmed_blocker(group: dict, field: str | None) -> str:
+    """The stop after the public check could not confirm a value. Built from the group's title and the field's
+    label only; the check's own reason and question stay in the saved check and the inspector."""
+    label = next((f["label"].lower() for f in group["proposal_fields"] if f["name"] == field), "details")
+    return f"Couldn't confirm the {label} for {group['title']}. Change the request to try again."
+
+
+def no_options_blocker(group: dict) -> str:
+    """The stop when public search found no options for the request."""
+    return f"Couldn't find options for {group['title']}. Change the request to try again."
+
+
 def reason_line(name: str, reason: dict, fields: list[dict]) -> str:
     label = next((f["label"] for f in fields if f["name"] == reason.get("field")), "plan")
     if reason["category"] == "hard_requirement" and not reason.get("field"):
-        return f"{name} has a requirement this plan doesn't meet"
+        return f"{name} can't accept this plan"
     return f"{name} " + REASON_WORDS[reason["category"]].format(label=label.lower())
 
 

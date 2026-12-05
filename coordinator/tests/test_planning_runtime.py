@@ -306,6 +306,38 @@ def test_saved_strategy_and_pending_binding_resume_after_restart():
     asyncio.run(run())
 
 
+CHECK_PROSE = ("The declared scope must include all required participant purchases and paid services, regardless of "
+               "who pays. No complete supported total is established.")
+
+
+@pytest.mark.parametrize("status", ["conflict", "uncertain"])
+def test_public_check_stop_shows_a_templated_blocker_without_model_prose(status):
+    async def run():
+        from coordinator.app.views import group_view
+        lifecycle, db, gid, draft, dispatcher, model, queued = await setup([
+            strategy(), {"action": "propose", "terms": terms(), "note": ""},
+            {"action": "propose", "terms": terms(), "note": ""}])
+
+        async def complete_json(messages, schema, purpose):
+            if purpose["purpose"] != "public_consistency":
+                return await ScriptedModel.complete_json(model, messages, schema, purpose)
+            return SimpleNamespace(text=json.dumps({
+                "status": status, "field": "plan", "requirement_ids": ["goal"],
+                "term_fields": ["plan"], "reason": CHECK_PROSE,
+                "question": CHECK_PROSE if status == "uncertain" else "", "preference_only": False,
+                "spending_assessment": spending_assessment(json.loads(messages[1]["content"])["proposed_terms"])}))
+        model.complete_json = complete_json
+        await dispatcher.run(draft)
+        await dispatcher.run(queued.pop())
+        stopped = await group(lifecycle, gid)
+        text = "Couldn't confirm the plan for Review. Change the request to try again."
+        assert (stopped["state"], stopped["blocker_kind"], stopped["blocker"]) == ("Blocked", "no_plan", text)
+        view = await group_view(db, gid, {"id": "b"}, stopped, inspect=False)
+        assert view["events"][-1]["text"] == text
+        assert "declared scope" not in json.dumps(view, default=str)
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("stage", ["synthesis", "binding"])
 def test_invalid_model_response_stops_with_retry_preserving_request_strategy_and_budgets(stage):
     async def run():

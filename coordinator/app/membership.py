@@ -170,8 +170,8 @@ async def record_membership_check(lifecycle, op_id, claim_generation, check):
         tx.update(op_ref, {"status": "done", "lease_until": None})
         group.pop("membership_check_pending", None)
         if check["status"] != "consistent" or not lifecycle._membership_proposal_current(group, proposal):
-            plan = revise(group, group["state"], check.get("question") or check.get("reason") or
-                          "The changed group needs a revised plan")
+            # The check's reason stays in the saved check; the visible text is fixed.
+            plan = revise(group, group["state"], "The group changed")
             ops = lifecycle._apply(tx, group, plan)
         else:
             group["state"] = "Evaluating"

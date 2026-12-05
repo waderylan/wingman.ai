@@ -269,12 +269,14 @@ async def record_draft(lifecycle, op_id: str, result: dict, claim_generation: in
                 group["active_step"] = op["step_index"] + 1
         elif action == "ask":
             names = {m["owner_id"]: m for m in group["members"]}
+            labels = {f["name"]: f["label"].lower() for f in group["proposal_fields"]}
             for i, ask in enumerate(result["asks"]):
                 member = names[ask["member"]]
                 ops.append(lifecycle._op(tx, f"{op_id}.ask{i}", group, "ask", member["agent_id"], member["name"],
                                     ask=ask, draft_key=group["draft_key"]))
-                lifecycle._event(tx, group, f"Requested {member['name']}'s shared "
-                                       f"{ask['item']}{' on ' + ask['field'] if ask.get('field') else ''}", "ask")
+                item = (f"limit on {labels.get(ask['field'], 'the plan')}" if ask["item"] == "limit"
+                        else "busy times")
+                lifecycle._event(tx, group, f"Asked {member['name']} for their {item}.", "ask")
                 tx.set(lifecycle.group_ref(group["id"]).collection("planning_steps").document(f"{op_id}.ask{i}"),
                        {"id": f"{op_id}.ask{i}", "action": "ask", "mandatory": True, "status": "pending",
                         "request_revision": group["request_revision"], "parameters": ask, "created_at": lifecycle._now()})
@@ -289,7 +291,8 @@ async def record_draft(lifecycle, op_id: str, result: dict, claim_generation: in
             group["planner_retry"] = lifecycle._planner_retry(op)
             lifecycle._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("planner", text)))
         else:
-            text = result.get("reason") or "No plan fits the request"
+            # A stop reason is always a sentence built by code from fixed templates, never model text.
+            text = result.get("reason") or "No plan fits the request. Change the request to try again."
             if "unknown_fields" in result:
                 group["unknown_fields"] = result["unknown_fields"]
             lifecycle._apply(tx, group, Plan(transitions=[("Revising", "Blocked", text)], blocker=("no_plan", text)))
