@@ -16,6 +16,7 @@ import os
 import re
 import time
 from contextlib import asynccontextmanager
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -69,7 +70,10 @@ def build_app(public_app_url: str, owner_api_url: str, proxy_token: str, dist: P
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, trust_env=False, transport=transport) as client:
+        # Only the requesting browser supplies cookies; the shared connection pool retains none.
+        cookies = CookieJar(policy=DefaultCookiePolicy(allowed_domains=()))
+        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, trust_env=False, transport=transport,
+                                     cookies=cookies) as client:
             app.state.client = client
             yield
 

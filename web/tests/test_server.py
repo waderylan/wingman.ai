@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -42,6 +43,55 @@ def test_response_keeps_status_and_every_cookie_and_drops_other_headers(tmp_path
     assert response.headers.get_list("set-cookie") == ["owner_session=a; Secure; HttpOnly", "other=b; Secure"]
     assert response.headers["cache-control"] == "no-store" and response.headers["retry-after"] == "60"
     assert "x-internal" not in response.headers
+
+
+@pytest.mark.parametrize("attributes", ["Path=/; Secure; HttpOnly",
+                                         "Domain=owner.trycloudflare.com; Path=/; Secure; HttpOnly"])
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_anonymous_requests_never_inherit_another_browsers_session(tmp_path, attributes, method):
+    def handler(request):
+        if request.url.path == "/api/session":
+            return httpx.Response(200, json={"signed_in": True},
+                                  headers={"set-cookie": f"owner_session=alice; {attributes}"})
+        cookie = request.headers.get("cookie")
+        return httpx.Response(200 if cookie else 401, json={"cookie": cookie})
+
+    client, seen = site(tmp_path, handler)
+    with client:
+        signed_in = client.post("/api/session")
+        assert signed_in.status_code == 200
+        assert signed_in.headers["set-cookie"] == f"owner_session=alice; {attributes}"
+        client.cookies.clear()  # The next request comes from a browser with no session.
+        anonymous = client.request(method, "/api/me" if method == "GET" else "/api/groups")
+        assert anonymous.status_code == 401
+        assert "cookie" not in seen[-1].headers
+        assert not client.app.state.client.cookies
+
+
+def test_interleaved_browsers_keep_their_own_cookies_and_anonymous_stays_anonymous(tmp_path):
+    def handler(request):
+        if request.url.path == "/api/session":
+            name = request.content.decode()
+            return httpx.Response(200, json={"signed_in": name},
+                                  headers={"set-cookie": f"owner_session={name}; Path=/; Secure; HttpOnly"})
+        cookie = request.headers.get("cookie", "")
+        owner = next((name for name in ("alice", "bob") if cookie == f"owner_session={name}"), None)
+        return httpx.Response(200 if owner else 401, json={"owner": owner})
+
+    client, seen = site(tmp_path, handler)
+    with client:
+        for name in ("alice", "bob"):
+            response = client.post("/api/session", content=name)
+            assert f"owner_session={name}" in response.headers["set-cookie"]
+        for name in ("alice", "bob", "alice"):
+            response = client.get("/api/me", headers={"Cookie": f"owner_session={name}"})
+            assert response.json() == {"owner": name}
+            assert seen[-1].headers["cookie"] == f"owner_session={name}"
+        client.cookies.clear()
+        assert client.get("/api/me", headers={"Cookie": "theme=dark"}).status_code == 401
+        assert seen[-1].headers["cookie"] == "theme=dark"
+        assert client.get("/api/me").status_code == 401
+        assert "cookie" not in seen[-1].headers
 
 
 def test_an_upstream_redirect_never_reaches_the_browser(tmp_path):

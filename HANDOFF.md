@@ -4,7 +4,7 @@
 
 - The owner prepares a browser demo on the public website. Its activities are golf and an Applied AI study group. All seeded people and personal records are simulated. Do not create groups or record owner approvals for this setup.
 - Live accounts alice, bob, carol, dave and erin retain their existing passwords in .env.cloud and their friendships. Alice, Bob and Carol have refreshed calendars, two notes each and one scoped rule each. Dave and Erin have refreshed independent calendars/preferences.
-- Bob is busy December 20, 2026, 11 AM?noon; Carol is busy 3?4 PM. The corrected golf window is noon?3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5?6 PM, using existing materials for free. Times are Los Angeles time.
+- Bob is busy December 20, 2026, 11 AM to noon; Carol is busy 3 to 4 PM. The corrected golf window is noon to 3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5 to 6 PM, using existing materials for free. Times are Los Angeles time.
 - Two Alice golf groups are Closed. Alice and Bob leave the older group organized by rylan. Histories remain readable. The owner creates fresh demo groups in the browser.
 - The requested main commit is 5cd2a3e660437a247c2ea251f4261eecbb5ca1a6. Cloud-mode hosted representatives, Dave and Erin restart with current source. The website serves web-00009-j7l built from that commit. Coordinator code is unchanged by it and remains coordinator-00013-v6p.
 
@@ -12,7 +12,8 @@
 
 - Public browser verification finds cross-user session inheritance: a fresh browser and a cookie-free GET /api/me receive Erin's signed-in identity. The pooled httpx client in web/server.py retains upstream Set-Cookie values and supplies them to callers that send no Cookie header. This contradicts the documented owner isolation.
 - The verification session is signed out; an anonymous request then returns 401. This clears the observed leaked session only. Another login can populate the shared proxy cookie jar again.
-- Approval for a separate proxy-cookie repair and web redeployment is pending in chat. No product fix is applied. Do not call the live URL ready for a safe browser demo until the isolation failure is repaired and checked. Do not quietly roll back or omit the failed evidence.
+- The owner authorizes the proxy fix and redeployment. The shared HTTPX client now uses a CookieJar policy that rejects upstream cookie storage while retaining connection pooling and explicit browser-cookie forwarding. All 11 proxy tests pass, including five checks that reproduce the leak without the fix. All 87 frontend checks and the web build pass.
+- The corrected website image still needs container validation, deployment and public isolation checks. Do not call the live URL ready until those checks pass. Retain the original failed evidence.
 
 ## Evidence and owner instructions
 

@@ -93,6 +93,9 @@ Scope: how A2A declares and verifies authentication, service-to-service auth pat
 
 ## Human web UI: sessions and CSRF
 
+- HTTPX clients persist cookies across requests as well as pooling connections. A shared browser forwarder must therefore disable client cookie persistence rather than treating the HTTP client as a stateless transport. Source: [HTTPX clients](https://www.python-httpx.org/advanced/clients/).
+- Python's `CookieJar` accepts a cookie policy; `DefaultCookiePolicy.allowed_domains` limits accepted domains. An empty allowed-domain sequence rejects every response cookie. With HTTPX 0.28.1, `cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=()))` retains connection pooling without saving upstream cookies; explicit browser Cookie headers and downstream Set-Cookie headers still pass. Verified by `web/tests/test_server.py`. Source: [Python cookie policy](https://docs.python.org/3/library/http.cookiejar.html#http.cookiejar.DefaultCookiePolicy).
+
 - Starlette `SessionMiddleware`: signed cookie sessions, "readable but not modifiable" (not stated as encrypted); always `HttpOnly`; defaults `same_site='lax'`, `https_only=False`, `max_age` two weeks; `secret_key` required ([Starlette middleware](https://www.starlette.dev/middleware/)).
 - Starlette has no built-in CSRF middleware; the page lists third-party `CSRFMiddleware` (double-submit cookie) and `asgi-csrf` (same page).
 - `TrustedHostMiddleware` checks the `Host` header (400 on mismatch); `HTTPSRedirectMiddleware` redirects http to https (same page).
