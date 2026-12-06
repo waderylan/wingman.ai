@@ -509,6 +509,62 @@ def test_date_literal_for_an_explicit_clock_request_gets_a_corrective_tool_turn(
     assert "clock time" in json.dumps(model.calls[1][0])
 
 
+@pytest.mark.parametrize("date_only", [True, False])
+def test_adding_only_clocks_keeps_both_saved_window_dates_despite_a_collapsed_model_patch(tmp_path, date_only):
+    first_values = {"activity": "Craft workshop", "earliest": "2026-12-04" if date_only else "2026-12-04T09:00",
+                    "latest": "2026-12-06" if date_only else "2026-12-06T17:00"}
+    model = Model({"invitees": ["bob"], "values": first_values,
+                   "date_only": ["earliest", "latest"] if date_only else []},
+                  {"values": {"earliest": "2026-12-04T10:00", "latest": "2026-12-04T13:00"}})
+    agent = chat(tmp_path, model)
+    message = "Craft workshop with Bob December 4 through December 6" + ("" if date_only else ", 9 am to 5 pm")
+    first = turn(agent, message)
+    second = turn(agent, "Each session starts at 10 am and ends at 1 pm.", first["draft_id"])
+    assert second["ready"] and second["date_only"] == []
+    assert second["request"]["values"]["earliest"] == "2026-12-04T10:00:00-08:00"
+    assert second["request"]["values"]["latest"] == "2026-12-06T13:00:00-08:00"
+    assert len(model.calls) == 2
+
+
+def test_clock_only_multi_day_update_keeps_explicit_zone_conversion(tmp_path):
+    model = Model({"invitees": ["bob"], "values": {"activity": "Remote workshop", "earliest": "2026-12-04",
+                  "latest": "2026-12-06"}, "date_only": ["earliest", "latest"]},
+                  {"values": {"earliest": "2026-12-04T18:00:00-05:00", "latest": "2026-12-04T21:00:00-05:00"}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Remote workshop with Bob December 4 through December 6")
+    second = turn(agent, "Each session runs from 6 pm to 9 pm Eastern time.", first["draft_id"])
+    assert second["request"]["values"]["earliest"] == "2026-12-04T15:00:00-08:00"
+    assert second["request"]["values"]["latest"] == "2026-12-06T18:00:00-08:00"
+
+
+@pytest.mark.parametrize("prior_end", ["2026-12-04T23:30", "2026-12-05T02:00"])
+def test_clock_only_change_supports_existing_or_new_overnight_windows(tmp_path, prior_end):
+    model = Model({"invitees": ["bob"], "values": {"activity": "Meteor watching", "earliest": "2026-12-04T22:00",
+                  "latest": prior_end}},
+                  {"values": {"earliest": "2026-12-04T23:00", "latest": "2026-12-05T03:00"}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Meteor watching with Bob December 4 from 10 pm")
+    second = turn(agent, "Start at 11 pm and finish at 3 am.", first["draft_id"])
+    assert second["ready"]
+    assert second["request"]["values"]["earliest"] == "2026-12-04T23:00:00-08:00"
+    assert second["request"]["values"]["latest"] == "2026-12-05T03:00:00-08:00"
+
+
+@pytest.mark.parametrize("message,start,end", [
+    ("Move it to December 9 from 10 am to 1 pm.", "2026-12-09T10:00", "2026-12-09T13:00"),
+    ("Move it to the following week from 10 am to 1 pm.", "2026-12-11T10:00", "2026-12-13T13:00"),
+    ("Move it two weeks later from 10 am to 1 pm.", "2026-12-18T10:00", "2026-12-20T13:00"),
+])
+def test_clock_changes_do_not_override_owner_supplied_date_changes(tmp_path, message, start, end):
+    model = Model({"invitees": ["bob"], "values": {"activity": "Workshop", "earliest": "2026-12-04T09:00",
+                  "latest": "2026-12-06T17:00"}}, {"values": {"earliest": start, "latest": end}})
+    agent = chat(tmp_path, model)
+    first = turn(agent, "Workshop with Bob December 4 through December 6, 9 am to 5 pm")
+    second = turn(agent, message, first["draft_id"])
+    assert second["request"]["values"]["earliest"] == start + ":00-08:00"
+    assert second["request"]["values"]["latest"] == end + ":00-08:00"
+
+
 def test_seeded_group_correction_retains_request_and_draft_after_restart(tmp_path):
     request = {"domain": "plan", "title": "Dinner", "timezone": PROFILE["timezone"], "invitees": ["bob"],
                "details": "Catch up", "values": {"activity": "Dinner", "options": [{"value": "Luna", "price": None}],

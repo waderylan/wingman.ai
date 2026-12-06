@@ -22,6 +22,14 @@ WEEKDAY = re.compile(r"\b(" + "|".join(WEEKDAYS) + r")\b", re.I)
 
 RELATIVE_DAY = re.compile(r"\b(day after tomorrow|tomorrow|today)\b", re.I)
 
+CALENDAR_CHANGE = re.compile(
+    r"\b(?:tonight|yesterday|weekends?)\b|"
+    r"\b(?:this|next|last|coming|following)\s+(?:day|week|month|year|morning|evening|night)\b|"
+    r"\b(?:in\s+)?(?:\d+|a|an|one|two|three|four|five|six|seven)\s+(?:days?|weeks?|months?|years?)\s+(?:later|earlier|from now)\b|"
+    r"\bin\s+(?:\d+|a|an|one|two|three|four|five|six|seven)\s+(?:days?|weeks?|months?|years?)\b|"
+    r"\b\d{1,2}(?:st|nd|rd|th)\b|"
+    r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b", re.I)
+
 
 def _spending_cap(text: str) -> float | None:
     amount = r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand)?"
@@ -172,6 +180,9 @@ def apply_draft_patch(domains, before: dict, dates: set[str], args: dict, text: 
     if len(request["title"]) > 80 or len(request["details"]) > 1000:
         raise ToolInputError("Keep the title under 80 characters and details under 1000.")
     fields = {f["name"]: f for f in domain["request_fields"]}
+    clock_only = bool(CLOCK.search(text)) and not any(pattern.search(text) for pattern in
+        (EXPLICIT_DATE, WEEKDAY, RELATIVE_DAY, CALENDAR_CHANGE))
+    saved_dates = set(dates)
     if any(k not in fields for k in values):
         raise ToolInputError("Use the plan's request fields: " + ", ".join(fields))
     cap = _spending_cap(text)
@@ -218,6 +229,16 @@ def apply_draft_patch(domains, before: dict, dates: set[str], args: dict, text: 
                 else:
                     request["values"][name] = _time_value(value, ZoneInfo(request["timezone"]), is_date,
                         f.get("role") == "window_latest", clock_zone if CLOCK.search(text) else None)
+            if clock_only and prior and f.get("role") in ("window_earliest", "window_latest"):
+                # Clock changes cannot choose a different day. Date-only latest is exclusive midnight.
+                zone = ZoneInfo(request["timezone"])
+                saved_day = datetime.fromisoformat(prior).astimezone(zone).date()
+                if name in saved_dates and f.get("role") == "window_latest":
+                    saved_day -= timedelta(days=1)
+                converted = datetime.fromisoformat(request["values"][name])
+                # Keep the existing conversion of a clock in an explicitly named zone, including day rollover.
+                saved_day += converted.date() - datetime.fromisoformat(str(value)).date()
+                request["values"][name] = datetime.combine(saved_day, converted.timetz()).isoformat()
             if is_date:
                 dates.add(name)
             else:
@@ -252,6 +273,13 @@ def apply_draft_patch(domains, before: dict, dates: set[str], args: dict, text: 
                     if not direct:
                         choice["price"] = None
                 choice.setdefault("price", None)
+    if clock_only:
+        time_fields = {f.get("role"): f["name"] for f in fields.values() if f["type"] == "datetime"}
+        start_name, end_name = time_fields.get("window_earliest"), time_fields.get("window_latest")
+        start, end = (request["values"].get(name) for name in (start_name, end_name))
+        if start and end and datetime.fromisoformat(end) <= datetime.fromisoformat(start):
+            # A clock interval crossing midnight finishes on the following day.
+            request["values"][end_name] = (datetime.fromisoformat(end) + timedelta(days=1)).isoformat()
     day = relative_day(text, now)
     bounds = _date_bounds(text, now) or ((day, day) if day else None)
     if bounds and not CLOCK.search(text):

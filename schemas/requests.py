@@ -29,8 +29,7 @@ CONTEXT_EDITS_SCHEMA = {"type": "array", "maxItems": 20,
     "description": "Only current owner changes to untyped arrangements. [] preserves all saved context exactly, including on questions and confirmations. Do not rewrite context merely because a typed value changes.",
     "items": {"type": "object", "additionalProperties": False, "required": ["before", "after"], "properties": {
         "before": {"type": "string", "maxLength": 1000, "description": "The smallest exact saved substring being replaced or removed; empty when adding a new arrangement."},
-        "after": {"type": "string", "maxLength": 1000, "description": "The new arrangement, or empty to remove the selected obsolete text. Preserve unrelated text; keep typed facts in values."},
-        "source_quote": {"type": "string", "maxLength": 2000, "description": "Optional exact current-owner excerpt supporting this edit; ordinary arrangements may be paraphrased."}}}}
+        "after": {"type": "string", "maxLength": 1000, "description": "The new arrangement, or empty to remove the selected obsolete text. Preserve unrelated text; keep typed facts in values."}}}}
 
 
 def apply_context_edits(details: str, edits: list[dict], source: str) -> str:
@@ -106,7 +105,11 @@ def duration_from_quote(quote: str, unit: str) -> float:
     matches = list(_DURATION.finditer(quote))
     remaining = _DURATION.sub("", quote)
     remaining = re.sub(r"\band\b", "", remaining, flags=re.I)
-    if not matches or remaining.strip(" ,+\t\r\n") or unit.rstrip("s") not in factors:
+    stated_clause = len(matches) == 1 and re.search(
+        r"\b(?:lasts?|takes?|duration(?:\s+(?:is|of))?|length(?:\s+(?:is|of))?)\s*$",
+        quote[:matches[0].start()], re.I) and not re.search(
+        r"\b(?:window|availability|available|time slot)\b", quote[:matches[0].start()], re.I)
+    if not matches or (remaining.strip(" ,+\t\r\n") and not stated_clause) or unit.rstrip("s") not in factors:
         raise ValueError("Quote the stated activity length with its number and time unit, not the availability window")
     minutes = sum((_quantity(match["amount"]) + (_quantity(match["fraction"]) if match["fraction"] else 0))
                   * factors[match["unit"].lower().rstrip("s")] for match in matches)
@@ -192,8 +195,15 @@ def money_quote(text: str, amount: float, *, complete=False) -> str | None:
             continue
         if complete:
             # Commas and semicolons cannot detach mandatory extras from a quoted amount.
-            qualifiers = re.sub(r"\bno\s+(?:extra|additional)\s+(?:costs?|fees?|charges?)\b", "",
-                                "\n".join([normalized, *statements[index + 1:]]), flags=re.I)
+            qualifiers = "\n".join([normalized, *statements[index + 1:]])
+            qualifiers = re.sub(
+                r"\bno\b(?:(?!\b(?:but|however|except|although|yet)\b)[^.;\n]){0,120}?\b(?:extra|additional)\s+"
+                r"(?:purchases?|payments?|spending|costs?|fees?|charges?)\s+"
+                r"(?:(?:is|are)\s+)?(?:required|needed|necessary)\b", "", qualifiers, flags=re.I)
+            qualifiers = re.sub(
+                r"\bno\s+(?:extra|additional)\s+(?:costs?|fees?|charges?)\b"
+                r"(?!\s+(?:(?:is|are)\s+)?(?:included|covered|known|confirmed|listed|quoted)\b)",
+                "", qualifiers, flags=re.I)
             incomplete = (r"\b(?:before|excluding|excludes?|without|plus)\s+(?:(?:all|the|mandatory)\s+)?(?:tax|tip|fees?|charges?|rentals?|equipment)\b"
                           r"|\b(?:not including|exclusive of|does not include|doesn't include|isn't included|aren't included)\b"
                           r"|(?:\bplus\b|\+)\s*(?:[$€£¥]|(?:USD|EUR|GBP|CAD|AUD|JPY)\b|\d)"

@@ -4,7 +4,7 @@ import json
 import re
 from datetime import datetime, timedelta
 from schemas.validation import validation_errors
-from schemas.requests import fixed_values, request_errors
+from schemas.requests import choice_price, fixed_values, request_errors
 from schemas.proposals import field_applies
 
 
@@ -103,7 +103,8 @@ def _summary(request: dict, domain: dict, date_only: set[str], users: list[dict]
         value = values.get(f["name"])
         if f.get("prices") and value:
             facts.append(_join([c["value"] for c in value[:3]], "or") + (f" and {len(value) - 3} more" if len(value) > 3 else ""))
-            unknown |= field_applies(money_fields[f["prices"]], proposed) and any(c["price"] is None for c in value)
+            unknown |= field_applies(money_fields[f["prices"]], proposed) and any(
+                choice_price(domain, values, f, c) is None for c in value)
         elif f.get("constrains") and value is not None:
             suffix = " per person" if "per person" in (f.get("label", "") + f["description"]).lower() else ""
             facts.append(f"up to ${value:,.0f}{suffix}")

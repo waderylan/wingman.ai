@@ -307,6 +307,33 @@ def test_open_times_with_no_earlier_plan_spread_across_the_clear_stretches():
     assert found[0]["start"] == "2030-01-10T07:00:00-08:00" and found[-1]["start"] > "2030-01-10T12:00"
 
 
+def test_unshared_schedule_conflicts_try_other_days_without_inventing_busy_times():
+    g = dinner_group(earliest="2030-01-10T08:00:00-08:00", latest="2030-01-13T18:00:00-08:00")
+    versions = [conflict(start="2030-01-10T13:00:00-08:00", end="2030-01-10T15:00:00-08:00", member="carol")]
+    assert planner.unasked_busy(g, versions, []) == []  # Carol does not share availability.
+    found = planner.open_times(g, versions, [])
+    assert [w["start"] for w in found[:3]] == [f"2030-01-{day}T13:00:00-08:00" for day in (11, 12, 13)]
+    assert planner.clear_windows(g, versions, []) == []  # No availability answer was fabricated.
+    assert not planner.no_clear_time(g, versions, [])
+    versions.append(conflict(start=found[0]["start"], end=found[0]["end"], member="carol"))
+    assert planner.open_times(g, versions, [])[0]["start"] == "2030-01-12T13:00:00-08:00"
+    assert all(planner.known_time_errors(g, versions, terms(start=w["start"], end=w["end"]), []) == []
+               for w in found)
+
+
+def test_unlocated_note_conflict_spreads_same_day_starts_but_keeps_shared_busy_intervals():
+    g = dinner_group(earliest="2030-01-10T08:00:00-08:00", latest="2030-01-10T18:00:00-08:00")
+    versions = [conflict(start="2030-01-10T12:00:00-08:00", end="2030-01-10T14:00:00-08:00")]
+    # The calendar answer is empty even though the representative found a time conflict in a private note.
+    answers = [{**shared_busy(), "busy": []}, shared_busy(start="15:00", end="18:00", member="carol")]
+    found = planner.open_times(g, versions, answers)
+    assert found[0] == {"start": "2030-01-10T08:00:00-08:00", "end": "2030-01-10T10:00:00-08:00"}
+    assert all(datetime.fromisoformat(w["end"]) <= datetime.fromisoformat("2030-01-10T15:00:00-08:00")
+               for w in found)
+    assert all(w["start"] != versions[0]["terms"]["start"] for w in found)
+    assert answers[0]["busy"] == []
+
+
 def test_an_answer_that_covers_the_edited_window_is_kept_and_not_counted_as_asked_this_round():
     edited = dinner_group(revision=2, earliest="2030-01-10T18:00:00-08:00", latest="2030-01-10T20:00:00-08:00")
     narrow = {**shared_busy(), "window_end": "2030-01-10T12:00:00-08:00", "id": "narrow"}

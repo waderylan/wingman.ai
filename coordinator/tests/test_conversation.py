@@ -102,6 +102,26 @@ def test_duration_conversion_uses_stated_quantities_and_units(quote, expected):
     assert duration_from_quote(quote, "minutes") == expected
 
 
+@pytest.mark.parametrize("quote", [
+    "The outing lasts 3 hours and must use exactly one listed session.",
+    "The workshop takes three hours.",
+    "The duration is 180 minutes.",
+])
+def test_duration_quote_can_include_its_explicit_activity_length_clause(quote):
+    assert quoted_duration(quote, quote, "minutes", changed=True) == 180
+
+
+@pytest.mark.parametrize("quote", [
+    "The availability window lasts 3 hours.",
+    "The available time slot takes three hours.",
+    "The outing lasts one hour within a three-hour window.",
+    "We are available for 3 hours.",
+])
+def test_activity_length_clause_does_not_infer_duration_from_an_availability_window(quote):
+    with pytest.raises(ValueError):
+        duration_from_quote(quote, "minutes")
+
+
 @pytest.mark.parametrize("values,quote,expected", [
     ({"duration_minutes": 60}, "60 hours", 3600),
     ({}, "two hours", 120),
@@ -540,7 +560,11 @@ def test_status_of_an_agreed_plan_after_its_window_passes_does_not_run_future_da
     assert shared == before
 
 
-def test_requested_clock_zone_compiles_to_storage_zone_and_venue_only_keeps_times():
+def test_requested_clock_zone_compiles_to_storage_zone_and_venue_only_keeps_times(monkeypatch):
+    from schemas.requests import request_errors
+
+    monkeypatch.setattr("coordinator.app.conversation.request_errors", lambda domain, candidate: request_errors(
+        domain, candidate, now=datetime.fromisoformat("2026-12-01T00:00:00+00:00")))
     shared = view()
     group = shared["group"]
     group.update(domain="plan", request_fields=domains()["plan"]["request_fields"])

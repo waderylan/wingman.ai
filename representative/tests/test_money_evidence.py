@@ -34,6 +34,9 @@ PLAN = DOMAINS["plan"]
     "The price was $50 each; it is now $60 each.",
     "The total is $50 per person.\nMandatory taxes are excluded.",
     "The total is $50 per person + $10 equipment.",
+    "The total is $50 per person. No extra fees are included.",
+    "The total is $50 per person. No extra purchase is required, but tax is extra.",
+    "The total is $50 per person. No cart rental is needed but additional fees are required.",
 ])
 def test_incomplete_or_contradicted_totals_cannot_enter_setup_or_shared_corrections(text):
     assert supplied_total_quote(text, 50) is None
@@ -48,9 +51,27 @@ def test_incomplete_or_contradicted_totals_cannot_enter_setup_or_shared_correcti
     "Dinner costs $50 each, including tax and tip",
     "Tickets cost $50 per person with no extra fees",
     "The total is USD 50, including equipment rental",
+    "The complete total is $50 USD per person. No extra purchase is required.",
+    "The complete total is $50 per person. No cart, rental, meal or extra purchase is required.",
+    "The complete total is $50 each. No additional payments are needed.",
 ])
 def test_complete_affirmative_totals_keep_their_evidence(text):
     assert supplied_total_quote(text, 50)
+
+
+@pytest.mark.parametrize("total,unknown", [(50, False), (0, False), (None, True)])
+def test_setup_review_uses_supplied_total_before_unknown_candidate_prices(total, unknown):
+    from representative.agent.intake_review import _summary
+
+    request = {"domain": "plan", "title": "Workshop", "details": "", "timezone": "America/Los_Angeles",
+               "invitees": ["bob"], "values": {"activity": "Workshop", "earliest": "2030-01-10T12:00:00-08:00",
+               "latest": "2030-01-10T16:00:00-08:00", "spending_scope": "spending_required",
+               "options": [{"value": "Studio A", "price": None}, {"value": "Studio B", "price": None}],
+               "cost_per_person_usd": total}}
+    review = _summary(request, PLAN, set(), [{"id": "bob", "name": "Bob"}])
+    assert ("Costs remain unknown" in review) is unknown
+    if total is not None:
+        assert f"${total:.2f} per person" in review
 
 
 @pytest.mark.parametrize("text", ["The budget is CAD 50 each", "My budget is 50 minutes"])
