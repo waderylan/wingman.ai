@@ -2,31 +2,30 @@
 
 ## Current task
 
-- Runtime fixes are merged into main: db63eea. Commit 65e0d8b adds the reviewed 13-slide presentation. Cloud coordinator coordinator-00013-v6p and website web-00008-pvg serve 65e0d8b; direct health and source checks confirm it. Both cloud-mode laptop services and the local app load current runtime source.
-- Public website: https://web-50928469041.us-central1.run.app. Project gen-lang-client-0023778155, region us-central1. Image/revision metadata lives in scratch/cloud-deployment/deployment.json.
-- Post-deployment public checks pass 38 of 38. Four additional checks through the public website confirm clock-only follow-ups retain December 18–20 and the one-hour activity length. No group is created by that probe.
-- The accepted golf recording path uses an explicit organizer correction from the rejected 11 AM start to December 20 noon–3 PM. Four owners approve; the group is Agreed, each hosted calendar has one matching linked event and Sam records PlanAgreed. Automatic golf revision remains unreliable and is not presented as fixed.
-- The owner wants a simple recording that checks the assignment boxes. Omit the process restart from the video; explain persistence over saved records. Do not start another broad repair loop.
+- The owner prepares a browser demo on the public website. Its activities are golf and an Applied AI study group. All seeded people and personal records are simulated. Do not create groups or record owner approvals for this setup.
+- Live accounts alice, bob, carol, dave and erin retain their existing passwords in .env.cloud and their friendships. Alice, Bob and Carol have refreshed calendars, two notes each and one scoped rule each. Dave and Erin have refreshed independent calendars/preferences.
+- Bob is busy December 20, 2026, 11 AM?noon; Carol is busy 3?4 PM. The corrected golf window is noon?3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5?6 PM, using existing materials for free. Times are Los Angeles time.
+- Two Alice golf groups are Closed. Alice and Bob leave the older group organized by rylan. Histories remain readable. The owner creates fresh demo groups in the browser.
+- The requested main commit is 5cd2a3e660437a247c2ea251f4261eecbb5ca1a6. Cloud-mode hosted representatives, Dave and Erin restart with current source. The website serves web-00009-j7l built from that commit. Coordinator code is unchanged by it and remains coordinator-00013-v6p.
 
-## Evidence and artifacts
+## Open authentication blocker
 
-- docs/EVALUATION.md, Demo rehearsal and setup corrections, records the passing and failed evidence. Backend: 1,031 tests plus 7 subtests. Text agent: 15 checks. Final real-model scope probes: 12 of 12. All people and records are simulated.
-- .claude/worktrees/demo-prep/scratch/demo-runtime/20261205-142053/golf-simple/ holds the failed automatic revision, reviewed correction, four approvals and calendar readbacks. Group: group-07566ae8e9cae9a92fa60ce57ecdae13.
-- The same runtime's portrait/ holds the second activity, refused stale approval, audit-message guardrail, restart evidence, final calendars and browser/final/ screenshots. Its successful continuation retains the failed initial approval checkpoint.
-- docs/presentation/Personal_Agent_Coordination_Technical_Presentation.pptx contains 13 slides with notes.
-- .claude/worktrees/demo-prep/scratch/hype-video/launch-reviewed.mp4 is a 57-second animated nine-hole example with a simulation label. Human listening remains pending.
-- .claude/worktrees/demo-prep/scratch/demo-materials/ holds rehearsal-results.txt, run-sheet.txt, narration.txt, coverage.txt, artifact-review.txt and checks. The recording draft uses the manual golf correction and no process restart.
-- scratch/cloud-deployment/demo-fixes-* holds deployment logs, public checks and the actual public setup probe. The PowerShell wrapper returns a nonzero result after native stderr output; service revisions, direct health checks and public functional checks confirm the deployment itself succeeds.
+- Public browser verification finds cross-user session inheritance: a fresh browser and a cookie-free GET /api/me receive Erin's signed-in identity. The pooled httpx client in web/server.py retains upstream Set-Cookie values and supplies them to callers that send no Cookie header. This contradicts the documented owner isolation.
+- The verification session is signed out; an anonymous request then returns 401. This clears the observed leaked session only. Another login can populate the shared proxy cookie jar again.
+- Approval for a separate proxy-cookie repair and web redeployment is pending in chat. No product fix is applied. Do not call the live URL ready for a safe browser demo until the isolation failure is repaired and checked. Do not quietly roll back or omit the failed evidence.
+
+## Evidence and owner instructions
+
+- scratch/live-demo-setup/ contains inventory-before.json, replacement-plan.json, sanitized operations.jsonl, seed-complete.json, verification.json, deployment evidence and the owner-facing live-demo-run-sheet.txt. The run sheet contains golf, the reviewed correction, private exception, audit-message test, approvals, calendars and the Applied AI study group.
+- All 48 public-account, source-readback, availability, friendship and service-version checks pass. These do not establish browser isolation: public-browser-initial.json/png records that failure. anonymous-session-containment.json records the temporary sign-out. proposed-session-fix.diff is an unapplied draft.
+- No full new golf or study coordination run is claimed. The optional study office-hours conflict is deliberately added by the owner during the demo, rather than pre-seeded.
+- Detailed Agent details inspectors remain off in the public configuration.
+- scratch/demo-recording/ retains the 16:08 silent technical recording, narration, raw chapters and editable scripts. final-demo-cropped.mp4 removes its editorial top bar. That existing recording uses the isolated local accounts and its earlier second activity; it is not a recording of the new live study flow.
+- docs/presentation/Personal_Agent_Coordination_Technical_Presentation.pptx is the separate 13-slide deck. The launch film is a separate promotional artifact and is not runtime evidence.
 
 ## Running
 
-- Production Cloud Run coordinator/web, Firestore, Tasks and recovery Scheduler remain running. Cloud-mode laptop representatives use 9220/9120, Dave 9124, Erin 9125, Nextcloud 8081 and the recorded cloud tunnels. Use infra/local/run.ps1 -Mode Cloud -Action Status.
-- Local main app: http://localhost:9200; coordinator 8010; hosted A2A 9100; Dave/Erin 9104/9105; Nextcloud 8080; application emulator 8085.
-- Isolated simulated rehearsal: http://localhost:9240, coordinator 8020, hosted A2A 9140, Sam 9166 and its public tunnel. Project demo-golf-20261205-142053 uses the separate test emulator 8086. State and accounts remain as evidence. The worktree's scratch/demo_runtime.py status checks it; preserve its records.
-- Original Sam/r1 on 9106 belongs to the resumed session and remains untouched. The separate public sign-up probe's temporary agent and tunnel are stopped; its account remains as evidence.
-
-## Remaining
-
-- Record and time the owner's video. The assignment specifies 5–10 minutes; the owner requests at least 10 minutes of material. The separate launch film does not replace runtime evidence.
-- Owner browser acceptance remains separate from simulated rehearsals. PROCESS_LOG.md belongs to Rylan Wade and is absent; do not write it.
-- No booking, purchases, universal reliability, absolute privacy or successful automatic golf revision is claimed.
+- Public website: https://web-50928469041.us-central1.run.app. Project gen-lang-client-0023778155, region us-central1. Current image/revision metadata is scratch/cloud-deployment/deployment.json.
+- Cloud Run website/coordinator, production Firestore, Tasks and recovery Scheduler remain running. Cloud-mode laptop representatives use 9220/9120, Dave 9124, Erin 9125 and Nextcloud 8081. Status: powershell -NoProfile -File infra/local/run.ps1 -Mode Cloud -Action Status.
+- Local main and isolated recording stacks are separate and untouched by this live data setup. The recording-only agent on 9168 is stopped. Original Sam services and existing tunnels are not removed.
+- PROCESS_LOG.md belongs to Rylan Wade; do not write it. Automatic golf revision remains unreliable; use the explicit reviewed correction when required. No booking, purchase, general reliability or absolute privacy is claimed.
