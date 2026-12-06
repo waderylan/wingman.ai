@@ -1,17 +1,19 @@
 """The owner app's setup routes: the draft the owner reviews, the one Save, and what is still missing."""
 
 import httpx
-import pydantic_ai.exceptions
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from representative.agent.setup import Locked, Setup
-from representative.models.client import ModelError
+from representative.agent.setup import Locked, NotReady, Setup
 from representative.tools import preferences
 
 
 class Answer(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+
+
+class Save(BaseModel):
+    revision: int = Field(ge=0)
 
 
 class ItemEdit(BaseModel):
@@ -36,6 +38,8 @@ def add_setup_routes(app: FastAPI, owner, setup: Setup, coordinator):
             raise HTTPException(404, "no such step or item")
         except Locked:
             raise HTTPException(409, "This item is already saved")
+        except NotReady as exc:
+            raise HTTPException(409, str(exc))
         except (ValueError, preferences.PreferenceError) as exc:
             raise HTTPException(422, str(exc))
         return await setup.view()
@@ -57,10 +61,7 @@ def add_setup_routes(app: FastAPI, owner, setup: Setup, coordinator):
     @app.post("/api/setup/steps/{step}/answer")
     async def answer(step: str, body: Answer, request: Request):
         owner(request)
-        try:
-            return await changed(setup.answer(step, body.text))
-        except (TimeoutError, ModelError, pydantic_ai.exceptions.AgentRunError):
-            raise HTTPException(503, "Couldn't read that. Try again.")
+        return await changed(setup.answer(step, body.text))
 
     @app.post("/api/setup/steps/{step}/skip")
     async def skip(step: str, request: Request):
@@ -78,6 +79,6 @@ def add_setup_routes(app: FastAPI, owner, setup: Setup, coordinator):
         return await changed(setup.remove(item_id))
 
     @app.post("/api/setup/save")
-    async def save(request: Request):
+    async def save(body: Save, request: Request):
         owner(request)
-        return await changed(setup.save())
+        return await changed(setup.save(body.revision))

@@ -23,6 +23,35 @@ export function usePoll(path, seconds) {
   return { data, error, reload };
 }
 
+export function useSetup() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  // A poll sent before an answer must not replace that answer's newer response.
+  const update = useCallback((value) => setData((current) => current && current.revision > value.revision ? current : value), []);
+  const reload = useCallback(async () => {
+    try {
+      update(await api("/api/setup", { timeoutMs: 15000 }));
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [update]);
+  useEffect(() => { reload(); }, [reload]);
+  const pending = data?.steps.some((step) => step.pending);
+  useEffect(() => {
+    if (!pending) return;
+    let stopped = false;
+    let timer;
+    const poll = async () => {
+      await reload();
+      if (!stopped) timer = setTimeout(poll, 1000);
+    };
+    timer = setTimeout(poll, 1000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [pending, reload]);
+  return { data, error, reload, update };
+}
+
 export function useStartContext(ownerId, calendar = true) {
   const [context, setContext] = useState({ users: [], events: [] });
   useEffect(() => {

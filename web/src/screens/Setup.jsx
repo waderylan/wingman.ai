@@ -7,7 +7,7 @@ import { DAY_NAMES, STEP_ORDER, currentStep, missingLine, repeatText, sharingLin
 import { Avatar } from "../components/controls.jsx";
 import { ConfirmCard } from "../components/decisions.jsx";
 import { Link, navigate, usePath } from "../navigation.jsx";
-import { usePoll } from "../hooks.js";
+import { usePoll, useSetup } from "../hooks.js";
 import { Result } from "./Chat.jsx";
 import { SharingDefaults } from "./Rules.jsx";
 import "./Setup.css";
@@ -29,7 +29,7 @@ function Head({ title, hint }) {
   return <div className="setup-head"><h1>{title}</h1>{hint && <p className="muted">{hint}</p>}</div>;
 }
 
-function TextStep({ step, reload, next }) {
+function TextStep({ step, update, next }) {
   const [text, setText] = useState(step.answer ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,8 +37,7 @@ function TextStep({ step, reload, next }) {
     setBusy(true);
     setError("");
     try {
-      await api(path, { method: "POST", body, timeoutMs: 70000 });
-      await reload();
+      update(await api(path, { method: "POST", body, timeoutMs: 15000 }));
       next();
     } catch (err) {
       setError(err.message);
@@ -48,15 +47,15 @@ function TextStep({ step, reload, next }) {
   const send = (event) => {
     event.preventDefault();
     if (!text.trim() || busy) return;
-    if (text.trim() === step.answer) next();
+    if (text.trim() === step.answer && !step.error) next();
     else run(`/api/setup/steps/${step.id}/answer`, { text: text.trim() });
   };
   return <form className="setup-step" onSubmit={send}>
     <Head title={step.question} hint={step.hint} />
     <textarea className="textarea" rows={6} maxLength={2000} aria-label={step.question} value={text} disabled={busy} autoFocus
       onChange={(event) => setText(event.target.value)} />
-    {busy && <div className="progress" role="status" aria-label="Reading your answer" />}
-    {error && <p role="alert" className="small text-bad">{error}</p>}
+    {busy && <div className="progress" role="status" aria-label="Saving your answer" />}
+    {(error || step.error) && <p role="alert" className="small text-bad">{error || step.error}</p>}
     <div className="setup-actions">
       <button type="button" className="btn" disabled={busy} onClick={() => run(`/api/setup/steps/${step.id}/skip`)}>Skip</button>
       <button className="btn primary" disabled={!text.trim() || busy}>Continue</button>
@@ -154,7 +153,7 @@ function FormActions({ busy, valid }) {
   return <div className="setup-actions"><button className="btn primary" disabled={busy || !valid}>Done</button></div>;
 }
 
-function Item({ item, reload }) {
+function Item({ item, reload, update }) {
   const { home, reloadHome, domains } = useApp();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -163,8 +162,7 @@ function Item({ item, reload }) {
     setBusy(true);
     setError("");
     try {
-      await api(path, options);
-      await reload();
+      update(await api(path, options));
       return true;
     } catch (err) {
       setError(err.message);
@@ -198,23 +196,47 @@ function Item({ item, reload }) {
   </div>;
 }
 
-function ReviewStep({ data, reload, next, go }) {
+function ReviewStep({ data, reload, update, next, go }) {
   const rules = usePoll("/api/rules", 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pending = data.steps.some((step) => step.pending);
+  const failed = data.steps.filter((step) => step.error);
   const open = data.items.some((item) => item.state === "proposed" || item.state === "failed");
   const save = async () => {
     setBusy(true);
     setError("");
     try {
-      await api("/api/setup/save", { method: "POST", timeoutMs: 120000 });
-      await reload();
+      update(await api("/api/setup/save", { method: "POST", body: { revision: data.revision }, timeoutMs: 120000 }));
+    } catch (err) {
+      setError(err.message);
+      if (err.status === 409) await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const retry = async (step) => {
+    setBusy(true);
+    setError("");
+    try {
+      update(await api(`/api/setup/steps/${step.id}/answer`, { method: "POST", body: { text: step.answer }, timeoutMs: 15000 }));
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
   };
+  if (pending || failed.length) return <div className="setup-step">
+    <Head title={pending ? "Preparing your review" : "Check your answers"}
+      hint={pending ? "You can review your records when your answers are ready." : "Retry an answer, edit it, or skip the question."} />
+    {pending && <div className="progress" role="status" aria-label="Preparing your records" />}
+    {failed.map((step) => <div className="setup-row" key={step.id}>
+      <div className="grow"><div>{step.question}</div><p className="small text-bad">{step.error}</p></div>
+      <button className="btn" disabled={busy} onClick={() => retry(step)}>Try again</button>
+      <button className="btn ghost" disabled={busy} onClick={() => go(step.id)}>Edit answer</button>
+    </div>)}
+    {error && <p role="alert" className="small text-bad">{error}</p>}
+  </div>;
   return <div className="setup-step">
     <Head title={data.items.length ? "Check before saving" : "Nothing to review"}
       hint={data.items.length ? "Edit anything, then save." : "Go back to answer a question, or finish here."} />
@@ -222,7 +244,7 @@ function ReviewStep({ data, reload, next, go }) {
       const items = data.items.filter(belongs);
       return items.length > 0 && <section key={name} className="setup-section">
         <h2>{name}</h2>
-        <div className="setup-rows">{items.map((item) => <Item key={item.id} item={item} reload={reload} />)}</div>
+        <div className="setup-rows">{items.map((item) => <Item key={item.id} item={item} reload={reload} update={update} />)}</div>
       </section>;
     })}
     {rules.data && <div className="setup-row">
@@ -270,14 +292,18 @@ export function SetupPage() {
 
 function HostedSetup() {
   const path = usePath();
-  const { data, reload } = usePoll("/api/setup", 0);
+  const { data, error, reload, update } = useSetup();
+  if (error && !data) return <div className="setup">
+    <p role="alert" className="text-bad">{error}</p><button className="btn" onClick={reload}>Try again</button>
+  </div>;
   if (!data) return <div className="setup"><div className="progress" role="status" aria-label="Loading" /></div>;
   const id = currentStep(new URLSearchParams(path.split("?")[1] ?? "").get("step"), data.steps);
   const index = STEP_ORDER.indexOf(id);
   const go = (to) => navigate(`/setup?step=${to}`);
-  const props = { data, reload, go, next: () => go(STEP_ORDER[index + 1]) };
+  const props = { data, reload, update, go, next: () => go(STEP_ORDER[index + 1]) };
   const question = data.steps.find((s) => s.id === id);
   return <div className="setup">
+    {error && <p role="alert" className="small text-bad">{error}</p>}
     <div className="setup-top">
       {index > 0 ? <button className="btn ghost" onClick={() => go(STEP_ORDER[index - 1])}><Icon name="chevron-left" />Back</button> : <span />}
       {id !== "done" && <Link to="/" className="btn ghost">Skip for now</Link>}

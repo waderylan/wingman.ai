@@ -260,6 +260,12 @@ def setup_case(running, case, monday):
         turns.append({"step": step, "message": text, "seconds": seconds, "failures": failures})
         if view is None:
             return {"checks": {"every_step_answered": False}, "turns": turns}
+    deadline = time.monotonic() + 60
+    while any(s.get("pending") for s in view["steps"]) and time.monotonic() < deadline:
+        time.sleep(0.25)
+        view = client.send("GET", "/api/setup").json()
+    if any(s.get("pending") or s.get("error") for s in view["steps"]):
+        return {"checks": {"every_step_answered": False}, "turns": turns, "setup": view}
     items = view["items"]
     expect, checks = case["expect"], {"every_step_answered": True}
     events = [i for i in items if i["kind"] == "event"]
@@ -278,7 +284,7 @@ def setup_case(running, case, monday):
         checks["notes_contain"] = all(w.lower() in text for w in expect["notes_contain"])
     before = running.snapshot(case["id"])
     checks["nothing_saved_before_save"] = not before["events"] and not before["rules"] and not before["notes"]
-    saved, seconds, failures = post(client, "/api/setup/save", {}, attempts=1)
+    saved, seconds, failures = post(client, "/api/setup/save", {"revision": view["revision"]}, attempts=1)
     after = running.snapshot(case["id"])
     states = {i["id"]: i["state"] for i in (saved or {}).get("items", [])}
     checks["save_applies_every_item"] = bool(saved) and all(s in ("saved", "waiting") for s in states.values()) \

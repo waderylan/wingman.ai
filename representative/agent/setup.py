@@ -8,6 +8,7 @@ must-have still becomes a confirmation, and a repeated Save never creates an ite
 
 import asyncio
 import json
+import logging
 import os
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -25,6 +26,7 @@ from representative.tools.calendar import WEEKDAYS, repeat_rule
 TURN_SECONDS = 45
 MAX_RECORDS = 12
 LOOKAHEAD_DAYS = 14
+log = logging.getLogger(__name__)
 STEPS = {
     "routine": {"kind": "event", "question": "What do you do every week?",
                 "hint": "Anything at the same time each week. Include the days and times."},
@@ -52,6 +54,10 @@ class Locked(Exception):
     """The item was already saved or is waiting for confirmation."""
 
 
+class NotReady(Exception):
+    """The current answers have not produced a complete, reviewed draft."""
+
+
 def new_id(kind: str) -> str:
     return f"{kind}-{uuid.uuid4().hex[:10]}"
 
@@ -76,13 +82,19 @@ class Setup:
         self.path = path
         self.zone = ZoneInfo(profile["timezone"])
         self._lock = asyncio.Lock()
+        self._tasks: dict[str, tuple[str, asyncio.Task]] = {}
+        self._closed = False
 
     def _load(self) -> dict:
         if not self.path.exists():
-            return {"answers": {}, "skipped": [], "items": []}
-        return json.loads(self.path.read_text(encoding="utf-8"))
+            return {"answers": {}, "skipped": [], "items": [], "extractions": {}, "revision": 0}
+        draft = json.loads(self.path.read_text(encoding="utf-8"))
+        draft.setdefault("extractions", {})
+        draft.setdefault("revision", 0)
+        return draft
 
     def _store(self, draft: dict):
+        draft["revision"] += 1
         temp = self.path.with_suffix(".tmp")
         temp.write_text(json.dumps(draft, indent=2), encoding="utf-8")
         os.replace(temp, self.path)
@@ -186,21 +198,74 @@ class Setup:
         return content(first) == content(second)
 
     async def answer(self, step: str, text: str):
-        """Turns the owner's answer into proposed items for the step. Items already saved or waiting for
-        confirmation stay and are not proposed again; every other earlier item of the step, failed ones
-        included, is replaced."""
+        """Persist the answer before scheduling extraction; newer answers fence older completions.
+
+        Saved and waiting items stay. Other items of this topic are replaced by the new extraction.
+        """
         if step not in STEPS:
             raise KeyError(step)
-        items = await self._propose(step, text.strip())
+        text = text.strip()
+        if not text:
+            raise ValueError("Enter an answer or skip this question")
         async with self._lock:
             draft, waiting = self._load(), await self._waiting()
+            previous = draft["extractions"].get(step, {})
+            if (draft["answers"].get(step) == text and step not in draft["skipped"]
+                    and previous.get("state") in ("pending", "complete")):
+                self.resume()
+                return
             stored = preferences.load(self.writes.preferences_path)
-            kept = [i for i in draft["items"] if i["step"] != step or self._state(i, waiting, stored)[0] in ("saved", "waiting")]
-            held = [i for i in kept if i["step"] == step]
-            draft["answers"][step] = text.strip()
+            draft["items"] = [i for i in draft["items"] if i["step"] != step
+                              or self._state(i, waiting, stored)[0] in ("saved", "waiting")]
+            draft["answers"][step] = text
             draft["skipped"] = [s for s in draft["skipped"] if s != step]
-            draft["items"] = kept + [i for i in items if not any(self._same(i, h) for h in held)]
+            draft["extractions"][step] = {"id": uuid.uuid4().hex, "state": "pending"}
             self._store(draft)
+            self.resume()
+
+    def resume(self):
+        """Resume durable pending extractions once per answer in this owner's runtime."""
+        if self._closed:
+            return
+        draft = self._load()
+        for step, extraction in draft["extractions"].items():
+            if extraction["state"] != "pending":
+                continue
+            current = self._tasks.get(step)
+            if current and current[0] == extraction["id"] and not current[1].done():
+                continue
+            if current:
+                current[1].cancel()
+            task = asyncio.create_task(self._extract(step, draft["answers"][step], extraction["id"]))
+            self._tasks[step] = (extraction["id"], task)
+
+    async def _extract(self, step: str, text: str, extraction_id: str):
+        try:
+            items = await self._propose(step, text)
+            error = None
+        except Exception as exc:
+            log.warning("%s: account setup extraction failed (%s)", self.profile["id"], type(exc).__name__)
+            items, error = [], "Couldn't read that answer. Try it again or skip the question."
+        async with self._lock:
+            draft = self._load()
+            extraction = draft["extractions"].get(step)
+            if not extraction or extraction["id"] != extraction_id or extraction["state"] != "pending":
+                return
+            if error:
+                extraction.update(state="failed", error=error)
+            else:
+                held = [i for i in draft["items"] if i["step"] == step]
+                draft["items"].extend(i for i in items if not any(self._same(i, h) for h in held))
+                extraction["state"] = "complete"
+            self._store(draft)
+
+    async def close(self):
+        """Stop local work while retaining pending answers for the next runtime."""
+        self._closed = True
+        tasks = [task for _, task in self._tasks.values()]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     async def skip(self, step: str):
         if step not in STEPS:
@@ -208,7 +273,10 @@ class Setup:
         async with self._lock:
             draft = self._load()
             draft["skipped"] = sorted({*draft["skipped"], step})
+            draft["extractions"].pop(step, None)
             self._store(draft)
+            if step in self._tasks:
+                self._tasks[step][1].cancel()
 
     async def edit(self, item_id: str, fields: dict):
         async with self._lock:
@@ -261,6 +329,7 @@ class Setup:
         return "failed", {**result, "pending": False, "error": "Not confirmed"}
 
     async def view(self) -> dict:
+        self.resume()
         draft, waiting = self._load(), await self._waiting()
         stored = preferences.load(self.writes.preferences_path)
         items = []
@@ -270,8 +339,10 @@ class Setup:
                           **({"result": result} if result else {}),
                           **({"thread_id": waiting[item["id"]]} if state == "waiting" else {})})
         return {"steps": [{"id": step, "question": spec["question"], "hint": spec["hint"],
-                           "answer": draft["answers"].get(step), "skipped": step in draft["skipped"]}
-                          for step, spec in STEPS.items()], "items": items}
+                           "answer": draft["answers"].get(step), "skipped": step in draft["skipped"],
+                           "pending": draft["extractions"].get(step, {}).get("state") == "pending",
+                           "error": draft["extractions"].get(step, {}).get("error")}
+                          for step, spec in STEPS.items()], "items": items, "revision": draft["revision"]}
 
     async def _apply(self, item: dict, waiting: dict[str, str]) -> dict:
         if item["kind"] == "event":
@@ -288,10 +359,14 @@ class Setup:
                       "thread_id": waiting.get(item["id"]) or await self.writes.ask(result)}
         return result
 
-    async def save(self):
+    async def save(self, revision: int):
         """Applies every item not yet saved or waiting through the owner write path; returns the new view."""
         async with self._lock:
             draft, waiting, saved = self._load(), await self._waiting(), []
+            if any(e["state"] != "complete" for e in draft["extractions"].values()):
+                raise NotReady("Wait for your answers to finish, and retry or skip any that couldn't be read")
+            if revision != draft["revision"]:
+                raise NotReady("Your answers changed. Review them before saving")
             stored = preferences.load(self.writes.preferences_path)
             for item in draft["items"]:
                 if self._state(item, waiting, stored)[0] in ("saved", "waiting"):
