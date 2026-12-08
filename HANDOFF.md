@@ -6,7 +6,7 @@
 - Live accounts alice, bob, carol, dave and erin retain their existing passwords in .env.cloud and their friendships. Alice, Bob and Carol have refreshed calendars, two notes each and one scoped rule each. Dave and Erin have refreshed independent calendars/preferences.
 - Bob is busy December 20, 2026, 11 AM to noon; Carol is busy 3 to 4 PM. The corrected golf window is noon to 3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5 to 6 PM, using existing materials for free. Times are Los Angeles time.
 - Two Alice golf groups are Closed. Alice and Bob leave the older group organized by rylan. Histories remain readable. The owner creates fresh demo groups in the browser.
-- Hosted representatives, Dave and Erin load the requested main code, 5cd2a3e660437a247c2ea251f4261eecbb5ca1a6. The website serves the additional approved proxy fix, commit 31a3c0172e90cae10a25c80578e316e05c41ffc4, as web-00010-g4w. Coordinator code is unchanged and remains coordinator-00013-v6p. Local commits are not pushed.
+- Coordinator `coordinator-00014-5j5` serves commit 1ee3977 (automatic revision fix, simultaneous-check recording). Laptop cloud services, including Erin's text agent fix, run that commit. The website remains web-00011-fcj.
 
 ## Verified session isolation
 
@@ -28,4 +28,5 @@
 - Public website: https://web-50928469041.us-central1.run.app. Project gen-lang-client-0023778155, region us-central1. Current image/revision metadata is scratch/cloud-deployment/deployment.json.
 - Cloud Run website/coordinator, production Firestore, Tasks and recovery Scheduler remain running. Cloud-mode laptop representatives use 9220/9120, Dave 9124, Erin 9125 and Nextcloud 8081. Status: powershell -NoProfile -File infra/local/run.ps1 -Mode Cloud -Action Status.
 - Local main and isolated recording stacks are separate and untouched by this live data setup. The recording-only agent on 9168 is stopped. Original Sam services and existing tunnels are not removed.
-- PROCESS_LOG.md belongs to Rylan Wade; do not write it. Automatic golf revision remains unreliable; use the explicit reviewed correction when required. No booking, purchase, general reliability or absolute privacy is claimed.
+- Owner demo script: scratch/demo-script/index.html.
+- PROCESS_LOG.md belongs to Rylan Wade; do not write it. Automatic golf revision reached Agreed at noon-3 PM in two isolated runs after commit 1ee3977 (scratch/golf-fix/runs/); the live run is not yet verified. The explicit reviewed correction remains the fallback. No booking, purchase, general reliability or absolute privacy is claimed.
