@@ -16,14 +16,13 @@ export const Close = () => {
     <AbsoluteFill style={{ background: light.page, fontFamily: font, color: light.text }}>
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: threadOut, transform: `scale(${1 + 0.04 * rise(frame, 0, 110)})` }}>
         <Phone theme={theme} unread={0}>
-          <div style={{ position: "absolute", left: 32, right: 32, bottom: 70, opacity: rise(frame, 4) }}>
-            <div style={{ position: "relative" }}>
-              <Bubble from="Alice" text="thursday 7 at kai ola. see you there" theme={theme} />
-              {hearts > 0 && <div style={{
-                position: "absolute", right: 8, bottom: -30, padding: "4px 14px", borderRadius: 20, background: "#fff",
-                border: `1px solid ${theme.edge}`, fontSize: 24, boxShadow: "0 4px 12px rgb(0 0 0 / 0.08)",
-              }}>❤️ {hearts}</div>}
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 28, opacity: rise(frame, 4) }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -14, marginRight: 250, position: "relative", zIndex: 1 }}>
+              {Array.from({ length: hearts }, (_, i) => (
+                <div key={i} style={{ width: 40, height: 40, marginLeft: -16, borderRadius: "50%", background: theme.other, border: `3px solid ${theme.screen}`, display: "grid", placeItems: "center", fontSize: 18 }}>❤️</div>
+              ))}
             </div>
+            <Bubble from="Alice" text="thursday 7 at kai ola. see you there" theme={theme} />
           </div>
         </Phone>
       </AbsoluteFill>

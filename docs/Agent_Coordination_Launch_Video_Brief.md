@@ -105,7 +105,7 @@ Capture clean footage during final testing so it can support both outputs. The p
 ## Current cut
 
 - Code in `film/` (Remotion, 1920x1080, 30 fps, 58 seconds); render with `npm run render` in `film/`, output `film/out/wingman.mp4`.
-- Act one, a labeled dramatization (about 12 seconds): a chaotic dinner group text, shaking only in its last two seconds, ending on an unanswered "lmk".
+- Act one, a labeled dramatization (about 12 seconds): a chaotic dinner group text drawn as a phone messaging app, shaking only in its last two seconds; on Saturday Alice sends "guess we'll try next week" and nobody answers.
 - Turn: a hard cut to a bright, empty screen; after a short pause the wordmark appears, then "Let your wingman handle it."
 - Act two, commercial style: angled floating app panels with one short caption per beat. Beats: one request with web search on; a private chat that adds Carol's work dinner to her calendar; joining with sharing choices (reasons off); private checks per person; Kai Ola Sushi in Encinitas found with its source; a note-conflict question Dave answers; the invite card with four exact approvals and Agreed; other plans. Private moments use the dark theme, shared ones the light theme and group color.
 - Closes on the calm thread, "Less texting. More dinner." and the wordmark. App scenes are redrawn from the app's tokens and copy rather than screen-recorded.
