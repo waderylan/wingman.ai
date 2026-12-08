@@ -12,3 +12,4 @@ archive/
 infra/local/agents/
 infra/local/cloud-state/
 infra/local/cloud-agents/
+film/out/

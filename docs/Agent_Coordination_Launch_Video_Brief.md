@@ -102,8 +102,14 @@ Capture clean footage during final testing so it can support both outputs. The p
 6. Check readability, factual claims, privacy, asset rights, and comprehension with someone unfamiliar with the project.
 7. Export the launch film and retain editable project files, script, captions, and source assets.
 
+## Current cut
+
+- Code in `film/` (Remotion, 1920x1080, 30 fps, 58 seconds); render with `npm run render` in `film/`, output `film/out/wingman.mp4`.
+- Story: a dramatized group text about dinner turns chaotic and ends on an unanswered "lmk"; wingman.ai then plans the same dinner calmly: one request with web search on, private checks per person, Kai Ola Sushi in Encinitas found with its source, an invite card for Thursday 7 to 9 PM, four exact approvals and Agreed; it closes on "Less texting. More dinner."
+- Fully animated; app scenes are redrawn from the app's tokens and copy rather than screen-recorded. The group-text scenes carry a "Dramatization" label.
+
 ## Decisions deliberately left open
 
-Branding beyond the name; final scenario; exact runtime; narration; music; visual identity; production tools; aspect ratios; closing call to action; publication destination; and whether a shorter derivative is worthwhile.
+Branding beyond the name; narration; music; aspect ratios; publication destination; and whether a shorter derivative is worthwhile.
 
 The success test: a viewer unfamiliar with the project can explain what it does, describe one useful outcome they saw, and understand why they might try it.

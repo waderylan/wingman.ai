@@ -85,6 +85,7 @@ data/
 infra/
   local/             local stack: Nextcloud, representatives, tunnels; seed and reset
   cloud/             Dockerfile, Cloud Run, Cloud Tasks, Firestore configuration
+film/                launch film (Remotion); renders to film/out/, git-ignored
 experiments/         experiment scripts; results go in the tech spec's experiment table
 evals/
   harness.py         creates groups from fixtures through the real API and drives them as simulated owners
