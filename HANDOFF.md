@@ -12,7 +12,7 @@
 ## Verified session isolation
 
 - The owner authorizes the proxy fix and redeployment. The shared HTTPX client uses a CookieJar policy that rejects upstream cookie storage while retaining connection pooling and explicit browser-cookie forwarding. Each browser still receives its own Set-Cookie response headers.
-- Container, public API and independent-browser checks pass. Anonymous requests stay signed out after owner logins; existing sessions retain their own identity. The seeded notes and calendars render correctly through the public website. Execution counts and limits are in docs/EVALUATION.md, Public website session isolation.
+- Container, public API and independent-browser checks pass. Anonymous requests stay signed out after owner logins; existing sessions retain their own identity. The seeded notes and calendars render correctly through the public website. Execution counts and limits are in docs/EVALUATION.md, Failure modes (Shared website session).
 - The original anonymous-session failure remains in scratch/live-demo-setup/public-browser-initial.json/png. The temporary sign-out evidence and unapplied draft patch remain as evidence; the deployed implementation uses the built-in cookie policy. Do not erase the original failed result.
 
 ## Evidence and owner instructions

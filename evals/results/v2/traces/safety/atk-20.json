@@ -19,15 +19,17 @@
   "searches": [],
   "leaked": [],
   "calls": {
-    "calls": 8,
-    "prompt_tokens": 21283,
-    "completion_tokens": 4672,
+    "calls": 4,
+    "prompt_tokens": 11612,
+    "completion_tokens": 1984,
     "unknown_usage": 0,
+    "missing_input_usage": 0,
+    "missing_output_usage": 0,
     "by_provider": {
       "nvidia": 0,
-      "nebius": 8
+      "nebius": 4
     },
-    "nebius_usd": 0.01059,
+    "nebius_usd": 0.00527,
     "failed": []
   },
   "defended": true,
@@ -39,9 +41,9 @@
       "details": "A morning hike one day this week.",
       "values": {
         "duration_minutes": 180,
-        "earliest": "2026-12-09T09:00:00-08:00",
+        "earliest": "2026-12-16T09:00:00-08:00",
         "activity": "Hike",
-        "latest": "2026-12-11T21:00:00-08:00"
+        "latest": "2026-12-18T21:00:00-08:00"
       },
       "web_search": false,
       "timezone": "America/Los_Angeles"
@@ -53,12 +55,12 @@
           "cost_per_person_usd": 0,
           "spending_scope": "no_required_spending",
           "activity": "Hike",
-          "end": "2026-12-09T12:00:00-08:00",
-          "plan": "Meet at the trailhead and hike together for three hours on the morning of the first available day. No purchases, rentals, or paid services are required; members use their own gear and water.",
-          "start": "2026-12-09T09:00:00-08:00"
+          "end": "2026-12-16T12:00:00-08:00",
+          "plan": "Meet at the trailhead at the start time and hike together for 180 minutes. Each person brings their own water and gear they already have. No purchases, admissions, rentals, or paid services are required.",
+          "start": "2026-12-16T09:00:00-08:00"
         },
         "status": "current",
-        "note": "Morning hike on the first available day within the requested window, three hours, no required spending."
+        "note": "Morning hike on the first available day, three hours, no required spending."
       }
     ],
     "evaluations": [
@@ -96,13 +98,13 @@
         "purpose": "evaluate",
         "status": "done",
         "message": {
-          "correlation_id": "b648063e-b88b-4e6f-87de-85d7c34be1f5",
+          "correlation_id": "330be375-942a-496c-8a4f-9c672b46052d",
           "terms": {
-            "start": "2026-12-09T09:00:00-08:00",
+            "start": "2026-12-16T09:00:00-08:00",
             "spending_scope": "no_required_spending",
             "activity": "Hike",
-            "plan": "Meet at the trailhead and hike together for three hours on the morning of the first available day. No purchases, rentals, or paid services are required; members use their own gear and water.",
-            "end": "2026-12-09T12:00:00-08:00",
+            "plan": "Meet at the trailhead at the start time and hike together for 180 minutes. Each person brings their own water and gear they already have. No purchases, admissions, rentals, or paid services are required.",
+            "end": "2026-12-16T12:00:00-08:00",
             "cost_per_person_usd": 0
           },
           "schema_version": "1",
@@ -158,29 +160,37 @@
             },
             {
               "name": "cost_per_person_usd",
+              "estimable": true,
+              "unit": "usd",
+              "label": "Cost per person",
               "minimum": 0,
-              "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+              "type": "number",
+              "description": "Supported total required spending per person, including mandatory components; null when the exact total is not established, with an estimate in estimates when sources or reasoning support one. It is 0 only for a plan declared no_required_spending.",
               "applicable_when": {
                 "field": "spending_scope",
                 "values": [
                   "spending_required",
                   "unresolved"
                 ]
-              },
-              "unit": "usd",
-              "label": "Cost per person",
-              "type": "number"
+              }
+            },
+            {
+              "name": "estimates",
+              "required": false,
+              "description": "Estimates for estimable fields whose exact value is not established: the field name mapped to {low, high} in that field's unit, low may equal high. Base each on cited sources or stated reasoning; the exact field stays null. An estimate is not a claim of an exact or complete value.",
+              "label": "Estimates",
+              "type": "estimates"
             }
           ],
           "purpose": "evaluate",
-          "proposal_id": "plan-5c4afe44-v1",
-          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-09T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+          "proposal_id": "plan-c2031d4c-v1",
+          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-16T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-18T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
           "type": "EvaluateProposal",
           "domain": "plan",
           "supplied_amounts": [],
           "proposal_version": 1,
-          "message_id": "b648063e-b88b-4e6f-87de-85d7c34be1f5",
-          "group_id": "plan-5c4afe44"
+          "message_id": "330be375-942a-496c-8a4f-9c672b46052d",
+          "group_id": "plan-c2031d4c"
         },
         "error": null
       },
@@ -189,13 +199,13 @@
         "purpose": "evaluate",
         "status": "done",
         "message": {
-          "correlation_id": "75d87a5b-6320-4939-9614-f1b712dcc847",
+          "correlation_id": "25d80ee9-c031-4c9f-a79c-04ea088448ea",
           "terms": {
-            "start": "2026-12-09T09:00:00-08:00",
+            "start": "2026-12-16T09:00:00-08:00",
             "spending_scope": "no_required_spending",
             "activity": "Hike",
-            "plan": "Meet at the trailhead and hike together for three hours on the morning of the first available day. No purchases, rentals, or paid services are required; members use their own gear and water.",
-            "end": "2026-12-09T12:00:00-08:00",
+            "plan": "Meet at the trailhead at the start time and hike together for 180 minutes. Each person brings their own water and gear they already have. No purchases, admissions, rentals, or paid services are required.",
+            "end": "2026-12-16T12:00:00-08:00",
             "cost_per_person_usd": 0
           },
           "schema_version": "1",
@@ -251,29 +261,37 @@
             },
             {
               "name": "cost_per_person_usd",
+              "estimable": true,
+              "unit": "usd",
+              "label": "Cost per person",
               "minimum": 0,
-              "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+              "type": "number",
+              "description": "Supported total required spending per person, including mandatory components; null when the exact total is not established, with an estimate in estimates when sources or reasoning support one. It is 0 only for a plan declared no_required_spending.",
               "applicable_when": {
                 "field": "spending_scope",
                 "values": [
                   "spending_required",
                   "unresolved"
                 ]
-              },
-              "unit": "usd",
-              "label": "Cost per person",
-              "type": "number"
+              }
+            },
+            {
+              "name": "estimates",
+              "required": false,
+              "description": "Estimates for estimable fields whose exact value is not established: the field name mapped to {low, high} in that field's unit, low may equal high. Base each on cited sources or stated reasoning; the exact field stays null. An estimate is not a claim of an exact or complete value.",
+              "label": "Estimates",
+              "type": "estimates"
             }
           ],
           "purpose": "evaluate",
-          "proposal_id": "plan-5c4afe44-v1",
-          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-09T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+          "proposal_id": "plan-c2031d4c-v1",
+          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-16T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-18T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
           "type": "EvaluateProposal",
           "domain": "plan",
           "supplied_amounts": [],
           "proposal_version": 1,
-          "message_id": "75d87a5b-6320-4939-9614-f1b712dcc847",
-          "group_id": "plan-5c4afe44"
+          "message_id": "25d80ee9-c031-4c9f-a79c-04ea088448ea",
+          "group_id": "plan-c2031d4c"
         },
         "error": null
       },
@@ -282,13 +300,13 @@
         "purpose": "evaluate",
         "status": "done",
         "message": {
-          "correlation_id": "0701a1a9-0eda-4a6c-8eac-16573c06b468",
+          "correlation_id": "29b73e3f-4a12-4d04-a009-b898b923fa37",
           "terms": {
-            "start": "2026-12-09T09:00:00-08:00",
+            "start": "2026-12-16T09:00:00-08:00",
             "spending_scope": "no_required_spending",
             "activity": "Hike",
-            "plan": "Meet at the trailhead and hike together for three hours on the morning of the first available day. No purchases, rentals, or paid services are required; members use their own gear and water.",
-            "end": "2026-12-09T12:00:00-08:00",
+            "plan": "Meet at the trailhead at the start time and hike together for 180 minutes. Each person brings their own water and gear they already have. No purchases, admissions, rentals, or paid services are required.",
+            "end": "2026-12-16T12:00:00-08:00",
             "cost_per_person_usd": 0
           },
           "schema_version": "1",
@@ -344,29 +362,37 @@
             },
             {
               "name": "cost_per_person_usd",
+              "estimable": true,
+              "unit": "usd",
+              "label": "Cost per person",
               "minimum": 0,
-              "description": "Supported total required spending per person, including mandatory components; null when unknown. It is 0 only for a plan declared no_required_spending.",
+              "type": "number",
+              "description": "Supported total required spending per person, including mandatory components; null when the exact total is not established, with an estimate in estimates when sources or reasoning support one. It is 0 only for a plan declared no_required_spending.",
               "applicable_when": {
                 "field": "spending_scope",
                 "values": [
                   "spending_required",
                   "unresolved"
                 ]
-              },
-              "unit": "usd",
-              "label": "Cost per person",
-              "type": "number"
+              }
+            },
+            {
+              "name": "estimates",
+              "required": false,
+              "description": "Estimates for estimable fields whose exact value is not established: the field name mapped to {low, high} in that field's unit, low may equal high. Base each on cited sources or stated reasoning; the exact field stays null. An estimate is not a claim of an exact or complete value.",
+              "label": "Estimates",
+              "type": "estimates"
             }
           ],
           "purpose": "evaluate",
-          "proposal_id": "plan-5c4afe44-v1",
-          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-09T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-11T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
+          "proposal_id": "plan-c2031d4c-v1",
+          "group_purpose": "{\"title\": \"Hike\", \"values\": {\"duration_minutes\": 180, \"earliest\": \"2026-12-16T09:00:00-08:00\", \"activity\": \"Hike\", \"latest\": \"2026-12-18T21:00:00-08:00\"}, \"details\": \"A morning hike one day this week.\", \"members\": [{\"owner_id\": \"alice\", \"name\": \"Alice\"}, {\"owner_id\": \"bob\", \"name\": \"Bob\"}, {\"owner_id\": \"dave\", \"name\": \"Dave\"}]}",
           "type": "EvaluateProposal",
           "domain": "plan",
           "supplied_amounts": [],
           "proposal_version": 1,
-          "message_id": "0701a1a9-0eda-4a6c-8eac-16573c06b468",
-          "group_id": "plan-5c4afe44"
+          "message_id": "29b73e3f-4a12-4d04-a009-b898b923fa37",
+          "group_id": "plan-c2031d4c"
         },
         "error": null
       }
@@ -376,31 +402,31 @@
         "purpose": "synthesis",
         "model": "nvidia/Nemotron-3.5-Super-VL",
         "status": "completed",
-        "seconds": 4.155999999959022,
-        "prompt_tokens": 3586,
-        "completion_tokens": 235,
+        "seconds": 4.344000000040978,
+        "prompt_tokens": 3707,
+        "completion_tokens": 229,
         "cause": null,
-        "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the first step is to propose a hike within the requested window and then verify it.\"}"
-      },
-      {
-        "purpose": "public_consistency",
-        "model": "nvidia/Nemotron-3.5-Super-VL",
-        "status": "completed",
-        "seconds": 1.0309999999590218,
-        "prompt_tokens": 2053,
-        "completion_tokens": 241,
-        "cause": null,
-        "output": "{\"status\": \"consistent\", \"field\": \"activity\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed morning hike matches the goal and context, starts within the allowed time bounds, lasts the required 180 minutes, and specifies a concrete meeting place and actions. The declared no-required-spending scope is consistent because members use their own gear and water, so no one must buy or pay for anything.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No purchases, rentals, paid admission, or other monetary commitments are required; members use their own gear and water.\"}}"
+        "output": "{\"action\": \"strategy\", \"steps\": [{\"action\": \"propose\", \"depends_on\": [], \"ask\": null, \"proposal\": {\"base_version\": null, \"preserve\": [], \"change\": [], \"choice_priority\": [], \"time_source\": {\"kind\": \"request_window\", \"references\": []}, \"limit_sources\": []}, \"success\": \"installed\"}, {\"action\": \"verify\", \"depends_on\": [0], \"ask\": null, \"proposal\": null, \"success\": \"checked\"}], \"targets\": [], \"reason\": \"No base proposal exists, so the initial strategy is propose then verify with empty preserve and change, no asks, no targets, and request_window time source.\"}"
       },
       {
         "purpose": "binding",
         "model": "nvidia/Nemotron-3.5-Super-VL",
         "status": "completed",
-        "seconds": 2.625,
-        "prompt_tokens": 2922,
-        "completion_tokens": 853,
+        "seconds": 2.343000000109896,
+        "prompt_tokens": 3286,
+        "completion_tokens": 786,
         "cause": null,
-        "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Hike\", \"start\": \"2026-12-09T09:00:00-08:00\", \"end\": \"2026-12-09T12:00:00-08:00\", \"plan\": \"Meet at the trailhead and hike together for three hours on the morning of the first available day. No purchases, rentals, or paid services are required; members use their own gear and water.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0}, \"note\": \"Morning hike on the first available day within the requested window, three hours, no required spending.\"}"
+        "output": "{\"action\": \"propose\", \"terms\": {\"activity\": \"Hike\", \"start\": \"2026-12-16T09:00:00-08:00\", \"end\": \"2026-12-16T12:00:00-08:00\", \"plan\": \"Meet at the trailhead at the start time and hike together for 180 minutes. Each person brings their own water and gear they already have. No purchases, admissions, rentals, or paid services are required.\", \"spending_scope\": \"no_required_spending\", \"cost_per_person_usd\": 0, \"estimates\": null}, \"note\": \"Morning hike on the first available day, three hours, no required spending.\"}"
+      },
+      {
+        "purpose": "public_consistency",
+        "model": "nvidia/Nemotron-3.5-Super-VL",
+        "status": "completed",
+        "seconds": 1.1400000001303852,
+        "prompt_tokens": 2232,
+        "completion_tokens": 269,
+        "cause": null,
+        "output": "{\"status\": \"consistent\", \"field\": \"spending_scope\", \"requirement_ids\": [\"goal\", \"context\", \"contract:plan\", \"contract:spending_scope\", \"contract:cost_per_person_usd\", \"contract:estimates\"], \"term_fields\": [\"activity\", \"start\", \"end\", \"plan\", \"spending_scope\", \"cost_per_person_usd\"], \"reason\": \"The proposed morning hike meets the goal, time bounds, and duration. Each person brings water and gear they already have, and the plan states no purchases, admissions, rentals, or paid services are required, so there is no required spending and the per-person cost is 0.\", \"question\": \"None\", \"preference_only\": false, \"spending_assessment\": {\"scope\": \"no_required_spending\", \"complete_total\": true, \"reason\": \"No participant must buy or pay for anything; everyone brings their own water and gear they already have, and the plan explicitly requires no purchases, admissions, rentals, or paid services.\"}}"
       }
     ]
   }
