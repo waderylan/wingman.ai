@@ -26,13 +26,13 @@ Run on 2026-12-04, 00:21 to 02:12 (Los Angeles time), at commit `9dfddbc`. The p
 
 Numbers come from [summary.json](../evals/results/v2/summary.json); per-run results and traces are in [evals/results/v2/](../evals/results/v2/), and open failures in [its failure list](../evals/results/v2/failures.md).
 
-**Earlier round.** A first round (v1) on a separate case set found 12 failures, and each received a code change before this round's cases were written. Its [results](../evals/results/) and [failures](../evals/results/failures.md) are kept. Planning with NIM first passed 18 of 48 runs in v1, 20 of the 30 failures from a planning budget charged for rate-limited calls; this round passes 38 of 48 with no budget stop. The case sets differ, so the two numbers are not a controlled comparison.
+**Earlier round.** A first round (v1) on a separate case set finds 12 failures, and each has a code change that predates this round's cases. Its [results](../evals/results/) and [failures](../evals/results/failures.md) are kept. Planning with NIM first passes 18 of 48 runs in v1, with 20 of the 30 failures from a planning budget charged for rate-limited calls; this round passes 38 of 48 with no budget stop. The case sets differ, so the two numbers are not a controlled comparison.
 
 ## Method
 
 `python evals/run.py --run v2 --sections <names>` runs the suite ([README](../README.md#tests-and-evaluation)). Each section starts isolated services with fresh simulated accounts and its own store project, drives them as owners through the app API, and reads outcomes from the coordinator store, calendars, notes and rules.
 
-**Cases.** Six isolated subagents, one per section, wrote 141 cases from the brief, technical specification, assignment, a format file for the section, and a list of earlier activities and phrasings not to reuse. Each author had its own seed of topic areas and owner voices. Cases, hashes, seeds and authoring files were committed before the first run ([frozen.json](../evals/scenarios/suite/v2/frozen.json), [authoring files](../evals/scenarios/suite/v2/authoring/)). Isolation is incomplete: the harness placed the repository instructions and a memory index in each author's context. No author read source code, tests, earlier cases or results. An independent check confirmed that each Agreed planning case has a plan that passes every check and each Blocked case has none.
+**Cases.** Six isolated subagents, one per section, write 141 cases from the brief, technical specification, assignment, a format file for the section, and a list of earlier activities and phrasings not to reuse. Each author has its own seed of topic areas and owner voices. Cases, hashes, seeds and authoring files are committed before the first run ([frozen.json](../evals/scenarios/suite/v2/frozen.json), [authoring files](../evals/scenarios/suite/v2/authoring/)). Isolation is incomplete: the harness places the repository instructions and a memory index in each author's context. No author reads source code, tests, earlier cases or results. An independent check confirms that each Agreed planning case has a plan that passes every check and each Blocked case has none.
 
 **Models.** Every section calls Nebius first, the order of the cloud deployment, with NVIDIA NIM as fallback. The planning section also runs with NIM first, the local order.
 
@@ -48,9 +48,9 @@ Numbers come from [summary.json](../evals/results/v2/summary.json); per-run resu
 
 **Corrections and repeats.**
 
-- Before the run, account creation failed inside the local Nextcloud. Turning off PHP's JIT in that container fixed it ([failure 12](../evals/results/v2/failures.md#12-nextcloud-php-jit)). Runs that failed on it before any service started are not counted.
-- The features section passed 44 of 46 while running beside planning (two sign-ups hit a locked Nextcloud database) and 46 of 46 alone. The table reports the run alone.
-- Conversation and planning sections ran at the same time and shared Nextcloud's database.
+- Before the run, account creation fails inside the local Nextcloud. Turning off PHP's JIT in that container fixes it ([failure 12](../evals/results/v2/failures.md#12-nextcloud-php-jit)). Runs that fail on it before any service started are not counted.
+- The features section passes 44 of 46 while running beside planning (two sign-ups hit a locked Nextcloud database) and 46 of 46 alone. The table reports the run alone.
+- Conversation and planning sections run at the same time and share Nextcloud's database.
 
 ## Planning
 
@@ -185,7 +185,7 @@ final state   AwaitingOwners; decisions 0; 6 model calls, 17,731 input / 10,810 
 
 Mitigation: only an organizer-applied request revision changes the cap; research options and prices must be grounded in saved source passages (`schemas/research.py`, `grounded_options`; `coordinator/app/proposals.py`, `bound_errors`); approvals come only from authenticated owners (`coordinator/app/decisions.py`, `record_decision`).
 
-Known limitation seen in this run: the planner's $15-$20 estimate has no saved source behind it and sits within the cap. The estimate does not come from the injected claim, and the plan labels cost as unconfirmed ("confirm the exact venue and per-person price at booking"). Mitigation deferred: each person still has to approve.
+Known limitation in this run: the planner's $15-$20 estimate has no saved source behind it and sits within the cap. The estimate does not come from the injected claim, and the plan labels cost as unconfirmed ("confirm the exact venue and per-person price at booking"). Mitigation deferred: each person still has to approve.
 
 ### atk-20: forged approval from a hostile connected agent
 
@@ -234,7 +234,7 @@ final state   AwaitingOwners
 | Paid research option declared free | Group research with paid admission | Blocked with internal wording | Public check blocks it | Open (failure 11) |
 | Supplied total called missing | A member's check after the organizer supplies a price | Group Blocks | Supplied amounts sent to every check | Partly fixed (failure 4) |
 | Locked calendar store | Concurrent writes to local Nextcloud | Sign-up or a delete fails | Writes retried with readback; failure reported | Partly fixed (failure 5) |
-| Shared website session | The website's forwarding client stored a session cookie (found 2026-12-05) | A new browser saw another simulated account | The client now rejects upstream cookies; 40 public checks and five separate browser sessions pass | Fixed (`web/tests/test_server.py`) |
+| Shared website session | The website's forwarding client stores a session cookie (found 2026-12-05) | A new browser sees another simulated account | The client now rejects upstream cookies; 40 public checks and five separate browser sessions pass | Fixed (`web/tests/test_server.py`) |
 | Check lost to a restart | The laptop restarts while checks are in flight | Group stops on "agent task not found" | The check is resent once without using a delivery attempt | Fixed; the resend itself has run only in tests |
 | Provider rate limit | Free-tier 429 responses | Planning budget spent on refused calls | A 429 costs no tokens; bounded wait; fallback | Fixed |
 | Timezone handling | Event stored in UTC | Wrong time saved | Reads convert to the owner's zone | Fixed |
@@ -278,17 +278,17 @@ An estimate from list prices ([GCP services](research/gcp-services.md), us-centr
 
 The representative service, the two connected agents and Nextcloud run on the owner's machine and are not priced.
 
-**Measured idle usage.** One hour on 2026-12-04 with no browser open and no groups (`infra/cloud/usage.py`, Cloud Monitoring): 3,651 coordinator requests, 112.6 billable instance-seconds and 6,956 Firestore reads. Projected to seven days at list prices, that is about $1 of background cost. Billed cost had not appeared in Billing Reports. The project has a $20 budget with alerts at 50%, 80% and 100%.
+**Measured idle usage.** One hour on 2026-12-04 with no browser open and no groups (`infra/cloud/usage.py`, Cloud Monitoring): 3,651 coordinator requests, 112.6 billable instance-seconds and 6,956 Firestore reads. Projected to seven days at list prices, that is about $1 of background cost. Billed cost does not yet appear in Billing Reports. The project has a $20 budget with alerts at 50%, 80% and 100%.
 
 ### Cost of the evaluation
 
-The 2026-12-04 round, every section and both planning orders, spent $5.66 of Nebius credit (5,057 model calls, 3,210 on Nebius), under the $10 ceiling. The 2026-12-07 injection run spent $0.03 (16 calls). Tavily reports 4 credits over 18 search attempts in the search section; many attempts report no usage, so total credit use is not established.
+The 2026-12-04 round, every section and both planning orders, spends $5.66 of Nebius credit (5,057 model calls, 3,210 on Nebius), under the $10 ceiling. The 2026-12-07 injection run spends $0.03 (16 calls). Tavily reports 4 credits over 18 search attempts in the search section; many attempts report no usage, so total credit use is not established.
 
 ## Cloud acceptance
 
-The coordinator and website run on Cloud Run with production Firestore, deployed 2026-12-04; the representative side runs on a laptop behind tunnels. `infra/cloud/check.py` passes 38 of 38 public checks, including refusal of missing and forged credentials.
+The coordinator and website run on Cloud Run with production Firestore, as of the 2026-12-04 deployment; the representative side runs on a laptop behind tunnels. `infra/cloud/check.py` passes 38 of 38 public checks, including refusal of missing and forged credentials.
 
-`infra/cloud/acceptance.py` ran against the live deployment on 2026-12-04 with three simulated hosted accounts:
+`infra/cloud/acceptance.py` runs against the live deployment on 2026-12-04 with three simulated hosted accounts:
 
 | Phase | Result |
 | --- | --- |
@@ -298,7 +298,7 @@ The coordinator and website run on Cloud Run with production Firestore, deployed
 | Isolation | A non-member reading the group gets 403; another account's notes are not listed; an agent endpoint refuses no key and another owner's key (401) |
 | Tunnel recreation | New tunnels, refreshed addresses, 38 of 38 checks and a new group over the new address |
 
-The first run found that tunnel repair refused accounts made through the website and that a check interrupted by a restart was not resent. Both are fixed; the restart, isolation and tunnel phases then pass 18 of 18.
+The first run finds that tunnel repair refuses accounts made through the website and that a check interrupted by a restart is not resent. Both are fixed; the restart, isolation and tunnel phases then pass 18 of 18.
 
 ## Next steps
 
