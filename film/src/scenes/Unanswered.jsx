@@ -3,13 +3,13 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Bubble, Divider, Dramatization, Phone, TEXT_SPEED, phoneThemes } from "./Phone.jsx";
 
 // Dramatized: the next day, one last "lmk" and silence.
-export const UNANSWERED_FRAMES = Math.round(110 / TEXT_SPEED);
+export const UNANSWERED_FRAMES = Math.round(66 / TEXT_SPEED);
 
 export const Unanswered = () => {
   const frame = useCurrentFrame() * TEXT_SPEED;
   const theme = phoneThemes.dark;
   const fade = (at) => interpolate(frame, [at, at + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const zoom = interpolate(frame, [0, 110], [1.02, 1.08]);
+  const zoom = interpolate(frame, [0, 66], [1.02, 1.06]);
 
   return (
     <AbsoluteFill style={{ background: "#000", alignItems: "center", justifyContent: "center" }}>

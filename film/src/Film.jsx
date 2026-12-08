@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Sequence } from "remotion";
 import { Chaos, CHAOS_FRAMES } from "./scenes/Chaos.jsx";
 import { Unanswered, UNANSWERED_FRAMES } from "./scenes/Unanswered.jsx";
-import { Turn } from "./scenes/Turn.jsx";
+import { Turn, TURN_FRAMES } from "./scenes/Turn.jsx";
 import { Planning, PLANNING_FRAMES } from "./scenes/Planning.jsx";
 import { Close } from "./scenes/Close.jsx";
 
@@ -10,7 +10,7 @@ import { Close } from "./scenes/Close.jsx";
 const scenes = [
   [Chaos, CHAOS_FRAMES],
   [Unanswered, UNANSWERED_FRAMES],
-  [Turn, 100],
+  [Turn, TURN_FRAMES],
   [Planning, PLANNING_FRAMES],
   [Close, 250],
 ];

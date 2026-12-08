@@ -9,48 +9,44 @@ const thread = [
   [22, "Bob", "in"],
   [32, "Dave", "in 🙌"],
   [46, "Carol", "maybe"],
-  [62, "Alice", "what are we feeling"],
-  [76, "Bob", "thai?"],
-  [86, "Dave", "had thai monday"],
-  [95, "Carol", "pizza"],
-  [103, "Bob", "pizza again lol"],
-  [110, "Dave", "idk whatever works"],
-  [117, "Carol", "you pick"],
-  [123, "Bob", "no YOU pick"],
-  [129, "Dave", "tacos?"],
-  [135, "Carol", "the taco place closed"],
-  [141, "Bob", "sushi?? been forever"],
-  [150, "Alice", "ok when. friday?"],
-  [158, "Bob", "👍"],
-  [164, "Dave", "friday works"],
-  [180, "divider", "12 min later"],
-  [188, "Carol", "wait i can't do friday"],
-  [198, "Alice", "thursday??"],
-  [205, "Bob", "thursday i'm busy till 6"],
-  [211, "Dave", "after 7?"],
-  [216, "Carol", "which thursday"],
-  [221, "Bob", "is sushi still on"],
-  [226, "Dave", "who said sushi"],
-  [230, "Carol", "scroll up"],
-  [234, "Bob", "i'm not scrolling up"],
-  [238, "Dave", "wait so friday?"],
-  [242, "Carol", "😭"],
-  [246, "Bob", "guys"],
+  [60, "Bob", "thai?"],
+  [70, "Dave", "had thai monday"],
+  [79, "Carol", "pizza"],
+  [87, "Bob", "pizza again lol"],
+  [94, "Dave", "idk whatever works"],
+  [101, "Carol", "you pick"],
+  [107, "Bob", "no YOU pick"],
+  [113, "Bob", "sushi?? been forever"],
+  [122, "Alice", "ok when. friday?"],
+  [130, "Bob", "👍"],
+  [136, "Dave", "friday works"],
+  [150, "divider", "12 min later"],
+  [158, "Carol", "wait i can't do friday"],
+  [168, "Alice", "thursday??"],
+  [175, "Bob", "thursday i'm busy till 6"],
+  [181, "Carol", "which thursday"],
+  [186, "Dave", "who said sushi"],
+  [190, "Carol", "scroll up"],
+  [194, "Bob", "i'm not scrolling up"],
+  [198, "Dave", "wait so friday?"],
+  [202, "Bob", "guys"],
 ];
 
 const banners = [
   "Dave: ok so thursday?", "Bob: ???", "Carol: did we pick a place", "Dave: who's driving",
-  "Bob: guys", "Carol: i said i can't do friday", "Dave: wait", "Bob: sushi sushi sushi",
-  "Carol: 🙃", "Dave: can someone just decide", "Bob: is anyone reading this", "Carol: lmk",
-  "Dave: thursday works?", "Bob: what time", "Carol: where", "Dave: ??",
-  "Bob: hello", "Carol: ok whatever", "Dave: pizza then?", "Bob: NO",
+  "Carol: i said i can't do friday", "Bob: sushi sushi sushi", "Dave: can someone just decide",
+  "Bob: is anyone reading this", "Carol: 🙃", "Dave: thursday works?", "Bob: what time", "Carol: where",
+  "Dave: ??", "Bob: NO",
 ];
+
+// Scene length in source frames, before the dramatized-text speed is applied.
+const LENGTH = 222;
 
 const GAP = 14;
 const heightOf = ([, from]) => (from === "divider" ? 34 : from === "Alice" ? 66 : 96);
 const viewport = PHONE.height - PHONE.head - 40;
 
-export const CHAOS_FRAMES = Math.round(370 / TEXT_SPEED);
+export const CHAOS_FRAMES = Math.round(LENGTH / TEXT_SPEED);
 
 export const Chaos = () => {
   const raw = useCurrentFrame();
@@ -63,10 +59,10 @@ export const Chaos = () => {
   const contentHeight = shown.reduce((sum, m) => sum + (heightOf(m) + GAP) * Math.min(1, pop(m[0])), 0);
   const scroll = Math.max(0, contentHeight - viewport);
 
-  const shake = interpolate(frame, [110, 360], [0, 9], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const shake = interpolate(frame, [170, LENGTH], [0, 9], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const dx = (random(`x${raw}`) - 0.5) * shake;
   const dy = (random(`y${raw}`) - 0.5) * shake;
-  const zoom = interpolate(frame, [0, 370], [1, 1.1]);
+  const zoom = interpolate(frame, [0, LENGTH], [1, 1.1]);
   const unread = shown.filter(([, from]) => from !== "Alice" && from !== "divider").length
     + banners.filter((_, i) => frame >= bannerAt(i)).length * 3;
 
@@ -92,7 +88,7 @@ export const Chaos = () => {
 };
 
 // Notification banners start once the dates fall apart and keep arriving faster.
-const bannerAt = (i) => Math.round(170 + 190 * Math.sqrt(i / banners.length));
+const bannerAt = (i) => Math.round(150 + 72 * Math.sqrt(i / banners.length));
 
 const Banner = ({ index, text, frame, fps }) => {
   const at = bannerAt(index);
