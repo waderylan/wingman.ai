@@ -17,8 +17,8 @@ export const Unanswered = () => {
       <div style={{ transform: `scale(${zoom})` }}>
         <Phone theme={theme} unread={0}>
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-            <Bubble from="Dave" text="wait so friday?" theme={theme} style={{ opacity: 0.55 }} />
-            <Bubble from="Bob" text="guys" theme={theme} style={{ opacity: 0.55 }} />
+            <Bubble from="Carol" text="where?" theme={theme} style={{ opacity: 0.55 }} />
+            <Bubble from="Dave" text="so thursday or friday?" theme={theme} style={{ opacity: 0.55 }} />
             <div style={{ opacity: fade(6), marginTop: 18 }}><Divider day="Saturday" time="11:48 AM" theme={theme} /></div>
             <Bubble from="Alice" text="guess we'll try next week 🙃" theme={theme} style={{ opacity: fade(16) }} />
             <div style={{ textAlign: "right", fontSize: 15, color: theme.meta, padding: "0 20px", marginTop: -8, opacity: fade(30) }}>Delivered</div>
