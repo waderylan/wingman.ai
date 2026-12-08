@@ -35,7 +35,7 @@ def spending_assessment(terms):
 
 def evaluation(op: str, verdict: str = "acceptable", context: str = "0" * 16, reasons=()) -> dict:
     return {"verdict": verdict, "reasons": list(reasons), "grant_revision": 1, "context_revision": context,
-            "message_id": f"msg-{op}"}
+            "message_id": f"msg-{op}", "group_id": op.rsplit("-v", 1)[0]}
 
 
 async def new_store() -> tuple[Lifecycle, AsyncClient]:

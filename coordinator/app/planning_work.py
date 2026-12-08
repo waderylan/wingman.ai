@@ -182,6 +182,7 @@ async def _strategy_draft(dispatcher, op_id, op, group):
         output, errors = planner.parse(answer.text)
         if purpose == "binding" and not errors and isinstance(output.get("terms"), dict):
             from coordinator.app.consistency import settled_spending_terms
+            output["terms"] = planning.bound_terms(group, output["terms"], strategy, versions)
             output["terms"] = with_free_costs(group["proposal_fields"],
                                               without_empty_estimates(group["proposal_fields"], output["terms"]))
             output["terms"] = settled_spending_terms(domains()[group["domain"]], group["request"],

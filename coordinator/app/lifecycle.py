@@ -7,6 +7,8 @@ returned operation IDs after the transaction commits. Outbox purposes: `evaluate
 `agreed` (a best-effort PlanAgreed notice over A2A) and `deadline` (the join timeout).
 """
 
+import asyncio
+import random
 import uuid
 from datetime import datetime, timedelta, timezone
 from weakref import WeakValueDictionary
@@ -14,8 +16,9 @@ from weakref import WeakValueDictionary
 from coordinator.app import membership, planning_transactions, decisions, research_transactions, conversation_transactions
 from coordinator.app.lifecycle_rules import (
     TERMINAL_STATES, REQUEST_KEYS, MAX_CONTEXT_REQUESTS_PER_HOUR, PLANNING_LIMITS, Conflict, RateLimited,
-    terms_digest, Plan, _names, reevaluate, open_suggestion,
+    terms_digest, Plan, _names, reevaluate, open_suggestion, CONTENTION_RETRIES,
 )
+from google.api_core.exceptions import Aborted
 from google.cloud.firestore import AsyncClient, AsyncTransaction, SERVER_TIMESTAMP, async_transactional
 from google.cloud.firestore_v1 import FieldFilter
 from schemas.proposals import unresolved_fields
@@ -38,7 +41,20 @@ class Lifecycle:
 
     def __init__(self, db: AsyncClient):
         self.db = db
-        self._membership_locks = WeakValueDictionary()
+        self._group_locks = WeakValueDictionary()
+
+    async def _serialized(self, group_id: str, transaction):
+        """Runs one group's transaction after that group's others in this process, and again after a lock
+        conflict with another process, so answers arriving together are all recorded rather than failing."""
+        lock = self._group_locks.setdefault(group_id, asyncio.Lock())
+        for attempt in range(CONTENTION_RETRIES + 1):
+            try:
+                async with lock:
+                    return await transaction()
+            except (Aborted, ValueError) as exc:
+                if attempt == CONTENTION_RETRIES or not (isinstance(exc, Aborted) or isinstance(exc.__cause__, Aborted)):
+                    raise
+            await asyncio.sleep(0.5 + random.random())
 
     def group_ref(self, group_id: str):
         return self.db.collection("groups").document(group_id)

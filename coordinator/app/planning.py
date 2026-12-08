@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from datetime import timedelta
 
 from jsonschema import Draft202012Validator
 
@@ -13,7 +14,7 @@ from schemas.planning import (
 )
 from schemas.proposals import (aware_time, bound_value, estimates_field, free_fields, same_value, unresolved_fields,
                               with_free_costs)
-from schemas.requests import choice_sets, fixed_fields, fixed_values
+from schemas.requests import choice_sets, fixed_fields, fixed_values, request_duration
 
 
 SYSTEM = """Generate a saved coordination strategy, never exact proposal terms. Use only supplied data.
@@ -485,16 +486,17 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
     if check_base and (proposal["preserve"] or proposal["change"] or proposal["time_source"]["kind"] == "retain") and base is None:
         errors.append("base proposal is unavailable")
     free = free_fields(group["proposal_fields"], terms)
+    descriptive = _descriptive(group)
     def same(field):
         before, after = (with_free_costs(group["proposal_fields"], t).get(field) for t in (base, terms))
         configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
         return same_value(configured, before, after)
 
     for field in proposal["preserve"]:
-        if base is not None and not same(field):
+        if base is not None and field not in descriptive and not same(field):
             errors.append(f"{field}: strategy preserves its base value")
     for field in proposal["change"]:
-        if base is not None and field not in free and same(field):
+        if base is not None and field not in free and field not in descriptive and same(field):
             configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
             options = _choices(group).get(field) or configured.get("values")
             allowed = "any value other than the base value"
@@ -549,6 +551,28 @@ def _with_choice_price(group, terms, field, value):
             if option:
                 candidate[request_field["prices"]] = option["price"]
     return candidate
+
+
+def _descriptive(group):
+    return {f["name"] for f in group["proposal_fields"] if f.get("generated")}
+
+
+def bound_terms(group, terms, strategy, versions):
+    """Applies what code already knows to a binding before it is checked: a field the saved strategy preserves
+    keeps its base value, and a request with a length in minutes sets the end from the start. Descriptive text
+    stays as the model wrote it, because a changed time or choice can make the earlier description wrong."""
+    proposal = _proposal(strategy)
+    base = next((v["terms"] for v in versions if v["version"] == proposal["base_version"]), None)
+    terms = dict(terms)
+    if base is not None:
+        terms.update({name: base[name] for name in proposal["preserve"]
+                      if name in base and name not in _descriptive(group)})
+    roles = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
+    duration = request_duration(group, group["request"]["values"])
+    start = aware_time(terms.get(roles.get("window_start")))
+    if duration and duration[0] == "minutes" and start and "window_end" in roles:
+        terms[roles["window_end"]] = (start + timedelta(minutes=duration[1])).isoformat()
+    return terms
 
 
 def binding_errors(group, output, strategy, versions, context):

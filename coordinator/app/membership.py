@@ -146,7 +146,7 @@ async def change_member(lifecycle, group_id, owner_id, action, target_id, operat
         tx.set(receipt_ref, {**identity, "text": text, "at": lifecycle._now()})
         lifecycle._save_group(tx, group)
         return ops, text
-    lock = lifecycle._membership_locks.setdefault(group_id, asyncio.Lock())
+    lock = lifecycle._group_locks.setdefault(group_id, asyncio.Lock())
     try:
         async with lock:
             return await run(lifecycle.db.transaction())

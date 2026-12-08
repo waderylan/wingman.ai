@@ -26,6 +26,8 @@ LIMITS = {"max_revision_rounds": 5, "max_delivery_attempts": 3, "max_request_ret
 # message is resent this many times per dispatch without using a delivery attempt.
 MISSING_TASK_RESENDS = 1
 MISSING_TASK_RESEND_SECONDS = 2.0
+# A group transaction that loses a lock conflict to another process is run again this many times.
+CONTENTION_RETRIES = 3
 
 
 PLANNING_LIMITS = {"attempts": 48, "tokens": 500000, "active_seconds": 1800, "replacements": 5}

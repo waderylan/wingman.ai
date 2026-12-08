@@ -727,7 +727,7 @@ def test_membership_lock_wait_uses_the_existing_message_deadline_and_can_retry(c
     async def hold_lock():
         lock = asyncio.Lock()
         await lock.acquire()
-        lifecycle._membership_locks[g] = lock
+        lifecycle._group_locks[g] = lock
         return lock
     lock = client.portal.call(hold_lock)
     route = f"/api/groups/{g}"

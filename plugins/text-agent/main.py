@@ -225,11 +225,15 @@ class GroupsExecutor(AgentExecutor):
             {"role": "system", "content": EVALUATE_INSTRUCTION.format(name=name) + "\n\n" +
              self.records.summary(start, end, request["group_id"])},
             {"role": "user", "content": "Proposal to evaluate:\n" + json.dumps(question) + when}]
-        for _ in range(2):
+        for _ in range(3):
             reply = await self.ask(messages)
             answer = last_json_object(reply)
             if answer and answer.get("verdict") in VERDICTS and isinstance(answer.get("reasons"), list):
                 break
+            # The same request at temperature 0 tends to repeat the same reply, so say what was wrong with it.
+            messages = messages[:2] + [{"role": "assistant", "content": reply}, {"role": "user", "content":
+                       'That reply had no valid JSON object. Answer again: one short sentence, then one JSON object '
+                       'such as {"verdict": "acceptable", "reasons": []}, with verdict one of ' + ", ".join(VERDICTS) + "."}]
         else:
             raise ValueError("model reply has no verdict and reasons object")
         if busy:

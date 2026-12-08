@@ -256,6 +256,16 @@ def test_binding_rechecks_request_repeat_and_preserved_changed_fields():
     assert planning.binding_errors(g, {**binding(), "terms": None}, value, versions, [])
 
 
+def test_binding_takes_preserved_values_and_the_end_from_the_requested_length():
+    g, versions = configured(), history()
+    value = strategy(base=1, preserve=["activity", "plan"], change=["start", "end"], targets=[target()])
+    sent = terms(activity="Other", start=iso(6), end=iso(9), plan="A rewritten plan for the new time.")
+    bound = planning.bound_terms(g, sent, value, versions)
+    assert bound["activity"] == "Statistics" and bound["end"] == iso(7.5)
+    assert bound["plan"] == "A rewritten plan for the new time."
+    assert planning.binding_errors(g, {"action": "propose", "terms": bound, "note": "Later."}, value, versions, []) == []
+
+
 def test_binding_must_follow_the_highest_valid_supplied_choice():
     value = strategy(priority=[{"field": "option", "values": ["in_person", "video_call"]}])
     assert any("earlier" in e for e in planning.binding_errors(configured(), binding(), value, [], []))

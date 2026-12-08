@@ -76,7 +76,7 @@ async def record_evaluation(lifecycle, op_id: str, evaluation: dict, task_id: st
                     ops = lifecycle._apply(tx, group, plan)
         lifecycle._save_group(tx, group)
         return ops
-    return await run(lifecycle.db.transaction())
+    return await lifecycle._serialized(evaluation["group_id"], lambda: run(lifecycle.db.transaction()))
 
 
 async def record_decision(lifecycle, group_id: str, owner_id: str, body: dict) -> list[str]:

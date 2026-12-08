@@ -189,11 +189,13 @@ def test_groups_key_answers_evaluate_proposal_with_text_only(state):
     assert "Steakhouse" in call[1]["content"] and "Work" in call[0]["content"]  # terms and calendar near the window
 
 
-def test_unreadable_model_reply_is_asked_once_more_then_fails_the_task(state):
+def test_unreadable_model_reply_is_corrected_twice_then_fails_the_task(state):
     model = FakeModel("I think it is fine.")
     task = asyncio.run(send(make_app(state, model), GROUPS, [new_data_part(EVALUATE)]))
     assert task.status.state == TaskState.TASK_STATE_FAILED and not task.artifacts
-    assert len(model.calls) == 2
+    assert len(model.calls) == 3
+    assert model.calls[1][2] == {"role": "assistant", "content": "I think it is fine."}
+    assert "no valid JSON object" in model.calls[1][3]["content"] and len(model.calls[2]) == 4
 
 
 @pytest.mark.parametrize("reply", [

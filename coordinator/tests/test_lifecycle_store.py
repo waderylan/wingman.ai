@@ -136,6 +136,15 @@ def test_a_drafted_plan_reaches_agreement():
     asyncio.run(draft_to_agreement())
 
 
+def test_checks_answered_together_are_all_recorded():
+    async def scenario():
+        lifecycle, _ = await new_store()
+        group_id, ops = await evaluating(lifecycle)
+        await asyncio.gather(*(lifecycle.record_evaluation(op, evaluation(op), "task", "ctx") for op in ops))
+        assert (await group(lifecycle, group_id))["state"] == "AwaitingOwners"
+    asyncio.run(scenario())
+
+
 def test_proposal_install_requires_a_current_check_of_the_exact_request_and_terms():
     async def scenario():
         lifecycle, _ = await new_store()
