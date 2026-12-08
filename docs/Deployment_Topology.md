@@ -1,6 +1,6 @@
 # Deployment technical specification
 
-Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud deployment). Section 10's plan, replacement, restart, isolation and tunnel-recreation checks pass through infra/cloud/acceptance.py; a check whose A2A task is lost to a laptop restart is resent once (deployed; the resend has run in tests, not yet live). The owner's browser acceptance and billed cost remain open.
+Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud acceptance). Section 10's plan, replacement, restart, isolation and tunnel-recreation checks pass through infra/cloud/acceptance.py; a check whose A2A task is lost to a laptop restart is resent once (deployed; the resend has run in tests, not yet live). The owner's browser acceptance and billed cost remain open.
 
 ## 1. Authority and status
 
@@ -21,11 +21,11 @@ Implement this topology without changing coordination semantics, canonical contr
 | Project | CS599 Capstone; permanent project ID gen-lang-client-0023778155 |
 | Billing | Linked to Billing Account for Education; Cloud Run API enabled |
 | Credit evidence | Owner-supplied console values on December 3, 2026: $28.56 available, any service on the billing account, expiration August 24, 2027. Recheck before provisioning; this is not an independently queried live balance |
-| Cloud application | No deployed Cloud Run services in the inspected project |
-| Coordinator deployment code | Existing Dockerfile and deploy.sh cover the JSON coordinator, Firestore, Tasks, Scheduler and secrets; changes in section 7 remain required |
-| Current owner app | React, login and owner API run inside the local representative service |
-| Current scripts | up.ps1/run.ps1 force the application emulator and start a local coordinator; seed.py requires the emulator |
-| Target gaps | Standalone website, cloud-mode startup/bootstrap, additional owner-API tunnel and deployment acceptance remain unimplemented |
+| Cloud application | Two Cloud Run services are deployed: coordinator and web |
+| Deployment code | infra/cloud/Dockerfile and deploy.sh cover the coordinator, Firestore, Tasks, Scheduler, secrets and the web service |
+| Owner app | The web service serves React and forwards /api; login and the owner API run in the laptop representative service. Local mode serves all of it from that service |
+| Scripts | up.ps1 and run.ps1 take -Mode Local or Cloud; seed.py takes --mode cloud |
+| Open items | Owner browser acceptance and billed cost |
 
 ## 2. Decisions and tradeoffs
 
