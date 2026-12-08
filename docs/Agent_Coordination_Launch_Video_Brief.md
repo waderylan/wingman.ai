@@ -104,9 +104,10 @@ Capture clean footage during final testing so it can support both outputs. The p
 
 ## Current cut
 
-- Code in `film/` (Remotion, 1920x1080, 30 fps, 58 seconds); render with `npm run render` in `film/`, output `film/out/wingman.mp4`.
-- Story: a dramatized group text about dinner turns chaotic and ends on an unanswered "lmk"; wingman.ai then plans the same dinner calmly: one request with web search on, private checks per person, Kai Ola Sushi in Encinitas found with its source, an invite card for Thursday 7 to 9 PM, four exact approvals and Agreed; it closes on "Less texting. More dinner."
-- Fully animated; app scenes are redrawn from the app's tokens and copy rather than screen-recorded. The group-text scenes carry a "Dramatization" label.
+- Code in `film/` (Remotion, 1920x1080, 30 fps, 65 seconds); render with `npm run render` in `film/`, output `film/out/wingman.mp4`.
+- Act one, a labeled dramatization: a chaotic dinner group text, played at 80% of its original pace, ending on an unanswered "lmk".
+- Act two, commercial style: angled floating app panels with one short caption per beat. Beats: one request with web search on; a private chat that adds Carol's work dinner to her calendar; joining with sharing choices (reasons off); private checks per person; Kai Ola Sushi in Encinitas found with its source; a note-conflict question Dave answers; the invite card with four exact approvals and Agreed; other plans. Private moments use the dark theme, shared ones the light theme and group color.
+- Closes on the calm thread, "Less texting. More dinner." and the wordmark. App scenes are redrawn from the app's tokens and copy rather than screen-recorded.
 
 ## Decisions deliberately left open
 

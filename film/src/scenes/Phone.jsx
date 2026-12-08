@@ -7,6 +7,9 @@ export const phoneThemes = {
   light: { frame: "#ffffff", body: "#ffffff", head: "#f7f7f8", text: "#1d1d1f", meta: "#6c6c73", other: "#e9e9eb", own: "#2f7cf6", edge: "#e2e2e6" },
 };
 
+// The dramatized group-text scenes play at 80% of their original pace.
+export const TEXT_SPEED = 0.8;
+
 export const PHONE = { width: 820, height: 900, head: 120 };
 
 export const Avatar = ({ name, size = 44 }) => (

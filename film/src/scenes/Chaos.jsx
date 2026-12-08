@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Bubble, Divider, Dramatization, PHONE, Phone, phoneThemes } from "./Phone.jsx";
+import { Bubble, Divider, Dramatization, PHONE, Phone, TEXT_SPEED, phoneThemes } from "./Phone.jsx";
 import { phoneFont } from "../theme.js";
 
 // Dramatized: the group text that never lands on a plan. Messages arrive faster and faster.
@@ -50,8 +50,11 @@ const GAP = 14;
 const heightOf = ([, from]) => (from === "divider" ? 34 : from === "Alice" ? 66 : 96);
 const viewport = PHONE.height - PHONE.head - 40;
 
+export const CHAOS_FRAMES = Math.round(370 / TEXT_SPEED);
+
 export const Chaos = () => {
-  const frame = useCurrentFrame();
+  const raw = useCurrentFrame();
+  const frame = raw * TEXT_SPEED;
   const { fps } = useVideoConfig();
   const theme = phoneThemes.dark;
 
@@ -61,8 +64,8 @@ export const Chaos = () => {
   const scroll = Math.max(0, contentHeight - viewport);
 
   const shake = interpolate(frame, [110, 360], [0, 9], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const dx = (random(`x${frame}`) - 0.5) * shake;
-  const dy = (random(`y${frame}`) - 0.5) * shake;
+  const dx = (random(`x${raw}`) - 0.5) * shake;
+  const dy = (random(`y${raw}`) - 0.5) * shake;
   const zoom = interpolate(frame, [0, 370], [1, 1.1]);
   const unread = shown.filter(([, from]) => from !== "Alice" && from !== "divider").length
     + banners.filter((_, i) => frame >= bannerAt(i)).length * 3;

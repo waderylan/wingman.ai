@@ -1,18 +1,18 @@
 import React from "react";
 import { AbsoluteFill, Sequence } from "remotion";
-import { Chaos } from "./scenes/Chaos.jsx";
-import { Unanswered } from "./scenes/Unanswered.jsx";
+import { Chaos, CHAOS_FRAMES } from "./scenes/Chaos.jsx";
+import { Unanswered, UNANSWERED_FRAMES } from "./scenes/Unanswered.jsx";
 import { Turn } from "./scenes/Turn.jsx";
-import { Planning } from "./scenes/Planning.jsx";
+import { Planning, PLANNING_FRAMES } from "./scenes/Planning.jsx";
 import { Close } from "./scenes/Close.jsx";
 
 // Scene lengths in frames at 30 fps.
 const scenes = [
-  [Chaos, 370],
-  [Unanswered, 110],
-  [Turn, 120],
-  [Planning, 840],
-  [Close, 300],
+  [Chaos, CHAOS_FRAMES],
+  [Unanswered, UNANSWERED_FRAMES],
+  [Turn, 100],
+  [Planning, PLANNING_FRAMES],
+  [Close, 250],
 ];
 
 export const FILM_FRAMES = scenes.reduce((sum, [, length]) => sum + length, 0);
