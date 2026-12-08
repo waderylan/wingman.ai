@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
+import { Wordmark } from "../components/controls.jsx";
 import { Icon } from "../icons.jsx";
 import { ConnectSteps } from "./Connect.jsx";
 import "./Setup.css";
@@ -82,7 +83,7 @@ export function SignUp({ onSignedIn, onSignIn }) {
   return (
     <div className="signin">
       <form onSubmit={submit}>
-        <div className="wordmark">Groups</div>
+        <div className="wordmark"><Wordmark /></div>
         <h1>Create an account</h1>
         <input className="input" aria-label="Your name" placeholder="Your name" value={name} onChange={change(setName)}
           autoComplete="name" maxLength={60} autoFocus required />

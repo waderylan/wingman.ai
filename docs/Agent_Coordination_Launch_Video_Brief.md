@@ -1,4 +1,4 @@
-# Personal Agent Coordination — Launch Video Brief
+# wingman.ai — Launch Video Brief
 
 Status: future creative direction; produce after the application works.
 
@@ -104,6 +104,6 @@ Capture clean footage during final testing so it can support both outputs. The p
 
 ## Decisions deliberately left open
 
-Product name and branding; final scenario; exact runtime; narration; music; visual identity; production tools; aspect ratios; closing call to action; publication destination; and whether a shorter derivative is worthwhile.
+Branding beyond the name; final scenario; exact runtime; narration; music; visual identity; production tools; aspect ratios; closing call to action; publication destination; and whether a shorter derivative is worthwhile.
 
 The success test: a viewer unfamiliar with the project can explain what it does, describe one useful outcome they saw, and understand why they might try it.

@@ -1,4 +1,4 @@
-# Personal Agent Coordination — Project Brief
+# wingman.ai — Project Brief
 
 ## Purpose
 

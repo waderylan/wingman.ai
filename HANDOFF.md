@@ -2,6 +2,7 @@
 
 ## Current task
 
+- The product name is wingman.ai, with a text wordmark in web/src/styles.css (`.wordmark`). web/dist is not rebuilt and the cloud deployment is not updated, so running apps still show Groups until `npm run build` and a redeploy.
 - The owner prepares a browser demo on the public website. Its activities are golf and an Applied AI study group. All seeded people and personal records are simulated. Do not create groups or record owner approvals for this setup.
 - Live accounts alice, bob, carol, dave and erin retain their existing passwords in .env.cloud and their friendships. Alice, Bob and Carol have refreshed calendars, two notes each and one scoped rule each. Dave and Erin have refreshed independent calendars/preferences.
 - Bob is busy December 20, 2026, 11 AM to noon; Carol is busy 3 to 4 PM. The corrected golf window is noon to 3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5 to 6 PM, using existing materials for free. Times are Los Angeles time.

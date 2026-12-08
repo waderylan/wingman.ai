@@ -1,4 +1,4 @@
-# Personal Agent Coordination
+# wingman.ai
 
 People describe an activity, invite friends and review a concrete plan. Each person's representative checks their own permitted calendar, notes and rules; the coordinator receives scoped answers. Every required owner approves the exact terms before agreement. All bundled people and records are simulated.
 

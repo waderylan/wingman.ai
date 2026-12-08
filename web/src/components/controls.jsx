@@ -6,6 +6,10 @@ import { Link } from "../navigation.jsx";
 
 const STALLED_MS = 20000;
 
+export function Wordmark() {
+  return <>wingman<span>.ai</span></>;
+}
+
 export function ThemeToggle() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme);
   useEffect(() => {

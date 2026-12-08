@@ -5,7 +5,7 @@ import { AppContext } from "./context.js";
 import { Icon } from "./icons.jsx";
 import { reachable, tabsFor } from "./nav.js";
 import { Link, navigate, usePath } from "./navigation.jsx";
-import { ThemeToggle } from "./components/controls.jsx";
+import { ThemeToggle, Wordmark } from "./components/controls.jsx";
 import { usePoll } from "./hooks.js";
 import { CalendarPage } from "./screens/Calendar.jsx";
 import { ChatPage } from "./screens/Chat.jsx";
@@ -67,7 +67,7 @@ function Shell({ me: signedIn, signOut }) {
     <AppContext.Provider value={{ me, reloadMe: profile.reload, home: home.data, reloadHome: home.reload, domains: domains.data?.domains }}>
       <div className="shell">
         <header className="topnav">
-          <Link to="/" className="wordmark">Groups</Link>
+          <Link to="/" className="wordmark"><Wordmark /></Link>
           <nav className="topnav-links" aria-label="Main">
             {links.map((t) => <Link key={t.to} to={t.to} className="nav" aria-current={current(t)}>
               {t.label}{badge(t.to) > 0 && <span className="count">{badge(t.to)}</span>}

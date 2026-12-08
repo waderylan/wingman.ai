@@ -49,7 +49,7 @@ export function homeSuggestions({ groups = [], users = [], events = [], me, now 
   const saturday = nextDays(me.timezone, now).find((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === 6);
   if (saturday) items.push({ key: "weekend", lead: "This weekend", title: "Something fun on Saturday", message: `Something fun${along} this Saturday` });
   if (people.length > 1 && items.length < 3) {
-    items.push({ key: "people", lead: `${joinNames(people)} are on Groups`, title: "Get everyone together", message: `Get together${along} next week` });
+    items.push({ key: "people", lead: `${joinNames(people)} are on wingman.ai`, title: "Get everyone together", message: `Get together${along} next week` });
   }
   return items.slice(0, 3);
 }

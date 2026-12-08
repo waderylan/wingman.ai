@@ -1,4 +1,4 @@
-# Personal Agent Coordination — Technical Specification
+# wingman.ai — Technical Specification
 
 Status: local consumer prototype; owner demo pending
 

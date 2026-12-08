@@ -1,6 +1,6 @@
 # Connecting your own agent
 
-A person can use their own A2A agent as their representative instead of the one this app sets up. This
+A person can use their own A2A agent as their representative instead of the one wingman.ai sets up. This
 file lists what that agent must do. The tech spec (§5 and §10) is authoritative; the message formats are
 in `schemas/messages/`.
 

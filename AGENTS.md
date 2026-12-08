@@ -1,6 +1,6 @@
 # AGENTS.md
 
-CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coordinate toward a shared group decision, each within its owner's permissions.
+wingman.ai, a CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coordinate toward a shared group decision, each within its owner's permissions.
 
 ## Sources of truth
 

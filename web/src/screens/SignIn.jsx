@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { Wordmark } from "../components/controls.jsx";
 
 // The service signs in by username and password. An app that serves a single owner (a plug-in's approvals app)
 // names that owner in /api/hello and takes only the password.
@@ -32,7 +33,7 @@ export function SignIn({ onSignedIn, onSignUp }) {
   return (
     <div className="signin">
       <form onSubmit={submit}>
-        <div className="wordmark">Groups</div>
+        <div className="wordmark"><Wordmark /></div>
         <h1>{owner ? `Welcome back, ${owner}` : "Sign in"}</h1>
         {!owner && <input className={`input ${invalid ? "invalid" : ""}`} aria-label="Username" placeholder="Username"
           aria-invalid={invalid || undefined} value={username} onChange={clear(setUsername)}
