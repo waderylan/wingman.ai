@@ -334,8 +334,8 @@ def seed(mode: str = "local"):
         password = persona_id
         if cloud:
             password = os.environ.get(f"DEMO_PASSWORD_{persona_id.upper()}", "")
-            if len(password) < 12:
-                raise SystemExit(f"Set DEMO_PASSWORD_{persona_id.upper()} (12 or more characters) in .env.cloud")
+            if not password:
+                raise SystemExit(f"Set DEMO_PASSWORD_{persona_id.upper()} in .env.cloud")
         plugin = plugin_config(persona_id, configs)
         if plugin:
             seed_plugin(persona_id, profile, persona_dir, preferences, *plugin, provisioner, db, weeks, check, password)
