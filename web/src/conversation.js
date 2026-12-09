@@ -187,7 +187,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
       { exchange: `Coordinator asked ${representative(ask.member)} for ${item}`,
         details: { type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field } });
     if (ask.at) add(`answer:${ask.id}`, ask.at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields, timeZone) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
       { exchange: `${representative(ask.member)} answered: ${ANSWER_WORDS[ask.status] ?? "couldn't answer"}`,
         details: { status: ask.status, ...ask.answer } });
   }
@@ -198,7 +198,7 @@ export function groupConversation(data, { refusals = [], viewer, timeZone } = {}
         type: "RequestContext", group_id: group.id, item: ask.item, field: ask.field,
         window_start: ask.window_start, window_end: ask.window_end } });
     if (ask.answered_at) add(`member-answer:${ask.id}`, ask.answered_at, speaker(byOwner(ask.owner_id) ?? byName(ask.member)),
-      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
+      ask.status === "answered" ? sharedAnswerText(ask, group.proposal_fields, timeZone) : ask.status === "refused" ? `Declined to share ${item}.` : `Couldn't share ${item}.`,
       { exchange: `${representative(ask.member)} answered: ${ANSWER_WORDS[ask.status] ?? "couldn't answer"}`,
         details: { status: ask.status, reason: ask.reason, ...ask.answer } });
   }
@@ -310,12 +310,12 @@ export function waitingText(group, proposal) {
   return waiting.length ? `Waiting for ${joinNames(waiting.map((m) => m.name))} to approve.` : null;
 }
 
-function sharedAnswerText(ask, fields) {
+function sharedAnswerText(ask, fields, timeZone) {
   const answer = ask.answer ?? {};
   if (ask.item === "availability") {
     if (!Array.isArray(answer.busy)) return "No busy times shared.";
     const busy = answer.busy;
-    return busy.length ? busy.map((window) => `Busy ${formatWhen(window.start, window.end)}.`).join(" ") : "No busy times in that window.";
+    return busy.length ? busy.map((window) => `Busy ${formatWhen(window.start, window.end, timeZone)}.`).join(" ") : "No busy times in that window.";
   }
   if (!Array.isArray(answer.limits)) return "No limit shared.";
   const limits = answer.limits;
