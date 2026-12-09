@@ -29,5 +29,5 @@
 - Public website: https://web-50928469041.us-central1.run.app. Project gen-lang-client-0023778155, region us-central1. Current image/revision metadata is scratch/cloud-deployment/deployment.json.
 - Cloud Run website/coordinator, production Firestore, Tasks and recovery Scheduler remain running. Cloud-mode laptop representatives use 9220/9120, Dave 9124, Erin 9125 and Nextcloud 8081. Status: powershell -NoProfile -File infra/local/run.ps1 -Mode Cloud -Action Status.
 - Local main and isolated recording stacks are separate and untouched by this live data setup. The recording-only agent on 9168 is stopped. Original Sam services and existing tunnels are not removed.
-- Owner demo script: scratch/demo-script/index.html.
+- Owner demo script: demo/script.html. Demo tools in demo/: seed_live_demo.py, reset_demo.py (between takes), signup_demo.py (Rob's connected agent on 9126: url, keys, cleanup), rob_flow_check.py. Laptop side has five tunnels (owner, hosted, dave, erin, rob). Demo passwords are in .env.cloud.
 - PROCESS_LOG.md belongs to Rylan Wade; do not write it. Automatic golf revision reached Agreed at noon-3 PM in two isolated runs after commit 1ee3977 (scratch/golf-fix/runs/); the live run is not yet verified. The explicit reviewed correction remains the fallback. No booking, purchase, general reliability or absolute privacy is claimed.
