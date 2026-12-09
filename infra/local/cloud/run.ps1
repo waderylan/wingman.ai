@@ -1,6 +1,7 @@
 # Cloud mode of infra/local/run.ps1: the laptop side of the cloud deployment, on its own ports and state.
 #   representatives  127.0.0.1:9220 (owner API) and 127.0.0.1:9120 (hosted A2A), infra/local/cloud-state/
 #   dave             127.0.0.1:9124, infra/local/cloud-agents/dave/   erin  127.0.0.1:9125, infra/local/cloud-agents/erin/
+#   rob              127.0.0.1:9126, infra/local/cloud-agents/rob/
 # Uses the generated configs in scratch/cloud-deployment/ and the production coordinator; never the emulator or the
 # local coordinator. Values in .env.cloud override .env. Stop and Restart end only processes whose executable,
 # entry point and generated config match; the local development processes are never touched.
@@ -26,7 +27,7 @@ $hosted = Get-Content -LiteralPath (Join-Path $evidence 'hosted.json') -Raw | Co
 $components = @(@{ Name = 'representatives'; Python = $python; Ports = @([int]$hosted.listen.port, [int]$hosted.a2a.port)
     Config = 'scratch/cloud-deployment/hosted.json'; EntryPoint = '-m representative'; Health = '/api/hello'
     Headers = @{ Host = $webHost; 'X-App-Proxy-Token' = $env:APP_PROXY_TOKEN } })
-foreach ($plugin in @(@('adk-agent', 'dave'), @('text-agent', 'erin'))) {
+foreach ($plugin in @(@('adk-agent', 'dave'), @('text-agent', 'erin'), @('text-agent', 'rob'))) {
     $config = Get-Content -LiteralPath (Join-Path $evidence "$($plugin[1]).json") -Raw | ConvertFrom-Json
     $components += @{ Name = $plugin[1]; Python = Join-Path $projectRoot "plugins/$($plugin[0])/.venv/Scripts/python.exe"
         Ports = @([int]$config.a2a.port); Config = "scratch/cloud-deployment/$($plugin[1]).json"

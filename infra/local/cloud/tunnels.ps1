@@ -1,7 +1,8 @@
-# Cloud mode of infra/local/tunnels.ps1: four Cloudflare quick tunnels from the laptop to the cloud deployment.
+# Cloud mode of infra/local/tunnels.ps1: five Cloudflare quick tunnels from the laptop to the cloud deployment.
 #   owner  -> 127.0.0.1:9220  owner API; cloudflared sends the website's Host so the app sees its public origin
 #   hosted -> 127.0.0.1:9120  hosted A2A adapters (/a2a/alice, /a2a/bob, /a2a/carol)
 #   dave   -> 127.0.0.1:9124  ADK agent;  erin -> 127.0.0.1:9125  text agent
+#   rob    -> 127.0.0.1:9126  text agent connected through the sign-up screen, not by the seed
 # Start keeps every live tunnel and replaces only dead ones, one at a time, then writes the generated configs in
 # scratch/cloud-deployment/. Check exits nonzero unless each target answers its real application check.
 # Only processes recorded in scratch/cloud-deployment/tunnels.json with a matching executable, start time and
@@ -24,7 +25,8 @@ $targets = @(
     @{ Name = 'owner'; Port = [int]$template.listen.port; HostHeader = $webHost; Check = '/api/hello' },
     @{ Name = 'hosted'; Port = [int]$template.a2a.port; Check = '/a2a/alice/.well-known/agent-card.json' },
     @{ Name = 'dave'; Port = 9124; Config = 'dave.json'; Check = '/.well-known/agent-card.json' },
-    @{ Name = 'erin'; Port = 9125; Config = 'erin.json'; Check = '/.well-known/agent-card.json' }
+    @{ Name = 'erin'; Port = 9125; Config = 'erin.json'; Check = '/.well-known/agent-card.json' },
+    @{ Name = 'rob'; Port = 9126; Config = 'rob.json'; Check = '/.well-known/agent-card.json' }
 )
 foreach ($target in $targets | Where-Object Config) {
     $target.Port = [int](Get-Content -LiteralPath (Join-Path $PSScriptRoot $target.Config) -Raw | ConvertFrom-Json).a2a.port
@@ -83,13 +85,13 @@ function Write-Json($path, $value) {
 }
 
 function Write-Configs {
-    foreach ($name in 'owner', 'hosted', 'dave', 'erin') { if (!(Get-Saved $name).Url) { throw "No $name tunnel address is recorded; run Start." } }
+    foreach ($name in 'owner', 'hosted', 'dave', 'erin', 'rob') { if (!(Get-Saved $name).Url) { throw "No $name tunnel address is recorded; run Start." } }
     $hosted = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'service.json') -Raw | ConvertFrom-Json
     $hosted.app_url = $deployment.web_url
     $hosted.coordinator_url = $deployment.coordinator_url
     $hosted.a2a.public_url = (Get-Saved 'hosted').Url
     Write-Json (Join-Path $evidence 'hosted.json') $hosted
-    foreach ($name in 'dave', 'erin') {
+    foreach ($name in 'dave', 'erin', 'rob') {
         $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot "$name.json") -Raw | ConvertFrom-Json
         $config.a2a.public_url = (Get-Saved $name).Url
         Write-Json (Join-Path $evidence "$name.json") $config

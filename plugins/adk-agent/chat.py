@@ -4,6 +4,7 @@ One ADK session per A2A context id, kept in memory. The agent has no write tools
 preferences and calendar the same way the evaluator does.
 """
 
+import json
 import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -22,15 +23,20 @@ APP_NAME = "adk-chat"
 MAX_MODEL_CALLS = 6
 log = logging.getLogger("adk-agent")
 
-INSTRUCTION = """You are the personal agent of {name}, a simulated user, and you are chatting with {name} directly.
-Answer questions about their calendar and preferences using get_calendar, get_preferences and get_current_time. You can only read; you cannot change anything, so say so if asked to.
-Reply in one or two plain sentences. Do not invent events or preferences that the tools did not return."""
+INSTRUCTION = """You are the personal agent of {name}, a simulated user, and you are chatting with {name} directly. It is now {now}.
+Answer from {name}'s stored preferences below and, for anything about dates or times, from get_calendar. You can only read; you cannot change anything, so say so if asked to.
+Reply in one or two plain sentences. These preferences and the calendar are everything you know about {name}: never add hobbies, events or preferences they do not contain. If they do not answer a question, say so.
+Stored preferences: {preferences}"""
 
 
 class ChatExecutor(AgentExecutor):
     def __init__(self, records: OwnerRecords, model):
-        self.agent = LlmAgent(name="chat_agent", model=model, tools=self._tools(records),
-                              instruction=INSTRUCTION.format(name=records.profile["name"]))
+        def instruction(_context) -> str:
+            """Rebuilt every turn, so the reply is grounded in the current records even when no tool is called."""
+            now = datetime.now(ZoneInfo(records.profile["timezone"])).strftime("%A %Y-%m-%d %H:%M %Z")
+            return INSTRUCTION.format(name=records.profile["name"], now=now, preferences=json.dumps(records.preferences()))
+
+        self.agent = LlmAgent(name="chat_agent", model=model, tools=self._tools(records), instruction=instruction)
         self.runner = InMemoryRunner(agent=self.agent, app_name=APP_NAME)
 
     @staticmethod

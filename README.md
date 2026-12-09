@@ -98,7 +98,7 @@ docker compose -p capstone-cloud-demo --env-file .env -f infra/local/cloud-nextc
 # Cloud Run services and resources, built from the committed source (or -Target Coordinator / Web)
 powershell -NoProfile -File infra/cloud/deploy.ps1 -Target All
 
-# Laptop side: four tunnels, accounts, services, website upstream
+# Laptop side: five tunnels, accounts, services, website upstream
 powershell -NoProfile -File infra/local/up.ps1 -Mode Cloud -IfNeeded
 
 # Status and stop

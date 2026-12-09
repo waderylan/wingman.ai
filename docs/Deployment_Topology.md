@@ -37,7 +37,7 @@ Implement this topology without changing coordination semantics, canonical contr
 | Website | Small FastAPI/httpx server serves React and forwards only /api to the laptop | Uses existing packages and browser authentication; static-only hosting cannot perform forwarding |
 | Personal execution | Hosted representatives, connected agents, account authentication and Nextcloud remain on the laptop | Retains SQLite/source tools; the full app requires the laptop awake and connected |
 | Public URL | Generated HTTPS run.app URL for web | No custom domain, load balancer or certificate provisioning |
-| Laptop connectivity | Four Cloudflare Quick Tunnels: owner API, hosted A2A, Dave A2A, Erin A2A | No domain/account required; temporary URLs and no uptime guarantee require repair |
+| Laptop connectivity | Five Cloudflare Quick Tunnels: owner API, hosted A2A, Dave A2A, Erin A2A, Rob A2A | No domain/account required; temporary URLs and no uptime guarantee require repair |
 | Shared memory | Production Firestore Standard, Native mode, (default) database | Shared state survives Cloud Run replacement; emulator snapshots are not the production store |
 | Personal memory | Persistent laptop directories and dedicated Nextcloud volume | Survives process/cloud redeployment; does not cover laptop/disk loss |
 | Demo data | Fresh cloud demo accounts from the existing simulated pool; no existing groups migrated | Preserves development records and avoids replaying stale tasks/grants |
@@ -120,10 +120,10 @@ Use dedicated cloud-demo ports/state so another worktree's local app remains und
 | --- | --- |
 | Owner API | 127.0.0.1:9220; canonical public origin is the web Run URL |
 | Hosted A2A | 127.0.0.1:9120; /a2a/alice, /a2a/bob, /a2a/carol |
-| Dave / Erin | 127.0.0.1:9124 and 127.0.0.1:9125 |
+| Dave / Erin / Rob | 127.0.0.1:9124, 127.0.0.1:9125 and 127.0.0.1:9126 |
 | Nextcloud | 127.0.0.1:8081; Compose project capstone-cloud-demo; dedicated nextcloud volume |
 | Representative state | infra/local/cloud-state/ |
-| Plug-in state | infra/local/cloud-agents/dave/ and infra/local/cloud-agents/erin/ |
+| Plug-in state | infra/local/cloud-agents/dave/, infra/local/cloud-agents/erin/ and infra/local/cloud-agents/rob/ (Rob connects through the sign-up screen; the seed does not create his account) |
 | Generated configuration, verified PIDs, URLs and evidence | scratch/cloud-deployment/ |
 | Existing development environment | Its state/, agents/, Nextcloud volume, emulator, ports and processes remain unchanged |
 
@@ -363,7 +363,7 @@ On first bootstrap, prepare plug-in records/keys before launching the plug-ins. 
 | 3. Prepare private state | Add ignore rules, populate deployment checkout .env securely, explicitly initialize dedicated Nextcloud/project/volume | Development state/processes/emulators unchanged |
 | 4. Deploy coordinator | Check/create Firestore, identities, IAM, queue, registry and stable secrets; build/deploy coordinator; set actual service URL; create OIDC recovery job | Health verifies real Firestore and expected image/source; unauthorized owner/task calls refused |
 | 5. Prepare website | Deploy web to obtain stable origin, initially with API-unavailable behavior; configure the same origin and proxy key locally | Website assets/health work; image contains no personal data |
-| 6. Start laptop side | Create four tunnels, bootstrap fresh simulated accounts against cloud coordinator and dedicated Nextcloud, start hosted/connected representatives | Correct public cards, matching keys, five accounts and zero demo groups |
+| 6. Start laptop side | Create five tunnels, bootstrap fresh simulated accounts against cloud coordinator and dedicated Nextcloud, start hosted/connected representatives | Correct public cards, matching keys, five accounts and zero demo groups |
 | 7. Complete forwarding | Set OWNER_API_URL to current owner tunnel; verify Host/cookie/CSRF behavior | Remote computer signs in without redirect to localhost |
 | 8. Accept behavior | Execute section 10; give owner public URL and account-only browser demo steps | Inspected results and owner-run acceptance |
 | 9. Observe costs | Record actual deployment window and section 11 evidence | Measured usage/charges and separate seven-day projection |

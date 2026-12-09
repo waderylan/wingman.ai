@@ -55,14 +55,14 @@ try {
             $current = @($status | Where-Object { $_ -notmatch ': Running current source' }).Count -eq 0
             $marker = if (Test-Path -LiteralPath $markerPath) { Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json } else { $null }
             $urls = Get-TunnelUrls
-            $enrolled = $marker -and @('owner', 'hosted', 'dave', 'erin' | Where-Object { $marker.addresses.$_ -ne $urls[$_] }).Count -eq 0
+            $enrolled = $marker -and @('owner', 'hosted', 'dave', 'erin', 'rob' | Where-Object { $marker.addresses.$_ -ne $urls[$_] }).Count -eq 0
             $script:noop = $tunnelsHealthy -and $current -and $enrolled -and (Get-Upstream $deployment) -eq $urls['owner']
         }
         if ($noop) { Write-Output 'Cloud deployment healthy; nothing changed.'; exit 0 }
     }
 
     $before = @{}
-    foreach ($name in 'hosted', 'dave', 'erin') {
+    foreach ($name in 'hosted', 'dave', 'erin', 'rob') {
         $path = Join-Path $evidence "$name.json"
         $before[$name] = if (Test-Path -LiteralPath $path) { (Get-FileHash -LiteralPath $path).Hash } else { '' }
     }
@@ -82,7 +82,7 @@ try {
 
     Invoke-Stage 'starting the cloud services' {
         $status = @(& powershell -NoProfile -File $run -Action Status)
-        $configChanged = @('hosted', 'dave', 'erin' | Where-Object { $before[$_] -ne (Get-FileHash -LiteralPath (Join-Path $evidence "$_.json")).Hash }).Count
+        $configChanged = @('hosted', 'dave', 'erin', 'rob' | Where-Object { $before[$_] -ne (Get-FileHash -LiteralPath (Join-Path $evidence "$_.json")).Hash }).Count
         $accountsChanged = (Test-Path -LiteralPath $accountsPath) -and (Get-Item -LiteralPath $accountsPath).LastWriteTimeUtc -ne $accountsBefore
         $stopped = @($status | Where-Object { $_ -match ': Stopped' }).Count -eq $status.Count
         $action = if ($stopped) { 'Start' } elseif ($configChanged -or $accountsChanged -or @($status | Where-Object { $_ -notmatch ': Running current source' }).Count) { 'Restart' } else { '' }

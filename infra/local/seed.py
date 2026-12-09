@@ -279,14 +279,23 @@ def seed_hosted(persona_id: str, profile: dict, persona_dir: Path, preferences: 
     provisioner.create(profile, password, populate=load_records)
 
 
-def refresh_signed_up(owner_id: str, provisioner: Provisioner, check):
-    """Points the coordinator at the current hosted address of an account signed up through the website. A
-    connected account's address is its own agent's, so it is left alone."""
-    if provisioner.accounts.representative(owner_id) != "hosted":
+def refresh_signed_up(owner_id: str, provisioner: Provisioner, check, configs: dict):
+    """Points the coordinator at the current address of an account signed up through the website: the hosted
+    address, or for a connected account whose agent runs on this laptop (it has a config), that agent's tunnel.
+    Any other connected account's address is its own agent's, so it is left alone."""
+    path = provisioner.state_root / owner_id / "credentials.json"
+    if provisioner.accounts.representative(owner_id) == "hosted":
+        url = provisioner.agent_url(owner_id)
+    elif owner_id in configs:
+        url = load(ROOT / configs[owner_id])["a2a"]["public_url"]
+    else:
         return
-    credentials = load(provisioner.state_root / owner_id / "credentials.json")
+    credentials = load(path)
     check(owner_id, credentials)
-    provisioner.coordinator.replace_agent(owner_id, provisioner.agent_url(owner_id), credentials["coordinator_token"])
+    provisioner.coordinator.replace_agent(owner_id, url, credentials["coordinator_token"])
+    if "agent" in credentials:
+        agent = {**credentials["agent"], "url": url, "rpc_url": url.rstrip("/") + PLUGIN_RPC_PATH}
+        write_json(path, {**credentials, "agent": agent})
 
 
 def seed(mode: str = "local"):
@@ -300,7 +309,7 @@ def seed(mode: str = "local"):
     load_dotenv(ROOT / ".env")
     configs = {}
     if cloud:
-        configs = {name: f"scratch/cloud-deployment/{name}.json" for name in ("hosted", "dave", "erin")}
+        configs = {name: f"scratch/cloud-deployment/{name}.json" for name in ("hosted", "dave", "erin", "rob")}
         compose = ["docker", "compose", "-p", "capstone-cloud-demo", "--env-file", str(ROOT / ".env"),
                    "-f", str(ROOT / "infra" / "local" / "cloud-nextcloud.yaml")]
     else:
@@ -346,7 +355,7 @@ def seed(mode: str = "local"):
                       + ("  (connected)" if plugin else ""))
     if cloud:
         for owner_id in signed_up:  # accounts made through the website keep their records; only their address moves
-            refresh_signed_up(owner_id, provisioner, check)
+            refresh_signed_up(owner_id, provisioner, check, configs)
         coordinator.befriend({persona_id: load(state_root / persona_id / "credentials.json")["owner_token"]
                               for persona_id in personas})
     else:
