@@ -7,7 +7,7 @@
 - Live accounts alice, bob, carol, dave and erin retain their existing passwords in .env.cloud and their friendships. Alice, Bob and Carol have refreshed calendars, two notes each and one scoped rule each. Dave and Erin have refreshed independent calendars/preferences.
 - Bob is busy December 20, 2026, 11 AM to noon; Carol is busy 3 to 4 PM. The corrected golf window is noon to 3 PM. Alice has a flexible Sunday preference and a fictional private audit marker. The initial Applied AI study slot is December 15, 5 to 6 PM, using existing materials for free. Times are Los Angeles time.
 - Two Alice golf groups are Closed. Alice and Bob leave the older group organized by rylan. Histories remain readable. The owner creates fresh demo groups in the browser.
-- Coordinator `coordinator-00014-5j5` serves commit 1ee3977 (automatic revision fix, simultaneous-check recording). Laptop cloud services, including Erin's text agent fix, run that commit. The website is web-00015-fkp, serving commit e0410f4.
+- Coordinator `coordinator-00015-drz` serves commit 272c28d (a preserved end time moves with a new start; 1039 backend tests pass), and the laptop cloud services run the same source. A golf group stuck on "Couldn't work out the end time" resumes on the live site to noon-3 PM. The website is web-00015-fkp, serving commit e0410f4.
 
 ## Verified session isolation
 
