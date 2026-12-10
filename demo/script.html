@@ -40,19 +40,13 @@
 <ol>
   <li>Make sure the laptop side is healthy. It should end with every check passing:</li>
 </ol>
-<div class="copy"><button>Copy</button>powershell -NoProfile -File infra/local/up.ps1 -Mode Cloud -IfNeeded</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; powershell -NoProfile -File infra/local/up.ps1 -Mode Cloud -IfNeeded</div>
 <ol start="2">
   <li>Browser profiles signed in: Rylan, Bob, Carol, Erin, Dave. Passwords are the first name twice (<code>rylanrylan</code>). One extra private window, signed out, for sign-up.</li>
-  <li>Open Erin's and Dave's agent cards in the browser:</li>
+  <li>A PowerShell window for Rob's commands:</li>
 </ol>
-<div class="copy"><button>Copy</button>Start-Process (((Get-Content scratch\cloud-deployment\tunnels.json -Raw | ConvertFrom-Json) | Where-Object Name -eq erin).Url + "/.well-known/agent-card.json")</div>
-<div class="copy"><button>Copy</button>Start-Process (((Get-Content scratch\cloud-deployment\tunnels.json -Raw | ConvertFrom-Json) | Where-Object Name -eq dave).Url + "/.well-known/agent-card.json")</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"</div>
 <ol start="4">
-  <li>A PowerShell window for Erin's live log (leave it running):</li>
-</ol>
-<div class="copy"><button>Copy</button>Get-Content (Get-ChildItem scratch\cloud-deployment\runtime\erin-*.out.log | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Wait -Tail 5</div>
-<ol start="5">
-  <li>A second PowerShell window in the repo for Rob's commands.</li>
   <li>VS Code tabs: <code>plugins/text-agent/requirements.txt</code>, <code>plugins/adk-agent/requirements.txt</code>, <code>plugins/adk-agent/evaluator.py</code> (line 310), <code>plugins/text-agent/main.py</code> (line 175), <code>EXTERNAL_AGENTS.md</code>, <code>representative/disclosure/gate.py</code>, <code>coordinator/app/outbox.py</code>, <code>docs/EVALUATION.md</code>.</li>
   <li>Web search (globe) off. 1080p, zoom 110–125%, notifications off.</li>
 </ol>
@@ -60,8 +54,8 @@
 
 <h2 id="reset"><span class="t">between takes</span>Reset</h2>
 <div class="me"><b>For you:</b> deletes the groups made during the take, restores everyone's records, and frees the <code>rob</code> and <code>frank</code> usernames. About 4 minutes. Then reload each window and sign in again if asked.</div>
-<div class="copy"><button>Copy</button>.venv\Scripts\python demo\reset_demo.py reset --apply</div>
-<div class="copy"><button>Copy</button>.venv\Scripts\python demo\signup_demo.py cleanup frank</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; .venv\Scripts\python demo\reset_demo.py reset --apply</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; .venv\Scripts\python demo\signup_demo.py cleanup frank</div>
 
 <h2 id="s1"><span class="t">0:00–2:30</span>Sign up: one agent we set up, one you bring</h2>
 <div class="me"><b>For you:</b> Frank gets an agent wingman.ai sets up for him. Rob already runs his own agent on this laptop, and he connects it by pasting its address. The app gives two keys: the Groups key for plan checks and the Chat key for his own chat. A real person would paste them into their agent's settings. Here you paste them into the terminal helper. Rob's agent knows he golfs weekend mornings 8–noon and walks his dogs 4–5 PM daily.</div>
@@ -75,12 +69,12 @@
 <ol>
   <li>Terminal, to copy Rob's agent address:</li>
 </ol>
-<div class="copy"><button>Copy</button>.venv\Scripts\python demo\signup_demo.py url</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; .venv\Scripts\python demo\signup_demo.py url</div>
 <ol start="2">
   <li>Create an account: Rob, <code>rob</code>, any password → <b>Connect my own</b> → Ctrl+V → <b>Continue</b>. Two keys appear.</li>
   <li>Terminal:</li>
 </ol>
-<div class="copy"><button>Copy</button>.venv\Scripts\python demo\signup_demo.py keys</div>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; .venv\Scripts\python demo\signup_demo.py keys</div>
 <ol start="4">
   <li>It asks for the Groups key first, then the Chat key. Copy each from the browser, paste, Enter. Wait for "Press Check".</li>
   <li><b>Check</b> → Connected → Skip friends. Point out there are no Calendar, Notes or Rules tabs.</li>
@@ -113,11 +107,19 @@
 <h2 id="s4"><span class="t">4:00–5:30</span>Bring your own agent: Erin and Dave</h2>
 <div class="me"><b>For you:</b> Rylan, Bob and Carol use the agent wingman.ai sets up (built on LangGraph). Erin's is a plain Python program with no agent framework. Dave's is built with Google ADK. Both run on this laptop behind a Cloudflare tunnel and connected the same way Rob did. An agent card is the public JSON file every A2A agent publishes. These agents can't approve or post; only the person can. OpenClaw is mentioned from its documentation, not tested.</div>
 <ol>
-  <li>Erin's agent card tab: point at <code>"name"</code> and the <code>/a2a/jsonrpc</code> address. Then Dave's card.</li>
+  <li>Print Erin's agent card address, then copy it into your browser:</li>
+</ol>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; ((Get-Content scratch\cloud-deployment\tunnels.json -Raw | ConvertFrom-Json) | Where-Object Name -eq erin).Url + "/.well-known/agent-card.json"</div>
+<ol start="2">
+  <li>Point at <code>"name"</code> and the <code>/a2a/jsonrpc</code> address. Then print Dave's address and open it the same way:</li>
+</ol>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; ((Get-Content scratch\cloud-deployment\tunnels.json -Raw | ConvertFrom-Json) | Where-Object Name -eq dave).Url + "/.well-known/agent-card.json"</div>
+<ol start="3">
   <li>VS Code: the two <code>requirements.txt</code> files side by side, then Dave's <code>LlmAgent(</code> line, then Erin's <code>GroupsExecutor</code>.</li>
   <li><code>EXTERNAL_AGENTS.md</code>: scroll to the OpenClaw section at the end.</li>
-  <li>Bring Erin's log window into view and leave it there.</li>
+  <li>Open a <b>new</b> PowerShell window for Erin's live A2A log, paste this and leave it on screen:</li>
 </ol>
+<div class="copy"><button>Copy</button>cd "$HOME\Desktop\CS599-AAI\Capstone"; Get-Content (Get-ChildItem scratch\cloud-deployment\runtime\erin-*.out.log | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Wait -Tail 5</div>
 <div class="say">"Two people here brought their own agents. Erin's is a small Python program with no agent framework. Dave's is built with Google ADK."</div>
 <div class="say">"This is each one's agent card. It says who the agent is and where to send messages. That's all the coordinator needs."</div>
 <div class="say">"Any agent that meets this contract can join: a framework like ADK, no framework at all, or an existing agent like OpenClaw through its A2A channel."</div>
@@ -137,7 +139,7 @@
 <div class="me"><b>For you:</b> what should happen: the first plan at 11 AM, Bob's agent says no, the coordinator asks for his busy times, then a second plan at noon–3 that works for everyone. Rylan gets a private question from his Sunday note twice, once per plan.</div>
 <ol>
   <li>Open <b>All activity</b> and narrate as lines appear.</li>
-  <li>Point at a new <code>POST /a2a/jsonrpc</code> line in Erin's log window.</li>
+  <li>Point at a new <code>POST /a2a/jsonrpc</code> line in Erin's log window (opened in section 4).</li>
   <li>Rylan's question: click <b>It's fine this time</b>. Again when the noon plan arrives.</li>
 </ol>
 <div class="say">"Each check is an authenticated A2A task to a separate agent. Bob's agent saw the conflict and said no without saying what the event is."</div>
