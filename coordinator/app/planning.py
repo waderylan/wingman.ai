@@ -492,8 +492,13 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
         configured = next((f for f in group["proposal_fields"] if f["name"] == field), {})
         return same_value(configured, before, after)
 
+    time_fields = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
+    duration = request_duration(group, group["request"]["values"])
+    # With a requested length, bound_terms sets the end from the start, so a preserved end moves with a new start.
+    moved_end = (time_fields.get("window_end") if base is not None and duration and duration[0] == "minutes"
+                 and not same(time_fields.get("window_start")) else None)
     for field in proposal["preserve"]:
-        if base is not None and field not in descriptive and not same(field):
+        if base is not None and field != moved_end and field not in descriptive and not same(field):
             errors.append(f"{field}: strategy preserves its base value")
     for field in proposal["change"]:
         if base is not None and field not in free and field not in descriptive and same(field):
@@ -505,7 +510,6 @@ def _restriction_errors(group, terms, strategy, versions, context, *, check_base
                                     if not same_value(configured, v, base.get(field))) or "none"
             errors.append(f"{field}: strategy requires changing its base value, and the value sent "
                           f"{json.dumps(terms.get(field))} equals base value {json.dumps(base.get(field))}; allowed: {allowed}")
-    time_fields = {f.get("role"): f["name"] for f in group["proposal_fields"] if f.get("role")}
     time = proposal["time_source"]
     if time["kind"] == "retain" and base is not None and any(not same(time_fields.get(role))
                                         for role in ("window_start", "window_end")):

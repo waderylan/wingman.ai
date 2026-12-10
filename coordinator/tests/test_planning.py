@@ -266,6 +266,14 @@ def test_binding_takes_preserved_values_and_the_end_from_the_requested_length():
     assert planning.binding_errors(g, {"action": "propose", "terms": bound, "note": "Later."}, value, versions, []) == []
 
 
+def test_a_moved_start_moves_a_preserved_end_when_the_request_fixes_the_length():
+    g, versions = configured(), history()
+    value = strategy(base=1, preserve=["activity", "end"], change=["start"], targets=[target()])
+    bound = planning.bound_terms(g, terms(start=iso(6)), value, versions)
+    assert bound["end"] == iso(7.5)
+    assert planning.binding_errors(g, {"action": "propose", "terms": bound, "note": "Later."}, value, versions, []) == []
+
+
 def test_binding_must_follow_the_highest_valid_supplied_choice():
     value = strategy(priority=[{"field": "option", "values": ["in_person", "video_call"]}])
     assert any("earlier" in e for e in planning.binding_errors(configured(), binding(), value, [], []))
