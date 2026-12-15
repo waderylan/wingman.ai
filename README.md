@@ -89,7 +89,7 @@ The evaluation suite runs frozen held-out cases against isolated real services. 
 
 ## Deploy to Google Cloud
 
-The cloud deployment is no longer live: its public access is off and its scheduled jobs are paused. The website was https://web-50928469041.us-central1.run.app. It answers API requests only while the laptop side is running. Put cloud values in `.env.cloud` (see `.env.example`, including one `DEMO_PASSWORD_<ID>` per persona); they override `.env` in cloud mode only. Cloud mode uses its own ports, state and Nextcloud.
+The cloud deployment is no longer live: its Cloud Run services, Cloud Tasks queue, schedule and images were deleted. The steps below redeploy it. The website was https://web-50928469041.us-central1.run.app. It answers API requests only while the laptop side is running. Put cloud values in `.env.cloud` (see `.env.example`, including one `DEMO_PASSWORD_<ID>` per persona); they override `.env` in cloud mode only. Cloud mode uses its own ports, state and Nextcloud.
 
 ```powershell
 # Once: the dedicated Nextcloud
