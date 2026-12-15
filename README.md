@@ -2,7 +2,7 @@
 
 A group-planning app where personal agents check each person's constraints, share permitted answers, and work toward a plan everyone explicitly approves.
 
-**58-second product overview**
+**Watch wingman.ai**
 
 https://github.com/user-attachments/assets/603acc77-a42f-4406-bb7a-193d7700dda7
 
