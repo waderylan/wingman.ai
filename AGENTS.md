@@ -2,8 +2,9 @@
 
 ## Portfolio documentation
 
-- Grading is complete. `README.md` owns the public project overview, selected results, and local quick start.
-- `COURSEWORK.md` preserves the previous course README, grading maps, and detailed course setup/deployment recipes. Original assignment documents remain in their existing paths.
+- Grading is complete. `README.md` describes the product: its purpose, audience, capabilities, examples, and demo. Keep architecture diagrams, stack lists, benchmarks, implementation details, setup commands, and course requirements in supporting documentation.
+- `AGENTS.md` owns development setup, environment configuration, run commands, and verification procedures. Keep executable setup and test instructions out of the portfolio README.
+- `COURSEWORK.md` preserves the previous course README, grading maps, and historical setup/deployment recipes. Original assignment documents remain in their existing paths.
 - Keep the archived README content and recorded evidence intact. Link to it when moving grading-oriented material out of the portfolio README.
 - The portfolio documentation rules here supersede older instructions below that require grading maps or full deployment recipes in `README.md`. The archived Capability-to-Code Map is in `COURSEWORK.md`; new capability changes must update that map.
 
@@ -23,7 +24,8 @@ wingman.ai, a CSCI 599 Capstone (Assignment 4): a system where people's personal
 ## Structure
 
 ```
-README.md            setup, run, deploy, Capability-to-Code Map
+README.md            product description, examples, and launch video
+COURSEWORK.md        archived course README and Capability-to-Code Map
 EXTERNAL_AGENTS.md   what a connected agent must implement
 AI_LOG.md            interaction log (git-ignored)
 docs/                brief, tech spec, deployment topology, launch video brief, EVALUATION.md, assignment/
@@ -245,3 +247,70 @@ scratch/             git-ignored one-off scripts and output
 - Run backend checks against the separate Firestore emulator on `127.0.0.1:8086`; `8085` holds application data. Use `.venv\Scripts\python -m pytest coordinator/tests representative/tests evals/test_m5a_planning.py` with `FIRESTORE_EMULATOR_HOST` set. Run plug-in checks in their compatible environments and frontend checks with `npm test` and `npm run build` in `web/`.
 - Validate structural changes through real application behavior as well as focused tests: private writes and authoritative readbacks, multi-turn setup, authenticated A2A checks, exact owner approval, and restart recovery when those paths change. Use isolated simulated accounts and store projects for scripted acceptance, retain the evidence in `scratch/`, and preserve the owner's existing records. Automated acceptance does not complete the owner's browser demo.
 - Update the README Capability-to-Code Map when responsibilities move. Include every shared module in runtime source hashing, experiment fingerprints and the coordinator container build context. Check the container locally when its packaging changes; cloud deployment remains a separate task.
+
+## Development setup
+
+### Run locally
+
+Requires Python 3.12 with [uv](https://docs.astral.sh/uv/), Node.js 22, and Docker. Commands below use PowerShell.
+
+```powershell
+git clone https://github.com/waderylan/wingman.ai.git
+cd wingman.ai
+Copy-Item .env.example .env
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r coordinator/requirements.txt -r representative/requirements.txt pytest==9.2.0
+uv venv --python 3.12 plugins/adk-agent/.venv
+uv pip install --python plugins/adk-agent/.venv -r plugins/adk-agent/requirements.txt pytest==9.2.0
+uv venv --python 3.12 plugins/text-agent/.venv
+uv pip install --python plugins/text-agent/.venv -r plugins/text-agent/requirements.txt pytest==9.2.0
+Push-Location web
+npm ci
+npm run build
+Pop-Location
+```
+
+Set `NEBIUS_API_KEY`, `NVIDIA_API_KEY`, `TAVILY_API_KEY`, `NEXTCLOUD_ADMIN_USER`, `NEXTCLOUD_ADMIN_PASSWORD`, and a long random `ENROLLMENT_TOKEN` in the ignored `.env`. Set `ALLOW_LOCAL_AGENT_URLS=1` for local development only.
+
+```powershell
+docker compose --env-file .env -f infra/local/compose.yaml up -d --build
+$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8085"
+powershell -NoProfile -File infra/local/run.ps1 -Action Restart
+.venv\Scripts\python infra\local\seed.py
+powershell -NoProfile -File infra/local/run.ps1 -Action Restart
+powershell -NoProfile -File infra/local/run.ps1 -Action Status
+```
+
+Open `http://localhost:9200`. The local simulated accounts are `alice`, `bob`, `carol`, `dave`, and `erin`; their local password is their username. Seeding creates accounts and friendships, never prebuilt groups. A2A tunnel setup is in the [course documentation](COURSEWORK.md#run); install cloudflared and run `infra/local/up.ps1` before trying the complete multi-agent workflow.
+
+### Recorded deployment status
+
+the former Cloud Run demo and supporting queue, schedule, and images were removed after grading. There is no live public app. The deployment code and [recorded cloud acceptance](docs/EVALUATION.md#cloud-acceptance) remain available.
+
+### Verification
+
+Backend tests use a separate Firestore emulator on port **8086**; port **8085** holds application data.
+
+```powershell
+$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8086"
+.venv\Scripts\python -m pytest coordinator\tests representative\tests evals\test_m5a_planning.py evals\test_single_planner.py evals\test_commitments.py
+plugins\adk-agent\.venv\Scripts\python -m pytest plugins\adk-agent\tests
+.venv\Scripts\python -m pytest plugins\text-agent\tests
+Push-Location web
+npm test
+npm run build
+Pop-Location
+```
+
+The [full evaluation commands](COURSEWORK.md#tests-and-evaluation) call real providers and need the test services and credentials. Planning, tests, and recorded evaluation use fictional data. Agreement does not authorize purchases or bookings.
+
+### Technical documentation
+
+- [Project brief](docs/Agent_Coordination_Project_Brief.md)
+- [Technical specification](docs/Agent_Coordination_Technical_Spec.md)
+- [Connect an external agent](EXTERNAL_AGENTS.md)
+- [Evaluation, attacks, baselines, and costs](docs/EVALUATION.md)
+- [Deployment topology](docs/Deployment_Topology.md)
+- [Original course README and capability-to-code map](COURSEWORK.md)
+- [Assignment requirements](docs/assignment/Assignment_4_Description.md)
+- [Launch film source](film/src/Film.jsx)

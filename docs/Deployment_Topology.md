@@ -12,7 +12,7 @@ Status: the former cloud demo was removed after grading. Cloud Run services, the
 | Deployment decisions and operator workflow | This document |
 | Verified platform facts and prices | Research: [Google Cloud](research/gcp-services.md), [tunnels](research/tunnels.md), [authentication](research/agent-auth.md), [Nextcloud](research/nextcloud.md), [providers](research/providers.md) |
 | Executed checks, measured cost and limitations | [Evaluation](EVALUATION.md) |
-| Local quick start | [README](../README.md) |
+| Local setup and checks | [AGENTS.md](../AGENTS.md#development-setup) |
 | Detailed cloud commands and capability mapping | [Course documentation](../COURSEWORK.md) |
 
 Implement this topology without changing coordination semantics, canonical contracts, disclosure enforcement, exact owner approval or persisted record formats. Public website forwarding is the approved deployment change. Additional memory features, purchases, bookings and new inference providers remain outside this work.
