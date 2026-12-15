@@ -1,6 +1,6 @@
 # Deployment technical specification
 
-Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); the public website is https://web-50928469041.us-central1.run.app. Automated public checks pass (docs/EVALUATION.md, Cloud acceptance). Section 10's plan, replacement, restart, isolation and tunnel-recreation checks pass through infra/cloud/acceptance.py; a check whose A2A task is lost to a laptop restart is resent once (deployed; the resend has run in tests, not yet live). The owner's browser acceptance and billed cost remain open.
+Status: the former cloud demo was removed after grading. Cloud Run services, the Cloud Tasks queue, recovery schedule, and images were deleted. The topology and acceptance results below describe that recorded deployment and its redeployment design; no live public website is available.
 
 ## 1. Authority and status
 
@@ -12,7 +12,8 @@ Status: implemented and deployed to gen-lang-client-0023778155 (us-central1); th
 | Deployment decisions and operator workflow | This document |
 | Verified platform facts and prices | Research: [Google Cloud](research/gcp-services.md), [tunnels](research/tunnels.md), [authentication](research/agent-auth.md), [Nextcloud](research/nextcloud.md), [providers](research/providers.md) |
 | Executed checks, measured cost and limitations | [Evaluation](EVALUATION.md) |
-| Working commands and capability mapping | [README](../README.md) |
+| Local quick start | [README](../README.md) |
+| Detailed cloud commands and capability mapping | [Course documentation](../COURSEWORK.md) |
 
 Implement this topology without changing coordination semantics, canonical contracts, disclosure enforcement, exact owner approval or persisted record formats. Public website forwarding is the approved deployment change. Additional memory features, purchases, bookings and new inference providers remain outside this work.
 
@@ -21,7 +22,7 @@ Implement this topology without changing coordination semantics, canonical contr
 | Project | CS599 Capstone; permanent project ID gen-lang-client-0023778155 |
 | Billing | Linked to Billing Account for Education; Cloud Run API enabled |
 | Credit evidence | Owner-supplied console values on December 3, 2026: $28.56 available, any service on the billing account, expiration August 24, 2027. Recheck before provisioning; this is not an independently queried live balance |
-| Cloud application | Two Cloud Run services are deployed: coordinator and web |
+| Cloud application | Coordinator and web services are removed; deployment scripts can recreate them |
 | Deployment code | infra/cloud/Dockerfile and deploy.sh cover the coordinator, Firestore, Tasks, Scheduler, secrets and the web service |
 | Owner app | The web service serves React and forwards /api; login and the owner API run in the laptop representative service. Local mode serves all of it from that service |
 | Scripts | up.ps1 and run.ps1 take -Mode Local or Cloud; seed.py takes --mode cloud |
@@ -44,7 +45,7 @@ Implement this topology without changing coordination semantics, canonical contr
 | Billing | Request-based, minimum instances zero, maximum instances one per service initially | Cold starts accepted; instance limits are not a hard spending cap |
 | Evaluation | Repeated suites use the separate local test emulator; deployed checks exercise the actual cloud path | Controls group-history/read costs without claiming local tests establish cloud behavior |
 
-The public website runs in Google Cloud; authentication and personal execution remain local. Serving only React files, pointing another computer at localhost, or placing account SQLite files in a Cloud Run container does not satisfy this design.
+In this topology, the public website runs in Google Cloud; authentication and personal execution remain local. Serving only React files, pointing another computer at localhost, or placing account SQLite files in a Cloud Run container does not satisfy this design.
 
 ### Deployment flow
 
@@ -403,7 +404,7 @@ Use isolated simulated accounts for scripted checks; preserve current owner reco
 | Long requests | Exercise bounded setup/search and Chat through real tunnel; lost responses retain recoverable operation IDs |
 | Volatile task stores | Observe lost SDK task ID behavior after restart; bounded logical recovery rather than claiming every in-memory task survives |
 
-Backend checks use the separate test emulator on 127.0.0.1:8086 and [README commands](../README.md#tests-and-evaluation). Frontend tests/build apply when browser routing/packaging changes; plug-in checks use compatible environments when their paths change. Build/start both real containers locally when packaging changes. None of those local checks substitutes for cloud/owner acceptance.
+Backend checks use the separate test emulator on 127.0.0.1:8086 and [README commands](../COURSEWORK.md#tests-and-evaluation). Frontend tests/build apply when browser routing/packaging changes; plug-in checks use compatible environments when their paths change. Build/start both real containers locally when packaging changes. None of those local checks substitutes for cloud/owner acceptance.
 
 Retain sanitized evidence under scratch/cloud-deployment/; record actual source identities, outcomes, failures and measured cost in Evaluation. Do not publish raw personal stores, credentials or entire private model traces.
 

@@ -1,5 +1,12 @@
 # AGENTS.md
 
+## Portfolio documentation
+
+- Grading is complete. `README.md` owns the public project overview, selected results, and local quick start.
+- `COURSEWORK.md` preserves the previous course README, grading maps, and detailed course setup/deployment recipes. Original assignment documents remain in their existing paths.
+- Keep the archived README content and recorded evidence intact. Link to it when moving grading-oriented material out of the portfolio README.
+- The portfolio documentation rules here supersede older instructions below that require grading maps or full deployment recipes in `README.md`. The archived Capability-to-Code Map is in `COURSEWORK.md`; new capability changes must update that map.
+
 wingman.ai, a CSCI 599 Capstone (Assignment 4): a system where people's personal AI agents coordinate toward a shared group decision, each within its owner's permissions.
 
 ## Sources of truth
@@ -176,7 +183,7 @@ scratch/             git-ignored one-off scripts and output
 
 ## Docs
 
-- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, files in `docs/research/`, `PROCESS_LOG.md`, `EXTERNAL_AGENTS.md` (what a connected agent must implement), the launch video brief, `AI_LOG.md`, and `HANDOFF.md` (session handoff; keep it current, replace rather than append). Do not create other Markdown files, progress logs, handoff notes, or work trackers.
+- Allowed docs: the brief, `Agent_Coordination_Technical_Spec.md`, `README.md`, `COURSEWORK.md`, `docs/EVALUATION.md`, `docs/Deployment_Topology.md`, files in `docs/research/`, `PROCESS_LOG.md`, `EXTERNAL_AGENTS.md` (what a connected agent must implement), the launch video brief, `AI_LOG.md`, and `HANDOFF.md` (session handoff; keep it current, replace rather than append). Do not create other Markdown files, progress logs, handoff notes, or work trackers.
 - `docs/research/` holds one file per topic with facts and their evidence. No plans, status, or task lists; update the topic's file rather than adding a new one.
 - Write in the present tense about the current state. No references to earlier versions or history.
 - Each fact lives in one file. No filler, importance claims, or rationale unless a decision cannot be understood without it.

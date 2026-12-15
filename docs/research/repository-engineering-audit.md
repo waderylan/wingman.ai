@@ -1,6 +1,6 @@
 # Repository engineering verification
 
-The reviewed set contains no open reproduced engineering finding. The [brief](../Agent_Coordination_Project_Brief.md), [technical specification](../Agent_Coordination_Technical_Spec.md) and [assignment](../assignment/Assignment_4_Description.md) govern behavior and scope. [README](../../README.md#capability-to-code-map) maps the current implementation; [Evaluation](../EVALUATION.md) owns measured results and limits.
+The reviewed set contains no open reproduced engineering finding. The [brief](../Agent_Coordination_Project_Brief.md), [technical specification](../Agent_Coordination_Technical_Spec.md) and [assignment](../assignment/Assignment_4_Description.md) govern behavior and scope. [README](../../COURSEWORK.md#capability-to-code-map) maps the current implementation; [Evaluation](../EVALUATION.md) owns measured results and limits.
 
 | Boundary | Executable evidence |
 | --- | --- |

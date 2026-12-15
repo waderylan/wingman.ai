@@ -30,7 +30,7 @@ Numbers come from [summary.json](../evals/results/v2/summary.json); per-run resu
 
 ## Method
 
-`python evals/run.py --run v2 --sections <names>` runs the suite ([README](../README.md#tests-and-evaluation)). Each section starts isolated services with fresh simulated accounts and its own store project, drives them as owners through the app API, and reads outcomes from the coordinator store, calendars, notes and rules.
+`python evals/run.py --run v2 --sections <names>` runs the suite ([README](../COURSEWORK.md#tests-and-evaluation)). Each section starts isolated services with fresh simulated accounts and its own store project, drives them as owners through the app API, and reads outcomes from the coordinator store, calendars, notes and rules.
 
 **Cases.** Six isolated subagents, one per section, write 141 cases from the brief, technical specification, assignment, a format file for the section, and a list of earlier activities and phrasings not to reuse. Each author has its own seed of topic areas and owner voices. Cases, hashes, seeds and authoring files are committed before the first run ([frozen.json](../evals/scenarios/suite/v2/frozen.json), [authoring files](../evals/scenarios/suite/v2/authoring/)). Isolation is incomplete: the harness places the repository instructions and a memory index in each author's context. No author reads source code, tests, earlier cases or results. An independent check confirms that each Agreed planning case has a plan that passes every check and each Blocked case has none.
 
